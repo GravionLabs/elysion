@@ -206,9 +206,11 @@ jobs:
         with:
           fetch-depth: 0
       - id: version
-        uses: GravionLabs/ci/versioning/determine-version@f2bce90da1f215b8da4da9fba22881e9255921d2 # main
+        uses: GravionLabs/ci/versioning/determine-version@v1
         with:
           gitversion-config-file: GitVersion.yml
+          # Keeps the bumps of GitVersion.yml (`+semver:` only); v1 bumps from Conventional Commits by default.
+          conventional-commits: 'false'
 
   images:
     name: Image ${{ matrix.image }}
@@ -279,7 +281,7 @@ jobs:
       pull-requests: read
     steps:
       # Tags the commit and creates the GitHub release; it is marked as a pre-release when the version has a label.
-      - uses: GravionLabs/ci/versioning/gh-release@00709dd2314435cd8ad4a132718e5d285ccd128d # main
+      - uses: GravionLabs/ci/versioning/gh-release@v1
         with:
           version: ${{ needs.version.outputs.semver }}
           cliff-config: cliff.toml
