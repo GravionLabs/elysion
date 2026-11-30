@@ -97,7 +97,7 @@
       allowedVersions: '<27',
     },
     {
-      // The shared workflows of the organisation are followed on `main` on purpose.
+      // The shared workflows of the organisation are followed at the moving major tag `@v1` on purpose.
       matchPackageNames: ['GravionLabs/ci/**'],
       enabled: false,
     },
