@@ -15,7 +15,7 @@ const token = (n: number, extra: Partial<AccessTokenItem> = {}): AccessTokenItem
   scopes: ['boards:read'],
   createdAt: '2026-10-01T10:00:00Z',
   lastUsedAt: null,
-  expiresAt: '2026-12-01T10:00:00Z',
+  expiresAt: '2099-12-01T10:00:00Z',
   ...extra,
 });
 
