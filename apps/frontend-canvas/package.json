@@ -40,6 +40,6 @@
     "vite-plugin-css-injected-by-js": "^5.0.2",
     "vitest": "^5",
     "vitest-canvas-mock": "^1.2.0",
-    "ws": "^8.22.0"
+    "ws": "^8.23.0"
   }
 }
