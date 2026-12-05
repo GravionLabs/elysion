@@ -5,6 +5,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import type { BoardInfo } from '../board/board-api';
+import type { CanvasElement } from '../board/canvas-element';
 import type { RoomInfo } from '../board/room-api';
 import type { TemplateInfo } from '../board/template-api';
 import type { FakeSession } from '../auth/testing';
@@ -12,6 +13,7 @@ import { FAKE_USER, provideFakeSession } from '../auth/testing';
 import { SessionService } from '../auth/session.service';
 import { BoardList, boardInitials, boardTint, sortBoards } from './board-list';
 import { RoomPdfExporter } from './room-pdf-export';
+import { ThumbnailUploader } from '../board/thumbnail-uploader';
 import { SampleBoard } from './sample-board';
 import { TemplatePreviews } from './template-preview';
 
@@ -232,6 +234,44 @@ describe('BoardList', () => {
       for (const request of http.match((r) => r.url === '/api/boards/b2/thumbnail')) {
         request.flush(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
       }
+    });
+  });
+
+  describe('the picture of the board just left (#1016)', () => {
+    it('gives only the card of that board a picture when its upload finishes after the list loaded', async () => {
+      await respondWith([
+        board('b1', 'Just left'),
+        {
+          ...board('b2', 'Other'),
+          hasThumbnail: true,
+          thumbnailUpdatedAt: '2026-10-10T10:00:00Z',
+        },
+      ]);
+      const answerPictures = () =>
+        http
+          .match((r) => r.url.endsWith('/thumbnail'))
+          .map((r) => {
+            r.flush(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
+            return r.request.url;
+          });
+      answerPictures();
+      const cards = () => [...el().querySelectorAll('.board-item')];
+      expect(cards()[0].querySelector('app-board-thumbnail')).toBeNull();
+
+      // The upload of the board just left finishes now.
+      const picture = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+      const saving = TestBed.inject(ThumbnailUploader).save('b1', {
+        exportThumbnail: async () => picture,
+      } as unknown as CanvasElement);
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne('/api/boards/b1/thumbnail').flush(null);
+      await saving;
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(cards()[0].querySelector('app-board-thumbnail')).not.toBeNull();
+      // Only the card of that board asks for a picture; the other keeps its own.
+      expect(answerPictures()).toEqual(['/api/boards/b1/thumbnail']);
     });
   });
 
