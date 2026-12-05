@@ -49,6 +49,9 @@ puts the settings of a real cluster together (two replicas, the job, the autosca
 - **Network policies** need a network plugin that enforces them. They limit **ingress** only: Traefik (its namespace) reaches the frontend, the BFF and the realtime
   service; the business backend only the BFF and the realtime service; the monitoring namespace the three services. They work per port, not per path, so
   `/internal` of the business backend (never routed at the edge) is still protected by its secret, not by the policy. Egress is open: the external services are yours.
+- **Your Traefik's logs and traces:** an invitation link carries its secret in the path (`/invite/<token>`, `/api/invitations/<token>/accept`). The chart
+  renders those two routes without tracing (`observability.tracing: false`, Traefik 3.1 or later); configure the access log of your Traefik to drop
+  `RequestPath` and the query (`accessLog.fields.names`), as the compose stack's does (`docs/security.md`, #972).
 
 ## The Secret
 

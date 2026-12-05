@@ -18,7 +18,6 @@ spec:
     - name: http
       port: 3000
       targetPort: http
-
 ---
 # Source: elysion/templates/business-backend.yaml
 apiVersion: v1
@@ -39,7 +38,6 @@ spec:
     - name: http
       port: 8080
       targetPort: http
-
 ---
 # Source: elysion/templates/frontend.yaml
 apiVersion: v1
@@ -60,7 +58,6 @@ spec:
     - name: http
       port: 8080
       targetPort: http
-
 ---
 # Source: elysion/templates/realtime.yaml
 apiVersion: v1
@@ -81,7 +78,6 @@ spec:
     - name: http
       port: 3000
       targetPort: http
-
 ---
 # Source: elysion/templates/bff.yaml
 apiVersion: apps/v1
@@ -189,7 +185,6 @@ spec:
       volumes:
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
-
 ---
 # Source: elysion/templates/business-backend.yaml
 apiVersion: apps/v1
@@ -316,7 +311,6 @@ spec:
       volumes:
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
-
 ---
 # Source: elysion/templates/frontend.yaml
 apiVersion: apps/v1
@@ -410,7 +404,6 @@ spec:
           emptyDir: { sizeLimit: 64Mi }
         - name: etc-nginx-conf-d
           emptyDir: { sizeLimit: 16Mi }
-
 ---
 # Source: elysion/templates/realtime.yaml
 apiVersion: apps/v1
@@ -516,7 +509,6 @@ spec:
       volumes:
         - name: tmp
           emptyDir: { sizeLimit: 64Mi }
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -553,6 +545,21 @@ spec:
       services:
         - name: elysion-bff
           port: 3000
+    # Accepting an invitation carries its secret in the path, and Traefik's spans record the path with no way to redact part
+    # of it: no span at the edge for this route (#891, the review of #972). Otherwise the `/api` route below.
+    - kind: Rule
+      match: PathRegexp(`^/api/invitations/[^/]+/accept$`)
+      priority: 100
+      observability:
+        tracing: false
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-cors
+        - name: elysion-rate-limit
+        - name: elysion-bff-auth
+      services:
+        - name: elysion-bff
+          port: 3000
     - kind: Rule
       match: PathPrefix(`/api`)
       middlewares:
@@ -582,13 +589,21 @@ spec:
       services:
         - name: elysion-realtime
           port: 3000
+    # The invitation link (`/invite/<token>`) carries its secret in the path: no span at the edge, as above.
+    - kind: Rule
+      match: PathPrefix(`/invite/`)
+      priority: 2
+      observability:
+        tracing: false
+      services:
+        - name: elysion-frontend
+          port: 8080
     - kind: Rule
       match: PathPrefix(`/`)
       priority: 1
       services:
         - name: elysion-frontend
           port: 8080
-
 ---
 # Source: elysion/templates/edge.yaml
 # Middlewares, in the order the routes use them (docs/specs/gateway.md): security-headers first, so that an answer the later ones give (401, 429) carries the headers, then cors, rate-limit, bff-auth.
@@ -608,7 +623,6 @@ spec:
     address: http://elysion-bff.elysion.svc:3000/api/auth/verify
     authResponseHeaders: [X-Auth-User-Id, X-Auth-User-Email]
     trustForwardHeader: false
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -629,7 +643,6 @@ spec:
     accessControlExposeHeaders: [X-Request-Id]
     accessControlMaxAge: 600
     addVaryHeader: true
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -646,7 +659,6 @@ spec:
     average: 50
     burst: 100
     period: 1s
-
 ---
 # Source: elysion/templates/edge.yaml
 # The public API (ADR 0033): a flood guard per client address (it also bounds made-up tokens, each of which costs the BFF a
@@ -665,7 +677,6 @@ spec:
     average: 1200
     burst: 120
     period: 1m
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -680,7 +691,6 @@ metadata:
 spec:
   buffering:
     maxRequestBodyBytes: 1048576
-
 ---
 # Source: elysion/templates/edge.yaml
 # Sign-up from an invitation link (ADR 0035): no token, and each request may create an account at Keycloak.
@@ -698,7 +708,6 @@ spec:
     average: 10
     burst: 5
     period: 1m
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -713,7 +722,6 @@ metadata:
 spec:
   buffering:
     maxRequestBodyBytes: 8192
-
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -735,5 +743,6 @@ spec:
     customResponseHeaders:
       Cross-Origin-Opener-Policy: same-origin
     stsSeconds: 0
-    stsIncludeSubdomains: true
+    # Without includeSubDomains (ADR 0028): the rest of the domain is not Elysion's to commit (#972).
+    stsIncludeSubdomains: false
     forceSTSHeader: true
