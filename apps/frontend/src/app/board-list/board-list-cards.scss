@@ -411,8 +411,10 @@
     place-items: center;
     width: 36px;
     height: 36px;
+    // The background and the color of the card's preview (the tint mixed into the surface and into the text), so the
+    // initials stay readable (WCAG AA) in both themes; the tint itself under the text was 1.1:1 in the dark theme.
+    border-bottom: 0;
     border-radius: var(--radius-s);
-    background: var(--tint);
     font-size: var(--text-m);
   }
 

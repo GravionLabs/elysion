@@ -61,7 +61,14 @@ The request also carries the headers `Content-Type: application/json`, `User-Age
 | `member.role_changed`   | A member's role changed (also when an invitation link raises it).                                                                                                     | `userId`, `previousRole`, `role`                                                                           |
 | `member.removed`        | A member was removed.                                                                                                                                                 | `userId`, `role` (the one they had)                                                                        |
 | `snapshot.created`      | A person saved a version ("Save version", or `POST /public/v1/boards/{id}/snapshots`).                                                                                | `snapshotId`, `name` (or `null`)                                                                           |
+| `comment.created`       | A message was added to a comment thread: a new thread, or a reply. Sent when the realtime service saves the board (a few seconds after the change).                   | `threadId`, `commentId`, `authorId` (the author's identity-provider id), `at` (when it was written)        |
+| `comment.updated`       | The text of a message changed.                                                                                                                                        | `threadId`, `commentId`, `authorId`, `at` (when it was seen)                                               |
+| `comment.deleted`       | A message was deleted; the thread goes with its last message (then every message of it is reported).                                                                  | `threadId`, `commentId`, `authorId` (the message's author), `at` (when it was seen)                        |
+| `comment.resolved`      | A comment thread was marked resolved (opening it again sends nothing).                                                                                                | `threadId`, `commentId` (the first message), `authorId` (who resolved it), `at` (when it was seen)         |
 | `webhook.test`          | Somebody pressed **Send test event** (or called `POST .../webhooks/{webhookId}/test`). Only that webhook gets it; nobody subscribes to it.                            | `webhookId`                                                                                                |
+
+**New event types are an additive change.** A webhook with no events selected ("all") receives every type there is, also one added later, so a
+receiver **ignores types it does not know** (answer `2xx`, do nothing). Select the events you handle to hear only those.
 
 Roles are `Owner`, `Editor` and `Viewer`. Members of a **room** are not board events: a webhook is per board (webhooks per room are not in
 v1).
@@ -72,8 +79,11 @@ v1).
   automatic ones are Elysion's own history (one an hour while a board is edited, kept 30 days), and their changes are already reported
   by `board.content.changed`; a "Before restore" version is a step of a restore, not a person's decision to keep a version. They have
   no actor, which every other event has.
-- **`comment.created`**, which [ADR 0033](adr/0033-public-api-tokens-and-webhooks.md) lists, is not in v1: the backend keeps a board as a
-  Yjs state it does not decode, so it cannot tell a comment from any other change in a save. A comment is a `board.content.changed`.
+- **The text of a comment** is never in an event, and **mentions** are not events of their own. Comment events have no `actorId` (the realtime
+  service reports them, not a request); `authorId` is the id the identity provider gave the person, not an Elysion user id.
+- **Comment events are not exactly once.** The realtime service compares the comments of each save with the previous one. When
+  reporting fails, the same changes are reported with the next save; when two realtime instances hold one board, a change one of them
+  merges in from the other may be reported by both. Deduplicate on `threadId` and `commentId` with the type if that matters to you.
 - A **compaction** of a board's stored state (ADR 0026) changes nothing on the board and sends nothing.
 
 ## Delivery and retries

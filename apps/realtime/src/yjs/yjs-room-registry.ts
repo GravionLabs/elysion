@@ -6,7 +6,17 @@ import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import { DocumentRelay, type DocumentMessage } from '../document/document-relay.js';
+import {
+  CommentEventReporter,
+  CommentEventsRejectedError,
+} from '../persistence/comment-event-reporter.js';
 import { DocumentRejectedError, DocumentStore } from '../persistence/document-store.js';
+import {
+  type CommentsSummary,
+  MAX_EVENTS_PER_REPORT,
+  diffComments,
+  summarizeComments,
+} from './comment-diff.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
@@ -109,6 +119,8 @@ interface SaveState {
   compaction?: Promise<void> | null;
   /** The connection whose change is waiting to be saved: the save is logged and sent to the backend as its request (ADR 0025). */
   connection?: ConnectionContext;
+  /** The comments as of the last save that was reported (or the load), to find what the next save changed (#963). */
+  comments?: CommentsSummary;
 }
 
 export interface YjsRoom {
@@ -152,6 +164,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     private readonly relay: DocumentRelay,
     @Optional() @Inject(PERSISTENCE_OPTIONS) options?: Partial<PersistenceOptions>,
     @Optional() private readonly metrics?: SaveMetrics,
+    @Optional() private readonly commentEvents?: CommentEventReporter,
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -355,6 +368,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       failures: 0,
       evictionTimer: null,
       usage: 0,
+      comments: this.commentEvents ? summarizeComments(room.doc) : undefined,
     });
     this.rooms.set(boardId, room);
     this.followRelay(room);
@@ -695,9 +709,17 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           state.version = result.version;
           state.failures = 0;
           state.lost = false;
+          await this.reportComments(room, state);
           return true;
         }
         // Another instance saved first. Yjs merges are lossless: take its state in, then save the union.
+        // Its comment changes are its own to report (it saved them), so they are the baseline of this save's.
+        if (state.comments) {
+          const theirs = new Y.Doc();
+          Y.applyUpdate(theirs, result.current.state);
+          state.comments = summarizeComments(theirs);
+          theirs.destroy();
+        }
         Y.applyUpdate(room.doc, result.current.state, STORE_ORIGIN);
         state.version = result.current.version;
       }
@@ -731,6 +753,29 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       );
       this.schedule(room, state, delay);
       return false;
+    }
+  }
+
+  /**
+   * Webhooks about comments (#963): the backend cannot decode the document, so after a save this compares the comments with those
+   * of the previous one and reports the changes. A failed report is not a failed save: the baseline stays, so the next save reports
+   * the same changes again (unless the backend refused them for good, then they are dropped). A report is sent in chunks of at most 500 events. Changes that reach this instance from another one (relay) are reported by both when both save.
+   */
+  private async reportComments(room: YjsRoom, state: SaveState): Promise<void> {
+    if (!this.commentEvents || !state.comments) return;
+    try {
+      const current = summarizeComments(room.doc);
+      const events = diffComments(state.comments, current, Date.now());
+      for (let i = 0; i < events.length; i += MAX_EVENTS_PER_REPORT) {
+        await this.commentEvents.report(room.boardId, events.slice(i, i + MAX_EVENTS_PER_REPORT));
+      }
+      state.comments = current;
+    } catch (error) {
+      // A refusal is permanent: keeping the baseline would block every later report of the board.
+      if (error instanceof CommentEventsRejectedError) state.comments = summarizeComments(room.doc);
+      this.logger.warn(
+        `Reporting comment changes of board ${room.boardId} failed: ${String(error)}`,
+      );
     }
   }
 

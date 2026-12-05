@@ -289,6 +289,10 @@ const WEBHOOK_EVENT_NAMES = [
   'member.removed',
   'member.role_changed',
   'snapshot.created',
+  'comment.created',
+  'comment.updated',
+  'comment.deleted',
+  'comment.resolved',
 ];
 
 export class Webhook {

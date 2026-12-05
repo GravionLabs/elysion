@@ -1,8 +1,9 @@
 namespace Elysion.BusinessBackend.Api.Webhooks;
 
 /// <summary>
-/// The events a webhook can receive (ADR 0033, #853). <c>comment.created</c> of the ADR is not in v1: the backend stores a board as a
-/// Yjs state it cannot decode, so it cannot tell a comment apart in a save.
+/// The events a webhook can receive (ADR 0033, #853). The backend stores a board as a Yjs state it cannot decode, so it cannot see
+/// a comment: the realtime service decodes the document, compares the comments of a save with the previous save and reports the
+/// changes to the internal API (#963), which raises the <c>comment.*</c> events.
 /// </summary>
 public static class WebhookEventTypes
 {
@@ -20,6 +21,18 @@ public static class WebhookEventTypes
     /// <summary>A person saved a version ("Save version"); automatic and "Before restore" versions send nothing.</summary>
     public const string SnapshotCreated = "snapshot.created";
 
+    /// <summary>A message was added to a comment thread (a new thread or a reply).</summary>
+    public const string CommentCreated = "comment.created";
+
+    /// <summary>The text of a message changed.</summary>
+    public const string CommentUpdated = "comment.updated";
+
+    /// <summary>A message was deleted (the thread goes with its last one).</summary>
+    public const string CommentDeleted = "comment.deleted";
+
+    /// <summary>A comment thread was marked resolved (opening it again sends nothing).</summary>
+    public const string CommentResolved = "comment.resolved";
+
     /// <summary>The "Send test event" button: sent to the one endpoint, never subscribed to.</summary>
     public const string Test = "webhook.test";
 
@@ -27,7 +40,7 @@ public static class WebhookEventTypes
     public static readonly IReadOnlyList<string> All =
     [
         BoardCreated, BoardRenamed, BoardDeleted, BoardContentChanged, MemberAdded, MemberRemoved, MemberRoleChanged,
-        SnapshotCreated,
+        SnapshotCreated, CommentCreated, CommentUpdated, CommentDeleted, CommentResolved,
     ];
 
     public static bool IsKnown(string type) => All.Contains(type, StringComparer.Ordinal);
