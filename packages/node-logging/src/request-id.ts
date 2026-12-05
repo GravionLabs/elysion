@@ -1,9 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { trace } from '@opentelemetry/api';
 
 /** The header that carries the request id between the services ([ADR 0025](../../docs/adr/0025-structured-logging-and-log-viewer.md)). */
 export const REQUEST_ID_HEADER = 'X-Request-Id';
+
+/** The span attribute with the request id (#891): the name of the log line's field, so one filter finds both. */
+export const REQUEST_ID_ATTRIBUTE = 'requestId';
 
 const PATTERN = /^[A-Za-z0-9._-]{8,64}$/;
 
@@ -88,12 +92,16 @@ export function requestIdMiddleware(): (
   };
 }
 
-/** Settles the id of `request` and echoes it on `response`; idempotent. */
+/**
+ * Settles the id of `request`, echoes it on `response` and puts it on the request's span (the current one, when tracing
+ * is on; a no-op otherwise); idempotent.
+ */
 export function settleRequestId(request: IncomingMessage, response: ServerResponse): string {
   const requestId = resolveRequestId(request.headers['x-request-id']);
   request.headers['x-request-id'] = requestId;
   if (!response.headersSent) {
     response.setHeader(REQUEST_ID_HEADER, requestId);
   }
+  trace.getActiveSpan()?.setAttribute(REQUEST_ID_ATTRIBUTE, requestId);
   return requestId;
 }

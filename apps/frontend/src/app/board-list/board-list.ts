@@ -11,12 +11,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
 import { SessionService } from '../auth/session.service';
 import { UserMenu } from '../topbar/user-menu';
 import { ThemeService } from '../theme/theme.service';
+import { ThumbnailUploader } from '../board/thumbnail-uploader';
 import type { BoardInfo } from '../board/board-api';
 import { BoardApi, MAX_BOARD_NAME_LENGTH } from '../board/board-api';
 import type { TemplateInfo } from '../board/template-api';
@@ -143,6 +145,7 @@ export class BoardList {
   readonly #theme = inject(ThemeService);
   readonly #roomExporter = inject(RoomPdfExporter);
   readonly #sampleBoard = inject(SampleBoard);
+  readonly #thumbnails = inject(ThumbnailUploader);
 
   /** The view, from the route: `undefined` for all boards, `none` for boards in no room, `favorites` for the starred ones, else a room's id. */
   readonly roomId = input<string | undefined>();
@@ -336,6 +339,16 @@ export class BoardList {
           boards.some((b) => b.id === sample.id) ? boards : [sample, ...boards],
         );
       }
+    });
+    // The picture of the board just left is stored in the background (#1016): a list that loaded before that gives only that card
+    // a new version, so that it fetches the picture (the other cards keep theirs).
+    this.#thumbnails.stored$.pipe(takeUntilDestroyed()).subscribe((boardId) => {
+      const version = new Date().toISOString();
+      this.boards.update((boards) =>
+        boards.map((b) =>
+          b.id === boardId ? { ...b, hasThumbnail: true, thumbnailUpdatedAt: version } : b,
+        ),
+      );
     });
     // The address holds the search: arriving with `?q=` (or the back button) fills the field.
     // While the person types, the address trails behind the field: taking its (older) value back would eat characters.

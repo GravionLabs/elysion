@@ -68,9 +68,15 @@ public static class BoardFileEndpoints
         }
 
         var key = FileTypes.Prefix(id) + fileId;
-        // The same image again (same hash) replaces itself and does not count twice.
-        if (!await store.ExistsAsync(key, cancellationToken)
-            && await store.CountAsync(FileTypes.Prefix(id), cancellationToken) >= limits.MaxFilesPerBoard)
+        // A stored file is never replaced: the id is the hash of the content, so the same image again is already there
+        // and does not count twice, and other bytes under an id that exists would change a picture other people
+        // placed, without a trace in the document (the review of #972).
+        if (await store.ExistsAsync(key, cancellationToken))
+        {
+            return TypedResults.NoContent();
+        }
+
+        if (await store.CountAsync(FileTypes.Prefix(id), cancellationToken) >= limits.MaxFilesPerBoard)
         {
             return TypedResults.Problem(
                 $"A board holds at most {limits.MaxFilesPerBoard} files.",

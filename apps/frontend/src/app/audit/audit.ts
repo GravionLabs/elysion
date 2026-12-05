@@ -74,6 +74,8 @@ export function describeAuditEntry(entry: AuditEntry): string {
       return $localize`:@@audit.webhook.created:${actor}:actor: added a webhook to ${text(entry, 'host')}:host:`;
     case 'webhook.deleted':
       return $localize`:@@audit.webhook.deleted:${actor}:actor: deleted the webhook to ${text(entry, 'host')}:host:`;
+    case 'webhook.url-changed':
+      return $localize`:@@audit.webhook.url-changed:${actor}:actor: changed a webhook from ${text(entry, 'previousHost')}:previousHost: to ${text(entry, 'host')}:host:`;
     case 'invitation.created':
       return $localize`:@@audit.invitation.created:${actor}:actor: made an invitation link for the role ${role}:role:`;
     case 'invitation.revoked':

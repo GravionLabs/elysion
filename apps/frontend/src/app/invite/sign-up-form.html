@@ -1,0 +1,127 @@
+<form class="sign-up" novalidate (submit)="submit($event)">
+  <h2 i18n="@@signUp.title">Create an account</h2>
+  <div class="field">
+    <label for="sign-up-first-name" i18n="@@signUp.firstName">First name</label>
+    <input
+      #field
+      id="sign-up-first-name"
+      name="firstName"
+      type="text"
+      autocomplete="given-name"
+      maxlength="100"
+      [value]="values().firstName"
+      [disabled]="saving()"
+      [attr.aria-invalid]="errors().firstName ? 'true' : null"
+      [attr.aria-describedby]="errors().firstName ? 'sign-up-first-name-error' : null"
+      (input)="update('firstName', $event)"
+      (blur)="check('firstName')"
+    />
+    @if (errors().firstName) {
+      <p id="sign-up-first-name-error" class="field-error" i18n="@@signUp.firstName.error">
+        Enter your first name.
+      </p>
+    }
+  </div>
+  <div class="field">
+    <label for="sign-up-last-name" i18n="@@signUp.lastName">Last name</label>
+    <input
+      #field
+      id="sign-up-last-name"
+      name="lastName"
+      type="text"
+      autocomplete="family-name"
+      maxlength="100"
+      [value]="values().lastName"
+      [disabled]="saving()"
+      [attr.aria-invalid]="errors().lastName ? 'true' : null"
+      [attr.aria-describedby]="errors().lastName ? 'sign-up-last-name-error' : null"
+      (input)="update('lastName', $event)"
+      (blur)="check('lastName')"
+    />
+    @if (errors().lastName) {
+      <p id="sign-up-last-name-error" class="field-error" i18n="@@signUp.lastName.error">
+        Enter your last name.
+      </p>
+    }
+  </div>
+  <div class="field">
+    <label for="sign-up-email" i18n="@@signUp.email">E-mail address</label>
+    <input
+      #field
+      id="sign-up-email"
+      name="email"
+      type="email"
+      autocomplete="email"
+      maxlength="254"
+      [value]="values().email"
+      [disabled]="saving()"
+      [attr.aria-invalid]="errors().email || emailTaken() ? 'true' : null"
+      [attr.aria-describedby]="errors().email || emailTaken() ? 'sign-up-email-error' : null"
+      (input)="update('email', $event)"
+      (blur)="check('email')"
+    />
+    @if (emailTaken()) {
+      <p id="sign-up-email-error" class="field-error" i18n="@@signUp.email.taken">
+        There is an account with this address already. Sign in with it instead.
+      </p>
+    } @else if (errors().email) {
+      <p id="sign-up-email-error" class="field-error" i18n="@@signUp.email.error">
+        Enter an e-mail address such as name&#64;example.com.
+      </p>
+    }
+  </div>
+  <div class="field">
+    <label for="sign-up-password" i18n="@@signUp.password">Password</label>
+    <input
+      #field
+      id="sign-up-password"
+      name="password"
+      type="password"
+      autocomplete="new-password"
+      maxlength="128"
+      [value]="values().password"
+      [disabled]="saving()"
+      [attr.aria-invalid]="errors().password ? 'true' : null"
+      [attr.aria-describedby]="
+        errors().password ? 'sign-up-password-error sign-up-password-hint' : 'sign-up-password-hint'
+      "
+      (input)="update('password', $event)"
+      (blur)="check('password')"
+    />
+    <p id="sign-up-password-hint" class="hint" i18n="@@signUp.password.hint">
+      At least {{ minPasswordLength }} characters.
+    </p>
+    @if (errors().password) {
+      <p id="sign-up-password-error" class="field-error" i18n="@@signUp.password.error">
+        Choose a password of at least {{ minPasswordLength }} characters.
+      </p>
+    }
+  </div>
+  @switch (formError()) {
+    @case ('refused') {
+      <p class="field-error" role="alert" i18n="@@signUp.refused">
+        The password does not meet the rules of this site, or a field was not accepted. Choose a
+        longer or stronger password and check the other fields.
+      </p>
+    }
+    @case ('unavailable') {
+      <p class="field-error" role="alert" i18n="@@signUp.unavailable">
+        Creating an account is not available here. Ask the person who sent the link for an account.
+      </p>
+    }
+    @case ('failed') {
+      <p class="field-error" role="alert" i18n="@@signUp.failed">
+        The account could not be created. Try again in a moment.
+      </p>
+    }
+  }
+  <p class="actions">
+    <button type="submit" class="button primary" [disabled]="saving()">
+      @if (saving()) {
+        <ng-container i18n="@@signUp.saving">Creating the account…</ng-container>
+      } @else {
+        <ng-container i18n="@@signUp.submit">Create account</ng-container>
+      }
+    </button>
+  </p>
+</form>

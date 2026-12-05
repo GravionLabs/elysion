@@ -106,6 +106,7 @@ describe('the dev stack of a checkout (#890)', () => {
       PORT: '3010',
       BUSINESS_BACKEND_URL: 'http://localhost:5184',
       OIDC_ISSUER_URL: 'http://localhost:8091/realms/elysion',
+      KEYCLOAK_URL: 'http://localhost:8091',
     });
     assert.equal(apps.realtime.PORT, '3011');
     assert.equal(apps.realtime.REDIS_URL, 'redis://:dev-only-valkey-password@localhost:6390');

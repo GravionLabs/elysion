@@ -237,6 +237,7 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(16);
             invitation.Property(i => i.Uses).IsConcurrencyToken();
+            invitation.Property(i => i.SignUps).IsConcurrencyToken();
             invitation.HasOne(i => i.Board).WithMany().HasForeignKey(i => i.BoardId).OnDelete(DeleteBehavior.Cascade);
             invitation.HasOne(i => i.Room).WithMany().HasForeignKey(i => i.RoomId).OnDelete(DeleteBehavior.Cascade);
             invitation.HasIndex(i => i.BoardId);

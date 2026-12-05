@@ -364,6 +364,27 @@ export class BusinessBackendClient {
     );
   }
 
+  /**
+   * Reserves one account of a link before the person is created at Keycloak (ADR 0035): `404` an unknown link, `410` one that does not
+   * work or has made as many accounts as it allows. Nobody is signed in yet, so the call carries no token: the link is the authority.
+   */
+  async reserveSignUp(invitationToken: string): Promise<void> {
+    await this.request<void>(
+      undefined,
+      'POST',
+      backendPath`/invitations/${invitationToken}/sign-ups`,
+    );
+  }
+
+  /** Gives a reservation back: Keycloak did not create the account. */
+  async releaseSignUp(invitationToken: string): Promise<void> {
+    await this.request<void>(
+      undefined,
+      'DELETE',
+      backendPath`/invitations/${invitationToken}/sign-ups`,
+    );
+  }
+
   listRooms(token: string): Promise<Room[]> {
     return this.request<Room[]>(token, 'GET', '/rooms');
   }
@@ -934,10 +955,10 @@ export class BusinessBackendClient {
   }
 
   /** The headers of every call: the caller's token and the id of the request being handled, so the backend's lines carry it (ADR 0025). */
-  private headers(token: string): Record<string, string> {
+  private headers(token: string | undefined): Record<string, string> {
     const requestId = currentRequestId();
     return {
-      authorization: `Bearer ${token}`,
+      ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
       ...(requestId === undefined ? {} : { [REQUEST_ID_HEADER]: requestId }),
     };
   }
@@ -956,8 +977,9 @@ export class BusinessBackendClient {
     }
   }
 
+  /** `token` is the caller's access token; `undefined` only for the calls of a sign-up, which nobody has a token for yet. */
   private async request<T>(
-    token: string,
+    token: string | undefined,
     method: string,
     path: string,
     body?: unknown,

@@ -1,10 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
+import {
+  type CanActivateFn,
+  provideRouter,
+  Router,
+  withComponentInputBinding,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { buildRoutes, routes } from './app.routes';
+import { buildRoutes, routes, withLoginHint } from './app.routes';
 import { provideFakeSession } from './auth/testing';
 import { Board } from './board/board';
 import { CanvasElementLoader } from './board/canvas-element-loader';
@@ -67,6 +72,15 @@ describe('routes', () => {
 
   it('opens an invitation link with the token as an input', async () => {
     const invite = await harness.navigateByUrl('/invite/abc-_123', Invite);
+
+    expect(invite.token()).toBe('abc-_123');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/invitations/abc-_123/accept')
+      .flush({ kind: 'board', id: 'b1', role: 'Viewer' });
+  });
+
+  it('opens the sign-in path of a link behind the login guard, with the same page', async () => {
+    const invite = await harness.navigateByUrl('/invite/abc-_123/sign-in', Invite);
 
     expect(invite.token()).toBe('abc-_123');
     TestBed.inject(HttpTestingController)
@@ -195,12 +209,18 @@ describe('routes', () => {
       const pages = (list: ReturnType<typeof buildRoutes>) =>
         list.filter((route) => route.component || route.loadComponent);
 
-      expect(pages(routes).length).toBe(5);
+      expect(pages(routes).length).toBe(6);
       // Each page is a chunk of its own (#710), not part of the first load.
       expect(pages(routes).every((route) => route.loadComponent && !route.component)).toBe(true);
-      for (const route of pages(routes)) {
+      // The one exception: an invitation link asks somebody who is not signed in to sign in or to create an account (#957);
+      // its sign-in path has the guard (with the login hint around it).
+      const guarded = pages(routes).filter((route) => route.path !== 'invite/:token');
+      expect(guarded.length).toBe(5);
+      for (const route of guarded.filter((r) => r.path !== 'invite/:token/sign-in')) {
         expect(route.canActivate).toContain(autoLoginPartialRoutesGuard);
       }
+      expect(routes.find((r) => r.path === 'invite/:token/sign-in')?.canActivate).toHaveLength(1);
+      expect(routes.find((r) => r.path === 'invite/:token')?.canActivate).toBeUndefined();
     });
 
     it('keeps a user who is not signed in off the pages', async () => {
@@ -226,5 +246,41 @@ describe('routes', () => {
       expect(denied.routeNativeElement?.querySelector('app-top-bar') ?? null).toBeNull();
       expect(denied.routeNativeElement?.querySelector('main') ?? null).toBeNull();
     });
+  });
+});
+
+describe('withLoginHint (#957)', () => {
+  const snapshot = (query: string) => {
+    const router = TestBed.inject(Router);
+    const tree = router.parseUrl(`/invite/t/sign-in${query}`);
+    return {
+      queryParamMap: { get: (name: string) => tree.queryParamMap.get(name) },
+      data: { kept: 1 },
+    } as never;
+  };
+
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+  it('passes the address of a new account on as the login hint', () => {
+    const guard = vi.fn<CanActivateFn>(() => true);
+
+    TestBed.runInInjectionContext(() => {
+      void withLoginHint(guard)(snapshot('?email=neu%40example.com'), {} as never);
+    });
+
+    expect(guard.mock.calls[0][0]).toMatchObject({
+      data: { kept: 1, login_hint: 'neu@example.com' },
+    });
+  });
+
+  it('leaves the route alone without an address', () => {
+    const guard = vi.fn<CanActivateFn>(() => true);
+    const route = snapshot('');
+
+    TestBed.runInInjectionContext(() => {
+      void withLoginHint(guard)(route, {} as never);
+    });
+
+    expect(guard.mock.calls[0][0]).toBe(route);
   });
 });

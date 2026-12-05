@@ -81,6 +81,9 @@ v1).
   no actor, which every other event has.
 - **The text of a comment** is never in an event, and **mentions** are not events of their own. Comment events have no `actorId` (the realtime
   service reports them, not a request); `authorId` is the id the identity provider gave the person, not an Elysion user id.
+  **`authorId` and `at` are what the board's document says**, and the document is written by the people on the board (viewers may
+  write comments): a member can put another person's id or another time on a message. Treat them as a label, not as proof of who
+  wrote it ([security](security.md), the review of #972).
 - **Comment events are not exactly once.** The realtime service compares the comments of each save with the previous one. When
   reporting fails, the same changes are reported with the next save; when two realtime instances hold one board, a change one of them
   merges in from the other may be reported by both. Deduplicate on `threadId` and `commentId` with the type if that matters to you.
@@ -215,7 +218,7 @@ what happened.
   IPv6 ones (`::ffff:10.0.0.1`). It connects to the address it checked, so a name that resolves to something else a moment later
   (DNS rebinding) changes nothing. A URL with a user name or password is refused; no proxy is used; redirects are not followed.
 - The URL's path and query are never logged (only the host), and neither are the secret, the headers or the body. The audit log
-  records who added or deleted a webhook, with its host (`webhook.created`, `webhook.deleted`).
+  records who added or deleted a webhook or changed its address, with its host (`webhook.created`, `webhook.deleted`, `webhook.url-changed`).
 - Your receiver should check the signature and the time on every request, and treat the payload as a hint: fetch what you need through
   the API with your own token.
 

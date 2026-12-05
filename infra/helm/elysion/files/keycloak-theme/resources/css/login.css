@@ -1,0 +1,192 @@
+/*
+ * The Elysion login theme: the colors of packages/design-tokens/tokens.css, the typeface of the app (Inter, served from this theme,
+ * no third-party font host) and its logo, on top of keycloak.v2 (PatternFly 5). Light and dark follow prefers-color-scheme, like the app
+ * without a stored choice. Keep the values in step with the tokens; the names below are the token names.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --c-bg: #f4f5f7;
+  --c-surface-1: #ffffff;
+  --c-surface-2: #f7f8fa;
+  --c-border: #e2e5eb;
+  --c-border-muted: #b0b5c3;
+  --c-text: #1a1c23;
+  --c-text-subtle: #656a7f;
+  --c-primary: #5d60ee;
+  --c-primary-hover: #4f46e5;
+  --c-on-primary: #ffffff;
+  --c-danger: #d14343;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --keycloak-logo-url: url('../img/logo.svg');
+  --keycloak-logo-height: 56px;
+  --keycloak-logo-width: 56px;
+  --keycloak-card-top-color: var(--c-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #14161c;
+    --c-surface-1: #1c1f27;
+    --c-surface-2: #222630;
+    --c-border: #333949;
+    --c-border-muted: #6b7388;
+    --c-text: #e8eaf0;
+    --c-text-subtle: #a0a7bb;
+    --c-primary: #8b93f8;
+    --c-primary-hover: #a5acfa;
+    --c-on-primary: #11131a;
+    --c-danger: #f87171;
+  }
+}
+
+/* Re-point PatternFly's variables at the tokens, so every component of the page follows. */
+:root,
+:root.pf-v5-theme-dark {
+  --pf-v5-global--FontFamily--text: var(--font-sans);
+  --pf-v5-global--FontFamily--heading: var(--font-sans);
+  --pf-v5-global--BackgroundColor--100: var(--c-surface-1);
+  --pf-v5-global--BackgroundColor--200: var(--c-surface-2);
+  --pf-v5-global--Color--100: var(--c-text);
+  --pf-v5-global--Color--200: var(--c-text-subtle);
+  --pf-v5-global--BorderColor--100: var(--c-border-muted);
+  --pf-v5-global--primary-color--100: var(--c-primary);
+  --pf-v5-global--primary-color--200: var(--c-primary-hover);
+  --pf-v5-global--link--Color: var(--c-primary);
+  --pf-v5-global--link--Color--hover: var(--c-primary-hover);
+  --pf-v5-global--danger-color--100: var(--c-danger);
+  --pf-v5-global--active-color--100: var(--c-primary);
+  --pf-v5-global--BorderRadius--sm: 8px;
+}
+
+html,
+body,
+.login-pf body {
+  font-family: var(--font-sans);
+  color: var(--c-text);
+  background: var(--c-bg);
+}
+
+.login-pf body {
+  background-image: none;
+}
+
+.pf-v5-c-login,
+.pf-v5-c-login__container {
+  background: var(--c-bg);
+}
+
+.pf-v5-c-login__main {
+  background: var(--c-surface-1);
+  color: var(--c-text);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(16, 24, 40, 0.16);
+}
+
+.pf-v5-c-login__main-header {
+  border-top-color: var(--c-primary);
+  border-radius: 12px 12px 0 0;
+}
+
+.pf-v5-c-login__main-header-desc,
+.pf-v5-c-form__helper-text,
+.pf-v5-c-login__main-footer-band {
+  color: var(--c-text-subtle);
+}
+
+.pf-v5-c-form-control,
+.pf-v5-c-form-control input {
+  background-color: var(--c-surface-2);
+  color: var(--c-text);
+  border-radius: 8px;
+}
+
+/* The one primary action of the page: the app's primary color, white (or dark) text with the contrast of the app's button. */
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--c-primary);
+  --pf-v5-c-button--m-primary--Color: var(--c-on-primary);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--c-primary-hover);
+  --pf-v5-c-button--m-primary--hover--Color: var(--c-on-primary);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--c-primary-hover);
+  --pf-v5-c-button--m-primary--focus--Color: var(--c-on-primary);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--c-primary-hover);
+  --pf-v5-c-button--m-primary--active--Color: var(--c-on-primary);
+  background-color: var(--c-primary);
+  color: var(--c-on-primary);
+  border-radius: 8px;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+.pf-v5-c-button.pf-m-primary:focus {
+  background-color: var(--c-primary-hover);
+}
+
+/* The social button ("Microsoft") is a secondary action. */
+.pf-v5-c-button.pf-m-control,
+.pf-v5-c-button.pf-m-secondary {
+  color: var(--c-text);
+  border-radius: 8px;
+}
+
+a,
+.pf-v5-c-button.pf-m-link {
+  color: var(--c-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-alert.pf-m-danger,
+.pf-v5-c-helper-text__item.pf-m-error {
+  --pf-v5-c-helper-text__item-text--Color: var(--c-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* The mark and the name above the card, on the page background (Keycloak's own header is white text for its dark polygon). */
+html #kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  /* keycloak.v2 sets its white with !important, for its dark polygon. */
+  color: var(--c-text) !important;
+}
+
+html #kc-header-wrapper::before {
+  content: '';
+  width: var(--keycloak-logo-width);
+  height: var(--keycloak-logo-height);
+  border-radius: 12px;
+  background: var(--keycloak-logo-url) no-repeat center / contain;
+}

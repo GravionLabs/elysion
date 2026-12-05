@@ -1,0 +1,21 @@
+{{- if .Values.keycloakTheme.enabled }}
+# The login theme `elysion` for the Keycloak you run next to the release (docs/self-hosting.md, "The login theme"). The chart does not run
+# Keycloak: mount this ConfigMap into it. A ConfigMap key cannot hold a `/`, so the path of a file is its key with `__` for `/`.
+# infra/keycloak/themes/elysion/login is the source; files/keycloak-theme is its copy (a test in .github/scripts compares them).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "elysion.fullname" . }}-keycloak-theme
+  labels:
+    {{- include "elysion.labels" . | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "files/keycloak-theme/**" }}
+  {{- if not (hasSuffix ".woff2" $path) }}
+  {{ trimPrefix "files/keycloak-theme/" $path | replace "/" "__" | quote }}: {{ $.Files.Get $path | toJson }}
+  {{- end }}
+  {{- end }}
+binaryData:
+  {{- range $path, $_ := .Files.Glob "files/keycloak-theme/**.woff2" }}
+  {{ trimPrefix "files/keycloak-theme/" $path | replace "/" "__" | quote }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}

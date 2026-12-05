@@ -59,9 +59,11 @@ async function send(page: Page, kind: 'drop' | 'paste', files: Sent[], at = { x:
           }),
         );
       } else {
-        (document.activeElement ?? document.body).dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-        );
+        const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+        // Firefox's constructor copies only the strings of `clipboardData`, not the files (#968): the event gets the
+        // transfer itself, as a real paste has it in every browser.
+        Object.defineProperty(paste, 'clipboardData', { value: transfer });
+        (document.activeElement ?? document.body).dispatchEvent(paste);
       }
     },
     { kind, files, at },

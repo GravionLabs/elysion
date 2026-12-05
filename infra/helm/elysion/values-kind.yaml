@@ -16,5 +16,12 @@ objectStore:
   endpoint: http://rustfs.invalid:9100
   bucket: elysion-files-kind
 
+# Sign-up from an invitation link (ADR 0035) against the compose stack's Keycloak; deploy.sh sets the address as the nodes see it and
+# puts the dev realm's client secret into the Secret.
+signUp:
+  enabled: true
+  # A placeholder so that `helm lint` and `helm template` pass; deploy.sh sets the real address.
+  keycloakUrl: http://keycloak.invalid:8081
+
 edge:
   corsAllowedOrigins: []

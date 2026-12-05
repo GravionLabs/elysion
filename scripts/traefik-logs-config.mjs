@@ -1,5 +1,5 @@
-// The Traefik static configuration for `pnpm dev:logs` and for a second dev stack (`forStack`, below): infra/traefik/traefik.yml plus the export of the access log to the
-// log viewer (ADR 0025; the Aspire dashboard since ADR 0034). Traefik reads its static configuration from one source only,
+// The Traefik static configuration for `pnpm dev:logs` and for a second dev stack (`forStack`, below): infra/traefik/traefik.yml plus the export of the access log
+// and of the traces (#891, `withOtlpTracing`) to the log viewer (ADR 0025; the Aspire dashboard since ADR 0034). Traefik reads its static configuration from one source only,
 // so this cannot be an environment variable next to the file; and a copy of the file would drift. Instead the file has a
 // marker line and this inserts the OTLP block at it, writing a generated copy that compose mounts in place of the original.
 // The export goes over gRPC: Traefik's OTLP/HTTP exporter always compresses with gzip (there is no setting for it), and the
@@ -27,6 +27,34 @@ export function withOtlpAccessLog(yaml, endpoint) {
     '      insecure: true',
   ].join('\n');
   return `${yaml.replace(MARKER, block).trimEnd()}\n\nexperimental:\n  otlpLogs: true\n`;
+}
+
+export const TRACING_MARKER = /^# tracing:otlp.*$/m;
+
+/**
+ * Traces (#891): Traefik's spans of every request, exported over gRPC to the same viewer as its access log, and the W3C
+ * trace context (`traceparent`) passed on to the services, so that a request is one trace from the edge to the backend.
+ * Traefik records the path of a request (`url.path`); the query values are replaced (`safeQueryParams` is empty) and no
+ * header is captured (`capturedRequestHeaders` is empty), the defaults, written out here so that they stay that way.
+ * @param {string} yaml the content of traefik.yml  @param {string} endpoint the OTLP/gRPC endpoint of the viewer (`host:port`)
+ */
+export function withOtlpTracing(yaml, endpoint) {
+  if (!TRACING_MARKER.test(yaml)) {
+    throw new Error('infra/traefik/traefik.yml has lost its "# tracing:otlp" marker line');
+  }
+  const block = [
+    'tracing:',
+    '  serviceName: elysion-traefik',
+    '  safeQueryParams: []',
+    '  capturedRequestHeaders: []',
+    '  capturedResponseHeaders: []',
+    '  otlp:',
+    '    grpc:',
+    `      endpoint: ${endpoint}`,
+    // Plain gRPC on the compose network, as for the access log.
+    '      insecure: true',
+  ].join('\n');
+  return yaml.replace(TRACING_MARKER, block);
 }
 
 // A second dev stack (#890): Traefik routes over that project's network and sees only that project's containers, because
@@ -64,7 +92,7 @@ export function generatedConfig(
   { withLogs = false, endpoint, existing, keep = false },
 ) {
   const plain = stack === 'elysion' ? yaml : forStack(yaml, stack);
-  const logged = withOtlpAccessLog(plain, endpoint);
+  const logged = withOtlpAccessLog(withOtlpTracing(plain, endpoint), endpoint);
   if (keep && stack !== 'elysion' && (existing === plain || existing === logged)) return existing;
   if (withLogs) return logged;
   return stack === 'elysion' ? null : plain;

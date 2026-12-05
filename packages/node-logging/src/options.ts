@@ -109,7 +109,7 @@ function settledId(request: IncomingMessage): string {
 }
 
 /** The route pattern of a finished request (`/api/boards/:id`), never its URL, so ids and queries stay out of the log. */
-function routeOf(request: ExpressLikeRequest): string {
+export function routeOf(request: ExpressLikeRequest): string {
   const path = request.route?.path;
   return typeof path === 'string' ? `${request.baseUrl ?? ''}${path}` : 'unmatched';
 }

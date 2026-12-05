@@ -4,7 +4,11 @@
 # refuses an anonymous one, a board can be made and a realtime token for it issued, and the public API reads it with a personal
 # access token. Used by the container workflow;
 # run it by hand with `bash scripts/demo-smoke.sh [http://localhost] [http://localhost:8081]`.
+# SMOKE_CURL_ARGS adds options to every curl call and SMOKE_USER_PASSWORD is the password of the three users (default: the username);
+# scripts/prod-smoke.sh uses both for the production overlay (a self-signed certificate, host names that are not in DNS).
 set -euo pipefail
+# shellcheck disable=SC2086 # SMOKE_CURL_ARGS is a list of options, split on purpose
+curl() { command curl ${SMOKE_CURL_ARGS:-} "$@"; }
 
 APP="${1:-http://localhost}"
 KEYCLOAK="${2:-http://localhost:8081}"
@@ -58,7 +62,7 @@ fi
 
 token() {
   curl -s "$KEYCLOAK/realms/elysion/protocol/openid-connect/token" \
-    -d grant_type=password -d client_id=elysion-frontend -d "username=$1" -d "password=$1" \
+    -d grant_type=password -d client_id=elysion-frontend -d "username=$1" -d "password=${SMOKE_USER_PASSWORD:-$1}" \
     | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4
 }
 

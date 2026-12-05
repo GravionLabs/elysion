@@ -10,8 +10,9 @@ const production = buildProductionRealm(dev);
 const text = JSON.stringify(production);
 
 describe('the production realm', () => {
-  it('has no users and no direct password grant, and requires TLS for external requests', () => {
-    assert.equal(production.users, undefined);
+  it('has no people and no direct password grant, and requires TLS for external requests', () => {
+    assert.ok(production.users.every((user) => user.serviceAccountClientId !== undefined));
+    assert.ok(production.users.every((user) => user.credentials === undefined));
     assert.equal(production.sslRequired, 'external');
     for (const client of production.clients) assert.equal(client.directAccessGrantsEnabled, false);
   });
@@ -46,6 +47,55 @@ describe('the production realm', () => {
     assert.deepEqual(production.identityProviderMappers, dev.identityProviderMappers);
   });
 
+  it("keeps the BFF's service account with manage-users and nothing more, for sign-up from an invitation link (ADR 0035)", () => {
+    assert.deepEqual(production.users, [
+      {
+        username: 'service-account-elysion-bff',
+        enabled: true,
+        serviceAccountClientId: 'elysion-bff',
+        realmRoles: ['default-roles-elysion'],
+        clientRoles: { 'realm-management': ['manage-users'] },
+      },
+    ]);
+  });
+
+  it('keeps the registration closed: an account is only made from an invitation link', () => {
+    assert.equal(dev.registrationAllowed, false);
+    assert.equal(production.registrationAllowed, false);
+  });
+
+  it('slows down password guessing and holds local passwords to a policy, since the login is on the Internet (#972)', () => {
+    assert.equal(production.bruteForceProtected, true);
+    assert.equal(production.permanentLockout, false);
+    assert.ok(production.failureFactor > 0 && production.failureFactor <= 10);
+    assert.match(production.passwordPolicy, /length\(8\)/);
+    assert.match(production.passwordPolicy, /notEmail/);
+  });
+
+  it('links a first sign-in through the identity provider to an existing account only after its password (#972)', () => {
+    const flows = production.authenticationFlows;
+    const first = flows.find((f) => f.alias === 'elysion first broker login');
+    assert.equal(
+      production.identityProviders.find((p) => p.alias === 'microsoft').firstBrokerLoginFlowAlias,
+      first.alias,
+    );
+    assert.ok(
+      flows.every((f) =>
+        f.authenticationExecutions.every((e) => e.authenticator !== 'idp-auto-link'),
+      ),
+    );
+    const link = flows.find(
+      (f) => f.alias === first.authenticationExecutions.find((e) => e.authenticatorFlow).flowAlias,
+    );
+    assert.deepEqual(
+      link.authenticationExecutions.map((e) => [e.authenticator, e.requirement]),
+      [
+        ['idp-confirm-link', 'REQUIRED'],
+        ['idp-username-password-form', 'REQUIRED'],
+      ],
+    );
+  });
+
   it('limits a session to 8 hours, the window of a change in the directory (ADR 0027)', () => {
     assert.equal(production.ssoSessionMaxLifespan, 28800);
   });
@@ -66,10 +116,20 @@ describe('the production realm', () => {
         { clientId: 'example-sync' },
         { clientId: 'elysion-bff', secret: 'x' },
       ],
+      users: [
+        { username: 'someone' },
+        { username: 'service-account-acme-example', serviceAccountClientId: 'acme-example' },
+        { username: 'service-account-example-sync', serviceAccountClientId: 'example-sync' },
+      ],
     };
+    const built = buildProductionRealm(realm);
     assert.deepEqual(
-      buildProductionRealm(realm).clients.map((c) => c.clientId),
+      built.clients.map((c) => c.clientId),
       ['example-sync', 'elysion-bff'],
+    );
+    assert.deepEqual(
+      built.users.map((u) => u.username),
+      ['service-account-example-sync'],
     );
   });
 
