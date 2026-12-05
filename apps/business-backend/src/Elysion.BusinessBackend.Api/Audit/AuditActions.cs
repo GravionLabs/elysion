@@ -56,6 +56,12 @@ public static class AuditActions
     /// <summary>A webhook was deleted (#853); subject and details as for <see cref="WebhookCreated"/>.</summary>
     public const string WebhookDeleted = "webhook.deleted";
 
+    /// <summary>
+    /// The URL of a webhook was changed (#972): it now sends elsewhere, as a new webhook would; subject as for
+    /// <see cref="WebhookCreated"/>; details: <c>webhookId</c>, <c>previousHost</c>, <c>host</c>.
+    /// </summary>
+    public const string WebhookUrlChanged = "webhook.url-changed";
+
     public const string InvitationCreated = "invitation.created";
     public const string InvitationRevoked = "invitation.revoked";
     public const string InvitationAccepted = "invitation.accepted";

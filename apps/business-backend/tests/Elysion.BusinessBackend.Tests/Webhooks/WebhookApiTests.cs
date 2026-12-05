@@ -58,6 +58,29 @@ public class WebhookApiTests : WebhookTestBase
         (await owner.GetFromJsonAsync<JsonElement[]>($"/boards/{Board.Id}/webhooks"))!.ShouldBeEmpty();
     }
 
+    [Test]
+    public async Task Pointing_a_webhook_elsewhere_is_in_the_audit_log_with_both_hosts_and_the_same_url_is_not()
+    {
+        var created = await RegisterAsync("https://hooks.example.com/t/abc?token=secret");
+        var id = created.GetProperty("id").GetGuid();
+        using var owner = As("owner");
+
+        (await owner.PatchAsync($"/boards/{Board.Id}/webhooks/{id}",
+            Json(new { url = "https://hooks.example.com/t/abc?token=secret" }))).EnsureSuccessStatusCode();
+        (await owner.PatchAsync($"/boards/{Board.Id}/webhooks/{id}",
+            Json(new { url = "https://elsewhere.example.net/x?token=other" }))).EnsureSuccessStatusCode();
+
+        var changed = await Query(db => db.AuditEntries.AsNoTracking()
+            .Where(e => e.Action == AuditActions.WebhookUrlChanged)
+            .ToListAsync());
+        var entry = changed.ShouldHaveSingleItem();
+        entry.SubjectId.ShouldBe(Board.Id);
+        var details = entry.Details!;
+        details.ShouldContain("hooks.example.com");
+        details.ShouldContain("elsewhere.example.net");
+        details.ShouldNotContain("token");
+    }
+
     [TestCase("editor", HttpStatusCode.Forbidden)]
     [TestCase("viewer", HttpStatusCode.Forbidden)]
     [TestCase("stranger", HttpStatusCode.NotFound)]

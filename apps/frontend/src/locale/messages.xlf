@@ -2017,9 +2017,17 @@
         <source><ph id="0" equiv="actor" disp="actor"/> deleted the webhook to <ph id="1" equiv="host" disp="text(entry, &apos;host&apos;)"/></source>
       </segment>
     </unit>
-    <unit id="audit.invitation.created">
+    <unit id="audit.webhook.url-changed">
       <notes>
         <note category="location">src/app/audit/audit.ts:78</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> changed a webhook from <ph id="1" equiv="previousHost" disp="text(entry, &apos;previousHost&apos;)"/> to <ph id="2" equiv="host" disp="text(entry, &apos;host&apos;)"/></source>
+      </segment>
+    </unit>
+    <unit id="audit.invitation.created">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:80</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> made an invitation link for the role <ph id="1" equiv="role" disp="role"/></source>
@@ -2027,7 +2035,7 @@
     </unit>
     <unit id="audit.invitation.revoked">
       <notes>
-        <note category="location">src/app/audit/audit.ts:80</note>
+        <note category="location">src/app/audit/audit.ts:82</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> revoked an invitation link</source>
@@ -2035,7 +2043,7 @@
     </unit>
     <unit id="audit.invitation.accepted">
       <notes>
-        <note category="location">src/app/audit/audit.ts:82</note>
+        <note category="location">src/app/audit/audit.ts:84</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> joined with an invitation link as <ph id="1" equiv="role" disp="role"/></source>
@@ -2043,7 +2051,7 @@
     </unit>
     <unit id="audit.snapshot.deleted">
       <notes>
-        <note category="location">src/app/audit/audit.ts:84</note>
+        <note category="location">src/app/audit/audit.ts:86</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> deleted a saved version of the board</source>
@@ -2051,7 +2059,7 @@
     </unit>
     <unit id="audit.snapshot.restored">
       <notes>
-        <note category="location">src/app/audit/audit.ts:86</note>
+        <note category="location">src/app/audit/audit.ts:88</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> restored a version of the board</source>

@@ -44,6 +44,13 @@ public sealed class UserProvisioningService(
 
     public const string SubjectClaim = "sub";
     public const string EmailClaim = "email";
+
+    /// <summary>
+    /// <c>false</c> when the identity provider does not vouch for the address: an account made by sign-up from an invitation link
+    /// takes any address the person types (ADR 0035). Such an address is not kept (#972).
+    /// </summary>
+    public const string EmailVerifiedClaim = "email_verified";
+
     public const string PreferredUsernameClaim = "preferred_username";
     public const string NameClaim = "name";
 
@@ -71,7 +78,10 @@ public sealed class UserProvisioningService(
 
         // An integration (a Keycloak service account, ADR 0033) has no email; its name is its client id.
         var isIntegration = CallerCredential.IsIntegration(principal);
-        var email = isIntegration ? null : Claim(principal, EmailClaim);
+        // An address the provider marks as unverified is not the person's until they prove it: kept, it would be found by
+        // "add a member by e-mail" and adopt the directory's pending groups of whoever owns it (#972). No claim at all (a provider
+        // that does not send it) keeps today's trust in the address.
+        var email = isIntegration || IsUnverified(principal) ? null : Claim(principal, EmailClaim);
         var displayName = isIntegration
             ? Claim(principal, AuthorizedPartyClaim) ?? Claim(principal, ClientIdClaim) ?? subject
             : DisplayNameOf(Claim(principal, PreferredUsernameClaim),
@@ -191,6 +201,9 @@ public sealed class UserProvisioningService(
             cancellationToken);
         cache.Set(key, hash, GroupClaimMemory);
     }
+
+    private static bool IsUnverified(ClaimsPrincipal principal) =>
+        string.Equals(principal.FindFirst(EmailVerifiedClaim)?.Value, "false", StringComparison.OrdinalIgnoreCase);
 
     private static string? Claim(ClaimsPrincipal principal, string type)
     {
