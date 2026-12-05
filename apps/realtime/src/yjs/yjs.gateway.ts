@@ -8,6 +8,7 @@ import {
   type ConnectionContext,
   createConnectionContext,
   runInConnection,
+  startConnectSpan,
 } from '@elysion/node-logging';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway } from '@nestjs/websockets';
@@ -78,19 +79,32 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // or asks of the business backend carries it, so one id follows a board from the socket to a failed save.
     const context = createConnectionContext(request);
     this.contextByClient.set(client, context);
-    runInConnection(context, () => this.open(client, request, context));
+    // The connect's span (#891), below Traefik's: the token check and loading the board are its children. It ends once
+    // the connection is let in or refused; the messages that follow are not part of it.
+    const span = startConnectSpan(request, context);
+    runInConnection(context, () =>
+      span.run(() => this.open(client, request, context, (admitted) => span.end({ admitted }))),
+    );
   }
 
-  private open(client: WebSocket, request: IncomingMessage, context: ConnectionContext): void {
+  private open(
+    client: WebSocket,
+    request: IncomingMessage,
+    context: ConnectionContext,
+    admitted: (admitted: boolean) => void,
+  ): void {
     const { boardId, token, generation } = this.readQuery(request);
     if (!boardId) {
       client.close(1008, 'Missing board id');
+      admitted(false);
       return;
     }
 
     // Messages can arrive while the token is being checked and the board's stored state is loading (the browser
     // sends its first sync step on open); handling them in order after the admission keeps them from being dropped.
-    let queue: Promise<void> = this.admit(client, boardId, token, generation);
+    let queue: Promise<void> = this.admit(client, boardId, token, generation).finally(() =>
+      admitted(this.roomByClient.has(client)),
+    );
     // A socket's callbacks run outside the context they were registered in: enter the connection's again.
     client.on('message', (data: RawData) => {
       runInConnection(context, () => {

@@ -172,7 +172,8 @@ services:
 
   # The log viewer of the dev stack (ADR 0034): the standalone Aspire dashboard, MIT, one container, telemetry in memory only
   # (gone when the container stops, so no volume). Not part of `docker compose up` or `pnpm demo` (the `logs` profile);
-  # `pnpm dev:logs` starts it with the stack and points the three services and Traefik at its OTLP/HTTP port (18890).
+  # `pnpm dev:logs` starts it with the stack and points the three services and Traefik at its OTLP/HTTP port (18890), for
+  # their logs and their traces (#891).
   # Its UI is http://localhost:18888 (docker-compose.dev.yml publishes the UI and the OTLP/HTTP port on the loopback).
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.2
@@ -231,6 +232,8 @@ services:
       REALTIME_URL: http://realtime:3000
       # Also send every log line to the log viewer (the `logs` profile, `pnpm dev:logs`, ADR 0025); empty: nothing is sent.
       OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: ${LOGS_OTLP_ENDPOINT:-}
+      # And the traces (#891), switched by the same setting: empty, nothing is traced.
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${LOGS_OTLP_ENDPOINT:+http://aspire-dashboard:18890/v1/traces}
     depends_on:
       postgres:
         condition: service_healthy
@@ -256,6 +259,8 @@ services:
       PUBLIC_API_RATE_LIMIT_PER_MINUTE: ${PUBLIC_API_RATE_LIMIT_PER_MINUTE:-600}
       # Also send every log line to the log viewer (the `logs` profile, `pnpm dev:logs`, ADR 0025); empty: nothing is sent.
       OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: ${LOGS_OTLP_ENDPOINT:-}
+      # And the traces (#891), switched by the same setting: empty, nothing is traced.
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${LOGS_OTLP_ENDPOINT:+http://aspire-dashboard:18890/v1/traces}
     depends_on:
       - business-backend
     labels:
@@ -297,6 +302,14 @@ services:
       - 'traefik.http.routers.csp-report.priority=100'
       - 'traefik.http.routers.csp-report.middlewares=security-headers,rate-limit'
       - 'traefik.http.routers.csp-report.service=bff'
+      # Accepting an invitation carries its secret in the path, and Traefik's spans record the path (`url.path`, `url.full`)
+      # with no way to redact part of it: this route gets no span at the edge (#891), only the BFF's, which has the route
+      # pattern. Otherwise the router `bff`: the same middlewares, the longer rule wins.
+      - 'traefik.http.routers.bff-invitation-accept.rule=PathRegexp(`^/api/invitations/[^/]+/accept$`)'
+      - 'traefik.http.routers.bff-invitation-accept.priority=100'
+      - 'traefik.http.routers.bff-invitation-accept.middlewares=security-headers,cors,rate-limit,bff-auth@file'
+      - 'traefik.http.routers.bff-invitation-accept.service=bff'
+      - 'traefik.http.routers.bff-invitation-accept.observability.tracing=false'
       # The public API (ADR 0033): scripts with a personal access token or an integration's token, not browsers. No CORS and no
       # forwardAuth (the BFF's guard checks every request itself), a body limit of 1 MiB and a rate limit per client address: a
       # flood guard that also bounds made-up tokens, each of which costs the BFF a lookup. The limit per token, with its RateLimit-*
@@ -330,6 +343,8 @@ services:
       INTERNAL_API_SECRET: dev-only-internal-api-secret-change-me-0123456789
       # Also send every log line to the log viewer (the `logs` profile, `pnpm dev:logs`, ADR 0025); empty: nothing is sent.
       OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: ${LOGS_OTLP_ENDPOINT:-}
+      # And the traces (#891), switched by the same setting: empty, nothing is traced.
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${LOGS_OTLP_ENDPOINT:+http://aspire-dashboard:18890/v1/traces}
     depends_on:
       - business-backend
       - valkey
@@ -362,6 +377,12 @@ services:
       - 'traefik.http.routers.frontend.rule=PathPrefix(`/`)'
       - 'traefik.http.routers.frontend.priority=1' # every more specific route wins
       - 'traefik.http.services.frontend.loadbalancer.server.port=8080'
+      # The invitation link (`/invite/<token>`) carries its secret in the path: no span at the edge for it (#891), as for
+      # `bff-invitation-accept`.
+      - 'traefik.http.routers.frontend-invite.rule=PathPrefix(`/invite/`)'
+      - 'traefik.http.routers.frontend-invite.priority=2'
+      - 'traefik.http.routers.frontend-invite.service=frontend'
+      - 'traefik.http.routers.frontend-invite.observability.tracing=false'
     networks:
       - elysion
 

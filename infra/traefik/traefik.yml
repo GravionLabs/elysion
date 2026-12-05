@@ -54,6 +54,8 @@ accessLog:
         X-Request-Id: keep
   # logs:otlp (`pnpm dev:logs` replaces this line with the export to the log viewer, scripts/traefik-logs-config.mjs)
 
+# tracing:otlp (`pnpm dev:logs` replaces this line with the export of traces to the log viewer, scripts/traefik-logs-config.mjs)
+
 # Request counts and durations per entry point, router and service (docs/specs/gateway.md).
 metrics:
   prometheus:
