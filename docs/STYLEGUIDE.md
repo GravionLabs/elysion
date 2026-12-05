@@ -4,7 +4,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 
 ## Tokens
 
-- All values live in `packages/design-tokens/tokens.css` (CSS custom properties, `--c-*` for colors, `--radius-*`, `--shadow*`, `--transition-fast`). This guide names roles, never values.
+- All values live in [`packages/design-tokens/tokens.css`](../packages/design-tokens/tokens.css) (CSS custom properties, `--c-*` for colors, `--radius-*`, `--shadow*`, `--transition-fast`). This guide names roles, never values. The brand decision (name, palette direction) is in [the brand page](brand/README.md).
 - Never hard-code a color, size, radius or shadow in a component; use a token.
 - A new token needs a role name and an entry in the token file, not in this guide.
 - Planned by #949 (not yet in the file): elevation `--shadow-1..3`, radius `--radius-s/m/l`, and a type scale. Until they land, use the existing `--radius-md`, `--radius-xl` and `--shadow*` tokens.
