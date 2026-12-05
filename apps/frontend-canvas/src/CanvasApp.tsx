@@ -34,7 +34,7 @@ import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
 import { SceneStore } from './scene-store';
 import { scrollToCenter } from './minimap-geometry';
-import { ZOOM_STEP, zoomAbout } from './zoom';
+import { ZOOM_STEP, fitOnOpen, zoomAbout } from './zoom';
 import { isAllowedLibraryUrl, libraryAdapter, parseAddLibrary } from './library-store';
 import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18n';
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
@@ -500,6 +500,8 @@ export function CanvasApp({
   const [epoch, setEpoch] = useState(0);
   const maxElementsRef = useRef(maxElements);
   maxElementsRef.current = maxElements;
+  // The board opens fitted into the view once, on the first sync (#954); a reconnect or a replaced document keeps the view.
+  const openFitted = useRef(false);
   const bindingRef = useRef<ExcalidrawYjsBinding | null>(null);
   const presenceRef = useRef<PresenceSync | null>(null);
   const followRef = useRef<FollowController | null>(null);
@@ -713,6 +715,27 @@ export function CanvasApp({
       onSynced: () => {
         void offlineWork.synced(connection.client?.generation ?? '');
         syncedCallback.current?.();
+        // Before following starts, so that a follower's view of the target is not overwritten.
+        if (!openFitted.current && apiRef.current) {
+          openFitted.current = true;
+          const api = apiRef.current;
+          fitOnOpen({
+            getSceneElements: () => api.getSceneElements(),
+            scrollToContent: (target, options) =>
+              api.scrollToContent(target as ReturnType<typeof api.getSceneElements>, options),
+            resetView: () => {
+              const { zoom } = api.getAppState();
+              api.updateScene({
+                appState: {
+                  scrollX: 0,
+                  scrollY: 0,
+                  zoom: { value: 1 as typeof zoom.value },
+                },
+                captureUpdate: CaptureUpdateAction.NEVER,
+              });
+            },
+          });
+        }
         followRef.current?.synced();
         // The voting is the server's: ask for it (a late joiner, a reconnect). The old document key goes.
         void votingSync.refresh();
