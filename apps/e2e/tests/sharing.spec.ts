@@ -4,10 +4,12 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  deleteRoomsNamed,
   expectAccessible,
   login,
   loginThroughMicrosoft,
   openBoardList,
+  roomLinks,
   usablePage,
 } from './helpers.js';
 
@@ -25,10 +27,7 @@ const BOARD = 'E2E share room board';
 
 let a: Page;
 
-const roomLink = (page: Page) =>
-  page
-    .getByRole('navigation', { name: 'Rooms' })
-    .getByRole('link', { name: new RegExp(`^${ROOM} \\d+$`) });
+const roomLink = (page: Page) => roomLinks(page, ROOM);
 const dialog = (page: Page) => page.getByRole('dialog', { name: /^Share/ });
 
 test.beforeAll(async ({ browser }) => {
@@ -36,25 +35,13 @@ test.beforeAll(async ({ browser }) => {
   const erika = await loginThroughMicrosoft(browser, PERSON);
   await erika.context().close();
   a = await login(browser, USER_A);
-  await deleteRooms(a);
+  await deleteRoomsNamed(a, ROOM);
 });
-
-/** Deletes every room of ours with the name: one left by a run that died half way would make `roomLink` ambiguous. */
-async function deleteRooms(page: Page): Promise<void> {
-  await openBoardList(page);
-  while (await roomLink(page).count()) {
-    const count = await roomLink(page).count();
-    await roomLink(page).first().click();
-    await page.getByRole('button', { name: 'Delete room' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
-    await expect(roomLink(page)).toHaveCount(count - 1);
-  }
-}
 
 test.afterAll(async () => {
   if (a) {
     a = await usablePage(a);
-    await deleteRooms(a);
+    await deleteRoomsNamed(a, ROOM);
     await openBoardList(a);
     await deleteBoardsNamed(a, BOARD);
   }
