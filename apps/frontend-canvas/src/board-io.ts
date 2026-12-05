@@ -49,6 +49,24 @@ export async function exportThumbnail(api: ExcalidrawImperativeAPI): Promise<Blo
 }
 
 /**
+ * The preview picture of a template: the text of an `.excalidraw` file drawn like a board's thumbnail (#953). `null` for a scene
+ * without live elements or a text that is not one. The scene's elements are in their stored colors, which is what `thumbnailOf` wants.
+ */
+export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
+  let parsed: { elements?: unknown; files?: unknown };
+  try {
+    parsed = JSON.parse(scene) as { elements?: unknown; files?: unknown };
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed.elements)) return null;
+  const live = (parsed.elements as ExcalidrawElement[]).filter(
+    (element) => !element.isDeleted,
+  ) as NonDeletedExcalidrawElement[];
+  return thumbnailOf(live, {}, (parsed.files ?? {}) as BinaryFiles);
+}
+
+/**
  * The thumbnail of some elements (the scene, or a stored version of the board, #846): the same picture whatever the source.
  * `elements` are in their stored colors; deleted ones are not drawn.
  */

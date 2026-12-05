@@ -81,19 +81,19 @@
   }
 }
 
+// The tiles fill the width: as many columns of at least 150px as fit.
 .template-tiles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
 }
 
 .create .template-option {
   position: relative;
   display: grid;
-  flex: 0 1 200px;
   align-content: start;
   gap: 2px;
-  min-width: 140px;
+  min-width: 0;
   padding: 10px 12px;
   color: var(--c-text);
   font-size: var(--text-l);
@@ -127,6 +127,21 @@
     overflow: hidden;
     opacity: 0;
     pointer-events: none;
+  }
+
+  // The preview picture, 480 by 300 like the board cards'.
+  .template-picture {
+    display: block;
+    margin-bottom: 6px;
+    overflow: hidden;
+    aspect-ratio: 8 / 5;
+    background: var(--c-surface-1);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-s);
+
+    &.blank {
+      background: var(--c-surface-1);
+    }
   }
 
   .template-name {

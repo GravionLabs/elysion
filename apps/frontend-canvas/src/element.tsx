@@ -3,7 +3,7 @@ import { CanvasApp, type CanvasControls } from './CanvasApp';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
-import type { ExportFormat, ExportOptions } from './board-io';
+import { thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
 import type { FileStore } from './yjs/files';
@@ -40,6 +40,14 @@ const OBSERVED_ATTRIBUTES = [
 class ElysionCanvasElement extends HTMLElement {
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRIBUTES;
+  }
+
+  /**
+   * The preview picture of a scene (the text of an `.excalidraw` file, a template's) as a 480 by 300 PNG, or `null` when it has
+   * nothing to draw (#953). Static: it needs no board, so the shell draws the template cards without mounting a canvas.
+   */
+  static previewScene(scene: string): Promise<Blob | null> {
+    return thumbnailOfScene(scene);
   }
 
   #root: Root | null = null;
