@@ -9,6 +9,18 @@ const ELEMENT_OBSERVES = (
 ).observedAttributes;
 
 describe('elysion-canvas custom element', () => {
+  it('previews a scene without a board and gives nothing for an empty or unreadable one (#953)', async () => {
+    const element = customElements.get(ELEMENT_TAG_NAME) as unknown as {
+      previewScene(scene: string): Promise<Blob | null>;
+    };
+
+    expect(await element.previewScene('not json')).toBeNull();
+    expect(await element.previewScene('{}')).toBeNull();
+    expect(
+      await element.previewScene(JSON.stringify({ elements: [{ isDeleted: true }] })),
+    ).toBeNull();
+  });
+
   it('registers itself and renders when attached to the DOM', async () => {
     expect(customElements.get(ELEMENT_TAG_NAME)).toBeDefined();
 

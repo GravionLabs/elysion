@@ -12,6 +12,7 @@ import { FAKE_USER, provideFakeSession } from '../auth/testing';
 import { SessionService } from '../auth/session.service';
 import { BoardList, boardInitials, boardTint, sortBoards } from './board-list';
 import { RoomPdfExporter } from './room-pdf-export';
+import { TemplatePreviews } from './template-preview';
 
 const board = (
   id: string,
@@ -126,6 +127,11 @@ describe('BoardList', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideFakeSession(),
+        // The pictures need the canvas bundle, which the unit tests do not load; template-preview.spec.ts covers the real one.
+        {
+          provide: TemplatePreviews,
+          useValue: { urlOf: (id: string) => Promise.resolve(`blob:preview-${id}`) },
+        },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -384,6 +390,21 @@ describe('BoardList', () => {
       expect(optionNames()).toEqual(['Blank', 'Retrospective', 'Kanban']);
       expect(radios().map((radio) => radio.checked)).toEqual([true, false, false]);
       expect(text()).toContain('Three columns.');
+    });
+
+    it('draws a preview picture on every template card; Blank, the first card, has an empty page (#953)', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const cards = [...el().querySelectorAll('label.template-option')];
+
+      expect(cards[0].querySelector('.template-picture.blank')).not.toBeNull();
+      expect(cards[0].querySelector('img')).toBeNull();
+      expect(cards.slice(1).map((c) => c.querySelector('img')?.getAttribute('src'))).toEqual([
+        'blob:preview-t-retro',
+        'blob:preview-t-kanban',
+      ]);
+      // The picture is decoration: the name and description are the card's text.
+      expect(cards[1].querySelector('.template-picture')?.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('creates a blank board without a template by default', async () => {
