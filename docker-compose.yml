@@ -11,7 +11,8 @@ name: elysion
 # This file is also what `pnpm dev:stack` runs, with docker-compose.dev.yml on top: that file only adds host ports (Postgres,
 # Valkey, the Traefik dashboard) and RustFS, for working on an app on the host (`pnpm dev:infra`, ADR 0023).
 # Settings you may want to change are in .env (copy .env.example). The identity provider is wired to `localhost`, so this
-# is for the machine it runs on. Not a production setup: dev-mode Keycloak, development secrets.
+# is for the machine it runs on. Not a production setup: dev-mode Keycloak, development secrets; for one host in production put
+# docker-compose.prod.yml on top (docs/self-hosting.md, "Run it with Docker Compose").
 
 services:
   traefik:
