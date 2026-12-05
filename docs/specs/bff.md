@@ -147,9 +147,10 @@ personal access tokens and integration tokens there only.
   `PublicRoomMembersController`, `PublicSnapshotsController`, and the webhooks of "Webhooks" below): `GET /me` (no scope); boards `GET`, `POST /boards`, `GET`, `PATCH`,
   `DELETE /boards/:id`, `POST /boards/:id/duplicate`, `GET /boards/:id/elements`, `GET /boards/:id/files/:fileId`; rooms `GET /rooms`,
   `GET /rooms/:id`; members `GET`, `POST /boards/:id/members`, `PATCH`, `DELETE /boards/:id/members/:userId`, the same under
-  `/rooms/:id/members`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`. Scopes: `boards:read`
-  to read, `boards:write` for boards, `members:write` for members, `snapshots:write` to save a version. Snapshot rename, delete,
-  restore and copy are not in v1 (browser only).
+  `/rooms/:id/members`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`,
+  `POST /boards/:id/snapshots/:snapshotId/restore` (#962: the backend's restore of the History panel, owners only, with the 35-second
+  wait of an element write). Scopes: `boards:read` to read, `boards:write` for boards, `members:write` for members, `snapshots:write`
+  to save and restore a version. Snapshot rename, delete and copy are not in v1 (browser only).
 - **Authorization is the backend's.** Every route passes the caller's token on to the business backend, which decides as for the
   browser; the BFF only checks the shape (a non-UUID id is `404`, a body of the wrong type `400`, both without a call). **Invariant:**
   every public route calls the backend with the token, so a revoke the guard's 30-second cache has not seen yet is refused by the

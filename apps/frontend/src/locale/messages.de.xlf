@@ -6455,8 +6455,8 @@
         <note category="location">src/app/settings/scope-labels.ts:11</note>
       </notes>
       <segment>
-        <source>Save versions of boards</source>
-        <target>Versionen von Boards speichern</target>
+        <source>Save and restore versions of boards</source>
+        <target>Versionen von Boards speichern und wiederherstellen</target>
       </segment>
     </unit>
     <unit id="tokens.scope.webhooksWrite">

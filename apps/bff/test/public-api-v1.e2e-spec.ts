@@ -634,7 +634,48 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       expectContract('get', '/public/v1/boards/{id}/snapshots/{snapshotId}', response);
     });
 
-    it('has no rename, delete, restore or copy in v1', async () => {
+    it('is restored by an owner with snapshots:write, like the History panel: "Before restore" first', async () => {
+      const retro = board('Retro', '2026-10-01T10:00:00Z');
+      const kept = snapshot(randomUUID(), '2026-10-01T11:00:00Z');
+      const before = {
+        ...snapshot(randomUUID(), '2026-10-01T12:00:00Z'),
+        kind: 'BeforeRestore',
+        name: 'Before restore',
+        author: null,
+      };
+      upstream.snapshotAnswer = { status: 200, body: { before } };
+      const path = `/public/v1/boards/${retro.id}/snapshots/${kept.id}/restore`;
+
+      const response = await call('post', path, SNAPSHOTS).expect(200);
+
+      expect(response.body).toEqual({ before });
+      // The panel's restore of the backend, with the token: the backend checks the owner role and keeps "Before restore".
+      expect(upstream.lastSnapshotRequest).toEqual({
+        method: 'POST',
+        path: `/boards/${retro.id}/snapshots/${kept.id}/restore`,
+        body: null,
+      });
+      expectContract('post', '/public/v1/boards/{id}/snapshots/{snapshotId}/restore', response);
+    });
+
+    it('refuses a restore by an editor or viewer (403), of a missing version (404) or a lost one (410)', async () => {
+      const retro = board('Retro', '2026-10-01T10:00:00Z');
+      const path = `/public/v1/boards/${retro.id}/snapshots/${randomUUID()}/restore`;
+
+      for (const status of [403, 404, 410, 503]) {
+        upstream.snapshotAnswer = { status };
+        const response = await call('post', path, SNAPSHOTS).expect(status);
+        expect(response.headers['content-type'], String(status)).toMatch(PROBLEM);
+        expectContract('post', '/public/v1/boards/{id}/snapshots/{snapshotId}/restore', response);
+      }
+      await call(
+        'post',
+        `/public/v1/boards/${retro.id}/snapshots/not-a-uuid/restore`,
+        SNAPSHOTS,
+      ).expect(404);
+    });
+
+    it('has no rename, delete or copy in v1', async () => {
       const retro = board('Retro', '2026-10-01T10:00:00Z');
       const id = randomUUID();
       const path = `/public/v1/boards/${retro.id}/snapshots/${id}`;
@@ -642,7 +683,6 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       for (const [method, url] of [
         ['patch', path],
         ['delete', path],
-        ['post', `${path}/restore`],
         ['post', `${path}/copy`],
       ] as const) {
         const response = await call(method, url, ALL).expect(404);
@@ -709,6 +749,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['get', `${b}/snapshots`, WRITE, 'boards:read'],
         ['post', `${b}/snapshots`, READ, 'snapshots:write'],
         ['get', `${b}/snapshots/${snapshotId}`, WRITE, 'boards:read'],
+        ['post', `${b}/snapshots/${snapshotId}/restore`, WRITE, 'snapshots:write'],
+        ['post', `${b}/snapshots/${snapshotId}/restore`, READ, 'snapshots:write'],
         ['get', '/public/v1/rooms', WRITE, 'boards:read'],
         ['get', r, WRITE, 'boards:read'],
         ['get', `${r}/members`, WRITE, 'boards:read'],
@@ -762,6 +804,7 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['get', `${foreign}/snapshots`],
         ['post', `${foreign}/snapshots`],
         ['get', `${foreign}/snapshots/${randomUUID()}`],
+        ['post', `${foreign}/snapshots/${randomUUID()}/restore`],
         ['get', foreignRoom],
         ['get', `${foreignRoom}/members`],
         ['post', `${foreignRoom}/members`],

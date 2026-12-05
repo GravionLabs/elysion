@@ -35,23 +35,24 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 
 ## What v1 has
 
-| Resource  | Routes (under `/public/v1`)                                                                                                                                                                                 | Scope                                            |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Caller    | `GET /me`                                                                                                                                                                                                   | none                                             |
-| Boards    | `GET /boards` (`?roomId=` for one room), `GET /boards/{id}`, `POST /boards`, `PATCH /boards/{id}`, `DELETE /boards/{id}`, `POST /boards/{id}/duplicate`                                                     | `boards:read` to read, `boards:write` to change  |
-| Elements  | `GET /boards/{id}/elements`, `GET /boards/{id}/files/{fileId}`; `PUT`, `PATCH /boards/{id}/elements`                                                                                                        | `boards:read` to read, `boards:write` to write   |
-| Rooms     | `GET /rooms`, `GET /rooms/{id}`                                                                                                                                                                             | `boards:read`                                    |
-| Members   | `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}`; the same under `/rooms/{id}/members`                                                                                   | `boards:read` to list, `members:write` to change |
-| Snapshots | `GET /boards/{id}/snapshots`, `POST /boards/{id}/snapshots`, `GET /boards/{id}/snapshots/{snapshotId}`                                                                                                      | `boards:read` to read, `snapshots:write` to save |
-| Webhooks  | `GET`, `POST /boards/{id}/webhooks`, `GET`, `PATCH`, `DELETE /boards/{id}/webhooks/{webhookId}`, `.../test`, `.../deliveries`, `.../redeliver`; the same under `/webhooks` for every board (administrators) | `webhooks:write`                                 |
+| Resource  | Routes (under `/public/v1`)                                                                                                                                                                                 | Scope                                                        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Caller    | `GET /me`                                                                                                                                                                                                   | none                                                         |
+| Boards    | `GET /boards` (`?roomId=` for one room), `GET /boards/{id}`, `POST /boards`, `PATCH /boards/{id}`, `DELETE /boards/{id}`, `POST /boards/{id}/duplicate`                                                     | `boards:read` to read, `boards:write` to change              |
+| Elements  | `GET /boards/{id}/elements`, `GET /boards/{id}/files/{fileId}`; `PUT`, `PATCH /boards/{id}/elements`                                                                                                        | `boards:read` to read, `boards:write` to write               |
+| Rooms     | `GET /rooms`, `GET /rooms/{id}`                                                                                                                                                                             | `boards:read`                                                |
+| Members   | `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}`; the same under `/rooms/{id}/members`                                                                                   | `boards:read` to list, `members:write` to change             |
+| Snapshots | `GET /boards/{id}/snapshots`, `POST /boards/{id}/snapshots`, `GET /boards/{id}/snapshots/{snapshotId}`, `POST /boards/{id}/snapshots/{snapshotId}/restore`                                                  | `boards:read` to read, `snapshots:write` to save and restore |
+| Webhooks  | `GET`, `POST /boards/{id}/webhooks`, `GET`, `PATCH`, `DELETE /boards/{id}/webhooks/{webhookId}`, `.../test`, `.../deliveries`, `.../redeliver`; the same under `/webhooks` for every board (administrators) | `webhooks:write`                                             |
 
 - **The same rights as in the browser.** A token acts as its person (or integration) and never sees more: a board you are no member of is
   `404`, as if it did not exist; a viewer cannot rename (`403`); only owners delete a board and change its members.
 - **Elements** are the board as an Excalidraw scene (the `.excalidraw` format, version 2): the live elements in drawing order, and the images
   as links (`files.<id>.url`, a route of the API that needs `boards:read`), never inline. It is the state of the last save, at most about 10
   seconds behind an open board. They are written with `boards:write`, see [Writing elements](#writing-elements).
-- **Snapshots** (the versions of a board) can be listed, saved and read as JSON (the version and its scene, like the elements). **Renaming,
-  deleting and restoring a version, and opening one as a new board, are not in v1**: they are in the browser only.
+- **Snapshots** (the versions of a board) can be listed, saved, read as JSON (the version and its scene, like the elements) and restored,
+  see [Restoring a version](#restoring-a-version). **Renaming and deleting a version, and opening one as a new board, are not in v1**:
+  they are in the browser only.
 - **Webhooks** tell your service when a board changes instead of it asking: an owner registers a URL for a board's events, an
   administrator for every board's. The events, the payloads, the retries and how to check the `Elysion-Signature` are in
   [webhooks.md](webhooks.md).
@@ -101,6 +102,26 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 # {"changed":1,"deleted":0}
 ```
 
+## Restoring a version
+
+`POST /public/v1/boards/{id}/snapshots/{snapshotId}/restore` (scope `snapshots:write`, no body) does what **Restore** in the History panel
+does, and only an **owner** of the board may (an editor or a viewer gets `403`). The board as it is now is kept first as a version named
+"Before restore" (restoring that one undoes the restore), then the version replaces the live board for everybody who has it open. The
+answer is that "Before restore" version (`null` when the board had nothing stored yet):
+
+```sh
+VERSION=$(curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/boards/$BOARD/snapshots \
+  | jq -r '.items[0].id')
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  https://elysion.example.com/public/v1/boards/$BOARD/snapshots/$VERSION/restore
+# {"before":{"id":"…","kind":"BeforeRestore","name":"Before restore","author":null,…}}
+```
+
+It has the same effects as the panel: the restore is in the audit log (`snapshot.restored`), and the changed board sends
+`board.content.changed` to the webhooks when it is stored ([webhooks.md](webhooks.md)); the "Before restore" version sends no
+`snapshot.created`. A version whose stored state is gone is `410`. When the realtime service or the object store is down the answer is
+`503` and the board is not restored (a "Before restore" version may have been kept); try again. Restoring into a new board is not in v1.
+
 ## Who can call
 
 A caller is one of three:
@@ -121,7 +142,7 @@ the browser. A scope only narrows that.
 | `boards:read`     | Reading boards, rooms, members and versions                              |
 | `boards:write`    | Creating, renaming, duplicating, deleting boards, writing their elements |
 | `members:write`   | Adding, changing and removing members                                    |
-| `snapshots:write` | Saving versions of boards                                                |
+| `snapshots:write` | Saving and restoring versions of boards                                  |
 | `webhooks:write`  | Registering and managing webhooks                                        |
 
 A route that needs a scope the credential does not have answers `403`. An unknown, expired or revoked token is `401`.
