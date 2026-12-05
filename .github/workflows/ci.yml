@@ -209,8 +209,7 @@ jobs:
         uses: GravionLabs/ci/versioning/determine-version@v1
         with:
           gitversion-config-file: GitVersion.yml
-          # Keeps the bumps of GitVersion.yml (`+semver:` only); v1 bumps from Conventional Commits by default.
-          conventional-commits: 'false'
+          # The bump comes from the Conventional Commits (the default of v1, #888): fix → patch, feat → minor, ! → major.
 
   images:
     name: Image ${{ matrix.image }}
