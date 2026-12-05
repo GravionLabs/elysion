@@ -105,6 +105,50 @@ describe('Toolbar undo, redo and zoom', () => {
   });
 });
 
+describe('Toolbar help button', () => {
+  it('sits after the fit button, at the end of the zoom group, and calls onHelp', () => {
+    const onHelp = vi.fn();
+    render(
+      <Toolbar
+        activeTool="selection"
+        onSelect={() => {}}
+        onZoom={() => {}}
+        zoomPercent={100}
+        onHelp={onHelp}
+      />,
+    );
+
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(help.getAttribute('title')).toBe('Help (?)');
+    expect(help.previousElementSibling?.getAttribute('aria-label')).toBe('Zoom to fit');
+    fireEvent.click(help);
+    expect(onHelp).toHaveBeenCalledTimes(1);
+  });
+
+  it('is shown to a viewer too', () => {
+    render(
+      <Toolbar
+        activeTool="selection"
+        onSelect={() => {}}
+        onZoom={() => {}}
+        zoomPercent={100}
+        onHelp={() => {}}
+        readOnly
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Help' })).toBeTruthy();
+  });
+
+  it('is not shown without a handler', () => {
+    render(
+      <Toolbar activeTool="selection" onSelect={() => {}} onZoom={() => {}} zoomPercent={100} />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Help' })).toBeNull();
+  });
+});
+
 describe('Toolbar inside CanvasApp', () => {
   it('switches the Excalidraw tool on click and stays in sync with keyboard shortcuts', async () => {
     const { container } = render(<CanvasApp boardId="test-board" />);
