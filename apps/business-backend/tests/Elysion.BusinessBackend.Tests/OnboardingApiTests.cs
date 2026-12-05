@@ -18,13 +18,17 @@ namespace Elysion.BusinessBackend.Tests;
 /// <summary>The first run (#960): one sample board per person, with the welcome template for its canvas.</summary>
 public class OnboardingApiTests
 {
+    private SqliteDatabase _database = null!;
     private ApiFactory _factory = null!;
     private HttpClient _client = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _factory = new ApiFactory();
+        // A relational database: the "once" rests on conditional updates in a transaction, which the in-memory provider lacks.
+        // Every request has a connection of its own, so requests can really run in parallel.
+        _database = new SqliteDatabase(concurrent: true);
+        _factory = new ApiFactory { Sqlite = _database };
         _client = _factory.CreateAuthenticatedClient("first-run");
     }
 
@@ -33,6 +37,7 @@ public class OnboardingApiTests
     {
         _client.Dispose();
         _factory.Dispose();
+        _database.Dispose();
     }
 
     private static Task<HttpResponseMessage> AskForSampleBoard(HttpClient client, string? language = "en") =>
@@ -72,6 +77,20 @@ public class OnboardingApiTests
         var onboardedAt = await InDatabaseAsync(_factory,
             db => db.Users.Where(u => u.Subject == "first-run").Select(u => u.OnboardedAt).SingleAsync());
         onboardedAt.ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task Parallel_first_calls_make_one_sample_board()
+    {
+        await _client
+            .GetAsync("/boards"); // provisions the person, so the calls race on onboarding, not on provisioning
+
+        var responses =
+            await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AskForSampleBoard(_client))));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).ShouldBe(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.NoContent).ShouldBe(5);
+        (await _client.GetFromJsonAsync<List<BoardDto>>("/boards"))!.Count.ShouldBe(1);
     }
 
     [Test]
@@ -137,6 +156,18 @@ public class OnboardingApiTests
         (await _client.DeleteAsync($"/boards/{board.Id}/starter-template")).StatusCode
             .ShouldBe(HttpStatusCode.NoContent);
         (await _client.GetFromJsonAsync<BoardDto>($"/boards/{board.Id}"))!.StarterTemplateId.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Parallel_calls_hand_out_the_starter_template_once()
+    {
+        var board = (await (await AskForSampleBoard(_client)).Content.ReadFromJsonAsync<BoardDto>())!;
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6)
+            .Select(_ => Task.Run(() => _client.DeleteAsync($"/boards/{board.Id}/starter-template"))));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
+        responses.Count(r => r.StatusCode == HttpStatusCode.NoContent).ShouldBe(5);
     }
 
     [Test]

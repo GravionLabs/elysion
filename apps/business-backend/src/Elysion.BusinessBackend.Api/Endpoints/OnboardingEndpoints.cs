@@ -2,6 +2,7 @@ using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
+using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Onboarding;
 using Elysion.BusinessBackend.Api.Quotas;
@@ -38,8 +39,9 @@ public static class OnboardingEndpoints
 
     /// <summary>
     /// <c>201</c> with the sample board the first time a person asks; <c>204</c> every later time, and when the setting is off, the
-    /// person owns too many boards or is an integration. Only the first call counts: the person is marked onboarded in the same
-    /// transaction as the board, so a sample board they delete is not made again.
+    /// person owns too many boards or is an integration. Only the first call counts, also when two arrive together (two tabs at the
+    /// first sign-in): marking the person onboarded is a conditional update that only one of them wins, in the same transaction as
+    /// the board, so a sample board they delete is not made again and no second one is made.
     /// </summary>
     private static async Task<Results<Created<BoardDto>, NoContent>> CreateSampleBoard(
         SampleBoardRequest? request,
@@ -59,56 +61,58 @@ public static class OnboardingEndpoints
             return TypedResults.NoContent();
         }
 
-        var person = await users.FindForUpdateAsync(user.Id, cancellationToken);
-        if (person is null || person.OnboardedAt is not null)
-        {
-            return TypedResults.NoContent();
-        }
-
         var now = BoardEndpoints.TruncateToMicroseconds(time.GetUtcNow());
-        person.OnboardedAt = now;
-        if (!onboarding.Value.SampleBoardEnabled
-            || await BoardEndpoints.OverBoardQuotaAsync(boards, quotas.Value, user, cancellationToken))
+        var board = await unitOfWork.InTransactionAsync<Board?>(async ct =>
+            {
+                if (!await users.TryMarkOnboardedAsync(user.Id, now, ct)
+                    || !onboarding.Value.SampleBoardEnabled
+                    || await BoardEndpoints.OverBoardQuotaAsync(boards, quotas.Value, user, ct))
+                {
+                    return null;
+                }
+
+                var sample = BoardEndpoints.NewOwnedBoard(SampleBoardName(request?.Language), user, now);
+                sample.StarterTemplateId = BuiltInTemplates.WelcomeId;
+                boards.Add(sample);
+                await webhooks.RaiseAsync(WebhookEventTypes.BoardCreated,
+                    sample.Id,
+                    new { name = sample.Name },
+                    ct);
+                await unitOfWork.SaveChangesAsync(ct);
+                return sample;
+            },
+            cancellationToken);
+        if (board is null)
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
             return TypedResults.NoContent();
         }
 
-        var board = BoardEndpoints.NewOwnedBoard(SampleBoardName(request?.Language), user, now);
-        board.StarterTemplateId = BuiltInTemplates.WelcomeId;
-        boards.Add(board);
-        await webhooks.RaiseAsync(WebhookEventTypes.BoardCreated,
-            board.Id,
-            new { name = board.Name },
-            cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{board.Id}");
         return TypedResults.Created(location, BoardDto.From(board));
     }
 
     /// <summary>
     /// <c>200</c> with the template the board's canvas is to start with, which is taken off the board, so the next one to open it
-    /// does not apply it again; <c>204</c> when it has none (any more). Needs write access: a viewer cannot put it on the canvas.
+    /// does not apply it again; <c>204</c> when it has none (any more). Taking it is a conditional update, so of two writers who
+    /// open the board together only one gets it. Needs write access: a viewer cannot put it on the canvas.
     /// </summary>
     private static async Task<Results<Ok<StarterTemplateDto>, NoContent, NotFound>> TakeStarterTemplate(
         Guid id,
         IBoardRepository boards,
-        IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        var board = await boards.FindForUpdateAsync(id, cancellationToken);
+        var board = await boards.FindAsync(id, cancellationToken);
         if (board is null)
         {
             return TypedResults.NotFound();
         }
 
-        if (board.StarterTemplateId is not { } templateId)
+        if (board.StarterTemplateId is not { } templateId
+            || !await boards.TryTakeStarterTemplateAsync(id, templateId, cancellationToken))
         {
             return TypedResults.NoContent();
         }
 
-        board.StarterTemplateId = null;
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(new StarterTemplateDto(templateId));
     }
 
