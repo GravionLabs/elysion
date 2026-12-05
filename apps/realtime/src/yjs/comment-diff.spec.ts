@@ -154,4 +154,17 @@ describe('diffComments', () => {
       expect.objectContaining({ commentId: 'ok', at: '2026-01-01T00:00:00.000Z' }),
     ]);
   });
+
+  it.each([1e15, -1e14, 253_402_300_800_000, -62_135_596_800_001])(
+    'dates the time %s, outside years 1 to 9999, as now',
+    (createdAt) => {
+      const doc = new Y.Doc();
+      thread(doc, 't', [['ok', 'alice', 'hi']]);
+      replies(doc, 't').get(0).set('createdAt', createdAt);
+
+      const events = diffComments(new Map(), summarizeComments(doc), Date.UTC(2026, 0, 1));
+
+      expect(events).toEqual([expect.objectContaining({ at: '2026-01-01T00:00:00.000Z' })]);
+    },
+  );
 });

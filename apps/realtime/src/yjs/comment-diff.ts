@@ -40,9 +40,11 @@ export type CommentsSummary = ReadonlyMap<string, ThreadSummary>;
 export const MAX_EVENTS_PER_REPORT = 500;
 const validId = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max;
-/** A time the Date can show; anything else counts as undated (0), which `diffComments` replaces with now. */
+const MIN_TIME = -62_135_596_800_000; // 0001-01-01T00:00:00Z
+const MAX_TIME = 253_402_300_799_999; // 9999-12-31T23:59:59.999Z
+/** A time the backend's DateTimeOffset holds (years 1 to 9999); anything else counts as undated (0), which `diffComments` replaces with now. */
 const validTime = (value: unknown): number =>
-  typeof value === 'number' && Math.abs(value) <= 8.64e15 ? value : 0;
+  typeof value === 'number' && value >= MIN_TIME && value <= MAX_TIME ? value : 0;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
