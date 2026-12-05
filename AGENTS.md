@@ -4,6 +4,10 @@ Open-source Mural alternative. Monorepo: Angular + React/Excalidraw frontend, tw
 
 Each `apps/*` subdirectory has its own `AGENTS.md` with service-specific detail — read it before working in that app. This file covers repo-wide conventions.
 
+## UI style guide
+
+Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, the matching file in `docs/styleguide/`. The guide is binding: a deviation needs a reason in the PR description.
+
 ## Layout
 
 - `apps/frontend` — Angular, TypeScript 6
