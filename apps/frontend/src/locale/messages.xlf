@@ -3936,7 +3936,7 @@
         <note category="location">src/app/settings/scope-labels.ts:11</note>
       </notes>
       <segment>
-        <source>Save versions of boards</source>
+        <source>Save and restore versions of boards</source>
       </segment>
     </unit>
     <unit id="tokens.scope.webhooksWrite">

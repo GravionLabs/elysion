@@ -3713,7 +3713,7 @@
     },
     "/public/v1/boards/{id}/snapshots": {
       "get": {
-        "description": "Saved and automatic versions, newest first. Renaming, deleting and restoring a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `boards:read`.",
+        "description": "Saved and automatic versions, newest first. Renaming and deleting a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `boards:read`.",
         "operationId": "Snapshots_list",
         "parameters": [
           {
@@ -3896,7 +3896,7 @@
         "x-required-scope": "boards:read"
       },
       "post": {
-        "description": "Editors and owners. Keeps the board as it is now, with an optional name. Renaming, deleting and restoring a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `snapshots:write`.",
+        "description": "Editors and owners. Keeps the board as it is now, with an optional name. Renaming and deleting a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `snapshots:write`.",
         "operationId": "Snapshots_create",
         "parameters": [
           {
@@ -4123,7 +4123,7 @@
     },
     "/public/v1/boards/{id}/snapshots/{snapshotId}": {
       "get": {
-        "description": "The version with its content as JSON: the same Excalidraw scene as `GET /public/v1/boards/{id}/elements` (images as links to the board's files). Renaming, deleting and restoring a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `boards:read`.",
+        "description": "The version with its content as JSON: the same Excalidraw scene as `GET /public/v1/boards/{id}/elements` (images as links to the board's files). Renaming and deleting a version, and opening one as a new board, are not part of v1: they are in the browser only.\n\nNeeds the scope `boards:read`.",
         "operationId": "Snapshots_get",
         "parameters": [
           {
@@ -4321,6 +4321,192 @@
           "Snapshots"
         ],
         "x-required-scope": "boards:read"
+      }
+    },
+    "/public/v1/boards/{id}/snapshots/{snapshotId}/restore": {
+      "post": {
+        "description": "Owners only; an editor or a viewer gets `403`. Like the History panel: the board as it is now is kept as a \"Before restore\" version first (restoring that one undoes the restore), then the version replaces the live board for everybody who has it open. The answer is the \"Before restore\" version. Restoring into a new board is not part of v1.\n\nNeeds the scope `snapshots:write`.",
+        "operationId": "Snapshots_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "example": "0192f7a4-6f0e-7c3b-9d51-2a4b6c8d0e1f",
+              "type": "string"
+            }
+          },
+          {
+            "name": "snapshotId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "example": "0192f7a5-0c3d-7f64-a082-5d7e9f1a3b42",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests a minute the credential may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the minute starts again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotRestored"
+                },
+                "example": {
+                  "before": {
+                    "id": "0192f7a5-1d4e-7075-b193-6e8fa02b4c53",
+                    "kind": "BeforeRestore",
+                    "name": "Before restore",
+                    "author": null,
+                    "createdAt": "2026-10-31T10:00:00Z",
+                    "sizeBytes": 48213,
+                    "elementCount": 37
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is unknown, expired or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The stored version is gone.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gone",
+                  "status": 410
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit of the token; `Retry-After` says when to try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too Many Requests",
+                  "status": 429
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The business backend failed or is not reachable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Restore a version of a board",
+        "tags": [
+          "Snapshots"
+        ],
+        "x-required-scope": "snapshots:write"
       }
     },
     "/public/v1/boards/{id}/webhooks": {
@@ -7771,6 +7957,25 @@
           "sizeBytes",
           "elementCount",
           "scene"
+        ]
+      },
+      "SnapshotRestored": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "description": "The \"Before restore\" version kept first, with the state the board had before the restore; null when the board had no stored state.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Snapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "before"
         ]
       },
       "Webhook": {

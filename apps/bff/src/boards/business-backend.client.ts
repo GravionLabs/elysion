@@ -172,8 +172,11 @@ const TIMEOUT_MS = 5000;
 /** A file moves as one stream, so it gets longer than a JSON call: 10 MiB over a slow link. */
 const FILE_TIMEOUT_MS = 60_000;
 
-/** A write of elements waits for the realtime service to load, merge and store the board (#961), like a restore. */
-const ELEMENTS_TIMEOUT_MS = 35_000;
+/**
+ * A write of elements (#961) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
+ * backend gives it 30 seconds. A shorter wait here would answer 502 for a change that still happens, and a script would repeat it.
+ */
+const LIVE_BOARD_TIMEOUT_MS = 35_000;
 
 /** A file of a board as the business backend streams it: the headers worth passing on, and the bytes. */
 export interface BackendFile {
@@ -636,6 +639,8 @@ export class BusinessBackendClient {
       token,
       'POST',
       backendPath`/boards/${boardId}/snapshots/${snapshotId}/restore`,
+      undefined,
+      LIVE_BOARD_TIMEOUT_MS,
     );
   }
 
@@ -654,7 +659,7 @@ export class BusinessBackendClient {
       mode === 'replace' ? 'PUT' : 'PATCH',
       backendPath`/boards/${boardId}/elements`,
       { elements },
-      ELEMENTS_TIMEOUT_MS,
+      LIVE_BOARD_TIMEOUT_MS,
     );
   }
 
