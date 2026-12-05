@@ -2480,6 +2480,24 @@
         <target> Erstes Board erstellen </target>
       </segment>
     </unit>
+    <unit id="boards.empty.templates">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source> Or start from a template </source>
+        <target> Oder mit einer Vorlage beginnen </target>
+      </segment>
+    </unit>
+    <unit id="boards.recent.title">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source>Recently opened</source>
+        <target>Zuletzt geöffnet</target>
+      </segment>
+    </unit>
     <unit id="boards.searchEmpty.title">
       <notes>
         <note category="location">src/app/board-list/board-list.html:494,495</note>

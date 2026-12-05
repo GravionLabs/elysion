@@ -136,6 +136,8 @@ describe('BoardList', () => {
 
   afterEach(() => {
     http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    // An empty overview asks for the templates; tests that do not look at them leave it open.
+    http.match((r) => r.url.endsWith('/templates')).forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -452,6 +454,62 @@ describe('BoardList', () => {
 
       expect(el().querySelector('form')).toBeNull();
       http.expectNone('/api/boards');
+    });
+  });
+
+  describe('recently opened and the templates of an empty overview (#952)', () => {
+    const opened = (id: string, at: string, roomId: string | null = null): BoardInfo => ({
+      ...board(id, `Board ${id}`, '2026-10-05T10:00:00Z', roomId),
+      lastOpenedAt: at,
+    });
+    const recent = () =>
+      [...el().querySelectorAll('.recent-card .board-name')].map((n) => n.textContent);
+
+    it('shows the last six opened boards, newest first', async () => {
+      const boards = [1, 2, 3, 4, 5, 6, 7].map((n) => opened(`b${n}`, `2026-10-0${n}T00:00:00Z`));
+      await respondWith([...boards, board('never', 'Never opened')]);
+
+      expect(el().querySelector('.recent h2')?.textContent).toBe('Recently opened');
+      expect(recent()).toEqual([7, 6, 5, 4, 3, 2].map((n) => `Board b${n}`));
+    });
+
+    it('is hidden when no board was opened', async () => {
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('is hidden when a room is selected', async () => {
+      fixture.componentRef.setInput('roomId', 'r1');
+      await fixture.whenStable();
+      await respondWith(
+        [opened('b1', '2026-10-01T00:00:00Z', 'r1')],
+        [{ id: 'r1', name: 'Team', role: 'Owner', createdAt: '2026-10-01T00:00:00Z' }],
+      );
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('offers the templates when there are no boards, and a pick opens the dialog with it', async () => {
+      await respondWith([]);
+      http.expectOne('/api/templates').flush(TEMPLATES);
+      await fixture.whenStable();
+
+      const tiles = [...el().querySelectorAll('.empty-template .template-name')];
+      expect(tiles.map((n) => n.textContent)).toEqual(['Retrospective', 'Kanban']);
+
+      (el().querySelectorAll('.empty-template')[1] as HTMLElement).click();
+      await fixture.whenStable();
+
+      const radios = [...el().querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
+      expect(radios.map((r) => r.checked)).toEqual([false, false, true]);
+    });
+
+    it('labels the sort select', async () => {
+      await respondWith([board('b1', 'Retro')]);
+
+      const select = el().querySelector('label.sort select.select') as HTMLSelectElement;
+      expect(select.labels?.[0].textContent).toContain('Sort by');
     });
   });
 

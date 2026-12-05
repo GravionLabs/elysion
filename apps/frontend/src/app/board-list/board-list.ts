@@ -102,6 +102,9 @@ export type RoomExportState =
   | { phase: 'failed'; room: RoomInfo };
 type CreateState = 'closed' | 'editing' | 'saving';
 
+/** How many boards "Recently opened" shows. */
+const RECENT_BOARDS = 6;
+
 /** One way to move a board: into a room, or (`roomId` null) out of its room. */
 export interface MoveOption {
   roomId: string | null;
@@ -224,6 +227,15 @@ export class BoardList {
       default:
         return boards.filter((board) => board.roomId === this.roomId());
     }
+  });
+
+  /** The last opened boards of the user, newest first, at most six; none in a room view. */
+  protected readonly recentBoards = computed(() => {
+    if (this.view() === 'room') return [];
+    return this.boards()
+      .filter((board) => board.lastOpenedAt)
+      .sort((a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''))
+      .slice(0, RECENT_BOARDS);
   });
 
   protected readonly visibleBoards = computed(() => {
@@ -425,6 +437,8 @@ export class BoardList {
       next: (boards) => {
         this.boards.set(boards);
         this.state.set('ready');
+        // An empty overview offers the templates to start from.
+        if (boards.length === 0) this.loadTemplates();
       },
       error: () => this.state.set('error'),
     });
@@ -442,22 +456,35 @@ export class BoardList {
     });
   }
 
-  protected openCreate(): void {
+  /** A catalog that cannot be loaded only takes the choice away: a blank board is always possible. */
+  #loadingTemplates = false;
+  protected loadTemplates(): void {
+    if (this.templates().length > 0 || this.#loadingTemplates) {
+      return;
+    }
+    this.#loadingTemplates = true;
+    this.#templateApi.list().subscribe({
+      next: (templates) => {
+        this.#loadingTemplates = false;
+        this.templates.set(templates);
+      },
+      error: () => {
+        this.#loadingTemplates = false;
+        this.templates.set([]);
+      },
+    });
+  }
+
+  protected openCreate(templateId: string | null = null): void {
     if (this.createState() !== 'closed') {
       return;
     }
     this.#createOpener = document.activeElement;
     this.draftName.set(DEFAULT_NEW_BOARD_NAME);
     this.createError.set(null);
-    this.selectedTemplateId.set(null);
+    this.selectedTemplateId.set(templateId);
     this.createState.set('editing');
-    if (this.templates().length === 0) {
-      // A catalog that cannot be loaded only takes the choice away: a blank board is always possible.
-      this.#templateApi.list().subscribe({
-        next: (templates) => this.templates.set(templates),
-        error: () => this.templates.set([]),
-      });
-    }
+    this.loadTemplates();
   }
 
   protected selectTemplate(id: string | null): void {
