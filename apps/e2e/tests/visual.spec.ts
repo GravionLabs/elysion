@@ -15,22 +15,45 @@ import {
  *
  * Fixed data: a room of its own (so the list holds only what this test makes), boards with fixed names, an empty canvas (the
  * canvas drawings are not compared pixel by pixel). Animations are switched off (`animations: 'disabled'`, reduced motion) and
- * what depends on the time (the dates of the cards, the thumbnails) is masked.
+ * what changes per board (the dates of the cards, the previews) is masked. What depends on the other specs of the run or
+ * on the stack is fixed or masked too: the counts of the sidebar and the avatar color (derived from the Keycloak user id) are
+ * masked, the hint about the sample board (#960) is dismissed, and the person keeps at least one board outside the room (the
+ * sample board, or one this spec makes), so the empty room shows "No boards in this room yet", not the first-run "No boards yet".
  */
 test.describe.configure({ mode: 'serial' });
 
 const ROOM = 'E2E visual room';
 const BOARD_A = 'E2E visual board';
 const BOARD_B = 'E2E visual second board';
+const BOARD_OUTSIDE = 'E2E visual board outside the room';
 const THEMES = ['light', 'dark'] as const;
 
 let a: Page;
 
-/** What changes from run to run on the board list: the dates and the thumbnails. */
-const volatile = (page: Page): Locator[] => [
-  page.locator('.board-date'),
-  page.locator('app-board-thumbnail'),
+/**
+ * What changes from run to run on every screen: the counts of the sidebar (the other specs' boards) and the color of the
+ * person's avatar (derived from the Keycloak user id, which is new on every fresh stack).
+ */
+const counts = (page: Page): Locator[] => [
+  page.getByRole('navigation', { name: 'Rooms' }).locator('.entry-count'),
+  page.locator('.user-avatar, .presence .avatar'),
 ];
+
+/** ... and on a filled list also the dates and the previews (the thumbnail, or a tint derived from the board id). */
+const volatile = (page: Page): Locator[] => [
+  ...counts(page),
+  page.locator('.board-date'),
+  page.locator('.board-preview'),
+];
+
+/** The board list has loaded: it shows its search, or the first-run empty list. */
+async function listReady(page: Page): Promise<void> {
+  await expect(
+    page
+      .getByRole('searchbox', { name: 'Search boards' })
+      .or(page.getByRole('heading', { name: 'No boards yet' })),
+  ).toBeVisible();
+}
 
 async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
   await page.evaluate((value) => localStorage.setItem('elysion.theme', value), theme);
@@ -38,11 +61,11 @@ async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<voi
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
-const shot = (page: Page, name: string, mask: Locator[] = []) =>
+const shot = (page: Page, name: string) =>
   expect(page).toHaveScreenshot(`${name}.png`, {
     animations: 'disabled',
     caret: 'hide',
-    mask,
+    mask: counts(page),
     maxDiffPixelRatio: 0.002,
   });
 
@@ -50,6 +73,17 @@ test.beforeAll(async ({ browser }) => {
   a = await login(browser, USER_A);
   await a.emulateMedia({ reducedMotion: 'reduce' });
   await openBoardList(a);
+  // The first load asks for the sample board (#960); the second one lists it and reads its hint, when this login made it.
+  await listReady(a);
+  await openBoardList(a);
+  await listReady(a);
+  const hint = a.getByRole('complementary', { name: 'Getting started' });
+  if (await hint.isVisible()) await hint.getByRole('button', { name: 'Dismiss' }).click();
+  // A person without any board sees the first-run empty list, not the empty room: keep one board outside the room.
+  if (await a.getByRole('heading', { name: 'No boards yet' }).isVisible()) {
+    await createBoard(a, BOARD_OUTSIDE);
+    await openBoardList(a);
+  }
   await a.getByRole('button', { name: '+ New room' }).click();
   await a.getByRole('textbox', { name: 'Room name' }).fill(ROOM);
   await a.getByRole('button', { name: 'Create', exact: true }).click();
@@ -63,6 +97,8 @@ test.afterAll(async () => {
   if (a) {
     await a.evaluate(() => localStorage.setItem('elysion.theme', 'light'));
     await openBoardList(a);
+    await listReady(a);
+    await deleteBoardsNamed(a, BOARD_OUTSIDE);
     const room = a.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: ROOM });
     if (await room.count()) {
       await room.click();
@@ -89,6 +125,7 @@ for (const theme of THEMES) {
     await expect(a.getByRole('main')).toHaveScreenshot(`board-list-empty-${theme}.png`, {
       animations: 'disabled',
       caret: 'hide',
+      mask: counts(a),
       maxDiffPixelRatio: 0.002,
     });
 
@@ -116,7 +153,7 @@ for (const theme of THEMES) {
     await shot(a, `share-dialog-${theme}`);
     await a.keyboard.press('Escape');
 
-    // The filled list: two boards in the room; the dates and the thumbnails are masked.
+    // The filled list: two boards in the room; the dates and the previews are masked.
     await openBoardList(a);
     await a
       .getByRole('navigation', { name: 'Rooms' })
