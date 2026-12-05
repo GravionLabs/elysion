@@ -31,6 +31,10 @@
     // Off: the code narrows parsed input (JSON bodies, Yjs maps, DOM queries) with assertions after checking it, about
     // 1,300 places; TypeScript itself still rejects an assertion between unrelated types.
     "typescript/no-unsafe-type-assertion": "off",
+    // Off: oxlint 1.95 added it to the suspicious category. The NestJS controllers return object literals typed as DTO
+    // classes (plain data classes for Swagger, no methods), `NestFactory.create` takes an options literal and the specs
+    // cast a stub to the config class; none of those instances is ever used for `instanceof` or a method call.
+    "typescript/no-unsafe-class-instance-assignment": "off",
     // Angular modules and NestJS modules are empty classes that carry a decorator.
     "typescript/no-extraneous-class": ["warn", { "allowWithDecorator": true }],
     // Off: `sort()` and `reverse()` run on arrays the code has just built (`map`, `filter`, spread, `Object.keys`), so
