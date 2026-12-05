@@ -250,6 +250,10 @@ export const en = {
     `Pages ${pages} are too large to become a picture and were left out.`,
   pdfImported: (count: number) => (count === 1 ? 'Imported 1 page.' : `Imported ${count} pages.`),
   pdfNeedsImages: 'This board cannot take pictures, so it cannot take a PDF.',
+  csvUnknown:
+    'This CSV file is not a sticky-note export of Miro or Mural, and not a single column of text.',
+  csvEmpty: 'This CSV file has no notes.',
+  csvTooMany: (max: number) => `This CSV file has more than ${max} notes.`,
   boardFull: 'This board is full: 20,000 elements.',
   boardFullServer: 'This board is full. Delete something to make room.',
   updateTooLarge: 'That change is too large to send.',
@@ -495,6 +499,10 @@ export const de: Messages = {
   pdfImported: (count: number) =>
     count === 1 ? '1 Seite importiert.' : `${count} Seiten importiert.`,
   pdfNeedsImages: 'Dieses Board kann keine Bilder aufnehmen, also auch kein PDF.',
+  csvUnknown:
+    'Diese CSV-Datei ist kein Haftnotiz-Export von Miro oder Mural und keine einzelne Textspalte.',
+  csvEmpty: 'Diese CSV-Datei enthält keine Notizen.',
+  csvTooMany: (max: number) => `Diese CSV-Datei hat mehr als ${max} Notizen.`,
   boardFull: 'Dieses Board ist voll: 20.000 Elemente.',
   boardFullServer: 'Dieses Board ist voll. Lösche etwas, um Platz zu schaffen.',
   updateTooLarge: 'Diese Änderung ist zu groß zum Senden.',
