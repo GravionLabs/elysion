@@ -251,9 +251,10 @@ export const en = {
   pdfImported: (count: number) => (count === 1 ? 'Imported 1 page.' : `Imported ${count} pages.`),
   pdfNeedsImages: 'This board cannot take pictures, so it cannot take a PDF.',
   csvUnknown:
-    'This CSV file is not a sticky-note export of Miro or Mural, and not a single column of text.',
-  csvEmpty: 'This CSV file has no notes.',
-  csvTooMany: (max: number) => `This CSV file has more than ${max} notes.`,
+    'This CSV file is not a sticky-note export of Miro or Mural, and not a single column of text. Export the sticky notes from Miro or Mural as CSV, or use a file with one column of text.',
+  csvEmpty: 'This CSV file has no notes. Choose a file with at least one note.',
+  csvTooMany: (max: number) =>
+    `This CSV file has more than ${max} notes. Split it into files of at most ${max} notes.`,
   boardFull: 'This board is full: 20,000 elements.',
   boardFullServer: 'This board is full. Delete something to make room.',
   updateTooLarge: 'That change is too large to send.',
@@ -500,9 +501,10 @@ export const de: Messages = {
     count === 1 ? '1 Seite importiert.' : `${count} Seiten importiert.`,
   pdfNeedsImages: 'Dieses Board kann keine Bilder aufnehmen, also auch kein PDF.',
   csvUnknown:
-    'Diese CSV-Datei ist kein Haftnotiz-Export von Miro oder Mural und keine einzelne Textspalte.',
-  csvEmpty: 'Diese CSV-Datei enthält keine Notizen.',
-  csvTooMany: (max: number) => `Diese CSV-Datei hat mehr als ${max} Notizen.`,
+    'Diese CSV-Datei ist kein Haftnotiz-Export von Miro oder Mural und keine einzelne Textspalte. Exportiere die Haftnotizen aus Miro oder Mural als CSV oder nimm eine Datei mit einer Textspalte.',
+  csvEmpty: 'Diese CSV-Datei enthält keine Notizen. Wähle eine Datei mit mindestens einer Notiz.',
+  csvTooMany: (max: number) =>
+    `Diese CSV-Datei hat mehr als ${max} Notizen. Teile sie in Dateien mit höchstens ${max} Notizen.`,
   boardFull: 'Dieses Board ist voll: 20.000 Elemente.',
   boardFullServer: 'Dieses Board ist voll. Lösche etwas, um Platz zu schaffen.',
   updateTooLarge: 'Diese Änderung ist zu groß zum Senden.',

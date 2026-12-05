@@ -585,7 +585,7 @@ export class Board {
   }
 
   /**
-   * A file was picked. A PDF or a CSV of sticky notes is added to the board (the canvas shows its pages to choose from, #725), so nothing is asked here;
+   * A file was picked. A PDF or a CSV of sticky notes is added to the board (for a PDF the canvas shows its pages to choose from, #725), so nothing is asked here;
    * anything else is an .excalidraw file, which replaces what is on the board, so the person is asked first.
    */
   chooseImport(file: File): void {
