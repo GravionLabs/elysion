@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import type { CanvasElement } from './canvas-element';
 
 /** An editor who leaves a board and comes back within this long does not make a second picture: the first is recent enough. */
@@ -15,6 +15,13 @@ export const MIN_THUMBNAIL_INTERVAL_MS = 30_000;
 export class ThumbnailUploader {
   readonly #http = inject(HttpClient);
   readonly #lastAt = new Map<string, number>();
+  readonly #stored = new Subject<string>();
+
+  /**
+   * The id of a board whose picture has just been stored (#1016): the picture is uploaded in the background, so a board list
+   * that loaded before the upload finished refreshes that one card from this.
+   */
+  readonly stored$ = this.#stored.asObservable();
 
   /** Whether a picture was made for this board recently, so that another one is not worth it. */
   recently(boardId: string, now = Date.now()): boolean {
@@ -54,6 +61,7 @@ export class ThumbnailUploader {
             headers: { 'Content-Type': 'image/png' },
           }),
         );
+        this.#stored.next(boardId);
         return true;
       } catch {
         this.#lastAt.delete(boardId);

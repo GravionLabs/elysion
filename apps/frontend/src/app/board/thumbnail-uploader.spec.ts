@@ -37,6 +37,32 @@ describe('ThumbnailUploader', () => {
     expect(await saving).toBe(true);
   });
 
+  it('announces a board whose picture is stored, and none whose upload failed', async () => {
+    const { uploader, http } = setup();
+    const announced: string[] = [];
+    uploader.stored$.subscribe((id) => announced.push(id));
+
+    const failing = uploader.save(
+      'b1',
+      canvasWith(async () => picture),
+    );
+    await settle();
+    http
+      .expectOne('/api/boards/b1/thumbnail')
+      .flush('', { status: 500, statusText: 'Server Error' });
+    expect(await failing).toBe(false);
+    expect(announced).toEqual([]);
+
+    const saving = uploader.save(
+      'b2',
+      canvasWith(async () => picture),
+    );
+    await settle();
+    http.expectOne('/api/boards/b2/thumbnail').flush(null);
+    await saving;
+    expect(announced).toEqual(['b2']);
+  });
+
   it('makes no second picture of a board within half a minute, and one again after that', async () => {
     const { uploader, http } = setup();
     const render = vi.fn(async () => picture);

@@ -12,6 +12,7 @@ import {
   openBoardList,
   openBoardMenu,
 } from './helpers.js';
+import { firstPixel } from './png.js';
 
 /**
  * A sticky note in the dark theme (#737): the document keeps the stored, light colors that everybody shares, the person in the dark
@@ -32,18 +33,24 @@ let boardUrl: string;
 
 /** The color of a pixel inside the note, left of its text, as it is drawn on the page. */
 async function paperPixel(page: Page): Promise<string> {
-  return page.evaluate(() => {
+  const read = await page.evaluate(() => {
     const canvas = document.querySelector('canvas.static') as HTMLCanvasElement;
     const box = canvas.getBoundingClientRect();
     const scale = canvas.width / box.width;
     // The note is made in the middle of the view: 200 by 160 scene units, so a point 60 left and 50 above the middle is paper.
     const zoomed = 1;
-    const x = Math.round((box.width / 2 - 60 * zoomed) * scale);
-    const y = Math.round((box.height / 2 - 50 * zoomed) * scale);
+    const left = box.width / 2 - 60 * zoomed;
+    const top = box.height / 2 - 50 * zoomed;
+    const filter = getComputedStyle(canvas).filter;
+    if (filter && filter !== 'none' && !('filter' in CanvasRenderingContext2D.prototype)) {
+      // WebKit's 2D canvas has no `filter` (#968): the pixel is taken from a screenshot of the page instead.
+      return { color: null, at: { x: box.left + left, y: box.top + top } };
+    }
+    const x = Math.round(left * scale);
+    const y = Math.round(top * scale);
     // In the dark theme the page's CSS filter darkens the canvas as it is shown (the pixels of the canvas itself are before it):
     // the pixel is put through the same filter, on a canvas of its own, to get what the person sees.
     const pixel = canvas.getContext('2d')!.getImageData(x, y, 1, 1);
-    const filter = getComputedStyle(canvas).filter;
     const probe = document.createElement('canvas');
     probe.width = 1;
     probe.height = 1;
@@ -55,8 +62,18 @@ async function paperPixel(page: Page): Promise<string> {
     source.getContext('2d')!.putImageData(pixel, 0, 0);
     context.drawImage(source, 0, 0);
     const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-    return `#${[red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+    return {
+      color: `#${[red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('')}`,
+      at: null,
+    };
   });
+  if (!read.at) return read.color;
+  const shot = await page.screenshot({
+    clip: { x: Math.round(read.at.x), y: Math.round(read.at.y), width: 1, height: 1 },
+    scale: 'css',
+    animations: 'disabled',
+  });
+  return firstPixel(shot);
 }
 
 const distance = (first: string, second: string) =>

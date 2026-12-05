@@ -14,7 +14,14 @@ const FAST_3G = {
 };
 const LCP_LIMIT_MS = 2500;
 
-test('the board list paints on Fast 3G without loading the canvas bundle', async ({ browser }) => {
+test('the board list paints on Fast 3G without loading the canvas bundle', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Fast 3G is emulated over the Chrome DevTools Protocol, which Firefox and WebKit do not have',
+  );
   test.setTimeout(90_000);
   const page = await login(browser, USER_A);
   const client = await page.context().newCDPSession(page);

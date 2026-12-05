@@ -11,6 +11,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -31,10 +32,9 @@ let boardUrl: string;
 async function drag(page: Page, from: [number, number], to: [number, number]) {
   await page.mouse.move(...from);
   await page.mouse.down();
-  await page.mouse.move(from[0] + (to[0] - from[0]) / 2, from[1] + (to[1] - from[1]) / 2, {
-    steps: 5,
-  });
-  await page.mouse.move(...to, { steps: 5 });
+  const middle = { x: from[0] + (to[0] - from[0]) / 2, y: from[1] + (to[1] - from[1]) / 2 };
+  await glide(page, { x: from[0], y: from[1] }, middle, 5);
+  await glide(page, middle, { x: to[0], y: to[1] }, 5);
   await page.mouse.up();
 }
 

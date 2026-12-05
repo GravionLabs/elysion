@@ -31,6 +31,18 @@ public static class InvitationEndpoints
 
         // Any signed-in person (the fallback policy): the token is the authority, not a role.
         routes.MapPost("/invitations/{token}/accept", Accept).WithName("AcceptInvitation").WithTags("Invitations");
+
+        // Sign-up from a link (#957, ADR 0035): the BFF reserves an account of the link before it creates the person at Keycloak, and
+        // gives it back when Keycloak refused. Nobody is signed in yet, so the token is the only authority; Traefik does not route
+        // these paths (the backend has no edge route at all), only the BFF calls them.
+        routes.MapPost("/invitations/{token}/sign-ups", ReserveSignUp)
+            .WithName("ReserveInvitationSignUp")
+            .WithTags("Invitations")
+            .AllowAnonymous();
+        routes.MapDelete("/invitations/{token}/sign-ups", ReleaseSignUp)
+            .WithName("ReleaseInvitationSignUp")
+            .WithTags("Invitations")
+            .AllowAnonymous();
         return routes;
     }
 
@@ -217,6 +229,29 @@ public static class InvitationEndpoints
                 title: "Invitation no longer valid"),
             _ => TypedResults.Ok(new AcceptedInvitationDto(result.Kind, result.TargetId, result.Role.ToString())),
         };
+    }
+
+    private static async Task<IResult> ReserveSignUp(string token,
+        InvitationService service,
+        CancellationToken cancellationToken) =>
+        await service.ReserveSignUpAsync(token, cancellationToken) switch
+        {
+            SignUpOutcome.Unknown => TypedResults.Problem("This invitation link does not exist.",
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Invitation not found"),
+            SignUpOutcome.Gone => TypedResults.Problem(
+                "This invitation link has expired, was revoked or has made as many accounts as it allows.",
+                statusCode: StatusCodes.Status410Gone,
+                title: "Invitation no longer valid"),
+            _ => TypedResults.NoContent(),
+        };
+
+    private static async Task<NoContent> ReleaseSignUp(string token,
+        InvitationService service,
+        CancellationToken cancellationToken)
+    {
+        await service.ReleaseSignUpAsync(token, cancellationToken);
+        return TypedResults.NoContent();
     }
 
     private static InvitationDto ToDto(Invitation i) =>

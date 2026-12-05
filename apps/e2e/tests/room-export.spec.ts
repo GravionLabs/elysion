@@ -8,9 +8,12 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  deleteRoomsNamed,
   elementCount,
   login,
   openBoardList,
+  roomLinks,
+  usablePage,
 } from './helpers.js';
 
 /**
@@ -32,12 +35,11 @@ const FIXTURE = join(
 let a: Page;
 let roomPath: string;
 
-const roomLink = (page: Page) =>
-  page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', { name: new RegExp(ROOM) });
+const roomLink = (page: Page) => roomLinks(page, ROOM);
 
 test.beforeAll(async ({ browser }) => {
   a = await login(browser, USER_A);
-  await openBoardList(a);
+  await deleteRoomsNamed(a, ROOM);
   await a.getByRole('button', { name: '+ New room' }).click();
   await a.getByRole('textbox', { name: 'Room name' }).fill(ROOM);
   await a.getByRole('button', { name: 'Create', exact: true }).click();
@@ -60,14 +62,8 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => {
   if (a) {
-    await openBoardList(a);
-    if (await roomLink(a).count()) {
-      await roomLink(a).click();
-      await a.getByRole('button', { name: 'Delete room' }).click();
-      await a.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
-      await expect(roomLink(a)).toHaveCount(0);
-    }
-    await openBoardList(a);
+    a = await usablePage(a);
+    await deleteRoomsNamed(a, ROOM);
     for (const name of [WITH_FRAMES, EMPTY]) await deleteBoardsNamed(a, name);
   }
   await a?.context().close();

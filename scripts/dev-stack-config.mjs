@@ -142,6 +142,7 @@ export function hostAppSettings(stack) {
       PORT: String(ports.bff),
       BUSINESS_BACKEND_URL: urls.backend,
       OIDC_ISSUER_URL: urls.issuer,
+      KEYCLOAK_URL: urls.keycloak,
     },
     realtime: {
       PORT: String(ports.realtime),

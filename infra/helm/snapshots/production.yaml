@@ -794,6 +794,32 @@ spec:
       services:
         - name: elysion-bff
           port: 3000
+    # Sign-up from an invitation link (ADR 0035): the person has no token yet, so no forwardAuth; its own rate limit and a body limit.
+    - kind: Rule
+      match: Host(`elysion.example`) && Path(`/api/sign-up`)
+      priority: 100
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-sign-up-rate-limit
+        - name: elysion-sign-up-body-limit
+      services:
+        - name: elysion-bff
+          port: 3000
+    # Accepting an invitation carries its secret in the path, and Traefik's spans record the path with no way to redact part
+    # of it: no span at the edge for this route (#891, the review of #972). Otherwise the `/api` route below.
+    - kind: Rule
+      match: Host(`elysion.example`) && PathRegexp(`^/api/invitations/[^/]+/accept$`)
+      priority: 100
+      observability:
+        tracing: false
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-cors
+        - name: elysion-rate-limit
+        - name: elysion-bff-auth
+      services:
+        - name: elysion-bff
+          port: 3000
     - kind: Rule
       match: Host(`elysion.example`) && PathPrefix(`/api`)
       middlewares:
@@ -823,6 +849,15 @@ spec:
       services:
         - name: elysion-realtime
           port: 3000
+    # The invitation link (`/invite/<token>`) carries its secret in the path: no span at the edge, as above.
+    - kind: Rule
+      match: Host(`elysion.example`) && PathPrefix(`/invite/`)
+      priority: 2
+      observability:
+        tracing: false
+      services:
+        - name: elysion-frontend
+          port: 8080
     - kind: Rule
       match: Host(`elysion.example`) && PathPrefix(`/`)
       priority: 1
@@ -949,6 +984,39 @@ spec:
 
 ---
 # Source: elysion/templates/edge.yaml
+# Sign-up from an invitation link (ADR 0035): no token, and each request may create an account at Keycloak.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-sign-up-rate-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  rateLimit:
+    average: 10
+    burst: 5
+    period: 1m
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-sign-up-body-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  buffering:
+    maxRequestBodyBytes: 8192
+
+---
+# Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -968,7 +1036,8 @@ spec:
     customResponseHeaders:
       Cross-Origin-Opener-Policy: same-origin
     stsSeconds: 604800
-    stsIncludeSubdomains: true
+    # Without includeSubDomains (ADR 0028): the rest of the domain is not Elysion's to commit (#972).
+    stsIncludeSubdomains: false
     forceSTSHeader: true
 
 ---

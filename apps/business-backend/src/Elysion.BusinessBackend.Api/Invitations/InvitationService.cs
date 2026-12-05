@@ -17,6 +17,14 @@ public enum AcceptOutcome
     Gone,
 }
 
+/// <summary>What reserving a sign-up of a link gave (#957).</summary>
+public enum SignUpOutcome
+{
+    Reserved,
+    Unknown,
+    Gone,
+}
+
 public sealed record AcceptResult(
     AcceptOutcome Outcome,
     string Kind = "",
@@ -59,6 +67,75 @@ public sealed class InvitationService(
             catch (DbUpdateConcurrencyException) when (attempt < Attempts)
             {
                 // Somebody else used the link at the same moment: look at it again (it may be used up now).
+                unitOfWork.DiscardChanges();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reserves one account of the link before the BFF creates it at Keycloak (#957, ADR 0035): the link must work and have made fewer
+    /// accounts than its number of uses. Nothing else changes: the person joins when they follow the link after signing in.
+    /// </summary>
+    public async Task<SignUpOutcome> ReserveSignUpAsync(string token, CancellationToken cancellationToken)
+    {
+        if (!InvitationTokens.LooksValid(token))
+        {
+            return SignUpOutcome.Unknown;
+        }
+
+        var hash = InvitationTokens.Hash(token);
+        for (var attempt = 1;; attempt++)
+        {
+            try
+            {
+                var invitation = await invitations.FindByHashForUpdateAsync(hash, cancellationToken);
+                if (invitation is null)
+                {
+                    return SignUpOutcome.Unknown;
+                }
+
+                if (!invitation.AllowsSignUp(time.GetUtcNow()))
+                {
+                    return SignUpOutcome.Gone;
+                }
+
+                invitation.SignUps++;
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return SignUpOutcome.Reserved;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
+                // Somebody else signed up or used the link at the same moment: look at it again.
+                unitOfWork.DiscardChanges();
+            }
+        }
+    }
+
+    /// <summary>Gives a reservation back: Keycloak did not create the account (#957). An unknown token or none reserved is a no-op.</summary>
+    public async Task ReleaseSignUpAsync(string token, CancellationToken cancellationToken)
+    {
+        if (!InvitationTokens.LooksValid(token))
+        {
+            return;
+        }
+
+        var hash = InvitationTokens.Hash(token);
+        for (var attempt = 1;; attempt++)
+        {
+            try
+            {
+                var invitation = await invitations.FindByHashForUpdateAsync(hash, cancellationToken);
+                if (invitation is null || invitation.SignUps == 0)
+                {
+                    return;
+                }
+
+                invitation.SignUps--;
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
                 unitOfWork.DiscardChanges();
             }
         }

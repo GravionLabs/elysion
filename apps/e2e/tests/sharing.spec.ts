@@ -4,10 +4,15 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  deleteRoomsNamed,
+  USER_B,
   expectAccessible,
+  knownPerson,
   login,
   loginThroughMicrosoft,
   openBoardList,
+  roomLinks,
+  usablePage,
 } from './helpers.js';
 
 /**
@@ -24,28 +29,23 @@ const BOARD = 'E2E share room board';
 
 let a: Page;
 
-const roomLink = (page: Page) =>
-  page
-    .getByRole('navigation', { name: 'Rooms' })
-    .getByRole('link', { name: new RegExp(`^${ROOM} \\d+$`) });
+const roomLink = (page: Page) => roomLinks(page, ROOM);
 const dialog = (page: Page) => page.getByRole('dialog', { name: /^Share/ });
 
 test.beforeAll(async ({ browser }) => {
   // Her first sign-in makes her user and her two groups in Elysion; nobody can find them before.
   const erika = await loginThroughMicrosoft(browser, PERSON);
   await erika.context().close();
+  // The search below finds "dev" only once dev2 has signed in (a fresh stack knows nobody before their first sign-in).
+  await knownPerson(browser, USER_B);
   a = await login(browser, USER_A);
+  await deleteRoomsNamed(a, ROOM);
 });
 
 test.afterAll(async () => {
   if (a) {
-    await openBoardList(a);
-    if (await roomLink(a).count()) {
-      await roomLink(a).click();
-      await a.getByRole('button', { name: 'Delete room' }).click();
-      await a.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
-      await expect(roomLink(a)).toHaveCount(0);
-    }
+    a = await usablePage(a);
+    await deleteRoomsNamed(a, ROOM);
     await openBoardList(a);
     await deleteBoardsNamed(a, BOARD);
   }

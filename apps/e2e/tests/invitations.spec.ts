@@ -55,8 +55,17 @@ test('the owner makes a link for a Viewer, shown once', async () => {
   await expectAccessible(a, 'the share dialog with an invitation link');
 });
 
+/**
+ * Opening the link loads the app afresh, which holds no token yet (they are kept in memory, ADR 0016): the page asks to sign in or
+ * to create an account (#957), and Sign in comes back without a form, Keycloak still has the session.
+ */
+async function openSignedIn(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+}
+
 test('the second person opens the link and is on the board as a viewer', async () => {
-  await b.goto(link);
+  await openSignedIn(b, link);
 
   await expect(b).toHaveURL(/\/board\/[0-9a-f-]+$/);
   await expect(b.getByText('Connected', { exact: true })).toBeVisible();
@@ -77,7 +86,7 @@ test('the owner sees the use and revokes the link', async () => {
 });
 
 test('a revoked link says so', async () => {
-  await b.goto(link);
+  await openSignedIn(b, link);
 
   await expect(b.getByRole('heading', { name: /does not work any more/ })).toBeVisible();
   await expect(b.getByRole('link', { name: 'Go to your boards' })).toBeVisible();
