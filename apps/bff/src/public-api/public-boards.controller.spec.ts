@@ -344,6 +344,55 @@ describe('PublicBoardsController', () => {
     });
   });
 
+  describe('writing elements (#961)', () => {
+    const elements = [{ id: 'k3Jd9', type: 'rectangle', x: 1 }];
+
+    it("replaces with PUT and merges with PATCH, with the caller's token, and answers what changed", async () => {
+      const writeBoardElements = vi.fn().mockResolvedValue({ changed: 1, deleted: 2 });
+      const controller = new PublicBoardsController(backendWith({ writeBoardElements }));
+
+      await expect(
+        controller.replaceElements(TOKEN, BOARD_ID, {
+          type: 'excalidraw',
+          version: 2,
+          elements,
+          appState: {},
+          files: {},
+        }),
+      ).resolves.toEqual({ changed: 1, deleted: 2 });
+      await controller.mergeElements(TOKEN, BOARD_ID, { elements });
+
+      expect(writeBoardElements).toHaveBeenNthCalledWith(1, TOKEN, BOARD_ID, 'replace', elements);
+      expect(writeBoardElements).toHaveBeenNthCalledWith(2, TOKEN, BOARD_ID, 'merge', elements);
+    });
+
+    it.each([null, [], {}, { elements: {} }, { elements: 'x' }])(
+      'refuses %j without asking the backend',
+      async (body) => {
+        const writeBoardElements = vi.fn();
+        const controller = new PublicBoardsController(backendWith({ writeBoardElements }));
+
+        await expect(controller.mergeElements(TOKEN, BOARD_ID, body)).rejects.toThrow(
+          BadRequestException,
+        );
+        await expect(controller.replaceElements(TOKEN, BOARD_ID, body)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(writeBoardElements).not.toHaveBeenCalled();
+      },
+    );
+
+    it("passes the backend's refusal on (403 for a viewer)", async () => {
+      const controller = new PublicBoardsController(
+        backendWith({ writeBoardElements: vi.fn().mockRejectedValue(new ForbiddenException()) }),
+      );
+
+      await expect(controller.mergeElements(TOKEN, BOARD_ID, { elements })).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
   describe('file', () => {
     /** An answer the handler streams into: its status, headers and bytes. */
     function streamRecorder() {

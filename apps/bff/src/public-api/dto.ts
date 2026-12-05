@@ -241,6 +241,28 @@ export class Scene {
   files: Record<string, SceneFile>;
 }
 
+export class ElementsBody {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+    description:
+      'Excalidraw elements, each with its `id` (1 to 128 letters, digits, `-` or `_`). A new element needs its `type` ' +
+      '(`rectangle`, `diamond`, `ellipse`, `arrow`, `line`, `freedraw`, `text`, `image`, `frame`); every field it leaves out ' +
+      "gets Excalidraw's default, and one without `index` goes on top of the board. `version`, `versionNonce` and `updated` " +
+      'are set by Elysion. An `image` must show a file the board already has (`fileId`). The other fields of a scene ' +
+      '(`type`, `version`, `appState`, `files`) may be sent along and are ignored, so a read scene can be written back.',
+    example: [{ id: 'k3Jd9', type: 'rectangle', x: 120, y: 80, width: 200, height: 120 }],
+  })
+  elements: Array<Record<string, unknown>>;
+}
+
+export class ElementsWritten {
+  @ApiProperty({ example: 1, description: 'Elements added or changed.' })
+  changed: number;
+  @ApiProperty({ example: 0, description: 'Elements deleted.' })
+  deleted: number;
+}
+
 export class SnapshotWithScene extends Snapshot {
   @ApiProperty({ type: Scene })
   scene: Scene;

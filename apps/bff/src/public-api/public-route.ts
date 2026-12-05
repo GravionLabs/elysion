@@ -24,10 +24,11 @@ const ERROR_TEXT: Record<number, string> = {
   410: 'The stored version is gone.',
   412: 'The board changed since it was read: `If-Match` names an old `ETag`.',
   413: 'The body is larger than 1 MiB.',
+  422: 'The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.',
   428: 'Send `If-Match` with the `ETag` of the board (or `*`).',
   429: 'Over the rate limit of the token; `Retry-After` says when to try again.',
   502: 'The business backend failed or is not reachable.',
-  503: 'The object store of the versions is not available.',
+  503: 'A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.',
 };
 
 const RATE_LIMIT_HEADERS = {

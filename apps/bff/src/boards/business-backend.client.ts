@@ -14,6 +14,7 @@ import {
   PayloadTooLargeException,
   ServiceUnavailableException,
   UnauthorizedException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 
@@ -170,6 +171,9 @@ export interface RoomGroup {
 const TIMEOUT_MS = 5000;
 /** A file moves as one stream, so it gets longer than a JSON call: 10 MiB over a slow link. */
 const FILE_TIMEOUT_MS = 60_000;
+
+/** A write of elements waits for the realtime service to load, merge and store the board (#961), like a restore. */
+const ELEMENTS_TIMEOUT_MS = 35_000;
 
 /** A file of a board as the business backend streams it: the headers worth passing on, and the bytes. */
 export interface BackendFile {
@@ -635,6 +639,25 @@ export class BusinessBackendClient {
     );
   }
 
+  /**
+   * Writes elements of a board (the public API, #961): `replace` gives the board exactly these elements (`PUT`), `merge` adds or
+   * changes them field by field (`PATCH`). Editors and owners; the realtime service checks the elements and the limits.
+   */
+  writeBoardElements(
+    token: string,
+    boardId: string,
+    mode: 'replace' | 'merge',
+    elements: unknown[],
+  ): Promise<ElementsWritten> {
+    return this.request<ElementsWritten>(
+      token,
+      mode === 'replace' ? 'PUT' : 'PATCH',
+      backendPath`/boards/${boardId}/elements`,
+      { elements },
+      ELEMENTS_TIMEOUT_MS,
+    );
+  }
+
   /** "Open as new board": a new board of the caller with the state of the version. */
   openSnapshotAsNewBoard(token: string, boardId: string, snapshotId: string): Promise<Board> {
     return this.request<Board>(
@@ -911,6 +934,7 @@ export class BusinessBackendClient {
     method: string,
     path: string,
     body?: unknown,
+    timeoutMs = TIMEOUT_MS,
   ): Promise<T> {
     const response = await this.fetchBackend(path, {
       method,
@@ -919,7 +943,7 @@ export class BusinessBackendClient {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (response.ok) {
@@ -958,6 +982,10 @@ export class BusinessBackendClient {
     }
     if (response.status === 413) {
       throw new PayloadTooLargeException(await problemDetail(response));
+    }
+    if (response.status === 422) {
+      // A write over a limit of the board (#961): the reason is the backend's.
+      throw new UnprocessableEntityException(await problemDetail(response));
     }
     if (response.status === 415) {
       throw new UnsupportedMediaTypeException();
@@ -1016,6 +1044,12 @@ async function validationMessage(response: Response): Promise<string> {
   } catch {
     return 'Invalid request.';
   }
+}
+
+/** What a write of elements changed (#961). */
+export interface ElementsWritten {
+  changed: number;
+  deleted: number;
 }
 
 /** A personal access token in its owner's list (#851): never the secret. */
