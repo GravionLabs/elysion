@@ -105,11 +105,14 @@ public sealed class InvitationService(
             {
                 var previous = own.Role;
                 own.Role = invitation.Role;
-                await webhooks.RaiseAsync(WebhookEventTypes.MemberRoleChanged,
-                    targetId,
-                    new { userId, previousRole = previous.ToString(), role = invitation.Role.ToString() },
-                    cancellationToken,
-                    userId);
+                if (previous != invitation.Role)
+                {
+                    await webhooks.RaiseAsync(WebhookEventTypes.MemberRoleChanged,
+                        targetId,
+                        new { userId, previousRole = previous.ToString(), role = invitation.Role.ToString() },
+                        cancellationToken,
+                        userId);
+                }
             }
         }
         else
