@@ -38,10 +38,7 @@ function sortKeys(value: unknown): unknown {
 /** Whether two elements are the same except for the fields that change with every write. */
 function sameContent(a: StoredElement, b: StoredElement): boolean {
   const strip = (element: StoredElement) => {
-    const { version, versionNonce, updated, ...rest } = element;
-    void version;
-    void versionNonce;
-    void updated;
+    const { version: _version, versionNonce: _versionNonce, updated: _updated, ...rest } = element;
     return rest;
   };
   return JSON.stringify(sortKeys(strip(a))) === JSON.stringify(sortKeys(strip(b)));
