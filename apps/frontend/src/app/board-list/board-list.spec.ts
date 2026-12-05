@@ -505,6 +505,21 @@ describe('BoardList', () => {
       expect(radios.map((r) => r.checked)).toEqual([false, false, true]);
     });
 
+    it('offers the templates after the last board is deleted', async () => {
+      await respondWith([board('b1', 'Retro')]);
+      http.expectNone('/api/templates');
+
+      (el().querySelector('button[aria-label="Delete the board Retro"]') as HTMLElement).click();
+      await fixture.whenStable();
+      (el().querySelector('[role="alertdialog"] .danger') as HTMLElement).click();
+      await fixture.whenStable();
+      http.expectOne('/api/boards/b1').flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne('/api/templates').flush(TEMPLATES);
+      await fixture.whenStable();
+
+      expect(el().querySelectorAll('.empty-template').length).toBe(2);
+    });
+
     it('labels the sort select', async () => {
       await respondWith([board('b1', 'Retro')]);
 

@@ -614,6 +614,8 @@ export class BoardList {
         this.boards.update((boards) => boards.filter((b) => b.id !== board.id));
         this.deleting.set(false);
         this.deleteTarget.set(null);
+        // The empty state that follows offers the templates.
+        if (this.boards().length === 0) this.loadTemplates();
       },
       error: () => {
         this.deleting.set(false);
