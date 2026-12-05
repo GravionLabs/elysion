@@ -31,12 +31,12 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: var(--text-m);
   color: var(--c-text, #1b1b1f);
   background: var(--c-surface-1, #fff);
   border: 2px solid var(--follow-color, var(--c-primary));
   border-radius: 999px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
   pointer-events: auto;
 }
 

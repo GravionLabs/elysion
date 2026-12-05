@@ -6,6 +6,8 @@ import {
   expectAccessible,
   login,
   openBoardList,
+  openBoardMenu,
+  pickTemplate,
 } from './helpers.js';
 
 /**
@@ -72,7 +74,7 @@ test('the new board dialog and the board page with its menus', async () => {
     .click();
   await expectAccessible(a, 'the new board dialog');
   await a.getByRole('textbox', { name: 'Board name' }).fill(BOARD);
-  await a.getByText('Retrospective', { exact: true }).click();
+  await pickTemplate(a, 'Retrospective');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
   await a.waitForTimeout(1500);
@@ -81,12 +83,22 @@ test('the new board dialog and the board page with its menus', async () => {
   await expect(a.getByRole('banner')).toHaveCount(1);
   await expect(a.getByRole('main', { name: 'Board canvas' })).toHaveCount(1);
 
+  await openBoardMenu(a);
+  await expectAccessible(a, 'the board menu');
+  await a.keyboard.press('Escape');
+  // The menu is closed before `openBoardMenu` reads its state again (right after the key press it can still say open).
+  await expect(a.getByRole('button', { name: 'Board', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+
   for (const [button, where] of [
     ['Templates', 'the templates menu'],
     ['Export', 'the export menu'],
     ['Timer', 'the timer menu'],
     ['Voting', 'the voting menu'],
   ] as const) {
+    if (button === 'Templates' || button === 'Export') await openBoardMenu(a);
     await a.getByRole('button', { name: new RegExp(`^${button}`) }).click();
     await expectAccessible(a, where);
     await a.keyboard.press('Escape');
@@ -115,6 +127,7 @@ test('the new board dialog and the board page with its menus', async () => {
 test('the board page in the dark theme', async () => {
   await openBoardList(a);
   await createBoard(a, BOARD);
+  await openBoardMenu(a);
   await a
     .getByRole('button', { name: /dark|Dark/ })
     .first()
@@ -138,6 +151,7 @@ test('the menus and dialogs work with the keyboard and give the focus back', asy
     const trigger = a.getByRole('button', { name: button, exact: false }).filter({
       hasNot: a.locator('.title-button'),
     });
+    await openBoardMenu(a);
     await trigger.first().focus();
     await a.keyboard.press('Enter');
     await expect(a.getByRole('menu', { name: menu })).toBeVisible();
@@ -145,6 +159,11 @@ test('the menus and dialogs work with the keyboard and give the focus back', asy
     await expect(a.getByRole('menu', { name: menu })).toHaveCount(0);
     await expect(trigger.first()).toBeFocused();
   }
+
+  // The next Escape closes the board menu and the focus goes back to its button.
+  await a.keyboard.press('Escape');
+  await expect(a.getByRole('group', { name: 'Board menu' })).toHaveCount(0);
+  await expect(a.getByRole('button', { name: 'Board', exact: true })).toBeFocused();
 
   const share = a.getByRole('button', { name: /^Share/ });
   await share.focus();

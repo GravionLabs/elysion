@@ -9,7 +9,7 @@
 
   h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--text-2xl);
     font-weight: 700;
   }
 
@@ -22,11 +22,11 @@
     padding: 0 12px;
     color: var(--c-text);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--text-m);
     font-weight: 600;
     background: var(--c-surface-1);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     cursor: pointer;
 
     &:focus-visible {

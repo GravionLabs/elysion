@@ -10,6 +10,7 @@ import {
   elementCount,
   login,
   openBoardList,
+  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -31,6 +32,7 @@ let fixtureIds: string[];
 
 /** Opens the export menu, picks the item and returns the download it starts. */
 async function exportAs(page: Page, item: string, selectionOnly = false): Promise<Download> {
+  await openBoardMenu(page);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   const menu = page.getByRole('menu', { name: 'Export' });
   if (selectionOnly) await menu.getByLabel('Selection only').check();

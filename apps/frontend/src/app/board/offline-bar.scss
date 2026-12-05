@@ -6,7 +6,7 @@
   color: var(--c-text);
   background: var(--c-surface-2);
   border-bottom: 1px solid var(--c-border);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .offline-text {
@@ -24,9 +24,9 @@
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   cursor: pointer;
 
   &:hover {

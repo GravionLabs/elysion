@@ -6,7 +6,11 @@ See `docs/specs/frontend.md` and `docs/adr/0002-typescript-version-split.md`.
 
 ## Login
 
-Every page needs a login (`src/app/auth/`, docs/specs/frontend.md "Login", ADR 0016): components use `SessionService`, never the login library directly, and tests use `provideFakeSession()` (`auth/testing.ts`) so no Keycloak is needed. Tokens are kept in memory by `TokenSafeStorage`; never move them to `localStorage` or `sessionStorage`, and keep `provideLogin()` the only place that registers the storage (it must come after `provideAuth`). The access token goes to `/api` only (`SECURE_ROUTES`). The login settings come from `/auth-config.json` (nginx from `OIDC_ISSUER_URL` / `OIDC_CLIENT_ID` / the optional `AUTH_IDP_HINT`, `public/auth-config.json` for `ng serve`). In the dev stack log in as the realm's dev user (README).
+Every page needs a login (`src/app/auth/`, docs/specs/frontend.md "Login", ADR 0016): components use `SessionService`, never the login library directly, and tests use `provideFakeSession()` (`auth/testing.ts`) so no Keycloak is needed. Tokens are kept in memory by `TokenSafeStorage`; never move them to `localStorage` or `sessionStorage`, and keep `provideLogin()` the only place that registers the storage (it must come after `provideAuth`). The access token goes to `/api` only (`SECURE_ROUTES`). The login settings come from `/auth-config.json` (nginx from `OIDC_ISSUER_URL` / `OIDC_CLIENT_ID` / the optional `AUTH_IDP_HINT`, `public/auth-config.json` for `ng serve`, whose authority `proxy.conf.mjs` replaces with the Keycloak of this checkout's stack from `scripts/dev-stack-config.mjs`: 8091 with `ELYSION_PORT_OFFSET=10`, 8081 without one, #902; the same place as `proxy.conf.mjs`'s `/api` and `/yjs` ports, next to `pnpm dev:env`). In the dev stack log in as the realm's dev user (README).
+
+## UI style guide
+
+Before changing UI, read the root guide `docs/STYLEGUIDE.md` (tokens in `packages/design-tokens/tokens.css`), then the matching file in `docs/styleguide/` when its condition applies. The guide is binding: a deviation needs a reason in the PR description.
 
 ## Commands
 

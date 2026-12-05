@@ -22,7 +22,7 @@
   color: var(--c-text);
   background: var(--c-surface-2);
   border-bottom: 1px solid var(--c-border);
-  font-size: 13px;
+  font-size: var(--text-m);
 
   span {
     margin-right: auto;
@@ -35,9 +35,9 @@
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   cursor: pointer;
 
   &:hover {
@@ -68,7 +68,7 @@
   padding: 0 14px;
   background: var(--c-surface-1);
   border-bottom: 1px solid var(--c-border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 
 .not-found {
@@ -80,7 +80,7 @@
 
   h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: var(--text-3xl);
     font-weight: 700;
     letter-spacing: -0.02em;
   }
@@ -97,11 +97,11 @@
   height: 34px;
   padding: 0 14px;
   color: var(--c-on-primary);
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   text-decoration: none;
   background: var(--c-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 
   &:hover {
     background: var(--c-primary-hover);
@@ -136,9 +136,9 @@
     color: var(--c-text);
     background: var(--c-surface-1);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--text-m);
 
     &:focus-visible {
       outline: 2px solid var(--c-focus);

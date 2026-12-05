@@ -38,7 +38,7 @@ public class TemplatesApiTests
         var body = await response.Content.ReadAsStringAsync();
         body.ShouldNotContain("\"scene\"");
         var list = JsonSerializer.Deserialize<List<TemplateSummaryDto>>(body, JsonSerializerOptions.Web)!;
-        list.Select(t => t.Name).ShouldBe(["Brainstorming", "Kanban", "Retrospective"]);
+        list.Select(t => t.Name).ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
         list.ShouldAllBe(t => t.IsBuiltIn);
     }
 
@@ -93,7 +93,8 @@ public class TemplatesApiTests
         saved.Scene.ShouldBe(Scene);
         response.Headers.Location!.AbsolutePath.ShouldBe($"/templates/{saved.Id}");
         var list = (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!;
-        list.Select(t => t.Name).ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Planning"]); // built-in first
+        list.Select(t => t.Name)
+            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion", "Planning"]); // built-in first
         (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{saved.Id}"))!.Scene.ShouldBe(Scene);
     }
 
@@ -104,7 +105,7 @@ public class TemplatesApiTests
         using var other = _factory.CreateAuthenticatedClient("kc-sub-2");
 
         (await other.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
-            .ShouldBe(["Brainstorming", "Kanban", "Retrospective"]);
+            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
         (await other.GetAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await other.DeleteAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.GetAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -164,7 +165,7 @@ public class TemplatesApiTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).ShouldContain("\"scene\"");
-        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Count.ShouldBe(3);
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Count.ShouldBe(4);
     }
 
     [Test]
@@ -202,7 +203,7 @@ public class TemplatesApiTests
     {
         var all = BuiltInTemplates.All();
 
-        all.Count.ShouldBe(3);
+        all.Count.ShouldBe(4);
         foreach (var template in all)
         {
             using var document = JsonDocument.Parse(template.Scene);

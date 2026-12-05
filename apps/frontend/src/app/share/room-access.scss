@@ -7,7 +7,7 @@
 
   h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-l);
     font-weight: 600;
   }
 }
@@ -15,7 +15,7 @@
 .note {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .error {
@@ -25,7 +25,7 @@
 .access {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .link {
@@ -41,7 +41,7 @@
 .link-button {
   align-self: flex-start;
   color: var(--c-text);
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-decoration: underline;
 }

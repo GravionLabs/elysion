@@ -77,6 +77,18 @@ export async function openBoardList(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Rooms' })).toBeVisible();
 }
 
+/** The New board dialog of the board list. */
+export const newBoardDialog = (page: Page) =>
+  page.getByRole('dialog', { name: 'New board', exact: true });
+
+/**
+ * Picks a template in the open New board dialog. The empty board list offers the same templates as cards (#952), so the
+ * name alone is not unique on the page.
+ */
+export async function pickTemplate(page: Page, template: string): Promise<void> {
+  await newBoardDialog(page).getByText(template, { exact: true }).click();
+}
+
 /** Makes a board from the board list (in the room whose view is open, if any) and waits until it is open; returns its URL. */
 export async function createBoard(page: Page, name: string, template?: string): Promise<string> {
   await page
@@ -84,21 +96,30 @@ export async function createBoard(page: Page, name: string, template?: string): 
     .first()
     .click();
   await page.getByRole('textbox', { name: 'Board name' }).fill(name);
-  if (template) await page.getByText(template, { exact: true }).click();
+  if (template) await pickTemplate(page, template);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/\/board\/[0-9a-f-]+$/);
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   return page.url();
 }
 
+/**
+ * The cards of the boards with this exact name in the list of the view (the grid of cards). The row "Recently opened" above
+ * it (#952) shows the same names again, so the name alone is no board.
+ */
+export const boardCards = (page: Page, name: string) =>
+  page.locator('ul.boards > li').filter({ has: page.getByText(name, { exact: true }) });
+
 /** Deletes a board of the list by its name (the page shows the list that holds it); one of them if there are several. */
 export async function deleteBoard(page: Page, name: string): Promise<void> {
-  const cards = page.getByText(name, { exact: true });
+  const cards = boardCards(page, name);
+  const card = cards.first();
+  // The list may still be loading: counting then would find none.
+  await expect(card).toBeVisible();
   const before = await cards.count();
-  await cards.first().hover();
-  await page
+  await card.hover();
+  await card
     .getByRole('button', { name: `Delete the board ${name}`, exact: true })
-    .first()
     .click({ force: true });
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cards).toHaveCount(before - 1);
@@ -106,12 +127,15 @@ export async function deleteBoard(page: Page, name: string): Promise<void> {
 
 /** Deletes every board of the list with this name. */
 export async function deleteBoardsNamed(page: Page, name: string): Promise<void> {
-  while (await page.getByText(name, { exact: true }).count()) await deleteBoard(page, name);
+  while (await boardCards(page, name).count()) await deleteBoard(page, name);
 }
 
-/** The card of a board in the list. */
+/** The card of a board in the list of the view (not in "Recently opened"), by a part of its name. */
 export const boardCard = (page: Page, name: string) =>
-  page.getByRole('link', { name: new RegExp(name) }).first();
+  page
+    .locator('ul.boards')
+    .getByRole('link', { name: new RegExp(name) })
+    .first();
 
 /** The elements on the board, read from the board's own Excalidraw export (what the canvas element offers). */
 export interface BoardElement {
@@ -226,4 +250,12 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
         .join('\n')}`,
   );
   expect.soft(found, `accessibility violations: ${where}`).toEqual([]);
+}
+
+/** Opens the board menu of the top bar (#951), where Import, Templates, Export, Library and the theme switch are; no-op when open. */
+export async function openBoardMenu(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Board', exact: true });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.click();
+  }
 }

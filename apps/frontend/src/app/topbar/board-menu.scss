@@ -1,0 +1,93 @@
+:host {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  font: inherit;
+  font-size: var(--text-m);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--c-text-subtle);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--c-surface-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: -2px;
+  }
+
+  &.active {
+    color: var(--c-primary);
+    background: var(--c-primary-soft);
+
+    svg {
+      stroke: var(--c-primary);
+    }
+  }
+}
+
+:host > .menu-button {
+  width: auto;
+}
+
+.panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  min-width: 190px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
+}
+
+// The Templates and Export menus are the ones they were: in this panel they fill its width and open to its left.
+.panel app-template-menu,
+.panel app-export-menu {
+  display: flex;
+  width: 100%;
+}
+
+.panel app-template-menu ::ng-deep .menu-button,
+.panel app-export-menu ::ng-deep .menu-button {
+  width: 100%;
+}
+
+.panel app-template-menu ::ng-deep .menu,
+.panel app-export-menu ::ng-deep .popup {
+  top: 0;
+  right: calc(100% + 6px);
+  left: auto;
+}

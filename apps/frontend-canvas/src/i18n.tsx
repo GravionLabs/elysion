@@ -136,7 +136,7 @@ export const en = {
   historyRestoreFailed: 'The version could not be restored.',
   historyRestored: 'The version is restored. The previous state is kept as "Before restore".',
   historyOpenAsNew: 'Open as new board',
-  historyOpenAsNewOf: (title: string) => `Open ${title} as new board`,
+  historyOpenAsNewOf: (title: string) => `Open as new board: ${title}`,
   historyOpenAsNewFailed: 'The version could not be opened as a new board.',
   // The agenda of a workshop (#849)
   menuFacilitation: 'Facilitation',
@@ -250,6 +250,11 @@ export const en = {
     `Pages ${pages} are too large to become a picture and were left out.`,
   pdfImported: (count: number) => (count === 1 ? 'Imported 1 page.' : `Imported ${count} pages.`),
   pdfNeedsImages: 'This board cannot take pictures, so it cannot take a PDF.',
+  csvUnknown:
+    'This CSV file is not a sticky-note export of Miro or Mural, and not a single column of text. Export the sticky notes from Miro or Mural as CSV, or use a file with one column of text.',
+  csvEmpty: 'This CSV file has no notes. Choose a file with at least one note.',
+  csvTooMany: (max: number) =>
+    `This CSV file has more than ${max} notes. Split it into files of at most ${max} notes.`,
   boardFull: 'This board is full: 20,000 elements.',
   boardFullServer: 'This board is full. Delete something to make room.',
   updateTooLarge: 'That change is too large to send.',
@@ -386,7 +391,7 @@ export const de: Messages = {
   historyRestored:
     'Die Version ist wiederhergestellt. Der vorherige Stand bleibt als „Vor der Wiederherstellung“ erhalten.',
   historyOpenAsNew: 'Als neues Board öffnen',
-  historyOpenAsNewOf: (title: string) => `${title} als neues Board öffnen`,
+  historyOpenAsNewOf: (title: string) => `Als neues Board öffnen: ${title}`,
   historyOpenAsNewFailed: 'Die Version konnte nicht als neues Board geöffnet werden.',
   menuFacilitation: 'Moderation',
   menuAgenda: 'Agenda',
@@ -495,6 +500,11 @@ export const de: Messages = {
   pdfImported: (count: number) =>
     count === 1 ? '1 Seite importiert.' : `${count} Seiten importiert.`,
   pdfNeedsImages: 'Dieses Board kann keine Bilder aufnehmen, also auch kein PDF.',
+  csvUnknown:
+    'Diese CSV-Datei ist kein Haftnotiz-Export von Miro oder Mural und keine einzelne Textspalte. Exportiere die Haftnotizen aus Miro oder Mural als CSV oder nimm eine Datei mit einer Textspalte.',
+  csvEmpty: 'Diese CSV-Datei enthält keine Notizen. Wähle eine Datei mit mindestens einer Notiz.',
+  csvTooMany: (max: number) =>
+    `Diese CSV-Datei hat mehr als ${max} Notizen. Teile sie in Dateien mit höchstens ${max} Notizen.`,
   boardFull: 'Dieses Board ist voll: 20.000 Elemente.',
   boardFullServer: 'Dieses Board ist voll. Lösche etwas, um Platz zu schaffen.',
   updateTooLarge: 'Diese Änderung ist zu groß zum Senden.',

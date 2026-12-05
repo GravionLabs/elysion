@@ -6,6 +6,7 @@ import {
   elementCount,
   login,
   openBoardList,
+  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -29,6 +30,7 @@ let a: Page;
 const templatesMenu = (page: Page) => page.getByRole('menu', { name: 'Templates' });
 
 async function openTemplates(page: Page) {
+  await openBoardMenu(page);
   await page.getByRole('button', { name: 'Templates', exact: true }).click();
   await expect(templatesMenu(page).getByRole('menuitem', { name: /^Kanban/ })).toBeVisible();
 }

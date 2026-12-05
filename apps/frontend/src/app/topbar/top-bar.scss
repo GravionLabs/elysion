@@ -7,7 +7,7 @@
   padding: 0 14px;
   background: var(--c-surface-1);
   border-bottom: 1px solid var(--c-border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 
 .topbar-divider {
@@ -21,7 +21,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--text-l);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -36,7 +36,7 @@
   color: inherit;
   font: inherit;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .title-button {
@@ -74,7 +74,7 @@
 .title-error {
   flex-shrink: 0;
   color: var(--c-danger);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .status {
@@ -83,7 +83,7 @@
   align-items: center;
   gap: 6px;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .status-dot {
@@ -101,27 +101,28 @@
   background: var(--c-danger);
 }
 
-.topbar-actions {
+// Left: the board's name, as wide as there is room for, and the connection. Middle: facilitation. Right: people and Share.
+.topbar-start {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 2px;
-  margin-left: 8px;
+  gap: 10px;
+  min-width: 0;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
 }
 
 .topbar-end {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
-  margin-left: auto;
 }
 
 .menu-button {
@@ -135,9 +136,9 @@
   color: var(--c-text);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -174,17 +175,6 @@
   }
 }
 
-// The way back to the list stays as an icon where the bar is short of room.
-.all-boards span {
-  white-space: nowrap;
-}
-
-@media (max-width: 860px) {
-  .all-boards span {
-    display: none;
-  }
-}
-
 .presence {
   display: flex;
   align-items: center;
@@ -199,7 +189,7 @@
   height: 24px;
   place-items: center;
   color: #11131a; /* the colors are the same in both themes, so is the text on them */
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   background: var(--c-border-muted);
   border: 2px solid var(--c-bg);
@@ -251,5 +241,19 @@ button.avatar {
     svg {
       fill: currentColor;
     }
+  }
+}
+
+// Share is the one primary button of the bar.
+.share-button.primary {
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+
+  svg {
+    stroke: var(--c-on-primary);
+  }
+
+  &:hover {
+    background: var(--c-primary-hover);
   }
 }

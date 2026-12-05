@@ -18,17 +18,17 @@
   padding: 20px;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-3);
 
   h2 {
     margin: 0 0 4px;
-    font-size: 17px;
+    font-size: var(--text-lg);
   }
 
   label {
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }
@@ -46,10 +46,10 @@
     padding: 0 10px;
     color: var(--c-text);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--text-l);
     background: var(--c-surface-2);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
 
     &:focus-visible {
       outline: 2px solid var(--c-focus);
@@ -63,7 +63,7 @@
 }
 
 .rename input {
-  font-size: 16px;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 
@@ -76,32 +76,32 @@
     padding: 0;
     margin-bottom: 6px;
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 }
 
+// The tiles fill the width: as many columns of at least 150px as fit.
 .template-tiles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 8px;
 }
 
 .create .template-option {
   position: relative;
   display: grid;
-  flex: 0 1 200px;
   align-content: start;
   gap: 2px;
-  min-width: 140px;
+  min-width: 0;
   padding: 10px 12px;
   color: var(--c-text);
-  font-size: 14px;
+  font-size: var(--text-l);
   font-weight: 400;
   cursor: pointer;
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   transition: border-color var(--transition-fast);
 
   &:hover {
@@ -129,20 +129,35 @@
     pointer-events: none;
   }
 
+  // The preview picture, 480 by 300 like the board cards'.
+  .template-picture {
+    display: block;
+    margin-bottom: 6px;
+    overflow: hidden;
+    aspect-ratio: 8 / 5;
+    background: var(--c-surface-1);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-s);
+
+    &.blank {
+      background: var(--c-surface-1);
+    }
+  }
+
   .template-name {
     font-weight: 600;
   }
 
   .template-description {
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: var(--text-s);
   }
 }
 
 .field-error {
   margin: 0;
   color: var(--c-danger);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .message {
@@ -167,11 +182,11 @@
   text-align: center;
   background: var(--c-surface-1);
   border: 1px dashed var(--c-border-muted);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-l);
 
   h2 {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--text-lg);
   }
 
   p {

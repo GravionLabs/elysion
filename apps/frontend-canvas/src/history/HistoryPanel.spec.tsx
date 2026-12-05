@@ -344,7 +344,7 @@ describe('HistoryPanel', () => {
       const { api } = setup({ readOnly: true, canDelete: false, onOpenBoard });
       await loaded();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Open Kickoff as new board' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open as new board: Kickoff' }));
 
       await waitFor(() =>
         expect(onOpenBoard).toHaveBeenCalledWith({ id: 'b-new', path: '/board/b-new' }),
@@ -360,7 +360,7 @@ describe('HistoryPanel', () => {
       setup({ onOpenBoard }, fakeApi({ openAsNew }));
       await loaded();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Open Kickoff as new board' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open as new board: Kickoff' }));
 
       expect((await screen.findByRole('alert')).textContent).toMatch(/not possible now/);
       expect(onOpenBoard).not.toHaveBeenCalled();

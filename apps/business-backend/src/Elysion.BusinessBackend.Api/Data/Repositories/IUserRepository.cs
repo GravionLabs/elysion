@@ -13,6 +13,12 @@ public interface IUserRepository
     /// <summary>A user by id, or null; tracked, so a change is saved by the next commit.</summary>
     Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Marks the user onboarded at <paramref name="at"/> (#960) unless they already are, in one conditional update that commits
+    /// at once (or with the open transaction): <c>true</c> for exactly one of two calls that arrive together.
+    /// </summary>
+    Task<bool> TryMarkOnboardedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken);
+
     /// <summary>A user by id, or null; an untracked copy.</summary>
     Task<User?> FindAsync(Guid id, CancellationToken cancellationToken);
 

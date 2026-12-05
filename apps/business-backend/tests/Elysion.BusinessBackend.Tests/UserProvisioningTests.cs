@@ -223,6 +223,9 @@ public class UserProvisioningTests
         public Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             inner.FindForUpdateAsync(id, cancellationToken);
 
+        public Task<bool> TryMarkOnboardedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
+            inner.TryMarkOnboardedAsync(id, at, cancellationToken);
+
         public Task<User?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             inner.FindAsync(id, cancellationToken);
 

@@ -189,7 +189,7 @@ describe('CanvasApp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     await waitFor(() => expect(level()).toBe('110%'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset zoom to 100%/ }));
     await waitFor(() => expect(level()).toBe('100%'));
   });
 

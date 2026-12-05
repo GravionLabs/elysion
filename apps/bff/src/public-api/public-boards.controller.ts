@@ -14,6 +14,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Res,
 } from '@nestjs/common';
@@ -23,7 +24,16 @@ import { AccessToken } from '../auth/access-token.decorator.js';
 import { PublicApi } from '../auth/public-api.js';
 import { type Board, BusinessBackendClient } from '../boards/business-backend.client.js';
 import { isUuid, uuidPipe as uuid } from '../boards/request-parsing.js';
-import { BoardName, BoardPage, EXAMPLE_IDS, PublicBoard, Scene, SceneFile } from './dto.js';
+import {
+  BoardName,
+  BoardPage,
+  EXAMPLE_IDS,
+  ElementsBody,
+  ElementsWritten,
+  PublicBoard,
+  Scene,
+  SceneFile,
+} from './dto.js';
 import { type Page, paginate, timeKey } from './pagination.js';
 import { PublicRoute } from './public-route.js';
 import { type Scene as SceneShape, emptyScene, sceneOf } from './scene.js';
@@ -72,6 +82,25 @@ function nameFrom(body: unknown): string {
   return name;
 }
 
+/** The elements of a JSON body: a scene or `{ elements }`; each element is checked by the realtime service, which writes them. */
+function elementsFrom(body: unknown): unknown[] {
+  const elements = (body as { elements?: unknown } | null)?.elements;
+  if (!Array.isArray(elements)) {
+    throw new BadRequestException('The body needs elements, a list of Excalidraw elements.');
+  }
+  return elements;
+}
+
+const ELEMENTS_EXAMPLE = {
+  elements: [
+    { id: 'k3Jd9', type: 'rectangle', x: 120, y: 80, width: 200, height: 120 },
+    { id: 'Tq7mZ', type: 'text', x: 140, y: 100, text: 'Keep doing' },
+  ],
+};
+
+/** The errors of a write of elements: a malformed element, a body over 1 MiB, a write over a limit of the board, the realtime service down. */
+const ELEMENTS_WRITE_ERRORS = [400, 404, 413, 422, 503];
+
 /** A file id as Excalidraw makes them (a hash or a nanoid); anything else cannot exist and never reaches the backend. */
 const FILE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
@@ -81,9 +110,10 @@ const boardsOrder = {
 };
 
 /**
- * Boards on the public API (ADR 0033, #852): list, read, create, rename (with `ETag` and `If-Match`), delete, duplicate, and the
- * elements and files of a board, read-only. Every call is passed on to the business backend with the caller's own token, which
- * decides as for the browser: a token acts as its owner and never sees more.
+ * Boards on the public API (ADR 0033, #852): list, read, create, rename (with `ETag` and `If-Match`), delete, duplicate, the
+ * elements of a board (read, and written through the realtime service, #961) and its files (read-only). Every call is passed on
+ * to the business backend with the caller's own token, which decides as for the browser: a token acts as its owner and never
+ * sees more.
  */
 @PublicApi()
 @ApiTags('Boards')
@@ -287,7 +317,7 @@ export class PublicBoardsController {
     description:
       'The board as an Excalidraw scene (`.excalidraw`, version 2): the live elements in drawing order, and the images as links to ' +
       'their files (`files.<id>.url`), never inline. It is the state of the last save, at most about 10 seconds behind an open ' +
-      'board. Read-only: v1 cannot change elements.',
+      'board. Write them with `PUT` (replace) or `PATCH` (change).',
     status: 200,
     type: Scene,
     example: {
@@ -334,6 +364,64 @@ export class PublicBoardsController {
   async elements(@AccessToken() token: string, @Param('id', uuid) id: string): Promise<SceneShape> {
     const state = await this.backend.getBoardDocument(token, id);
     return state === null ? emptyScene() : sceneOf(state, (fileId) => fileUrl(id, fileId));
+  }
+
+  @Put(':id/elements')
+  @PublicRoute({
+    scope: 'boards:write',
+    summary: 'Replace the elements of a board',
+    description:
+      'Editors and owners. The board gets exactly the elements of the body: each one is written whole (with defaults for the ' +
+      'fields it leaves out), every element of the board the body lacks is deleted, and one the body has unchanged is left ' +
+      'alone. The write is merged into the live board, so everybody who has it open sees it at once; it is stored before the ' +
+      'answer, and it sends `board.content.changed` to the webhooks like an edit in the browser. Limits as for a person: ' +
+      'at most 20000 elements on a board and a board of at most 8 MiB (`422`).',
+    status: 200,
+    type: ElementsWritten,
+    example: { changed: 2, deleted: 5 },
+    errors: ELEMENTS_WRITE_ERRORS,
+  })
+  @ApiParam({ name: 'id', format: 'uuid', example: EXAMPLE_IDS.BOARD_ID })
+  @ApiBody({ type: ElementsBody, examples: { scene: { value: ELEMENTS_EXAMPLE } } })
+  async replaceElements(
+    @AccessToken() token: string,
+    @Param('id', uuid) id: string,
+    @Body() body: unknown,
+  ): Promise<ElementsWritten> {
+    return this.backend.writeBoardElements(token, id, 'replace', elementsFrom(body));
+  }
+
+  @Patch(':id/elements')
+  @PublicRoute({
+    scope: 'boards:write',
+    summary: 'Add, change or delete elements of a board',
+    description:
+      'Editors and owners. Each element of the body is added (a new `id`, with its `type`) or changed: only the fields it ' +
+      'names change, so `{"id":"k3Jd9","x":300}` moves one. `{"id":"k3Jd9","isDeleted":true}` deletes one; the type of an ' +
+      'element cannot change. Elements the body does not name stay as they are. Merged into the live board, stored before ' +
+      'the answer, and announced to webhooks, as with `PUT`; the same limits.',
+    status: 200,
+    type: ElementsWritten,
+    example: { changed: 1, deleted: 0 },
+    errors: ELEMENTS_WRITE_ERRORS,
+  })
+  @ApiParam({ name: 'id', format: 'uuid', example: EXAMPLE_IDS.BOARD_ID })
+  @ApiBody({
+    type: ElementsBody,
+    examples: {
+      move: { value: { elements: [{ id: 'k3Jd9', x: 300 }] } },
+      add: {
+        value: { elements: [{ id: 'Tq7mZ', type: 'text', x: 140, y: 100, text: 'Keep doing' }] },
+      },
+      delete: { value: { elements: [{ id: 'k3Jd9', isDeleted: true }] } },
+    },
+  })
+  async mergeElements(
+    @AccessToken() token: string,
+    @Param('id', uuid) id: string,
+    @Body() body: unknown,
+  ): Promise<ElementsWritten> {
+    return this.backend.writeBoardElements(token, id, 'merge', elementsFrom(body));
   }
 
   @Get(':id/files/:fileId')

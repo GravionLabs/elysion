@@ -208,6 +208,45 @@ public class WebhookDeliveryTests : WebhookTestBase
     }
 
     [Test]
+    public async Task An_endpoint_deleted_mid_batch_gives_up_only_its_rows_and_the_other_is_recorded_once()
+    {
+        var other = (await RegisterAsync("https://other.example.com/elysion")).GetProperty("id").GetGuid();
+        await StageTestAsync();
+        using (var owner = As("owner"))
+        {
+            (await owner.PostAsync($"/boards/{Board.Id}/webhooks/{other}/test", null)).EnsureSuccessStatusCode();
+        }
+
+        var survivor = (await Deliveries()).Single(d => d.EndpointId == other);
+        Factory.WebhookSender.Answer = _ =>
+        {
+            // The owner deletes one endpoint while the worker is sending the batch.
+            lock (this)
+            {
+                InDb(async db =>
+                    {
+                        var endpoint = await db.WebhookEndpoints.SingleOrDefaultAsync(e => e.Id == _webhook);
+                        if (endpoint is not null)
+                            db.WebhookEndpoints.Remove(endpoint);
+                    })
+                    .GetAwaiter()
+                    .GetResult();
+            }
+
+            return new WebhookAttempt(false, 500, 40, "HTTP 500.");
+        };
+
+        await RunWorkerAsync();
+
+        // The survivor's failed attempt is recorded once: counted, its lease released, retried after the backoff.
+        var row = await Reload(survivor.Id);
+        row.Attempts.ShouldBe(1);
+        row.LeaseUntil.ShouldBeNull();
+        row.NextAttemptAt.ShouldBe(Start + WebhookDeliveryService.Backoff(1));
+        Factory.WebhookSender.Sent.Count(m => m.DeliveryId == survivor.Id).ShouldBe(1);
+    }
+
+    [Test]
     public async Task A_row_being_sent_while_the_endpoint_is_switched_off_stays_given_up()
     {
         ReceiverFails();

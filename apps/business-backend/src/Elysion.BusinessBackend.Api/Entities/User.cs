@@ -48,6 +48,14 @@ public class User
     /// </summary>
     public bool IsIntegration { get; set; }
 
+    /// <summary>
+    /// When the person's first run was dealt with (#960): their sample board was made, or it was not because the setting
+    /// <c>SAMPLE_BOARD_ENABLED</c> was off or they owned too many boards. Null until then; set once and never cleared, so a
+    /// deleted sample board is not made again. People who existed before this was introduced count as done (migration
+    /// <c>AddOnboarding</c>).
+    /// </summary>
+    public DateTimeOffset? OnboardedAt { get; set; }
+
     /// <summary>The least time between two writes of <see cref="LastSeenAt"/>.</summary>
     public static readonly TimeSpan SeenInterval = TimeSpan.FromMinutes(5);
 

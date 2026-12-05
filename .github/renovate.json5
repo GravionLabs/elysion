@@ -90,6 +90,18 @@
       matchPackageNames: ['@types/{/,}**', '!@types/react', '!@types/react-dom'],
     },
     { groupName: 'dotnet', matchManagers: ['nuget'] },
+    {
+      // The backend stays on .NET 10 LTS (#947): the 11.0 releases of these packages target .NET 11, so keep them on
+      // the 10.x line until .NET 11 is decided.
+      matchManagers: ['nuget'],
+      matchPackageNames: [
+        'Microsoft.EntityFrameworkCore{/,}**',
+        'Microsoft.AspNetCore{/,}**',
+        'Npgsql{/,}**',
+        'Serilog.AspNetCore',
+      ],
+      allowedVersions: '<11.0.0',
+    },
     { groupName: 'github-actions', matchManagers: ['github-actions'] },
     {
       // Node 26 is the LTS of this repository (.nvmrc, the Dockerfiles, CI); a newer line is a decision, not an update.

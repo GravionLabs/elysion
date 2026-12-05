@@ -39,7 +39,10 @@
   --color-border-outline: var(--c-border);
   --focus-highlight-color: var(--c-focus);
 
-  --border-radius-md: var(--radius-md);
-  --border-radius-lg: var(--radius-xl);
-  --shadow-island: var(--shadow-md);
+  /* The UI font only; the drawing fonts (Virgil, Excalifont, ...) are set per element and stay as they are. */
+  --ui-font: var(--font-sans);
+
+  --border-radius-md: var(--radius-m);
+  --border-radius-lg: var(--radius-l);
+  --shadow-island: var(--shadow-2);
 }

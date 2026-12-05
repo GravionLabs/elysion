@@ -18,6 +18,7 @@ import { framesInOrder, type ExportOptions } from './export-options';
 import { recolor, sceneToStored, storedToScene } from './sticky-dark';
 import { svgsToPdf, type PdfAppendix, type PdfTextPage } from './pdf';
 import { AGENDA_FILE_KEY } from './facilitation/agenda';
+import { layoutNotes, parseStickyCsv } from './csv-import';
 
 export type ExportFormat = 'png' | 'svg' | 'excalidraw' | 'pdf';
 export type { ExportOptions } from './export-options';
@@ -46,6 +47,24 @@ export function fitInto(
  */
 export async function exportThumbnail(api: ExcalidrawImperativeAPI): Promise<Blob | null> {
   return thumbnailOf(api.getSceneElements(), api.getAppState(), api.getFiles());
+}
+
+/**
+ * The preview picture of a template: the text of an `.excalidraw` file drawn like a board's thumbnail (#953). `null` for a scene
+ * without live elements or a text that is not one. The scene's elements are in their stored colors, which is what `thumbnailOf` wants.
+ */
+export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
+  let parsed: { elements?: unknown; files?: unknown };
+  try {
+    parsed = JSON.parse(scene) as { elements?: unknown; files?: unknown };
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed.elements)) return null;
+  const live = (parsed.elements as ExcalidrawElement[]).filter(
+    (element) => !element.isDeleted,
+  ) as NonDeletedExcalidrawElement[];
+  return thumbnailOf(live, {}, (parsed.files ?? {}) as BinaryFiles);
 }
 
 /**
@@ -371,6 +390,29 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
   return added.length;
+}
+
+/**
+ * Puts one sticky note per row of a Miro / Mural / plain CSV on the board (#958), in a grid around the middle of the view,
+ * selected, in one undo step. Rejects with a `CsvImportError` for an unknown header, an empty file or more than 500 notes.
+ */
+export async function importCsvNotes(api: ExcalidrawImperativeAPI, file: Blob): Promise<number> {
+  const { notes } = parseStickyCsv(await file.text());
+  const { scrollX, scrollY, zoom, width, height } = api.getAppState();
+  const added = layoutNotes(notes, {
+    x: width / 2 / zoom.value - scrollX,
+    y: height / 2 / zoom.value - scrollY,
+  });
+  api.updateScene({
+    elements: [...api.getSceneElementsIncludingDeleted(), ...added],
+    appState: {
+      selectedElementIds: Object.fromEntries(
+        added.filter((element) => element.type !== 'text').map((element) => [element.id, true]),
+      ),
+    },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+  return notes.length;
 }
 
 /**

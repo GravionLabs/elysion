@@ -2,6 +2,7 @@ using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
+using Elysion.BusinessBackend.Api.Webhooks;
 
 namespace Elysion.BusinessBackend.Api.Members;
 
@@ -37,6 +38,7 @@ public sealed class UserLifecycleService(
     IUserRepository users,
     IOwnershipRepository ownership,
     IAuditLog audit,
+    IWebhookEvents webhooks,
     IUnitOfWork unitOfWork,
     TimeProvider time)
 {
@@ -117,19 +119,51 @@ public sealed class UserLifecycleService(
                 board.OwnerId = to.Id;
             }
 
+            var givenRole = wasCreator ? BoardRole.Owner : (BoardRole?)null;
             foreach (var membership in board.Memberships.Where(m => m.UserId == from.Id).ToList())
             {
+                givenRole = membership.Role;
                 board.Memberships.Remove(membership);
+            }
+
+            // The same events and payloads as the member endpoints raise (BoardMemberService); a room has none (RoomMemberService).
+            if (givenRole is { } removedRole)
+            {
+                await webhooks.RaiseAsync(WebhookEventTypes.MemberRemoved,
+                    board.Id,
+                    new { userId = from.Id, role = removedRole.ToString() },
+                    cancellationToken);
             }
 
             var existing = board.Memberships.FirstOrDefault(m => m.UserId == to.Id);
             if (existing is not null)
             {
+                var previous = existing.Role;
                 existing.Role = BoardRole.Owner;
+                if (previous != BoardRole.Owner)
+                {
+                    await webhooks.RaiseAsync(WebhookEventTypes.MemberRoleChanged,
+                        board.Id,
+                        new
+                        {
+                            userId = to.Id,
+                            previousRole = previous.ToString(),
+                            role = BoardRole.Owner.ToString(),
+                        },
+                        cancellationToken);
+                }
             }
-            else if (board.OwnerId != to.Id)
+            else
             {
-                board.Memberships.Add(BoardMembership.Create(board.Id, to.Id, BoardRole.Owner, now));
+                if (board.OwnerId != to.Id)
+                {
+                    board.Memberships.Add(BoardMembership.Create(board.Id, to.Id, BoardRole.Owner, now));
+                }
+
+                await webhooks.RaiseAsync(WebhookEventTypes.MemberAdded,
+                    board.Id,
+                    new { userId = to.Id, role = BoardRole.Owner.ToString() },
+                    cancellationToken);
             }
 
             audit.Record(AuditActions.OwnerTransferred,

@@ -33,3 +33,42 @@ export function zoomAbout(
     scrollY: view.scrollY + view.height / 2 / zoom - view.height / 2 / view.zoom,
   };
 }
+
+/** The most a board opens at: a few elements are not blown up, a big board is zoomed out to fit. */
+export const OPEN_MAX_ZOOM = 1;
+/** The share of the canvas the content covers when a board opens, so there is a margin around it. */
+export const OPEN_VIEWPORT_FACTOR = 0.9;
+
+/** What `fitOnOpen` needs of Excalidraw's imperative API. */
+export interface FitApi {
+  getSceneElements(): readonly unknown[];
+  scrollToContent(
+    target: readonly unknown[],
+    options: {
+      fitToViewport: boolean;
+      viewportZoomFactor: number;
+      maxZoom: number;
+      animate: boolean;
+    },
+  ): void;
+  /** The zoom and the scroll of an empty board: 100 %, like Excalidraw's own start. */
+  resetView(): void;
+}
+
+/**
+ * The initial view of a board that was just loaded: all elements in view with a margin at no more than 100 %, and an
+ * empty board at 100 %.
+ */
+export function fitOnOpen(api: FitApi): void {
+  const elements = api.getSceneElements();
+  if (elements.length === 0) {
+    api.resetView();
+    return;
+  }
+  api.scrollToContent(elements, {
+    fitToViewport: true,
+    viewportZoomFactor: OPEN_VIEWPORT_FACTOR,
+    maxZoom: OPEN_MAX_ZOOM,
+    animate: false,
+  });
+}
