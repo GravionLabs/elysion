@@ -36,6 +36,12 @@ public interface IBoardRepository
     /// <summary>One board, or null, tracked: a change to it is saved by the next commit.</summary>
     Task<Board?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Takes the starter template <paramref name="templateId"/> off the board (#960) in one conditional update that commits at once:
+    /// <c>true</c> for exactly one of two calls that arrive together, <c>false</c> when it is gone already.
+    /// </summary>
+    Task<bool> TryTakeStarterTemplateAsync(Guid id, Guid templateId, CancellationToken cancellationToken);
+
     /// <summary>The boards in a room, tracked: used to take them out of the room before it is deleted.</summary>
     Task<IReadOnlyList<Board>> ListInRoomForUpdateAsync(Guid roomId, CancellationToken cancellationToken);
 

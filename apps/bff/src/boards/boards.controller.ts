@@ -13,7 +13,9 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import type { BoardRole } from '@elysion/shared-types';
 import { AccessToken } from '../auth/access-token.decorator.js';
 import { Board, BusinessBackendClient } from './business-backend.client.js';
@@ -108,6 +110,43 @@ export class BoardsController {
   @Post()
   async create(@AccessToken() token: string, @Body() body: unknown): Promise<BoardResponse> {
     return toResponse(await this.backend.createBoard(token, nameFrom(body)));
+  }
+
+  /**
+   * The sample board of the first run (#960): `201` with it the first time a person asks, `204` every later time. `language`
+   * (`en` or `de`, the interface's) names the board; anything else is English.
+   */
+  @Post('sample')
+  async sample(
+    @AccessToken() token: string,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<BoardResponse | undefined> {
+    const language = (body as { language?: unknown } | null)?.language;
+    const board = await this.backend.createSampleBoard(token, language === 'de' ? 'de' : 'en');
+    if (board === null) {
+      response.status(HttpStatus.NO_CONTENT);
+      return undefined;
+    }
+    return toResponse(board);
+  }
+
+  /**
+   * Takes the template the board's canvas is to start with off the board: `200` with `{ templateId }` for the first writer who
+   * asks, who applies it; `204` when there is none. A viewer gets `403`.
+   */
+  @Delete(':id/starter-template')
+  async takeStarterTemplate(
+    @AccessToken() token: string,
+    @Param('id', boardId) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ templateId: string } | undefined> {
+    const templateId = await this.backend.takeStarterTemplate(token, id);
+    if (templateId === null) {
+      response.status(HttpStatus.NO_CONTENT);
+      return undefined;
+    }
+    return { templateId };
   }
 
   @Patch(':id')

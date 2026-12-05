@@ -6,7 +6,7 @@ Not part of `pnpm test`; the results and the limits that follow from them are in
 
 ```sh
 pnpm dev:load                                   # the stack with two realtime replicas and no rate limit (docker-compose.load.yml)
-pnpm test:load -- --scenario smoke              # 20 clients, 1 minute; also: one-board, many-boards, reconnect-storm, replica-kill
+pnpm test:load -- --scenario smoke              # 20 clients, 1 minute; also: one-board, many-boards, boards-200, reconnect-storm, replica-kill
 pnpm test:load -- --scenario path/to/my.json    # your own
 ```
 

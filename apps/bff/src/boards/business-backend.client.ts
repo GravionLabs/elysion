@@ -14,6 +14,7 @@ import {
   PayloadTooLargeException,
   ServiceUnavailableException,
   UnauthorizedException,
+  UnprocessableEntityException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 
@@ -34,6 +35,8 @@ export interface Board {
   lastOpenedAt?: string | null;
   /** Whether the caller starred the board (#730). */
   isFavorite?: boolean;
+  /** The template the board's canvas is to start with (the sample board's, #960), or null. */
+  starterTemplateId?: string | null;
 }
 
 /** A version of a board in its history (ADR 0032); `author` is null for an automatic one. */
@@ -171,6 +174,12 @@ const TIMEOUT_MS = 5000;
 /** A file moves as one stream, so it gets longer than a JSON call: 10 MiB over a slow link. */
 const FILE_TIMEOUT_MS = 60_000;
 
+/**
+ * A write of elements (#961) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
+ * backend gives it 30 seconds. A shorter wait here would answer 502 for a change that still happens, and a script would repeat it.
+ */
+const LIVE_BOARD_TIMEOUT_MS = 35_000;
+
 /** A file of a board as the business backend streams it: the headers worth passing on, and the bytes. */
 export interface BackendFile {
   headers: Record<string, string>;
@@ -224,6 +233,26 @@ export class BusinessBackendClient {
 
   createBoard(token: string, name: string): Promise<Board> {
     return this.request<Board>(token, 'POST', '/boards', { name });
+  }
+
+  /**
+   * Makes the caller's sample board, "Welcome to Elysion", the first time they ask (#960); `null` every later time and when the
+   * backend makes none (the setting is off). `language` names the board.
+   */
+  async createSampleBoard(token: string, language: string): Promise<Board | null> {
+    return (
+      (await this.request<Board | undefined>(token, 'POST', '/boards/sample', { language })) ?? null
+    );
+  }
+
+  /** Takes the starter template off the board and answers its id, or `null` when the board has none (any more). */
+  async takeStarterTemplate(token: string, id: string): Promise<string | null> {
+    const taken = await this.request<{ templateId: string } | undefined>(
+      token,
+      'DELETE',
+      backendPath`/boards/${id}/starter-template`,
+    );
+    return taken?.templateId ?? null;
   }
 
   renameBoard(token: string, id: string, name: string): Promise<Board> {
@@ -653,6 +682,27 @@ export class BusinessBackendClient {
       token,
       'POST',
       backendPath`/boards/${boardId}/snapshots/${snapshotId}/restore`,
+      undefined,
+      LIVE_BOARD_TIMEOUT_MS,
+    );
+  }
+
+  /**
+   * Writes elements of a board (the public API, #961): `replace` gives the board exactly these elements (`PUT`), `merge` adds or
+   * changes them field by field (`PATCH`). Editors and owners; the realtime service checks the elements and the limits.
+   */
+  writeBoardElements(
+    token: string,
+    boardId: string,
+    mode: 'replace' | 'merge',
+    elements: unknown[],
+  ): Promise<ElementsWritten> {
+    return this.request<ElementsWritten>(
+      token,
+      mode === 'replace' ? 'PUT' : 'PATCH',
+      backendPath`/boards/${boardId}/elements`,
+      { elements },
+      LIVE_BOARD_TIMEOUT_MS,
     );
   }
 
@@ -933,6 +983,7 @@ export class BusinessBackendClient {
     method: string,
     path: string,
     body?: unknown,
+    timeoutMs = TIMEOUT_MS,
   ): Promise<T> {
     const response = await this.fetchBackend(path, {
       method,
@@ -941,7 +992,7 @@ export class BusinessBackendClient {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (response.ok) {
@@ -980,6 +1031,10 @@ export class BusinessBackendClient {
     }
     if (response.status === 413) {
       throw new PayloadTooLargeException(await problemDetail(response));
+    }
+    if (response.status === 422) {
+      // A write over a limit of the board (#961): the reason is the backend's.
+      throw new UnprocessableEntityException(await problemDetail(response));
     }
     if (response.status === 415) {
       throw new UnsupportedMediaTypeException();
@@ -1038,6 +1093,12 @@ async function validationMessage(response: Response): Promise<string> {
   } catch {
     return 'Invalid request.';
   }
+}
+
+/** What a write of elements changed (#961). */
+export interface ElementsWritten {
+  changed: number;
+  deleted: number;
 }
 
 /** A personal access token in its owner's list (#851): never the secret. */
@@ -1145,6 +1206,10 @@ export const WEBHOOK_EVENTS = [
   'member.removed',
   'member.role_changed',
   'snapshot.created',
+  'comment.created',
+  'comment.updated',
+  'comment.deleted',
+  'comment.resolved',
 ] as const;
 
 /** A webhook endpoint as its owners see it (#853): never its secret, only the secret's first characters. */

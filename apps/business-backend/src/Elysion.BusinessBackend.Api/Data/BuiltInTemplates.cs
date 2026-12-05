@@ -11,6 +11,9 @@ namespace Elysion.BusinessBackend.Api.Data;
 /// </summary>
 public static class BuiltInTemplates
 {
+    /// <summary>The "Welcome to Elysion" template, the content of every person's sample board (#960).</summary>
+    public static readonly Guid WelcomeId = Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04");
+
     private static readonly DateTimeOffset SeededAt = new(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly (string Id, string Resource, string Name, string Description)[] Definitions =
@@ -21,6 +24,8 @@ public static class BuiltInTemplates
             "To do, Doing and Done columns with a few task cards."),
         ("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03", "brainstorming", "Brainstorming",
             "A topic in the middle with room for ideas around it."),
+        ("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04", "welcome", "Welcome to Elysion",
+            "Short notes on sticky notes, voting, the timer and sharing."),
     ];
 
     public static IReadOnlyList<Template> All() =>

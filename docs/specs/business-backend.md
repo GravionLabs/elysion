@@ -19,14 +19,16 @@ Domain logic, persistence (PostgreSQL), templates, export service (PNG/PDF). Int
 
 The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) are the Board service. It returns and accepts DTOs (`Contracts/BoardContracts.cs`); the `Board` entity is never exposed. Reached through the BFF only.
 
-| Request                                  | Result                                                |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `POST /boards` `{ "name": "..." }`       | `201` with a `Location` header and the board          |
-| `GET /boards`                            | `200`, all boards, newest first                       |
-| `GET /boards/{id}`                       | `200` or `404`                                        |
-| `PATCH /boards/{id}` `{ "name": "..." }` | `200` with the renamed board, or `404`                |
-| `POST /boards/{id}/duplicate`            | `201` with the copy and a `Location` header, or `404` |
-| `DELETE /boards/{id}`                    | `204` or `404`                                        |
+| Request                                      | Result                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board                                  |
+| `GET /boards`                                | `200`, all boards, newest first                                               |
+| `GET /boards/{id}`                           | `200` or `404`                                                                |
+| `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`                                        |
+| `POST /boards/{id}/duplicate`                | `201` with the copy and a `Location` header, or `404`                         |
+| `DELETE /boards/{id}`                        | `204` or `404`                                                                |
+| `POST /boards/sample` `{ "language": "de" }` | `201` with the sample board the first time, else `204` (see "First run")      |
+| `DELETE /boards/{id}/starter-template`       | `200` `{ templateId }` once, then `204`; needs write access (see "First run") |
 
 A board is `{ id, name, createdAt, roomId }` (`roomId` is the room it is in, or `null`; see "Rooms"). The name is trimmed and must be 1 to 120 characters; otherwise the answer is `400` with problem details (`errors.name`). A route id that is not a GUID is a `404`. `createdAt` is cut to microseconds, which is what Postgres keeps, so a create and every later read show the same value.
 
@@ -43,7 +45,7 @@ Templates (`Template`: `Id`, `Name`, `Description`, `Scene`, `IsBuiltIn`, `Creat
 | `GET /templates`      | `200`, built-in templates first, then by name; each without its `scene` |
 | `GET /templates/{id}` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
 
-The built-in templates (Retrospective, Kanban, Brainstorming) are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
+The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
 
 ## Authentication
 
@@ -218,7 +220,14 @@ At start the service creates the bucket if it is missing and checks that it can 
 - `ConnectionStrings:Elysion` — the Postgres connection string.
 - `Database:MigrateOnStartup` (default `false`) — when `true`, the app applies pending EF Core migrations at startup. The dev stack's container sets it, because it starts against an empty database; local runs use `dotnet ef database update`.
 - `WEBHOOKS_ALLOW_HTTP` and `WEBHOOKS_ALLOW_PRIVATE_NETWORKS` (default `false`, **development only**) — accept plain `http` webhook URLs, and let the worker connect to private and loopback addresses (see "Webhooks"). `WEBHOOKS_WORKER_ENABLED` (default `true`) — `false` stops this instance from sending webhooks (another instance does; the tests switch it off and run passes themselves).
+- `SAMPLE_BOARD_ENABLED` (default `true`) — `false` gives nobody the sample board of the first run (see "First run"). Compose, `.env.example` and the chart's `onboarding.sampleBoard` set it.
 - `--migrate` (command-line argument) — applies the pending migrations and exits without serving. The Helm chart runs it as a hook job before an install or upgrade (`migrateJob.enabled`), so that replicas never migrate at the same time; the replicas then keep `MigrateOnStartup` off.
+
+## First run
+
+A new person gets one sample board, "Welcome to Elysion" ("Willkommen bei Elysion" with the German interface), with short notes on sticky notes, voting, the timer and sharing (#960). The board list asks for it every time the app starts (`POST /boards/sample`, `OnboardingEndpoints`); the backend makes it only the first time: the person's `User.OnboardedAt` is set by a conditional update (`WHERE "OnboardedAt" IS NULL`) in the same transaction as the board, and every later call answers `204`; of two calls that arrive together (two tabs at the first sign-in) only the one whose update changed the row makes a board. So a person who deletes the sample board does not get it again. With `SAMPLE_BOARD_ENABLED=false` the first call answers `204` and sets `OnboardedAt` as well (turning the setting on later does not give people who came meanwhile a board), as it does when the person owns as many boards as the quota allows; an integration never gets one. The migration `AddOnboarding` sets `OnboardedAt` for everybody who existed before it, so only people who sign in for the first time after it get the board. The board is an ordinary board the person owns (it can be renamed, shared and deleted; it raises `board.created`).
+
+The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The texts on the board are translated by the shell (frontend spec, "Built-in templates in the interface language").
 
 ## Quotas
 
@@ -343,6 +352,16 @@ Viewers vote (the read policy); a voting of another board is a `404`. **What the
 ## Board thumbnails
 
 The picture on a board's card (#729). `PUT /boards/{id}/thumbnail` (the board's write role) takes a PNG of at most 512 KiB (`415` for another type, `400` for bytes that are no PNG, `413` over the limit), keeps it in the object store under `thumbnails/{boardId}.png` (outside the board's file prefix on purpose: the files of a board are counted and copied by that prefix) and sets `Board.ThumbnailUpdatedAt`, the version of the picture. `GET /boards/{id}/thumbnail` (the read role) answers the PNG with an `ETag` made of that timestamp (`304` for a browser that has it, without reading the store), `private, no-cache`, `nosniff` and a sandboxing CSP, or `404` when there is none. The board list and a board carry `thumbnailUpdatedAt` and `hasThumbnail`. Duplicating a board copies the picture; deleting a board deletes it.
+
+## Elements (public API, #961)
+
+`PUT /boards/{id}/elements` (replace) and `PATCH /boards/{id}/elements` (merge) with `{ elements: [...] }` (`application/json`, else
+`415`) write the elements of a board for the public API (`Endpoints/BoardElementEndpoints.cs`). The write policy: editors and owners,
+a viewer is `403`, a non-member `404`. The backend cannot decode the board, so it checks only that `elements` is a list (`400`) and has
+the realtime service merge it into the live document (`IRealtimeElementWriter`, `HttpRealtimeElementWriter`: `POST
+{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, the service token, 30 seconds), the path of a restore. It answers
+`200 { changed, deleted }`; the service's `400` (a malformed element) is a validation problem with its reason, its `422` (and `413`)
+a `422` problem with its reason, any other failure `503`. The realtime service's save raises `board.content.changed`.
 
 ## Snapshots
 
