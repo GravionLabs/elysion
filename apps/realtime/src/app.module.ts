@@ -22,6 +22,7 @@ import { RedisModule } from './redis/redis.module.js';
 import { InternalVotingController } from './voting/internal-voting.controller.js';
 import { InternalSaveController } from './persistence/internal-save.controller.js';
 import { InternalRestoreController } from './persistence/internal-restore.controller.js';
+import { InternalElementsController } from './persistence/internal-elements.controller.js';
 import { YjsGateway } from './yjs/yjs.gateway.js';
 import {
   PERSISTENCE_OPTIONS,
@@ -38,6 +39,7 @@ import {
     InternalVotingController,
     InternalSaveController,
     InternalRestoreController,
+    InternalElementsController,
   ],
   providers: [
     AppService,

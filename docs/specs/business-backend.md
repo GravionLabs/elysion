@@ -340,6 +340,16 @@ Viewers vote (the read policy); a voting of another board is a `404`. **What the
 
 The picture on a board's card (#729). `PUT /boards/{id}/thumbnail` (the board's write role) takes a PNG of at most 512 KiB (`415` for another type, `400` for bytes that are no PNG, `413` over the limit), keeps it in the object store under `thumbnails/{boardId}.png` (outside the board's file prefix on purpose: the files of a board are counted and copied by that prefix) and sets `Board.ThumbnailUpdatedAt`, the version of the picture. `GET /boards/{id}/thumbnail` (the read role) answers the PNG with an `ETag` made of that timestamp (`304` for a browser that has it, without reading the store), `private, no-cache`, `nosniff` and a sandboxing CSP, or `404` when there is none. The board list and a board carry `thumbnailUpdatedAt` and `hasThumbnail`. Duplicating a board copies the picture; deleting a board deletes it.
 
+## Elements (public API, #961)
+
+`PUT /boards/{id}/elements` (replace) and `PATCH /boards/{id}/elements` (merge) with `{ elements: [...] }` (`application/json`, else
+`415`) write the elements of a board for the public API (`Endpoints/BoardElementEndpoints.cs`). The write policy: editors and owners,
+a viewer is `403`, a non-member `404`. The backend cannot decode the board, so it checks only that `elements` is a list (`400`) and has
+the realtime service merge it into the live document (`IRealtimeElementWriter`, `HttpRealtimeElementWriter`: `POST
+{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, the service token, 30 seconds), the path of a restore. It answers
+`200 { changed, deleted }`; the service's `400` (a malformed element) is a validation problem with its reason, its `422` (and `413`)
+a `422` problem with its reason, any other failure `503`. The realtime service's save raises `board.content.changed`.
+
 ## Snapshots
 
 Built in #846 as decided in [ADR 0032](../adr/0032-board-snapshots.md); the restore and "open as new board" are #847. A snapshot is the board's stored Yjs

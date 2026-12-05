@@ -12,6 +12,13 @@ import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { MESSAGE_RESTORED, MESSAGE_SYNC } from './protocol.js';
 import { type RestoreResult, restoreSnapshot } from './restore.js';
+import {
+  ElementsRejectedError,
+  type WriteElementsResult,
+  type WriteMode,
+  encodeWrites,
+  planElementsWrite,
+} from './write-elements.js';
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
 
@@ -80,6 +87,9 @@ const STORE_ORIGIN = 'document-store';
 
 /** The origin of the update a restore makes: it goes to every client and is relayed and saved like an edit. */
 const RESTORE_ORIGIN = 'snapshot-restore';
+
+/** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
+const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
 
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
@@ -470,6 +480,43 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       this.sendRestoredToClients(room, data);
       await this.relay.publish(boardId, { type: 'restored', data });
       return result;
+    } finally {
+      if (room.clients.size === 0) this.scheduleEviction(room);
+    }
+  }
+
+  /**
+   * Writes elements of the public API into the board (#961), by the path of a restore (ADR 0032): loads the board when nobody
+   * has it open, checks the write against the limits a client has (ADR 0026: the elements, the size of the update and of the
+   * board), merges it as one update that clients on every instance see like an edit, and stores the board before it answers.
+   * Rejects with {@link ElementsRejectedError} and changes nothing when the write is not valid or over a limit.
+   */
+  async writeElements(
+    boardId: string,
+    mode: WriteMode,
+    elements: unknown,
+  ): Promise<WriteElementsResult> {
+    const room = await this.getOrLoad(boardId);
+    try {
+      const plan = planElementsWrite(room.doc, mode, elements);
+      if (plan.writes.size === 0) return plan.result;
+      const update = encodeWrites(room.doc, plan.writes);
+      if (update.byteLength > this.options.maxUpdateBytes) {
+        throw new ElementsRejectedError(
+          `The change is larger than ${this.options.maxUpdateBytes} bytes.`,
+          'limit',
+        );
+      }
+      if (!this.fits(room, update.byteLength)) {
+        throw new ElementsRejectedError(
+          `The board would be larger than ${this.options.maxDocumentBytes} bytes.`,
+          'limit',
+        );
+      }
+      Y.applyUpdate(room.doc, update, ELEMENTS_WRITE_ORIGIN);
+      this.grew(room, update.byteLength);
+      await this.save(room);
+      return plan.result;
     } finally {
       if (room.clients.size === 0) this.scheduleEviction(room);
     }

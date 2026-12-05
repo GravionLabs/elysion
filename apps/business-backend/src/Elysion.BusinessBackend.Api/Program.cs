@@ -2,6 +2,7 @@ using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
+using Elysion.BusinessBackend.Api.Elements;
 using Elysion.BusinessBackend.Api.Endpoints;
 using Elysion.BusinessBackend.Api.Endpoints.Admin;
 using Elysion.BusinessBackend.Api.Files;
@@ -124,6 +125,7 @@ builder.Services.AddOptions<RealtimeOptions>()
 builder.Services.AddHttpClient<IVotingNotifier, HttpVotingNotifier>();
 builder.Services.AddHttpClient<IRealtimeBoardSaver, HttpRealtimeBoardSaver>();
 builder.Services.AddHttpClient<IRealtimeBoardRestorer, HttpRealtimeBoardRestorer>();
+builder.Services.AddHttpClient<IRealtimeElementWriter, HttpRealtimeElementWriter>();
 
 // The optional second source of group members: Microsoft Graph reads the linked groups (#667). Off unless tenant, client and secret are set.
 builder.Services.AddOptions<GraphOptions>()
@@ -199,6 +201,7 @@ app.MapBoardAccessEndpoints();
 app.MapBoardFileEndpoints();
 app.MapBoardThumbnailEndpoints();
 app.MapBoardSnapshotEndpoints();
+app.MapBoardElementEndpoints();
 app.MapBoardUserStateEndpoints();
 app.MapVotingEndpoints();
 app.MapInvitationEndpoints();

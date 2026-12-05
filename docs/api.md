@@ -39,7 +39,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
 | Caller    | `GET /me`                                                                                                                                                                                                   | none                                             |
 | Boards    | `GET /boards` (`?roomId=` for one room), `GET /boards/{id}`, `POST /boards`, `PATCH /boards/{id}`, `DELETE /boards/{id}`, `POST /boards/{id}/duplicate`                                                     | `boards:read` to read, `boards:write` to change  |
-| Elements  | `GET /boards/{id}/elements`, `GET /boards/{id}/files/{fileId}`                                                                                                                                              | `boards:read`                                    |
+| Elements  | `GET /boards/{id}/elements`, `GET /boards/{id}/files/{fileId}`; `PUT`, `PATCH /boards/{id}/elements`                                                                                                        | `boards:read` to read, `boards:write` to write   |
 | Rooms     | `GET /rooms`, `GET /rooms/{id}`                                                                                                                                                                             | `boards:read`                                    |
 | Members   | `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}`; the same under `/rooms/{id}/members`                                                                                   | `boards:read` to list, `members:write` to change |
 | Snapshots | `GET /boards/{id}/snapshots`, `POST /boards/{id}/snapshots`, `GET /boards/{id}/snapshots/{snapshotId}`                                                                                                      | `boards:read` to read, `snapshots:write` to save |
@@ -49,7 +49,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
   `404`, as if it did not exist; a viewer cannot rename (`403`); only owners delete a board and change its members.
 - **Elements** are the board as an Excalidraw scene (the `.excalidraw` format, version 2): the live elements in drawing order, and the images
   as links (`files.<id>.url`, a route of the API that needs `boards:read`), never inline. It is the state of the last save, at most about 10
-  seconds behind an open board. Writing elements is not in v1.
+  seconds behind an open board. They are written with `boards:write`, see [Writing elements](#writing-elements).
 - **Snapshots** (the versions of a board) can be listed, saved and read as JSON (the version and its scene, like the elements). **Renaming,
   deleting and restoring a version, and opening one as a new board, are not in v1**: they are in the browser only.
 - **Webhooks** tell your service when a board changes instead of it asking: an owner registers a URL for a board's events, an
@@ -68,6 +68,39 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Versioning:** a breaking change is a `/public/v2`; v1 stays for at least six months after it and then answers with `Deprecation` and
   `Sunset` headers.
 
+## Writing elements
+
+With `boards:write`, editors and owners of a board change its elements; a viewer's token is refused (`403`) as a viewer is in the
+browser. A write goes into the live board through the realtime service, the way a restored version does: everybody who has the board
+open sees it at once, nobody's open copy can bring the old content back, and the board is stored before the answer, so a `GET` of the
+elements right after it has the change. The store sends `board.content.changed` to the webhooks, as for an edit in the browser (at
+most once a minute per board, [webhooks.md](webhooks.md)).
+
+- **`PATCH /boards/{id}/elements`** adds, changes and deletes elements and leaves the others alone. An element with a new `id` is
+  added (it needs its `type`); one with a known `id` changes only the fields it names; `"isDeleted": true` deletes it.
+- **`PUT /boards/{id}/elements`** replaces the board: it gets exactly the elements of the body, each written whole, and every other
+  element is deleted. An element the body has unchanged stays as it is. The body may be a scene as `GET` answers it.
+- The body is `{"elements": [...]}` (the other fields of a scene are ignored); the answer says what changed:
+  `{"changed": 1, "deleted": 0}`.
+- **Elements** are Excalidraw's: an `id` (1 to 128 letters, digits, `-` or `_`) and a `type` of `rectangle`, `diamond`, `ellipse`,
+  `arrow`, `line`, `freedraw`, `text`, `image` or `frame` that never changes. A field a new element leaves out gets Excalidraw's
+  default (a dark stroke, no fill, `fontSize` 20 for text); one without `index` goes on top of the board. Elysion sets `version`,
+  `versionNonce` and `updated` itself. An `image` must show a file the board already has (`fileId`): the API does not upload images.
+  A malformed element, an unknown type, a link that runs a script or a bad `index` is `400`, with the element and the reason in
+  `detail`; nothing is written then.
+- **Limits** are those of a person in the browser: at most 20,000 elements on a board and a board of at most 8 MiB (`422`, nothing
+  written), and the 1 MiB of every body (`413`).
+
+```sh
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"elements":[{"id":"note1","type":"text","x":100,"y":100,"text":"From a script"}]}' \
+  https://elysion.example.com/public/v1/boards/$BOARD/elements
+# {"changed":1,"deleted":0}
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"elements":[{"id":"note1","x":300}]}' https://elysion.example.com/public/v1/boards/$BOARD/elements
+# {"changed":1,"deleted":0}
+```
+
 ## Who can call
 
 A caller is one of three:
@@ -83,13 +116,13 @@ the browser. A scope only narrows that.
 
 ## Scopes
 
-| Scope             | Allows                                           |
-| ----------------- | ------------------------------------------------ |
-| `boards:read`     | Reading boards, rooms, members and versions      |
-| `boards:write`    | Creating, renaming, duplicating, deleting boards |
-| `members:write`   | Adding, changing and removing members            |
-| `snapshots:write` | Saving versions of boards                        |
-| `webhooks:write`  | Registering and managing webhooks                |
+| Scope             | Allows                                                                   |
+| ----------------- | ------------------------------------------------------------------------ |
+| `boards:read`     | Reading boards, rooms, members and versions                              |
+| `boards:write`    | Creating, renaming, duplicating, deleting boards, writing their elements |
+| `members:write`   | Adding, changing and removing members                                    |
+| `snapshots:write` | Saving versions of boards                                                |
+| `webhooks:write`  | Registering and managing webhooks                                        |
 
 A route that needs a scope the credential does not have answers `403`. An unknown, expired or revoked token is `401`.
 

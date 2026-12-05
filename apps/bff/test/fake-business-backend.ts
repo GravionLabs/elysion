@@ -81,6 +81,13 @@ export class FakeBusinessBackend {
   lastSnapshotRequest: { method: string; path: string; body: unknown } | null = null;
   /** What the snapshot routes answer; a test sets it. `body` undefined is an empty answer. */
   snapshotAnswer: { status: number; body?: unknown } = { status: 200, body: undefined };
+  /** The last write of elements (#961): method, path and parsed body. */
+  lastElementsRequest: { method: string; path: string; body: unknown } | null = null;
+  /** What a write of elements answers for an editor or owner; a test sets it (a refusal of the realtime service). */
+  elementsAnswer: { status: number; body?: unknown } = {
+    status: 200,
+    body: { changed: 1, deleted: 0 },
+  };
   /** The bytes the document route of a snapshot serves. */
   snapshotDocument = Buffer.from([1, 2, 3]);
   requests = 0;
@@ -342,6 +349,16 @@ export class FakeBusinessBackend {
         req.url ?? '',
       );
     if (webhookRoute) return this.#handleWebhooks(req, webhookRoute, send);
+    const elementsRoute = /^\/boards\/([^/]+)\/elements$/.exec(req.url ?? '');
+    if (elementsRoute && (req.method === 'PUT' || req.method === 'PATCH')) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
+      this.lastElementsRequest = { method: req.method, path: req.url ?? '', body };
+      if (!this.boards.has(elementsRoute[1])) return send(404);
+      if (this.roles.get(elementsRoute[1]) === 'Viewer') return send(403);
+      return send(this.elementsAnswer.status, this.elementsAnswer.body);
+    }
     const documentRoute = /^\/boards\/([^/]+)\/document$/.exec(req.url ?? '');
     if (documentRoute && req.method === 'GET') {
       if (!this.boards.has(documentRoute[1])) return send(404);

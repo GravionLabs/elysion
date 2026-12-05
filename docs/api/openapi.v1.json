@@ -1117,7 +1117,7 @@
     },
     "/public/v1/boards/{id}/elements": {
       "get": {
-        "description": "The board as an Excalidraw scene (`.excalidraw`, version 2): the live elements in drawing order, and the images as links to their files (`files.<id>.url`), never inline. It is the state of the last save, at most about 10 seconds behind an open board. Read-only: v1 cannot change elements.\n\nNeeds the scope `boards:read`.",
+        "description": "The board as an Excalidraw scene (`.excalidraw`, version 2): the live elements in drawing order, and the images as links to their files (`files.<id>.url`), never inline. It is the state of the last save, at most about 10 seconds behind an open board. Write them with `PUT` (replace) or `PATCH` (change).\n\nNeeds the scope `boards:read`.",
         "operationId": "Boards_elements",
         "parameters": [
           {
@@ -1286,6 +1286,478 @@
           "Boards"
         ],
         "x-required-scope": "boards:read"
+      },
+      "put": {
+        "description": "Editors and owners. The board gets exactly the elements of the body: each one is written whole (with defaults for the fields it leaves out), every element of the board the body lacks is deleted, and one the body has unchanged is left alone. The write is merged into the live board, so everybody who has it open sees it at once; it is stored before the answer, and it sends `board.content.changed` to the webhooks like an edit in the browser. Limits as for a person: at most 20000 elements on a board and a board of at most 8 MiB (`422`).\n\nNeeds the scope `boards:write`.",
+        "operationId": "Boards_replaceElements",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "example": "0192f7a4-6f0e-7c3b-9d51-2a4b6c8d0e1f",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElementsBody"
+              },
+              "examples": {
+                "scene": {
+                  "value": {
+                    "elements": [
+                      {
+                        "id": "k3Jd9",
+                        "type": "rectangle",
+                        "x": 120,
+                        "y": 80,
+                        "width": 200,
+                        "height": 120
+                      },
+                      {
+                        "id": "Tq7mZ",
+                        "type": "text",
+                        "x": 140,
+                        "y": 100,
+                        "text": "Keep doing"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests a minute the credential may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the minute starts again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementsWritten"
+                },
+                "example": {
+                  "changed": 2,
+                  "deleted": 5
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is unknown, expired or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1 MiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Payload Too Large",
+                  "status": 413
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit of the token; `Retry-After` says when to try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too Many Requests",
+                  "status": 429
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The business backend failed or is not reachable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the elements of a board",
+        "tags": [
+          "Boards"
+        ],
+        "x-required-scope": "boards:write"
+      },
+      "patch": {
+        "description": "Editors and owners. Each element of the body is added (a new `id`, with its `type`) or changed: only the fields it names change, so `{\"id\":\"k3Jd9\",\"x\":300}` moves one. `{\"id\":\"k3Jd9\",\"isDeleted\":true}` deletes one; the type of an element cannot change. Elements the body does not name stay as they are. Merged into the live board, stored before the answer, and announced to webhooks, as with `PUT`; the same limits.\n\nNeeds the scope `boards:write`.",
+        "operationId": "Boards_mergeElements",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "example": "0192f7a4-6f0e-7c3b-9d51-2a4b6c8d0e1f",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElementsBody"
+              },
+              "examples": {
+                "move": {
+                  "value": {
+                    "elements": [
+                      {
+                        "id": "k3Jd9",
+                        "x": 300
+                      }
+                    ]
+                  }
+                },
+                "add": {
+                  "value": {
+                    "elements": [
+                      {
+                        "id": "Tq7mZ",
+                        "type": "text",
+                        "x": 140,
+                        "y": 100,
+                        "text": "Keep doing"
+                      }
+                    ]
+                  }
+                },
+                "delete": {
+                  "value": {
+                    "elements": [
+                      {
+                        "id": "k3Jd9",
+                        "isDeleted": true
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests a minute the credential may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the minute starts again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ElementsWritten"
+                },
+                "example": {
+                  "changed": 1,
+                  "deleted": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is unknown, expired or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1 MiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Payload Too Large",
+                  "status": 413
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit of the token; `Retry-After` says when to try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too Many Requests",
+                  "status": 429
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The business backend failed or is not reachable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add, change or delete elements of a board",
+        "tags": [
+          "Boards"
+        ],
+        "x-required-scope": "boards:write"
       }
     },
     "/public/v1/boards/{id}/files/{fileId}": {
@@ -3622,7 +4094,7 @@
             }
           },
           "503": {
-            "description": "The object store of the versions is not available.",
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3824,7 +4296,7 @@
             }
           },
           "503": {
-            "description": "The object store of the versions is not available.",
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6679,7 +7151,7 @@
   },
   "info": {
     "title": "Elysion public API",
-    "description": "The versioned API of Elysion for scripts and integrations (ADR 0033). How to get a token and make the first call: docs/api.md.\n\n- **Authentication**: `Authorization: Bearer <token>` with a personal access token (`elp_...`), an integration's Keycloak token or a person's own Keycloak token. A token acts as its person or integration and never sees more; each route also needs a scope.\n- **Errors** are problem details (RFC 9457, `application/problem+json`).\n- **Lists** are pages: `?limit=` (1 to 200, default 50) and `?cursor=` (the `next` of the page before; `null` on the last page).\n- **Rate limit**: per credential, 600 requests a minute by default; every answer has `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`, a refused one `429` with `Retry-After`.\n- **Bodies** are JSON of at most 1 MiB.\n- **Not in v1**: writing elements; renaming, deleting and restoring versions and opening one as a new board; webhooks.",
+    "description": "The versioned API of Elysion for scripts and integrations (ADR 0033). How to get a token and make the first call: docs/api.md.\n\n- **Authentication**: `Authorization: Bearer <token>` with a personal access token (`elp_...`), an integration's Keycloak token or a person's own Keycloak token. A token acts as its person or integration and never sees more; each route also needs a scope.\n- **Errors** are problem details (RFC 9457, `application/problem+json`).\n- **Lists** are pages: `?limit=` (1 to 200, default 50) and `?cursor=` (the `next` of the page before; `null` on the last page).\n- **Rate limit**: per credential, 600 requests a minute by default; every answer has `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`, a refused one `429` with `Retry-After`.\n- **Bodies** are JSON of at most 1 MiB.\n- **Not in v1**: renaming, deleting and restoring versions and opening one as a new board; webhooks.",
     "version": "1",
     "contact": {}
   },
@@ -6937,6 +7409,51 @@
           "elements",
           "appState",
           "files"
+        ]
+      },
+      "ElementsWritten": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "number",
+            "example": 1,
+            "description": "Elements added or changed."
+          },
+          "deleted": {
+            "type": "number",
+            "example": 0,
+            "description": "Elements deleted."
+          }
+        },
+        "required": [
+          "changed",
+          "deleted"
+        ]
+      },
+      "ElementsBody": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Excalidraw elements, each with its `id` (1 to 128 letters, digits, `-` or `_`). A new element needs its `type` (`rectangle`, `diamond`, `ellipse`, `arrow`, `line`, `freedraw`, `text`, `image`, `frame`); every field it leaves out gets Excalidraw's default, and one without `index` goes on top of the board. `version`, `versionNonce` and `updated` are set by Elysion. An `image` must show a file the board already has (`fileId`). The other fields of a scene (`type`, `version`, `appState`, `files`) may be sent along and are ignored, so a read scene can be written back.",
+            "example": [
+              {
+                "id": "k3Jd9",
+                "type": "rectangle",
+                "x": 120,
+                "y": 80,
+                "width": 200,
+                "height": 120
+              }
+            ]
+          }
+        },
+        "required": [
+          "elements"
         ]
       },
       "Member": {

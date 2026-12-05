@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Contracts;
+using Elysion.BusinessBackend.Api.Elements;
 using Elysion.BusinessBackend.Api.Files;
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Snapshots;
@@ -56,6 +57,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>The restores the endpoints asked the realtime service for; nothing is sent anywhere.</summary>
     public RecordingRealtimeBoardRestorer RealtimeRestores { get; } = new();
+
+    public RecordingRealtimeElementWriter RealtimeElements { get; } = new();
 
     /// <summary>What the webhook worker posted; nothing is sent anywhere unless <see cref="RealWebhooks"/> is set.</summary>
     public RecordingWebhookSender WebhookSender { get; } = new();
@@ -205,6 +208,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IRealtimeBoardRestorer>();
             services.AddSingleton<IRealtimeBoardRestorer>(RealtimeRestores);
 
+            services.RemoveAll<IRealtimeElementWriter>();
+            services.AddSingleton<IRealtimeElementWriter>(RealtimeElements);
+
             if (!RealWebhooks)
             {
                 services.RemoveAll<IWebhookSender>();
@@ -258,6 +264,27 @@ public sealed class RecordingRealtimeBoardRestorer : IRealtimeBoardRestorer
         lock (Asked)
         {
             Asked.Add((boardId, snapshotId, by, at));
+        }
+
+        return Task.FromResult(Answer);
+    }
+}
+
+/// <summary>Remembers the writes of elements that were asked for and answers with <see cref="Answer"/>.</summary>
+public sealed class RecordingRealtimeElementWriter : IRealtimeElementWriter
+{
+    public List<(Guid BoardId, string Mode, string Elements)> Asked { get; } = [];
+
+    public RealtimeElementWriteResult Answer { get; set; } = new(RealtimeElementWriteStatus.Written, 1, 0);
+
+    public Task<RealtimeElementWriteResult> WriteAsync(Guid boardId,
+        string mode,
+        System.Text.Json.JsonElement elements,
+        CancellationToken cancellationToken)
+    {
+        lock (Asked)
+        {
+            Asked.Add((boardId, mode, elements.GetRawText()));
         }
 
         return Task.FromResult(Answer);
