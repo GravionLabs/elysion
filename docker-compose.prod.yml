@@ -205,6 +205,8 @@ services:
       - 'traefik.http.routers.bff.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       - 'traefik.http.routers.csp-report.rule=Host(`${ELYSION_APP_HOST}`) && Path(`/api/csp-report`)'
       - 'traefik.http.routers.csp-report.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.bff-invitation-accept.rule=Host(`${ELYSION_APP_HOST}`) && PathRegexp(`^/api/invitations/[^/]+/accept$`)'
+      - 'traefik.http.routers.bff-invitation-accept.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       - 'traefik.http.routers.public-api.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/public/v1`)'
       - 'traefik.http.routers.public-api.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       # The application is same-origin; CORS only for the origins you add.
@@ -236,6 +238,9 @@ services:
       - 'traefik.http.routers.frontend.rule=Host(`${ELYSION_APP_HOST}`)'
       - 'traefik.http.routers.frontend.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       - 'traefik.http.routers.frontend.middlewares=hsts'
+      - 'traefik.http.routers.frontend-invite.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/invite/`)'
+      - 'traefik.http.routers.frontend-invite.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.frontend-invite.middlewares=hsts'
 
 volumes:
   letsencrypt:
