@@ -104,6 +104,13 @@ public sealed class WebhookRepository(ElysionDbContext db) : IWebhookRepository
             .Where(d => d.EndpointId == endpointId && d.Status == WebhookDeliveryStatus.Pending)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<WebhookDelivery>> ListPendingByIdForUpdateAsync(IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken) =>
+        await db.WebhookDeliveries
+            .Include(d => d.Endpoint)
+            .Where(d => ids.Contains(d.Id) && d.Status == WebhookDeliveryStatus.Pending)
+            .ToListAsync(cancellationToken);
+
     public Task<int> CountPendingAsync(CancellationToken cancellationToken) =>
         db.WebhookDeliveries.CountAsync(d => d.Status == WebhookDeliveryStatus.Pending, cancellationToken);
 

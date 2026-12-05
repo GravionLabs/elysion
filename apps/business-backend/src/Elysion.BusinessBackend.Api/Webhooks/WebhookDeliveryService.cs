@@ -128,9 +128,12 @@ public sealed partial class WebhookDeliveryService(
                     delivery.Payload),
                 cancellationToken)));
             var disabled = new List<WebhookEndpoint>();
+            var results = taken.Select((delivery, i) => (delivery.Id, delivery.EndpointId, Attempt: attempts[i]))
+                .ToList();
+            var recordedAt = time.GetUtcNow();
             for (var i = 0; i < taken.Count; i++)
             {
-                Record(taken[i], attempts[i], time.GetUtcNow(), disabled);
+                Record(taken[i], attempts[i], recordedAt, disabled);
             }
 
             try
@@ -139,8 +142,20 @@ public sealed partial class WebhookDeliveryService(
             }
             catch (DbUpdateConcurrencyException)
             {
-                // The endpoint was deleted meanwhile (its deliveries went with it), or its row was changed: nothing to keep.
+                // An endpoint was deleted meanwhile (its deliveries went with it), or its row was changed. What was sent has
+                // happened: record it endpoint by endpoint, so that only the conflicting endpoint is given up and the rest is
+                // not sent again when its lease ends.
                 unitOfWork.DiscardChanges();
+                disabled.Clear();
+                foreach (var group in results.GroupBy(r => r.EndpointId))
+                {
+                    await RecordEndpointAsync(webhooks,
+                        unitOfWork,
+                        group.ToList(),
+                        recordedAt,
+                        disabled,
+                        cancellationToken);
+                }
             }
 
             foreach (var endpoint in disabled.DistinctBy(e => e.Id))
@@ -164,6 +179,32 @@ public sealed partial class WebhookDeliveryService(
         using var scope = scopes.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IWebhookRepository>()
             .RemoveOrphansAsync(cancellationToken);
+    }
+
+    private async Task RecordEndpointAsync(IWebhookRepository webhooks,
+        IUnitOfWork unitOfWork,
+        List<(Guid Id, Guid EndpointId, WebhookAttempt Attempt)> results,
+        DateTimeOffset now,
+        List<WebhookEndpoint> disabled,
+        CancellationToken cancellationToken)
+    {
+        var rows = await webhooks.ListPendingByIdForUpdateAsync(results.Select(r => r.Id).ToList(), cancellationToken);
+        var found = new List<WebhookEndpoint>();
+        foreach (var row in rows)
+        {
+            Record(row, results.First(r => r.Id == row.Id).Attempt, now, found);
+        }
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            disabled.AddRange(found);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // This endpoint changed again: give its rows up, the others are saved.
+            unitOfWork.DiscardChanges();
+        }
     }
 
     private void Record(WebhookDelivery delivery,
