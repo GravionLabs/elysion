@@ -117,10 +117,9 @@ test('the document keeps the light colors, for the person in the dark theme as w
 });
 
 test('switching back to the light theme shows the stored paper again', async () => {
-  await a
-    .getByRole('button', { name: /light|Light/ })
-    .first()
-    .click();
+  // The theme switch is in the board menu (#951).
+  await openBoardMenu(a);
+  await a.getByRole('button', { name: 'Switch to the light theme' }).click();
   await expect(a.locator('elysion-canvas')).toHaveAttribute('theme', 'light');
 
   await expect
