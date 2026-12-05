@@ -19,6 +19,8 @@ export interface BoardInfo {
   lastOpenedAt?: string | null;
   /** Whether the user starred the board (#730). */
   isFavorite?: boolean;
+  /** The template the board's canvas is to start with (the sample board's, #960), until a writer took it. */
+  starterTemplateId?: string | null;
 }
 
 /** What the user may do on a board: the shell shows Share to owners and a read-only canvas to viewers. */
@@ -112,6 +114,25 @@ export class BoardApi {
   /** Creates a board; the name is trimmed and checked by the backend (1 to 120 characters). */
   create(name: string): Observable<BoardInfo> {
     return this.#http.post<BoardInfo>('/api/boards', { name });
+  }
+
+  /**
+   * The user's sample board, "Welcome to Elysion" (#960): the backend makes it the first time it is asked and answers `null` every
+   * later time (also when an administrator turned it off). `language` names the board.
+   */
+  createSampleBoard(language: string): Observable<BoardInfo | null> {
+    return this.#http
+      .post<BoardInfo | null>('/api/boards/sample', { language })
+      .pipe(map((board) => board ?? null));
+  }
+
+  /** Takes the board's starter template off it and answers its id, or `null` when it has none any more. */
+  takeStarterTemplate(id: string): Observable<string | null> {
+    return this.#http
+      .delete<{
+        templateId: string;
+      } | null>(`/api/boards/${encodeURIComponent(id)}/starter-template`)
+      .pipe(map((taken) => taken?.templateId ?? null));
   }
 
   /** Renames a board; the backend trims the name and checks it (1 to 120 characters). */

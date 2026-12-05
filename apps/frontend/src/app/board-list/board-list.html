@@ -264,6 +264,32 @@
         </div>
       }
 
+      @if (state() === 'ready' && !roomMissing() && sampleHint(); as sample) {
+        <aside
+          class="sample-hint"
+          aria-label="Getting started"
+          i18n-aria-label="@@boards.sampleHint.aria"
+        >
+          <p i18n="@@boards.sampleHint.message">
+            Welcome! We made you a board to start with: “{{ sample.name }}” shows sticky notes,
+            voting and the timer.
+          </p>
+          <div class="sample-hint-actions">
+            <a class="button primary" [routerLink]="sample.path" i18n="@@boards.sampleHint.open"
+              >Open it</a
+            >
+            <button
+              type="button"
+              class="button"
+              (click)="dismissSampleHint()"
+              i18n="@@boards.sampleHint.dismiss"
+            >
+              Dismiss
+            </button>
+          </div>
+        </aside>
+      }
+
       @if (state() === 'ready' && boards().length > 0 && !roomMissing()) {
         <div class="list-tools" role="search">
           <div class="search">

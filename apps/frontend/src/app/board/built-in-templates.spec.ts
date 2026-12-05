@@ -47,6 +47,23 @@ describe('built-in templates', () => {
     ]);
   });
 
+  it('translates the welcome template of the sample board, line breaks and all (#960)', () => {
+    const note = 'Drag notes to\ngroup them';
+    const welcome: TemplateContent = {
+      ...retro,
+      id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04',
+      name: 'Welcome to Elysion',
+      scene: JSON.stringify({ elements: [{ type: 'text', text: note, originalText: note }] }),
+    };
+
+    const t = localizeTemplate(welcome, 'de');
+
+    expect(t.name).toBe('Willkommen bei Elysion');
+    expect(texts(t)).toEqual([
+      ['Notizen ziehen,\num sie zu gruppieren', 'Notizen ziehen,\num sie zu gruppieren'],
+    ]);
+  });
+
   it('does not touch a user template or an unknown id', () => {
     expect(localizeTemplate(own, 'de')).toBe(own);
     const unknown = { ...retro, id: 'later' };

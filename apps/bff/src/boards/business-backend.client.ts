@@ -34,6 +34,8 @@ export interface Board {
   lastOpenedAt?: string | null;
   /** Whether the caller starred the board (#730). */
   isFavorite?: boolean;
+  /** The template the board's canvas is to start with (the sample board's, #960), or null. */
+  starterTemplateId?: string | null;
 }
 
 /** A version of a board in its history (ADR 0032); `author` is null for an automatic one. */
@@ -224,6 +226,26 @@ export class BusinessBackendClient {
 
   createBoard(token: string, name: string): Promise<Board> {
     return this.request<Board>(token, 'POST', '/boards', { name });
+  }
+
+  /**
+   * Makes the caller's sample board, "Welcome to Elysion", the first time they ask (#960); `null` every later time and when the
+   * backend makes none (the setting is off). `language` names the board.
+   */
+  async createSampleBoard(token: string, language: string): Promise<Board | null> {
+    return (
+      (await this.request<Board | undefined>(token, 'POST', '/boards/sample', { language })) ?? null
+    );
+  }
+
+  /** Takes the starter template off the board and answers its id, or `null` when the board has none (any more). */
+  async takeStarterTemplate(token: string, id: string): Promise<string | null> {
+    const taken = await this.request<{ templateId: string } | undefined>(
+      token,
+      'DELETE',
+      backendPath`/boards/${id}/starter-template`,
+    );
+    return taken?.templateId ?? null;
   }
 
   renameBoard(token: string, id: string, name: string): Promise<Board> {
