@@ -78,6 +78,19 @@ public class BoardFilesApiTests
     }
 
     [Test]
+    public async Task Other_bytes_under_an_id_that_exists_do_not_replace_the_file()
+    {
+        var board = await CreateBoardAsync();
+        await PutAsync(_client, board.Id, Png);
+        byte[] other = [.. Png.Take(8), 9, 9, 9, 9];
+
+        (await PutAsync(_client, board.Id, other)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var response = await _client.GetAsync($"/boards/{board.Id}/files/{FileId}");
+        (await response.Content.ReadAsByteArrayAsync()).ShouldBe(Png);
+    }
+
+    [Test]
     public async Task A_file_that_is_not_there_is_404()
     {
         var board = await CreateBoardAsync();
