@@ -1,5 +1,6 @@
 import {
   Component,
+  effect,
   ElementRef,
   HostListener,
   inject,
@@ -71,6 +72,16 @@ export class BoardMenu {
   }
 
   constructor() {
+    // The panel stays open while a file is prepared, so that the "Preparing PDF…" label of the Export trigger stays visible
+    // (docs/STYLEGUIDE.md: slower work shows progress); it closes when the export is done.
+    let wasExporting = false;
+    effect(() => {
+      const exporting = this.exporting() !== null;
+      if (wasExporting && !exporting) {
+        this.open.set(false);
+      }
+      wasExporting = exporting;
+    });
     // In the capture phase, so that the inner menu still counts as open when this one decides (it closes itself afterwards).
     this.#host.nativeElement.addEventListener(
       'keydown',

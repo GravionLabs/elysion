@@ -53,7 +53,7 @@
     <app-export-menu
       [hasSelection]="hasSelection()"
       [busy]="exporting()"
-      (exportRequested)="exportRequested.emit($event); open.set(false)"
+      (exportRequested)="exportRequested.emit($event)"
     />
     @if (!readOnly()) {
       <button

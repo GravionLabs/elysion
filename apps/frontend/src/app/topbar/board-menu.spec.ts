@@ -79,4 +79,20 @@ describe('BoardMenu', () => {
     expect(toggled).toHaveBeenCalledTimes(1);
     expect(panel()).toBeNull();
   });
+
+  it('stays open while a file is prepared, shows its progress, and closes when it is done', async () => {
+    trigger().click();
+    await fixture.whenStable();
+
+    fixture.componentRef.setInput('exporting', 'pdf');
+    await fixture.whenStable();
+
+    expect(panel()).not.toBeNull();
+    expect(el().querySelector('app-export-menu')?.textContent).toContain('Preparing PDF');
+
+    fixture.componentRef.setInput('exporting', null);
+    await fixture.whenStable();
+
+    expect(panel()).toBeNull();
+  });
 });

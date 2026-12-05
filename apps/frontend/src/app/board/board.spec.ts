@@ -343,6 +343,9 @@ describe('Board', () => {
       await done;
       await settle();
 
+      expect(fixture.nativeElement.querySelector('app-board-menu .panel')).toBeNull();
+      openBoardMenu();
+      await settle();
       expect(button().textContent).toContain('Export');
       expect(downloads).toHaveLength(1);
     });
