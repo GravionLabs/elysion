@@ -377,15 +377,3 @@
   color: var(--c-text-subtle);
   font-size: var(--text-s);
 }
-
-// Below 900 px the button is its icon: the label stays for the accessible name, the title is the tooltip (#951).
-@media (max-width: 899px) {
-  .menu-button > .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}

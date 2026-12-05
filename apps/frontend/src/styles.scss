@@ -58,3 +58,27 @@ app-root {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Text that only assistive technology reads (#951). Below 900 px the labels of the top bar's buttons are icons: the label
+ * stays in the DOM, so the accessible name is unchanged, and the `title` is the tooltip.
+ */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  app-top-bar .menu-button > .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

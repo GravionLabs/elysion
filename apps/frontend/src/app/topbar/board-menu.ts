@@ -17,7 +17,7 @@ import { TemplateMenu } from './template-menu';
 
 /**
  * The board menu of the top bar (#951): what is done to the board as a whole and not while facilitating it: Import, Templates,
- * Export, the shape library and the theme. The Templates and Export menus are the ones they were, moved in.
+ * Export, the shape library, History and the theme. The Templates and Export menus are the ones they were, moved in.
  */
 @Component({
   imports: [ExportMenu, TemplateMenu],
@@ -42,6 +42,7 @@ export class BoardMenu {
   readonly saveTemplateRequested = output<{ selectionOnly: boolean }>();
   readonly exportRequested = output<ExportRequest>();
   readonly libraryToggle = output();
+  readonly historyToggle = output();
   readonly themeToggle = output();
 
   protected readonly open = signal(false);
@@ -62,6 +63,11 @@ export class BoardMenu {
   protected pickLibrary(): void {
     this.open.set(false);
     this.libraryToggle.emit();
+  }
+
+  protected pickHistory(): void {
+    this.open.set(false);
+    this.historyToggle.emit();
   }
 
   constructor() {

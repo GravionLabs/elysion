@@ -82,6 +82,9 @@ export class TopBar {
   readonly themeToggle = output();
   readonly favoriteToggle = output();
   readonly libraryToggle = output();
+  /** The canvas's own History and Agenda panels are toggled by the board page. */
+  readonly historyToggle = output();
+  readonly agendaToggle = output();
   readonly exportRequested = output<ExportRequest>();
   /** The user chose a template to add to the board. */
   readonly templateChosen = output<TemplateInfo>();

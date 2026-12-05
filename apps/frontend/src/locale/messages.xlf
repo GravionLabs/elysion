@@ -5185,6 +5185,38 @@
         <source>Library</source>
       </segment>
     </unit>
+    <unit id="topbar.history-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>Show the versions of this board (Alt+H)</source>
+      </segment>
+    </unit>
+    <unit id="topbar.history">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>History</source>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda-title">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda (Alt+A)</source>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda</source>
+      </segment>
+    </unit>
     <unit id="topbar.theme.light">
       <notes>
         <note category="location">src/app/topbar/board-menu.html:90,92</note>

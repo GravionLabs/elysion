@@ -12,7 +12,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M15 5l-7 7 7 7" />
     </svg>
-    <span i18n="@@topbar.all-boards">All boards</span>
+    <span class="visually-hidden" i18n="@@topbar.all-boards">All boards</span>
   </a>
 
   <div class="topbar-start">
@@ -98,6 +98,18 @@
       (clearRequested)="votingClear.emit()"
       (elementRequested)="votingFocus.emit($event)"
     />
+    <button
+      type="button"
+      class="menu-button agenda-button"
+      title="Agenda (Alt+A)"
+      i18n-title="@@topbar.agenda-title"
+      (click)="agendaToggle.emit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+      </svg>
+      <span class="label" i18n="@@topbar.agenda">Agenda</span>
+    </button>
     @if (!readOnly()) {
       <app-present-menu
         [presenting]="canStopPresenting()"
@@ -162,6 +174,7 @@
       (saveTemplateRequested)="saveTemplateRequested.emit($event)"
       (exportRequested)="exportRequested.emit($event)"
       (libraryToggle)="libraryToggle.emit()"
+      (historyToggle)="historyToggle.emit()"
       (themeToggle)="themeToggle.emit()"
     />
     @if (user(); as signedIn) {

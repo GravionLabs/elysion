@@ -175,16 +175,6 @@
   }
 }
 
-// The way back to the list is an icon (its name stays for screen readers): the room is the board name's.
-.all-boards span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .presence {
   display: flex;
   align-items: center;

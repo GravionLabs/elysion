@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { DEFAULT_EXPORT_SETTINGS } from './export-settings';
 import { TopBar } from './top-bar';
 
-describe('TopBar', async () => {
+describe('TopBar', () => {
   let fixture: ComponentFixture<TopBar>;
   const el = () => fixture.nativeElement as HTMLElement;
   /** Import, Templates, Export, Library and the theme are in the board menu (#951). */
@@ -26,7 +26,7 @@ describe('TopBar', async () => {
     await fixture.whenStable();
   });
 
-  it('links back to the board list from the brand and from "All boards"', async () => {
+  it('links back to the board list from the brand and from "All boards"', () => {
     const brand = el().querySelector('a.brand') as HTMLAnchorElement;
     const back = el().querySelector('a.all-boards') as HTMLAnchorElement;
 
@@ -35,11 +35,11 @@ describe('TopBar', async () => {
     expect(back.textContent).toContain('All boards');
   });
 
-  it('shows the app title', async () => {
+  it('shows the app title', () => {
     expect(el().querySelector('.app-title')?.textContent).toContain('Elysion');
   });
 
-  it('shows the board id while the board has no name', async () => {
+  it('shows the board id while the board has no name', () => {
     expect(el().querySelector('.board-title')?.textContent).toContain('team-retro');
   });
 
@@ -116,6 +116,28 @@ describe('TopBar', async () => {
     expect(button().classList).toContain('active');
   });
 
+  it('emits when the History entry of the board menu is clicked', async () => {
+    await openBoardMenu();
+    const toggled = vi.fn();
+    fixture.componentInstance.historyToggle.subscribe(toggled);
+
+    (el().querySelector('.history-toggle') as HTMLButtonElement).click();
+
+    expect(toggled).toHaveBeenCalledTimes(1);
+  });
+
+  it('has an Agenda button in the facilitation group, also for a viewer', () => {
+    const toggled = vi.fn();
+    fixture.componentInstance.agendaToggle.subscribe(toggled);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+
+    const button = el().querySelector('.topbar-actions .agenda-button') as HTMLButtonElement;
+    button.click();
+
+    expect(toggled).toHaveBeenCalledTimes(1);
+  });
+
   it('emits when the Library button is clicked', async () => {
     await openBoardMenu();
     const toggled = vi.fn();
@@ -126,7 +148,7 @@ describe('TopBar', async () => {
     expect(toggled).toHaveBeenCalledTimes(1);
   });
 
-  it('hands a file picked for import to the page, and lets the same file be picked again', async () => {
+  it('hands a file picked for import to the page, and lets the same file be picked again', () => {
     const picked: File[] = [];
     fixture.componentInstance.importChosen.subscribe((file) => picked.push(file));
     const input = el().querySelector('input[type="file"]') as HTMLInputElement;
@@ -139,7 +161,7 @@ describe('TopBar', async () => {
     expect(input.value).toBe('');
   });
 
-  it('does nothing when the file dialog is cancelled', async () => {
+  it('does nothing when the file dialog is cancelled', () => {
     const picked: File[] = [];
     fixture.componentInstance.importChosen.subscribe((file) => picked.push(file));
     const input = el().querySelector('input[type="file"]') as HTMLInputElement;
@@ -150,7 +172,7 @@ describe('TopBar', async () => {
     expect(picked).toEqual([]);
   });
 
-  it('only accepts Excalidraw files in the file dialog', async () => {
+  it('only accepts Excalidraw files in the file dialog', () => {
     const input = el().querySelector('input[type="file"]') as HTMLInputElement;
 
     expect(input.accept).toContain('.excalidraw');
@@ -173,7 +195,7 @@ describe('TopBar', async () => {
     expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')?.disabled).not.toBe(true);
   });
 
-  describe('renaming', async () => {
+  describe('renaming', () => {
     const titleButton = () => el().querySelector<HTMLButtonElement>('.title-button');
     const field = () => el().querySelector<HTMLInputElement>('.title-input');
     const emitted = () => {
@@ -205,7 +227,7 @@ describe('TopBar', async () => {
       expect(el().querySelector('.board-title')?.textContent).toContain('Q3 planning');
     });
 
-    it('shows the name as a button that is labelled for screen readers', async () => {
+    it('shows the name as a button that is labelled for screen readers', () => {
       expect(titleButton()?.textContent).toContain('Q3 planning');
       expect(titleButton()?.getAttribute('aria-label')).toBe('Rename the board Q3 planning');
       expect(el().querySelector('h1')?.contains(titleButton())).toBe(true);
@@ -302,7 +324,7 @@ describe('TopBar', async () => {
       expect(titleButton()?.textContent).toContain('Q3 planning');
     });
   });
-  describe('presence', async () => {
+  describe('presence', () => {
     const users = [
       { id: 'a', name: 'Ada Lovelace', color: '#14b8a6' },
       { id: 'b', name: 'guest 4821', color: '#3b82f6' },
@@ -310,7 +332,7 @@ describe('TopBar', async () => {
     const presence = () => el().querySelector('.presence');
     const avatars = () => [...el().querySelectorAll('.presence .avatar')] as HTMLElement[];
 
-    it('shows nothing while nobody else is on the board', async () => {
+    it('shows nothing while nobody else is on the board', () => {
       expect(presence()).toBeNull();
     });
 
@@ -389,7 +411,7 @@ describe('TopBar', async () => {
     });
   });
 
-  describe('presenting (#848)', async () => {
+  describe('presenting (#848)', () => {
     const menu = () => el().querySelector<HTMLElement>('app-present-menu');
     const trigger = () => menu()?.querySelector('button') as HTMLButtonElement;
     const item = (label: string) =>
@@ -397,9 +419,9 @@ describe('TopBar', async () => {
         button.textContent?.includes(label),
       ) as HTMLButtonElement;
 
-    it('has a Present button after Voting for those who may write, and none for a viewer', async () => {
+    it('has a Present button after Agenda for those who may write, and none for a viewer', async () => {
       expect(trigger().textContent).toContain('Present');
-      expect(menu()?.previousElementSibling?.tagName).toBe('APP-VOTING-MENU');
+      expect(menu()?.previousElementSibling?.classList).toContain('agenda-button');
 
       fixture.componentRef.setInput('readOnly', true);
       await fixture.whenStable();
@@ -433,7 +455,7 @@ describe('TopBar', async () => {
       expect(events).toEqual(['start', 'summon', 'stop']);
     });
 
-    describe('while somebody else presents', async () => {
+    describe('while somebody else presents', () => {
       const others = { id: 'x', name: 'Xi', color: '#14b8a6', me: false };
       const setup = async (canShare: boolean) => {
         fixture.componentRef.setInput('canShare', canShare);
@@ -466,7 +488,7 @@ describe('TopBar', async () => {
     });
   });
 
-  describe('the signed-in user', async () => {
+  describe('the signed-in user', () => {
     const user = { id: 'kc-1', name: 'ada', email: 'ada@example.com', color: '#14b8a6' };
 
     it('shows the user menu for a signed-in user, and nothing without one', async () => {
@@ -496,7 +518,7 @@ describe('TopBar', async () => {
     });
   });
 
-  describe('sharing and read-only', async () => {
+  describe('sharing and read-only', () => {
     it('shows Share only to somebody who may share, and says so when it is pressed', async () => {
       expect(el().querySelector('.share-button')).toBeNull();
 

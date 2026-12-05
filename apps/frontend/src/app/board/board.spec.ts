@@ -182,6 +182,22 @@ describe('Board', () => {
     });
   });
 
+  describe('the canvas panels of the top bar (#951)', () => {
+    it('presses Alt+H and Alt+A on the body for the History and Agenda buttons', () => {
+      const codes: string[] = [];
+      const listener = (event: KeyboardEvent) => {
+        if (event.altKey) codes.push(event.code);
+      };
+      window.addEventListener('keydown', listener, true);
+
+      fixture.componentInstance.pressCanvasShortcut('KeyH');
+      fixture.componentInstance.pressCanvasShortcut('KeyA');
+
+      window.removeEventListener('keydown', listener, true);
+      expect(codes).toEqual(['KeyH', 'KeyA']);
+    });
+  });
+
   describe('library', () => {
     const canvas = () => fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
     const button = () =>
