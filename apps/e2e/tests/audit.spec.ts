@@ -6,6 +6,7 @@ import {
   deleteBoardsNamed,
   emailOf,
   expectAccessible,
+  knownPerson,
   login,
   openBoardList,
 } from './helpers.js';
@@ -25,6 +26,8 @@ let owner: Page;
 let admin: Page;
 
 test.beforeAll(async ({ browser }) => {
+  // The owner finds dev2 by e-mail address: dev2 must have signed in once (a fresh stack knows nobody before that).
+  await knownPerson(browser, USER_B);
   owner = await login(browser, USER_A);
   admin = await login(browser, ADMIN);
   await openBoardList(owner);
