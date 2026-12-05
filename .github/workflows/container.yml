@@ -62,7 +62,7 @@ jobs:
       - name: Install the browser tests
         run: |
           pnpm install --frozen-lockfile --filter @elysion/e2e...
-          pnpm --filter @elysion/e2e exec playwright install --with-deps chromium
+          pnpm --filter @elysion/e2e exec playwright install --with-deps chromium firefox webkit
       - name: Browser tests
         run: pnpm test:browser
       - name: Report of the browser tests

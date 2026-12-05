@@ -23,10 +23,14 @@ Playwright tests with two browsers on one board (user A and user B). They are **
 
 ```sh
 pnpm demo                                   # or: docker compose up -d --build (the stack, on http://localhost)
-pnpm --filter @elysion/e2e exec playwright install chromium   # once
+pnpm --filter @elysion/e2e exec playwright install chromium firefox webkit   # once
 pnpm test:browser
 ```
 
+- **Three browsers** (#968): `playwright.config.ts` has the projects `chromium`, `firefox` and `webkit`; `pnpm test:browser` runs every test in all three, `pnpm test:browser --project=firefox` one. `E2E_CHROME_PATH` applies to Chromium only. CI installs all three (`container.yml`). Known differences:
+  - WebKit on Linux is Playwright's own build, not Safari; it has no GPU and is the slowest, so its timing-bound tests (the reconnect and the shared timer) are the first to be flaky: make them wait for a state, not for a time.
+  - The `--no-sandbox` argument and the Chrome-only `E2E_CHROME_PATH` are not passed to Firefox and WebKit.
+  - A failure that shows in one project only is a bug of the app or a test that relies on Chromium behavior (clipboard, drag and drop, download events): fix the app, or make the test not depend on it. Do not skip a project without a line here naming the test and the reason.
 - `E2E_USER_A` / `E2E_USER_B` (default `dev1` and `dev2`; the password is the username). A Keycloak database that was imported before `dev1`
   and `dev2` were in the realm has only `dev` and `guest`: `E2E_USER_A=guest E2E_USER_B=dev pnpm test:browser`.
 - `sso.spec.ts` needs a Keycloak that imported the realm `entra-stub` and the identity provider `microsoft` (a database from before ADR 0027 has neither: drop the `keycloak` database). The people of the stand-in are `erika` (in the groups Design and Admins) and `emil` (Design); the password is the username; `loginThroughMicrosoft` signs one in.
