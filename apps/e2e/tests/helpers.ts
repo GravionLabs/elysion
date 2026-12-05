@@ -61,6 +61,32 @@ export async function glide(
   }
 }
 
+/** The links of the rooms called `name` in the side bar (the link's name ends with the number of boards). */
+export const roomLinks = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\d+$`),
+  });
+
+/**
+ * Deletes every room of the person called `name`: one left behind by an earlier run or another browser's project would make a
+ * room link ambiguous. Each deletion is checked against a freshly loaded list.
+ */
+export async function deleteRoomsNamed(page: Page, name: string): Promise<void> {
+  await openBoardList(page);
+  for (let left = await roomLinks(page, name).count(); left > 0; left -= 1) {
+    await roomLinks(page, name).first().click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    const deleted = page.waitForResponse(
+      (r) => r.request().method() === 'DELETE' && /\/api\/rooms\/[^/]+$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: 'Delete room' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
+    expect((await deleted).ok()).toBe(true);
+    await openBoardList(page);
+    await expect(roomLinks(page, name)).toHaveCount(left - 1);
+  }
+}
+
 /**
  * The page for an `afterAll`: the same one, or a new page of its context (the same person) when the page crashed or was
  * closed, so that the clean-up still runs after a test that took the page down.
