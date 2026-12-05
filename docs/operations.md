@@ -29,6 +29,21 @@ collector alone; with your own Prometheus, point a textfile collector at the bac
 The thresholds are starting values. Change them to what your load looks like, and keep `alerts.test.yml` in step (`docker run --rm --entrypoint promtool -v
 $PWD/infra/observability:/w -w /w prom/prometheus:v3.5.0 test rules alerts.test.yml`).
 
+## Logs and traces
+
+The services log JSON lines on stdout with a `requestId` ([ADR 0025](adr/0025-structured-logging-and-log-viewer.md)); `docker compose logs <service>` reads them, and
+in development `pnpm dev:logs` starts the log viewer (the Aspire dashboard, [ADR 0034](adr/0034-aspire-dashboard-as-the-dev-log-viewer.md)) and ships the logs of
+the three services and Traefik to it.
+
+**Traces** (#891) go the same way: with `pnpm dev:logs` Traefik, the BFF, the realtime service and the business backend also send OpenTelemetry spans to the viewer,
+and one request from the browser is one trace through Traefik, the BFF, the business backend and its database commands (`http://localhost:18888/traces`; the
+telemetry API: `curl -s http://localhost:18888/api/telemetry/traces`). Every span of a service carries the `requestId` of its log lines (Traefik's own spans do not).
+The three services trace only when `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (or `OTEL_EXPORTER_OTLP_ENDPOINT`, to which `/v1/traces` is added) is set; `docker-compose.yml`
+sets it from the same variable as the logs (`LOGS_OTLP_ENDPOINT`), so without `pnpm dev:logs` nothing is traced, exported or logged about it. To send traces to your
+own OTLP/HTTP collector, set the variable on the services (`OTEL_EXPORTER_OTLP_TRACES_HEADERS` for its credentials). A collector that is down costs spans, not
+requests. The redaction rules of ADR 0025 apply to spans: no token, header value or URL query (the services drop the URL, path, query, header values and client
+address from every span; Traefik's limits are in [the gateway spec](specs/gateway.md#logs-and-metrics)).
+
 ## Alerts
 
 ### ServiceDown

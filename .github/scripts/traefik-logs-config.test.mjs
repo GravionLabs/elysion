@@ -3,13 +3,16 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import {
   MARKER,
+  TRACING_MARKER,
   forStack,
   generatedConfig,
   withOtlpAccessLog,
+  withOtlpTracing,
 } from '../../scripts/traefik-logs-config.mjs';
 
 const ENDPOINT = 'aspire-dashboard:18889';
 const base = readFileSync(new URL('../../infra/traefik/traefik.yml', import.meta.url), 'utf8');
+const exported = (yaml) => withOtlpAccessLog(withOtlpTracing(yaml, ENDPOINT), ENDPOINT);
 
 describe('Traefik static config with the log viewer', () => {
   it('has the marker in the committed file, inside accessLog', () => {
@@ -59,6 +62,38 @@ describe('Traefik static config with the log viewer', () => {
   });
 });
 
+describe('Traefik static config with traces (#891)', () => {
+  it('has the marker at the top level of the committed file, and no tracing without dev:logs', () => {
+    assert.match(base, TRACING_MARKER);
+    assert.doesNotMatch(base, /^tracing:/m);
+  });
+
+  it('exports the traces over gRPC to the viewer, with no query value and no header in a span', () => {
+    const generated = withOtlpTracing(base, ENDPOINT);
+
+    assert.match(
+      generated,
+      /\ntracing:\n {2}serviceName: elysion-traefik\n {2}safeQueryParams: \[\]\n {2}capturedRequestHeaders: \[\]\n {2}capturedResponseHeaders: \[\]\n {2}otlp:\n {4}grpc:\n {6}endpoint: aspire-dashboard:18889\n {6}insecure: true\n/,
+    );
+    assert.doesNotMatch(generated, /tracing:otlp/);
+    // The access log's export is separate: its marker is still there.
+    assert.match(generated, MARKER);
+  });
+
+  it('changes nothing else in the file', () => {
+    const generated = withOtlpTracing(base, ENDPOINT);
+    for (const line of base
+      .split('\n')
+      .filter((l) => l.trim() !== '' && !l.includes('tracing:otlp'))) {
+      assert.ok(generated.includes(line), `lost: ${line}`);
+    }
+  });
+
+  it('refuses a file without the marker', () => {
+    assert.throws(() => withOtlpTracing('log:\n  level: INFO\n', ENDPOINT), /tracing:otlp/);
+  });
+});
+
 describe('Traefik static config of a second dev stack (#890)', () => {
   it('sees only the containers of the default project in the committed file', () => {
     assert.match(base, /\n {4}network: elysion_elysion\n/);
@@ -91,15 +126,14 @@ describe('Traefik static config of a second dev stack (#890)', () => {
 describe('the generated Traefik config of a dev stack (#890)', () => {
   const options = { endpoint: ENDPOINT };
   const plainB = forStack(base, 'elysion-b');
-  const loggedB = withOtlpAccessLog(plainB, ENDPOINT);
+  const loggedB = exported(plainB);
 
-  it('is the committed file for the default stack without logs, and a copy with the export for dev:logs', () => {
+  it('is the committed file for the default stack without logs, and a copy with the export of logs and traces for dev:logs', () => {
     assert.equal(generatedConfig(base, 'elysion', options), null);
     assert.equal(generatedConfig(base, 'elysion', { ...options, keep: true }), null);
-    assert.equal(
-      generatedConfig(base, 'elysion', { ...options, withLogs: true }),
-      withOtlpAccessLog(base, ENDPOINT),
-    );
+    assert.equal(generatedConfig(base, 'elysion', { ...options, withLogs: true }), exported(base));
+    assert.match(exported(base), /\ntracing:\n/);
+    assert.match(exported(base), /\nexperimental:\n {2}otlpLogs: true\n$/);
   });
 
   it("is another stack's plain copy for dev:stack, even over a dev:logs copy", () => {

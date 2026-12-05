@@ -26,6 +26,8 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Serilog, JSON lines on stdout, one line per request (ADR 0025).
 builder.AddElysionLogging();
+// Traces over OTLP, only when an endpoint is set (#891).
+builder.AddElysionTracing();
 
 // Add services to the container.
 
