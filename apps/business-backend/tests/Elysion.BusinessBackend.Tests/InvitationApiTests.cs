@@ -293,6 +293,7 @@ public class InvitationApiTests
         (await anonymous.PostAsync($"/invitations/{link.Token}/accept", null)).StatusCode
             .ShouldBe(HttpStatusCode.Unauthorized);
     }
+
     private async Task<HttpResponseMessage> ReserveSignUpAsync(string token)
     {
         using var anonymous = _factory.CreateClient();
