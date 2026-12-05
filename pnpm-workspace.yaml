@@ -33,6 +33,8 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - cross-spawn@7.1.2
   - dompurify@3.5.1
+  # vite 8.3.3: Renovate security update merged into main (#924).
+  - vite@8.3.3
 
 # Transitive dependencies with advisories (pnpm audit --prod): the patched release inside the same major, until the
 # packages that pull them in (NestJS, Excalidraw, mermaid, jspdf) update. Remove an entry when audit no longer needs it.
