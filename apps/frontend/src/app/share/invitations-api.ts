@@ -37,6 +37,15 @@ export interface AcceptedInvitation {
   role: string;
 }
 
+/** What a person without an account sends to make one from a link (ADR 0035). */
+export interface SignUpRequest {
+  invitation: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}
+
 /** The invitation links of a board or a room, and the call that uses one (`/api/invitations/:token/accept`). */
 @Injectable({ providedIn: 'root' })
 export class InvitationsApi {
@@ -63,6 +72,14 @@ export class InvitationsApi {
       `/api/invitations/${encodeURIComponent(token)}/accept`,
       null,
     );
+  }
+
+  /**
+   * Makes an account from a link (`POST /api/sign-up`, ADR 0035): without a token, the person has none yet. The link's token and the
+   * password travel in the body, never in the address. Answers the address to sign in with.
+   */
+  signUp(request: SignUpRequest): Observable<{ email: string }> {
+    return this.#http.post<{ email: string }>('/api/sign-up', request);
   }
 
   #url(scope: MemberScope, id: string): string {
