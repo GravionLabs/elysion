@@ -1,5 +1,12 @@
 import { Component, effect, inject, untracked } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { filter, take } from 'rxjs';
 import { Account } from './auth/account';
 import { SessionService } from './auth/session.service';
 
@@ -19,5 +26,18 @@ export class App {
         untracked(() => account.load());
       }
     });
+
+    // The loading splash in index.html (#956) stays until the first route has rendered (or failed to).
+    inject(Router)
+      .events.pipe(
+        filter(
+          (event) =>
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError,
+        ),
+        take(1),
+      )
+      .subscribe(() => document.getElementById('splash')?.remove());
   }
 }

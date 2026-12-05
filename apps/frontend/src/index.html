@@ -10,8 +10,97 @@
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+      /*
+       * The loading splash (#956): static, so it shows before any script runs. The shell removes it when the first route
+       * renders (App). The colors are fixed here because the theme tokens are set by ThemeService only once Angular runs;
+       * until then the system preference decides, as the tokens do.
+       */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #f4f5f7;
+        color: #1a1c23;
+        font-family: 'Inter Variable', system-ui, sans-serif;
+      }
+      #splash .mark {
+        width: 64px;
+        height: 64px;
+        border-radius: 14px;
+      }
+      #splash .hint {
+        margin: 0;
+        font-size: 14px;
+        color: #5b6275;
+      }
+      /* One hint per language: the build sets the lang of <html> for each copy; English is the source. */
+      #splash .hint[lang='de'],
+      :root:lang(de) #splash .hint[lang='en'] {
+        display: none;
+      }
+      :root:lang(de) #splash .hint[lang='de'] {
+        display: block;
+      }
+      #splash .dots {
+        display: inline-block;
+        animation: splash-pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes splash-pulse {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        #splash {
+          background: #14161c;
+          color: #e8eaf0;
+        }
+        #splash .hint {
+          color: #a0a7bb;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .dots {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-live="polite">
+      <svg
+        class="mark"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 64 64"
+        width="64"
+        height="64"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="splash-gradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2c2757" />
+            <stop offset="1" stop-color="#110f26" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="14" fill="url(#splash-gradient)" />
+        <path
+          d="M15.66 10.5h32.68q5.16 0 5.16 5.16V40.6L40.6 53.5H15.66q-5.16 0-5.16-5.16V15.66q0-5.16 5.16-5.16z"
+          fill="#fcd34d"
+        />
+        <path d="M40.6 53.5v-7.74q0-5.16 5.16-5.16h7.74z" fill="#f59e0b" />
+        <circle cx="24.5" cy="24.5" r="5.75" fill="#4f46e5" />
+        <circle cx="39.5" cy="24.5" r="5.75" fill="#ec4899" />
+        <circle cx="24.5" cy="39.5" r="5.75" fill="#4f46e5" />
+      </svg>
+      <p class="hint" lang="en">Signing in<span class="dots">…</span></p>
+      <p class="hint" lang="de">Anmeldung<span class="dots">…</span></p>
+    </div>
     <app-root></app-root>
   </body>
 </html>

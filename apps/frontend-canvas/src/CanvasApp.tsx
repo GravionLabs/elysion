@@ -4,6 +4,7 @@ import {
   exportThumbnail,
   clearScene,
   importFile,
+  importCsvNotes,
   insertFile,
   type ExportFormat,
   type ExportOptions,
@@ -40,6 +41,7 @@ import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
+import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
 import { createStickyNote, type StickyColor } from './sticky-note';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
@@ -160,6 +162,7 @@ export interface CanvasControls {
   importFile(file: Blob): Promise<number>;
   /** Opens the PDF import (#725): a dialog with the pages, then a picture in a frame per chosen page; resolves with the number of pages put on the board (0 when canceled). */
   importPdf(file: Blob): Promise<number>;
+  importCsv(file: Blob): Promise<number>;
   /** Adds the contents of an .excalidraw file next to what is on the board, around the view center; resolves with the count added. */
   insertFile(file: Blob): Promise<number>;
   /**
@@ -1499,6 +1502,23 @@ export function CanvasApp({
                 return count;
               },
               importPdf: (file) => startPdfRef.current(file),
+              importCsv: async (file) => {
+                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
+                try {
+                  return await importCsvNotes(api, file);
+                } catch (error) {
+                  if (!(error instanceof CsvImportError)) throw error;
+                  const text = tRef.current;
+                  throw new Error(
+                    error.code === 'unknown'
+                      ? text.csvUnknown
+                      : error.code === 'empty'
+                        ? text.csvEmpty
+                        : text.csvTooMany(MAX_CSV_NOTES),
+                    { cause: error },
+                  );
+                }
+              },
               insertFile: (file) =>
                 readOnlyRef.current
                   ? Promise.reject(new Error(tRef.current.errorReadOnly))
@@ -1729,6 +1749,7 @@ export function CanvasApp({
           commentsOpen={commentsOpen}
           onZoom={onZoom}
           zoomPercent={zoomPercent}
+          onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
           menuItems={menuItems}
           readOnly={readOnly}
           imagesEnabled={imagesEnabled}

@@ -38,6 +38,25 @@ const GERMAN: Record<string, GermanTemplate> = {
     description: 'Ein Thema in der Mitte mit Platz für Ideen drumherum.',
     texts: { Topic: 'Thema', Idea: 'Idee' },
   },
+  // The sample board of the first run (#960).
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04': {
+    name: 'Willkommen bei Elysion',
+    description: 'Kurze Notizen zu Haftnotizen, Abstimmung, Timer und Teilen.',
+    texts: {
+      'Welcome to Elysion': 'Willkommen bei Elysion',
+      'Add a note with\nSticky note in\nthe toolbar':
+        'Mit Haftnotiz in der\nWerkzeugleiste eine\nNotiz hinzufügen',
+      'Double-click a note\nto change its text': 'Doppelklick auf eine\nNotiz ändert\nihren Text',
+      'Drag notes to\ngroup them': 'Notizen ziehen,\num sie zu gruppieren',
+      'Voting in the top bar:\neveryone votes\non the notes':
+        'Abstimmung oben:\nalle stimmen über\ndie Notizen ab',
+      'Timer in the top bar\nkeeps a session\non time':
+        'Der Timer oben\nhält eine Sitzung\nim Zeitplan',
+      'Share invites others\nto this board': 'Mit Teilen lädst du\nandere zu diesem\nBoard ein',
+      'Delete this board\nwhen you no longer\nneed it':
+        'Lösche dieses Board,\nwenn du es nicht\nmehr brauchst',
+    },
+  },
 };
 
 /** The name and description of a template in the language; a user template is returned as it is. */

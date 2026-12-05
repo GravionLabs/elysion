@@ -26,6 +26,15 @@ public sealed class UserRepository(ElysionDbContext db) : IUserRepository
         return await db.Users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
     }
 
+    public async Task<bool> TryMarkOnboardedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(id);
+        var changed = await db.Users
+            .Where(u => u.Id == id && u.OnboardedAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.OnboardedAt, at), cancellationToken);
+        return changed == 1;
+    }
+
     public async Task<User?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
         Guard.Against.Default(id);

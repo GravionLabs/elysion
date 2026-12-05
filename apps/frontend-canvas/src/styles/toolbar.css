@@ -8,6 +8,10 @@
    history are in the toolbar, and the corner belongs to the minimap. Internal class, like the ones
    around it: Excalidraw 0.18 offers no component to replace it. */
 .elysion-canvas .layer-ui__wrapper__footer-left,
+/* Excalidraw's floating help button (the footer's right part, bottom left once the left part is
+   hidden, on the minimap): the toolbar has its own, after the zoom buttons. Excalidraw 0.18 offers no
+   option to hide it, so the internal class is hidden. */
+.elysion-canvas .layer-ui__wrapper__footer-right .help-icon,
 /* Compact layout (a phone, or a short landscape window): Excalidraw switches to its own mobile
    toolbar on top, an Island of its own. There is no option to turn that layout off. */
 .elysion-canvas .App-toolbar--mobile,

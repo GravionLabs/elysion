@@ -235,6 +235,14 @@ export class Webhooks implements OnInit {
         return $localize`:@@webhooks.event.memberRoleChanged:The role of a member changed`;
       case 'snapshot.created':
         return $localize`:@@webhooks.event.snapshotCreated:A version was saved`;
+      case 'comment.created':
+        return $localize`:@@webhooks.event.commentCreated:A comment was added`;
+      case 'comment.updated':
+        return $localize`:@@webhooks.event.commentUpdated:A comment was changed`;
+      case 'comment.deleted':
+        return $localize`:@@webhooks.event.commentDeleted:A comment was deleted`;
+      case 'comment.resolved':
+        return $localize`:@@webhooks.event.commentResolved:A comment thread was resolved`;
       default:
         return type;
     }

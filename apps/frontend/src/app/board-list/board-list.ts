@@ -31,6 +31,7 @@ import {
 import { describeError, ShareDialog } from '../share/share-dialog';
 import { BoardThumbnail } from './board-thumbnail';
 import { TemplatePreview } from './template-preview';
+import { SampleBoard } from './sample-board';
 import type { RoomsState } from './room-sidebar';
 import { RoomSidebar } from './room-sidebar';
 import { RoomPdfExporter } from './room-pdf-export';
@@ -141,6 +142,7 @@ export class BoardList {
   // Injected so the theme is applied to the page, which the board page does through its top bar.
   readonly #theme = inject(ThemeService);
   readonly #roomExporter = inject(RoomPdfExporter);
+  readonly #sampleBoard = inject(SampleBoard);
 
   /** The view, from the route: `undefined` for all boards, `none` for boards in no room, `favorites` for the starred ones, else a room's id. */
   readonly roomId = input<string | undefined>();
@@ -256,6 +258,16 @@ export class BoardList {
     return sortBoards(found, this.sort(), this.view() === 'all');
   });
 
+  /** The sample board of the first run while its hint is not dismissed (#960); `null` when there is none to point at. */
+  protected readonly sampleHint = computed(() => {
+    const id = this.#sampleBoard.hintBoardId();
+    return id === null ? null : (this.boards().find((board) => board.id === id) ?? null);
+  });
+
+  protected dismissSampleHint(): void {
+    this.#sampleBoard.dismissHint();
+  }
+
   /** Whether a search is narrowing the view. */
   protected readonly searching = computed(() => this.search().trim() !== '');
 
@@ -317,6 +329,14 @@ export class BoardList {
   constructor() {
     this.#pageTitle.setTitle($localize`:@@boards.pageTitle:Boards · Elysion`);
     this.load();
+    // The first run (#960): the sample board is made once per person; a board made now joins the list.
+    this.#sampleBoard.offer().subscribe((sample) => {
+      if (sample) {
+        this.boards.update((boards) =>
+          boards.some((b) => b.id === sample.id) ? boards : [sample, ...boards],
+        );
+      }
+    });
     // The address holds the search: arriving with `?q=` (or the back button) fills the field.
     // While the person types, the address trails behind the field: taking its (older) value back would eat characters.
     effect(() => {
@@ -443,10 +463,22 @@ export class BoardList {
 
   protected load(): void {
     this.state.set('loading');
+    // A list asked for before the sample board was made may miss it (#960).
+    const sampleBefore = this.#sampleBoard.made();
     this.#api.list().subscribe({
-      next: (boards) => {
+      next: (listed) => {
+        const sample = this.#sampleBoard.made();
+        const boards =
+          sample !== null && sampleBefore === null && !listed.some((b) => b.id === sample.id)
+            ? [sample, ...listed]
+            : listed;
         this.boards.set(boards);
         this.state.set('ready');
+        // The sample board was deleted: its hint has nothing left to point at.
+        const hinted = this.#sampleBoard.hintBoardId();
+        if (hinted !== null && !boards.some((board) => board.id === hinted)) {
+          this.#sampleBoard.dismissHint();
+        }
         // An empty overview offers the templates to start from.
         if (boards.length === 0) this.loadTemplates();
       },

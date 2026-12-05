@@ -277,6 +277,22 @@ export class Board {
         untracked(() => void this.#applyTemplate(templateId));
       }
     });
+    // The sample board (#960) carries its template on the server: the first writer to open it takes it off and applies it.
+    effect(() => {
+      const lookup = this.#lookup();
+      if (
+        lookup.status === 'found' &&
+        lookup.board.starterTemplateId &&
+        this.#starterTakenFor !== lookup.board.id &&
+        this.#pendingTemplateId() === null &&
+        this.status() === 'ready' &&
+        this.syncStatus() === 'connected' &&
+        this.role() !== null &&
+        !this.readOnly()
+      ) {
+        untracked(() => void this.#takeStarterTemplate(lookup.board.id));
+      }
+    });
     effect(() => {
       const name = this.boardName();
       this.#pageTitle.setTitle(
@@ -287,6 +303,25 @@ export class Board {
             : 'Elysion',
       );
     });
+  }
+
+  /** The board whose starter template was asked for, so that it is asked for once per board shown. */
+  #starterTakenFor: string | null = null;
+
+  /**
+   * Takes the starter template off the board and hands it to the template effect above. Only one browser gets it (the server
+   * answers it once), the others receive the content through the sync. A failure leaves it on the server for the next opening.
+   */
+  async #takeStarterTemplate(boardId: string): Promise<void> {
+    this.#starterTakenFor = boardId;
+    try {
+      const templateId = await firstValueFrom(this.#api.takeStarterTemplate(boardId));
+      if (templateId && boardId === this.boardId()) {
+        this.#pendingTemplateId.set(templateId);
+      }
+    } catch {
+      this.#starterTakenFor = null;
+    }
   }
 
   #templateFromHistory(): string | null {
@@ -585,7 +620,7 @@ export class Board {
   }
 
   /**
-   * A file was picked. A PDF is added to the board (the canvas shows its pages to choose from, #725), so nothing is asked here;
+   * A file was picked. A PDF or a CSV of sticky notes is added to the board (for a PDF the canvas shows its pages to choose from, #725), so nothing is asked here;
    * anything else is an .excalidraw file, which replaces what is on the board, so the person is asked first.
    */
   chooseImport(file: File): void {
@@ -594,7 +629,34 @@ export class Board {
       void this.importPdf(file);
       return;
     }
+    if (file.type === 'text/csv' || /\.csv$/i.test(file.name)) {
+      void this.importCsv(file);
+      return;
+    }
     this.pendingImport.set(file);
+  }
+
+  /** A CSV adds sticky notes and replaces nothing (#958), so nothing is asked. */
+  private async importCsv(file: File): Promise<void> {
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas?.importCsv) {
+      this.notice.set(CANVAS_NOT_READY);
+      return;
+    }
+    try {
+      const count = await canvas.importCsv(file);
+      this.notice.set(
+        count === 1
+          ? $localize`:@@board.notice.csv.one:Added 1 sticky note from ${file.name}:file:.`
+          : $localize`:@@board.notice.csv.many:Added ${count}:count: sticky notes from ${file.name}:file:.`,
+      );
+    } catch (error) {
+      this.notice.set(
+        error instanceof Error
+          ? error.message
+          : $localize`:@@board.error.importFailed:The import failed.`,
+      );
+    }
   }
 
   private async importPdf(file: File): Promise<void> {

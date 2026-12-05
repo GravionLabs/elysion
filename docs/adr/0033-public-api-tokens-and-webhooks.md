@@ -133,7 +133,7 @@ people on the board and pass its limits and the viewer rule; that is a later ver
   restore" versions. The payload names an actor, which only a saved version has; automatic versions are the backend's own history, made
   from saves that already send `board.content.changed`, and a "Before restore" version is a step of a restore, not a decision to keep
   something. A receiver that wants every version can list them through the API.
-- **`comment.created` is not in v1**: the backend cannot tell a comment apart in a save without decoding the Yjs state, as foreseen above.
+- **`comment.created` is not in v1**: the backend cannot tell a comment apart in a save without decoding the Yjs state, as foreseen above. **Update (#963):** the `comment.created`, `comment.updated`, `comment.deleted` and `comment.resolved` events are sent after all: the realtime service, which decodes the document, compares the comments of each save with the previous save and reports the changes to the backend's internal API (`POST /internal/boards/{boardId}/comment-events`), which stages the events. They carry ids and the time, never the text. They are at-least-once, not exactly once, and an endpoint subscribed to all events receives them (a new type is additive; receivers ignore types they do not know).
 - **`board.content.changed`** is staged by `PUT /internal/boards/{id}/document` before the document is saved, so the save commits it; not
   for a compaction rebuild, and not when the board had one in the last minute. Its `actorId` is null: the save is the realtime service's.
 - **Delivery**: every backend instance runs the worker; a row is taken with a lease (a concurrency token on the row), so two instances
