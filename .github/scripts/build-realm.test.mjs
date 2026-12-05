@@ -64,6 +64,38 @@ describe('the production realm', () => {
     assert.equal(production.registrationAllowed, false);
   });
 
+  it('slows down password guessing and holds local passwords to a policy, since the login is on the Internet (#972)', () => {
+    assert.equal(production.bruteForceProtected, true);
+    assert.equal(production.permanentLockout, false);
+    assert.ok(production.failureFactor > 0 && production.failureFactor <= 10);
+    assert.match(production.passwordPolicy, /length\(8\)/);
+    assert.match(production.passwordPolicy, /notEmail/);
+  });
+
+  it('links a first sign-in through the identity provider to an existing account only after its password (#972)', () => {
+    const flows = production.authenticationFlows;
+    const first = flows.find((f) => f.alias === 'elysion first broker login');
+    assert.equal(
+      production.identityProviders.find((p) => p.alias === 'microsoft').firstBrokerLoginFlowAlias,
+      first.alias,
+    );
+    assert.ok(
+      flows.every((f) =>
+        f.authenticationExecutions.every((e) => e.authenticator !== 'idp-auto-link'),
+      ),
+    );
+    const link = flows.find(
+      (f) => f.alias === first.authenticationExecutions.find((e) => e.authenticatorFlow).flowAlias,
+    );
+    assert.deepEqual(
+      link.authenticationExecutions.map((e) => [e.authenticator, e.requirement]),
+      [
+        ['idp-confirm-link', 'REQUIRED'],
+        ['idp-username-password-form', 'REQUIRED'],
+      ],
+    );
+  });
+
   it('limits a session to 8 hours, the window of a change in the directory (ADR 0027)', () => {
     assert.equal(production.ssoSessionMaxLifespan, 28800);
   });

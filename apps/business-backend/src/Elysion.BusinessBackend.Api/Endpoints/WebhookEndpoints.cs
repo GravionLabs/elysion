@@ -212,8 +212,17 @@ public static class WebhookEndpoints
             return NoSuchWebhook();
         }
 
-        if (request?.Url is not null)
+        if (request?.Url is not null && endpoint.Url != url)
         {
+            // Sending somewhere else is giving access as a new webhook is: in the audit log, with both hosts (#972).
+            services.Audit.Record(AuditActions.WebhookUrlChanged,
+                AuditActions.Board,
+                boardId,
+                new
+                {
+                    webhookId = endpoint.Id, previousHost = WebhookUrl.HostOf(endpoint.Url),
+                    host = WebhookUrl.HostOf(url)
+                });
             endpoint.Url = url;
         }
 

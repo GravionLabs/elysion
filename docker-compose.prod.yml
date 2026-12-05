@@ -199,6 +199,9 @@ services:
     environment:
       OIDC_ISSUER_URL: https://${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env}/realms/elysion
       WS_TOKEN_SECRET: ${WS_TOKEN_SECRET:?set WS_TOKEN_SECRET in .env}
+      # Sign-up from an invitation link (ADR 0035) with the secret the production realm gives the client `elysion-bff`, never the
+      # development one of docker-compose.yml (#972).
+      KEYCLOAK_CLIENT_SECRET: ${ELYSION_BFF_CLIENT_SECRET:?set ELYSION_BFF_CLIENT_SECRET in .env}
     restart: unless-stopped
     labels:
       - 'traefik.http.routers.bff.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/api`)'
@@ -207,6 +210,8 @@ services:
       - 'traefik.http.routers.csp-report.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       - 'traefik.http.routers.bff-invitation-accept.rule=Host(`${ELYSION_APP_HOST}`) && PathRegexp(`^/api/invitations/[^/]+/accept$`)'
       - 'traefik.http.routers.bff-invitation-accept.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.sign-up.rule=Host(`${ELYSION_APP_HOST}`) && Path(`/api/sign-up`)'
+      - 'traefik.http.routers.sign-up.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       - 'traefik.http.routers.public-api.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/public/v1`)'
       - 'traefik.http.routers.public-api.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
       # The application is same-origin; CORS only for the origins you add.

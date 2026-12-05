@@ -145,8 +145,10 @@ change in Entra reaches Elysion within the realm's SSO session maximum, **8 hour
 `ENTRA_ENABLED` is `true`); the identity provider mappers `groups` (the claim `groups` into the user attribute `groups`) and `administrators` (members of
 the group `ENTRA_ADMIN_GROUP_ID` get the realm role `elysion-admin`, re-evaluated at every login); a protocol mapper `groups` on `elysion-frontend` that
 puts the attribute into the **access token** as the multi-valued claim `groups`; the realm role `elysion-admin` (the development user `dev` has it); and
-the first-login flow `elysion first broker login`, which creates the Keycloak user or links the person to the one with the same e-mail address (the provider
-has `trustEmail`: use it only with an app registration for a **single tenant**, whose e-mail addresses the company controls). Keycloak substitutes the
+the first-login flow `elysion first broker login`, which creates the Keycloak user or, when one with the same e-mail address exists, links the person to it
+**only after they confirmed the link and signed in with that account's password** (`idp-confirm-link` and `idp-username-password-form`, #972: a silent
+link would hand the company account to whoever made a local account with the address first, for example by sign-up from an invitation link). The provider
+has `trustEmail`: use it only with an app registration for a **single tenant**, whose e-mail addresses the company controls. Keycloak substitutes the
 `${ENTRA_...}` placeholders from its environment when it imports the file; an import only happens for a realm that does not exist, so a change needs a
 fresh `keycloak` database (ADR 0014).
 
@@ -189,7 +191,11 @@ account of its client `elysion-bff`**, which has the one client role `realm-mana
 production realm, `scripts/build-realm.mjs` keeps that service-account user). The person then signs in on Keycloak's page and the link is used as for anybody.
 
 - **E-mail verification follows the realm:** the account is made with `emailVerified: false`; with the realm's `verifyEmail` on, Keycloak asks for it at the
-  first login (it needs the realm's SMTP settings); off, as in the development realm, it does not. Keycloak's password policy applies.
+  first login (it needs the realm's SMTP settings); off, as in the development realm, it does not. Keycloak's password policy applies (the release's
+  production realm: at least 8 characters, not the username or the address, and brute-force protection, #972).
+- **Until it is verified the address is not the person's in Elysion** (#972): the business backend keeps no e-mail address of a token whose
+  `email_verified` is `false` (`UserProvisioningService`). So an account made with somebody else's address is not found by "add a member by e-mail", does
+  not adopt the directory's pending groups of that address (#667) and shows its name only. A token without the claim keeps today's trust in the address.
 - **An address that has an account is refused** (`409`): a deactivated person (#668) or one disabled at Keycloak cannot make a second account with it.
 - **The secret of `elysion-bff` can manage every user of the realm**: keep it like the other secrets. Without it sign-up is off (`503`); a deployment that
   signs in only through Entra ID leaves it unset.

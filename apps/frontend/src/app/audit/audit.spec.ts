@@ -101,4 +101,16 @@ describe('describeAuditEntry', () => {
       'Ada deleted the webhook to hooks.example.com',
     );
   });
+
+  it('names both hosts when the address of a webhook changes (#972)', () => {
+    expect(
+      describeAuditEntry(
+        entry('webhook.url-changed', {
+          webhookId: 'w1',
+          previousHost: 'hooks.example.com',
+          host: 'elsewhere.example.net',
+        }),
+      ),
+    ).toBe('Ada changed a webhook from hooks.example.com to elsewhere.example.net');
+  });
 });

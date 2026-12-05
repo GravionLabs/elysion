@@ -1933,6 +1933,15 @@
         <target><ph id="0" equiv="actor" disp="actor"/> hat den Webhook an <ph id="1" equiv="host" disp="text(entry, &apos;host&apos;)"/> gelöscht</target>
       </segment>
     </unit>
+    <unit id="audit.webhook.url-changed">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:77</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> changed a webhook from <ph id="1" equiv="previousHost" disp="text(entry, &apos;previousHost&apos;)"/> to <ph id="2" equiv="host" disp="text(entry, &apos;host&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat einen Webhook von <ph id="1" equiv="previousHost" disp="text(entry, &apos;previousHost&apos;)"/> auf <ph id="2" equiv="host" disp="text(entry, &apos;host&apos;)"/> umgestellt</target>
+      </segment>
+    </unit>
     <unit id="audit.invitation.created">
       <notes>
         <note category="location">src/app/audit/audit.ts:69</note>
