@@ -298,7 +298,7 @@
           </div>
           <label class="sort">
             <span i18n="@@boards.sort.label">Sort by</span>
-            <select name="sort" [value]="sort()" (change)="chooseSort($event)">
+            <select class="select" name="sort" [value]="sort()" (change)="chooseSort($event)">
               @for (choice of sortChoices; track choice) {
                 <option [value]="choice" [selected]="choice === sort()">
                   {{ sortLabel(choice) }}
@@ -488,6 +488,26 @@
                   Create your first board
                 </button>
               }
+              @if (canCreateBoard() && templates().length > 0) {
+                <h3 class="empty-templates-title" i18n="@@boards.empty.templates">
+                  Or start from a template
+                </h3>
+                <ul class="empty-templates">
+                  @for (template of templates(); track template.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="empty-template"
+                        [disabled]="createState() !== 'closed'"
+                        (click)="openCreate(template.id)"
+                      >
+                        <span class="template-name">{{ template.name }}</span>
+                        <span class="template-description">{{ template.description }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
             </div>
           } @else if (visibleBoards().length === 0) {
             <div class="empty view-empty">
@@ -532,6 +552,27 @@
               }
             </div>
           } @else {
+            @if (recentBoards().length > 0) {
+              <section class="recent" aria-labelledby="recent-title">
+                <h2 id="recent-title" i18n="@@boards.recent.title">Recently opened</h2>
+                <ul class="recent-list">
+                  @for (board of recentBoards(); track board.id) {
+                    <li>
+                      <a class="recent-card" [routerLink]="board.path" [title]="board.name">
+                        <span
+                          class="board-preview"
+                          aria-hidden="true"
+                          [style.--tint]="tint(board.id)"
+                        >
+                          {{ initials(board.name) }}
+                        </span>
+                        <span class="board-name">{{ board.name }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
             <ul class="boards">
               @for (board of visibleBoards(); track board.id) {
                 <li
