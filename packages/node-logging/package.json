@@ -3,12 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "description": "The log line, the request id and the redaction rules the Node services share (ADR 0025), as pino-http options",
+  "description": "The log line, the request id, the redaction rules and the traces the Node services share (ADR 0025), as pino-http options and an OpenTelemetry setup",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./tracing": {
+      "types": "./dist/tracing.d.ts",
+      "default": "./dist/tracing.js"
     }
   },
   "files": [
@@ -21,10 +25,18 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/api-logs": "^0.223.0",
+    "@opentelemetry/context-async-hooks": "^3.1.1",
+    "@opentelemetry/core": "^3.1.1",
     "@opentelemetry/exporter-logs-otlp-proto": "^0.301.2",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
+    "@opentelemetry/instrumentation": "^0.301.2",
+    "@opentelemetry/instrumentation-http": "^0.301.2",
+    "@opentelemetry/instrumentation-undici": "^0.35.1",
     "@opentelemetry/resources": "^3.1.1",
     "@opentelemetry/sdk-logs": "^3.1.1",
+    "@opentelemetry/sdk-trace": "^3.1.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0"
   },
