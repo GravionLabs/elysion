@@ -15,6 +15,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
+  // CI stops after five failed tests (#1007): a broken base failed about 29 tests, each twice up to its timeout, and
+  // every pull request waited 30+ minutes for red. Five are enough to find the cause; run the rest locally.
+  maxFailures: process.env.CI ? 5 : 0,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
