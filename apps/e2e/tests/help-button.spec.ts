@@ -31,6 +31,7 @@ test('the toolbar help button opens the help dialog, and Excalidraw has no float
   await help.click();
 
   await expect(page.locator('.HelpDialog')).toBeVisible();
-  await expect(page.locator('.help-icon')).toHaveCount(0);
+  // Excalidraw still renders its button; it is hidden by CSS, so none is visible.
+  await expect(page.locator('.help-icon:visible')).toHaveCount(0);
   await expect(page.locator('.elysion-minimap .help-icon')).toHaveCount(0);
 });
