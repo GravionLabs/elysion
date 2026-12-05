@@ -7009,6 +7009,42 @@
         <target>Eine Version wurde gespeichert</target>
       </segment>
     </unit>
+    <unit id="webhooks.event.commentCreated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was added</source>
+        <target>Ein Kommentar wurde hinzugefügt</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentUpdated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was changed</source>
+        <target>Ein Kommentar wurde geändert</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentDeleted">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was deleted</source>
+        <target>Ein Kommentar wurde gelöscht</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentResolved">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment thread was resolved</source>
+        <target>Ein Kommentar-Thread wurde gelöst</target>
+      </segment>
+    </unit>
     <unit id="webhooks.deliveries.aria">
       <notes>
         <note category="location">src/app/share/webhooks.ts:244</note>

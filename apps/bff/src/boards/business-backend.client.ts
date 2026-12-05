@@ -1162,6 +1162,10 @@ export const WEBHOOK_EVENTS = [
   'member.removed',
   'member.role_changed',
   'snapshot.created',
+  'comment.created',
+  'comment.updated',
+  'comment.deleted',
+  'comment.resolved',
 ] as const;
 
 /** A webhook endpoint as its owners see it (#853): never its secret, only the secret's first characters. */
