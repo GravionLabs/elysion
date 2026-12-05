@@ -21,7 +21,7 @@ import { RouterLink } from '@angular/router';
       gap: 10px;
       color: inherit;
       text-decoration: none;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-m);
     }
 
     .brand:focus-visible {
@@ -36,7 +36,7 @@ import { RouterLink } from '@angular/router';
     }
 
     .app-title {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       letter-spacing: -0.01em;
     }

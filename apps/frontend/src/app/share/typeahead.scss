@@ -14,7 +14,7 @@
 
 .field-label {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 input {
@@ -24,9 +24,9 @@ input {
   color: var(--c-text);
   background: var(--c-surface-2, var(--c-bg));
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   &:focus-visible {
     outline: 2px solid var(--c-focus);
@@ -46,8 +46,8 @@ input {
   overflow: auto;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-2);
   list-style: none;
 }
 
@@ -55,7 +55,7 @@ input {
   display: flex;
   flex-direction: column;
   padding: 6px 8px;
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-s);
   cursor: pointer;
 
   &.active,
@@ -65,13 +65,13 @@ input {
 }
 
 .option-label {
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
 .option-detail {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .visually-hidden {

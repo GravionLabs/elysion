@@ -13,9 +13,9 @@
   color: var(--c-text);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   cursor: pointer;
   transition: background-color var(--transition-fast);
@@ -55,7 +55,7 @@
   height: 28px;
   padding: 0 10px;
   color: var(--c-text);
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: var(--c-primary-soft);
@@ -74,7 +74,7 @@
 
   .state {
     color: var(--c-text-subtle);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 500;
   }
 
@@ -98,11 +98,11 @@
   place-items: center;
   color: var(--c-text-subtle);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 600;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   svg {
@@ -143,8 +143,8 @@
   padding: 12px;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 }
 
 .presets {
@@ -158,10 +158,10 @@
   padding: 0 10px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &.selected {
@@ -179,7 +179,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   input {
     width: 64px;
@@ -189,7 +189,7 @@
     font: inherit;
     background: var(--c-surface-2);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
 
     &[aria-invalid='true'] {
       border-color: var(--c-danger);
@@ -208,11 +208,11 @@
   padding: 0 14px;
   color: var(--c-on-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   background: var(--c-primary);
   border: 1px solid var(--c-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &:hover {
@@ -228,7 +228,7 @@
 .error {
   margin: 0;
   color: var(--c-danger);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .mute-option {
@@ -236,5 +236,5 @@
   align-items: center;
   gap: 8px;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }

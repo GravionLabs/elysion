@@ -43,12 +43,31 @@
   --c-node-purple: #8b5cf6;
   --c-node-pink: #ec4899;
 
-  --radius-md: 8px;
-  --radius-xl: 12px;
+  /* Radius: nested elements use a smaller step than their parent. */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
 
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 20px 50px rgba(16, 24, 40, 0.16);
+  /* Elevation: 1 = bar or card at rest, 2 = menu or popover, 3 = dialog. */
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.03);
+  --shadow-3: 0 20px 50px rgba(16, 24, 40, 0.16);
+
+  /* Typeface (Inter is served by apps/frontend, @font-face in its styles.scss) and type scale. */
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-s: 12px;
+  --text-m: 13px;
+  --text-l: 14px;
+  --text-base: 15px;
+  --text-xl: 16px;
+  --text-lg: 17px;
+  --text-icon-s: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 22px;
+  --text-icon-l: 26px;
+  --text-4xl: 28px;
 
   --transition-fast: 0.12s ease;
 }
@@ -85,7 +104,7 @@
   --c-node-purple: #a78bfa;
   --c-node-pink: #f472b6;
 
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.34);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.3);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.34);
+  --shadow-3: 0 20px 50px rgba(0, 0, 0, 0.6);
 }

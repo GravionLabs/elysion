@@ -358,7 +358,7 @@ Not translated on purpose: text stored in the board (a new note's text "Note", t
 
 ## Bottom toolbar
 
-Excalidraw's own top tool island is hidden (`.shapes-section`, in `styles/toolbar.css`) and replaced by `Toolbar.tsx`, a bottom-centered floating pill styled after ariadne's toolbox (surface background, 1px border, `--radius-xl`, `--shadow-md`, 34px icon buttons, dividers between groups, `--c-primary-soft` for the active tool, wrapping on narrow viewports). Excalidraw's DOM classes are not public API, so the island is hidden rather than restyled; its keyboard shortcuts keep working.
+Excalidraw's own top tool island is hidden (`.shapes-section`, in `styles/toolbar.css`) and replaced by `Toolbar.tsx`, a bottom-centered floating pill styled after ariadne's toolbox (surface background, 1px border, `--radius-l`, `--shadow-2`, 34px icon buttons, dividers between groups, `--c-primary-soft` for the active tool, wrapping on narrow viewports). Excalidraw's DOM classes are not public API, so the island is hidden rather than restyled; its keyboard shortcuts keep working.
 
 - Clicking a button calls `excalidrawAPI.setActiveTool({ type })`.
 - The active button is derived from `appState.activeTool.type` in `onChange`, so shortcuts and any other tool change stay in sync.
@@ -390,7 +390,7 @@ The first load is the shell and the login: **404 kB raw, 100 kB transferred** (w
 
 ## Minimap
 
-`Minimap.tsx` is an overview of the whole scene at the bottom left, modeled on ariadne's (`.minimap` in `editor.scss`): 160x120, `--c-surface-1`, 1px `--c-border`, `--radius-md`, `--shadow`. Elements are drawn as grey rectangles, the visible area as a `--c-primary` frame. Excalidraw has no minimap (ariadne's comes from f-flow), so it is built here.
+`Minimap.tsx` is an overview of the whole scene at the bottom left, modeled on ariadne's (`.minimap` in `editor.scss`): 160x120, `--c-surface-1`, 1px `--c-border`, `--radius-m`, `--shadow-1`. Elements are drawn as grey rectangles, the visible area as a `--c-primary` frame. Excalidraw has no minimap (ariadne's comes from f-flow), so it is built here.
 
 - `CanvasApp` copies the live elements and the scroll, zoom and canvas size from `onChange` into a `SceneStore`, which lives outside React state: a drag on the canvas then re-renders only the minimap, not `CanvasApp` and Excalidraw. Redraws are throttled to one per animation frame.
 - `minimap-geometry.ts` holds the maths, unit-tested without a DOM: scene bounds (elements plus viewport, so the frame never leaves the minimap, and at least two viewports wide and high, like ariadne's `fMinSize`, so the frame stays at most about half the minimap instead of filling it when the content is small), the scale, and the mapping back to scene points. Bounds use a loop, because spreading hundreds of thousands of elements into `Math.min` overflows the call stack. Layout plus mapping took 4 ms for 5,000 and 9 ms for 50,000 elements.

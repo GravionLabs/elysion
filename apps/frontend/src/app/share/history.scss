@@ -7,7 +7,7 @@
 
   h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-l);
     font-weight: 600;
   }
 }
@@ -36,7 +36,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   li {
     display: flex;
@@ -46,14 +46,14 @@
 
   time {
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: var(--text-s);
   }
 }
 
 .note {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 
   &.error {
     color: var(--c-danger);
