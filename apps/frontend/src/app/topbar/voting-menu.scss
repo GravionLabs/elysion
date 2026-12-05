@@ -13,10 +13,10 @@
   padding: 0 10px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 
   svg {
     width: 18px;
@@ -69,12 +69,12 @@
   overflow-y: auto;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 
   h3 {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--text-m);
     font-weight: 700;
   }
 }
@@ -82,7 +82,7 @@
 .note {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .results {
@@ -102,11 +102,11 @@
   padding: 6px 8px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &:hover {
@@ -129,7 +129,7 @@
     min-width: 22px;
     padding: 0 6px;
     color: var(--c-on-primary);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 700;
     text-align: center;
     background: var(--c-primary);
@@ -146,7 +146,7 @@
   label,
   .field-label {
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: var(--text-s);
     font-weight: 600;
   }
 
@@ -155,10 +155,10 @@
     padding: 0 8px;
     color: var(--c-text);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--text-m);
     background: var(--c-surface-2);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
 
     &[aria-invalid='true'] {
       border-color: var(--c-danger);
@@ -187,10 +187,10 @@
   padding: 0 8px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &.selected {
@@ -210,11 +210,11 @@
   padding: 0 14px;
   color: var(--c-on-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   background: var(--c-primary);
   border: 1px solid var(--c-primary);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &:hover {
@@ -240,7 +240,7 @@
 .error {
   margin: 0;
   color: var(--c-danger);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 // The results: a window that floats over the page, on the right at first, and can be moved by its title. It has no
@@ -255,8 +255,8 @@
   max-height: calc(100vh - 96px);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-3);
   grid-template-rows: auto minmax(0, 1fr);
 }
 
@@ -279,7 +279,7 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    font-size: 13px;
+    font-size: var(--text-m);
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -299,7 +299,7 @@
   line-height: 1;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   svg {
@@ -341,11 +341,11 @@
   padding: 0 14px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   background: var(--c-surface-2);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &:hover {
@@ -375,5 +375,5 @@
   display: block;
   padding: 0 8px 4px;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }

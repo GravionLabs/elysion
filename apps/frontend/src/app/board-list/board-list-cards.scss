@@ -18,15 +18,15 @@
   text-decoration: none;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-1);
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
 
   &:hover {
     border-color: var(--c-primary);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-2);
   }
 
   &:focus-visible {
@@ -68,14 +68,14 @@
 
 .board-date {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 // Which room the board is in, in the all-boards view.
 .board-room {
   overflow: hidden;
   color: var(--c-primary);
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -110,12 +110,12 @@
   padding: 16px;
   background: var(--c-surface-1);
   border: 1px solid var(--c-danger);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-1);
 
   p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-l);
   }
 }
 
@@ -151,8 +151,8 @@
   list-style: none;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-2);
 }
 
 .move-item {
@@ -162,13 +162,13 @@
   overflow: hidden;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   background: none;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   &:hover {
@@ -211,7 +211,7 @@
   color: var(--c-text-subtle);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
 
   svg {
@@ -303,7 +303,7 @@
     color: var(--c-text);
     background: var(--c-surface-1);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     font: inherit;
   }
 
@@ -327,7 +327,7 @@
     align-items: center;
     gap: 8px;
     color: var(--c-text-subtle);
-    font-size: 13px;
+    font-size: var(--text-m);
   }
 
   select {
@@ -335,7 +335,7 @@
     color: var(--c-text);
     background: var(--c-surface-1);
     border: 1px solid var(--c-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     font: inherit;
   }
 }

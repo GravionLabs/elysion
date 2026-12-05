@@ -7,7 +7,7 @@
 
   h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-l);
     font-weight: 600;
   }
 }
@@ -40,7 +40,7 @@ input:focus-visible {
 .note {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 
   &.error {
     color: var(--c-danger);
@@ -49,7 +49,7 @@ input:focus-visible {
 
 .subtle {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .create {
@@ -65,7 +65,7 @@ input:focus-visible {
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -77,7 +77,7 @@ input[type='url'],
   font: inherit;
   background: var(--c-surface-2, var(--c-bg));
   border: 1px solid var(--c-border);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
 }
 
 .events {
@@ -94,17 +94,17 @@ input[type='url'],
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 button {
   padding: 6px 12px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-3);
   border: 1px solid var(--c-border);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
   cursor: pointer;
 
   &:disabled {
@@ -114,7 +114,7 @@ button {
 
   &.small {
     padding: 3px 8px;
-    font-size: 12px;
+    font-size: var(--text-s);
   }
 
   &.primary {
@@ -144,13 +144,13 @@ button {
   padding: 10px;
   background: var(--c-surface-2, var(--c-bg));
   border: 1px solid var(--c-border);
-  border-radius: 6px;
+  border-radius: var(--radius-s);
 }
 
 .secret-title,
 .warning {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .secret-title {
@@ -192,14 +192,14 @@ button {
 }
 
 .webhook-url {
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .chip {
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   background: var(--c-surface-3);
   border-radius: 999px;
 
@@ -220,7 +220,7 @@ button {
 
 .deliveries {
   width: 100%;
-  font-size: 12px;
+  font-size: var(--text-s);
   border-collapse: collapse;
 
   th,

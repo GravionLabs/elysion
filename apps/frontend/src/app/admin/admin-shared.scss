@@ -14,7 +14,7 @@ h1 {
 .lead {
   margin: 0 0 16px;
   color: var(--c-text-subtle);
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 .button {
@@ -25,11 +25,11 @@ h1 {
   padding: 0 12px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -85,10 +85,10 @@ select {
   padding: 0 10px;
   color: var(--c-text);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-l);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 
   &:focus-visible {
     outline: 2px solid var(--c-focus);
@@ -112,14 +112,14 @@ select {
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   background: var(--c-surface-1);
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 th,
@@ -132,7 +132,7 @@ td {
 
 th {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -179,7 +179,7 @@ td.actions {
 
 .chip {
   padding: 1px 8px;
-  font-size: 12px;
+  font-size: var(--text-s);
   background: var(--c-surface-3);
   border: 1px solid var(--c-border);
   border-radius: 999px;
@@ -192,22 +192,22 @@ td.actions {
 .note {
   margin: 0 0 12px;
   color: var(--c-text-subtle);
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 .error {
   margin: 0 0 12px;
   color: var(--c-danger);
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 .warning {
   margin: 0 0 12px;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-3);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .pager {
@@ -220,7 +220,7 @@ td.actions {
 
 .pager-text {
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .backdrop {
@@ -244,8 +244,8 @@ td.actions {
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 
   &:focus {
     outline: none;
@@ -259,7 +259,7 @@ td.actions {
 
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-xl);
     font-weight: 600;
   }
 }
@@ -270,8 +270,8 @@ td.actions {
   color: var(--c-text-subtle);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
-  font-size: 20px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-2xl);
   line-height: 1;
   cursor: pointer;
 
@@ -296,7 +296,7 @@ td.actions {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   .field-label {
     color: var(--c-text-subtle);
@@ -316,12 +316,12 @@ td.actions {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--text-l);
 }
 
 h3 {
   margin: 8px 0 4px;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -341,7 +341,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   input {
     flex: 0 0 auto;

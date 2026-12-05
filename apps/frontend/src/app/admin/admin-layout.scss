@@ -14,14 +14,14 @@
   padding: 0 14px;
   background: var(--c-surface-1);
   border-bottom: 1px solid var(--c-border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 
 .back {
   color: var(--c-text);
-  font-size: 14px;
+  font-size: var(--text-l);
   text-decoration: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 
   &:hover {
     text-decoration: underline;
@@ -35,7 +35,7 @@
 
 .header-title {
   color: var(--c-text-subtle);
-  font-size: 14px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
@@ -71,10 +71,10 @@
   display: block;
   padding: 7px 10px;
   color: var(--c-text);
-  font-size: 14px;
+  font-size: var(--text-l);
   text-decoration: none;
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 
   &:hover {
     background: var(--c-surface-3);
@@ -98,7 +98,7 @@
 
   h1 {
     margin: 0 0 8px;
-    font-size: 20px;
+    font-size: var(--text-2xl);
   }
 
   a {

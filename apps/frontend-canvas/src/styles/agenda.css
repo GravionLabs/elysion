@@ -14,8 +14,8 @@
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 }
 
 .elysion-canvas .elysion-agenda__header {
@@ -38,10 +38,10 @@
   padding: 4px 10px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-2, var(--c-surface-1));
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-agenda button:not(.elysion-comment-close) {
@@ -71,7 +71,7 @@
 
 .elysion-canvas .elysion-agenda__status {
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 
@@ -95,7 +95,7 @@
 .elysion-canvas .elysion-agenda__hint {
   margin: 4px 0 8px;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .elysion-canvas .elysion-agenda__list {
@@ -113,7 +113,7 @@
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-agenda__item[draggable='true'] {
@@ -141,27 +141,27 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .elysion-canvas .elysion-agenda__number {
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 700;
 }
 
 .elysion-canvas .elysion-agenda__title {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .elysion-canvas .elysion-agenda__badge {
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-agenda__meta,
@@ -190,7 +190,7 @@
 
 .elysion-canvas .elysion-agenda__total {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 600;
 }
 
@@ -206,7 +206,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .elysion-canvas .elysion-agenda__field--minutes {

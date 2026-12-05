@@ -13,7 +13,7 @@
   padding: 0 14px;
   background: var(--c-surface-1);
   border-bottom: 1px solid var(--c-border);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-1);
 }
 
 .page-actions {
@@ -91,7 +91,7 @@
 .create-room {
   margin: -4px 0 4px;
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 a.button {
@@ -100,7 +100,7 @@ a.button {
 
 .board-count {
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .button {
@@ -111,11 +111,11 @@ a.button {
   padding: 0 14px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 600;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),

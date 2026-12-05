@@ -4,10 +4,9 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 
 ## Tokens
 
-- All values live in [`packages/design-tokens/tokens.css`](../packages/design-tokens/tokens.css) (CSS custom properties, `--c-*` for colors, `--radius-*`, `--shadow*`, `--transition-fast`). This guide names roles, never values. The brand decision (name, palette direction) is in [the brand page](brand/README.md).
+- All values live in [`packages/design-tokens/tokens.css`](../packages/design-tokens/tokens.css) (CSS custom properties, `--c-*` for colors, `--radius-s/m/l`, `--shadow-1..3`, `--text-*`, `--font-sans`, `--transition-fast`). This guide names roles, never values. The brand decision (name, palette direction) is in [the brand page](brand/README.md).
 - Never hard-code a color, size, radius or shadow in a component; use a token.
 - A new token needs a role name and an entry in the token file, not in this guide.
-- Planned by #949 (not yet in the file): elevation `--shadow-1..3`, radius `--radius-s/m/l`, and a type scale. Until they land, use the existing `--radius-md`, `--radius-xl` and `--shadow*` tokens.
 
 ## Color
 
@@ -19,8 +18,8 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 
 ## Typography
 
-- The shell uses `system-ui` today; Inter is planned by #949 (self-hosted, no third-party font host). Code uses the monospace default.
-- Sizes come from the type scale in the token file (planned by #949); the top bar and menus use 14 px for labels and 600 weight for titles, as in `topbar/top-bar.scss`.
+- The shell and the canvas UI use Inter (`--font-sans`, variable, self-hosted in `apps/frontend/public/fonts/`, no third-party font host); the Excalidraw drawing fonts are unchanged. Code uses the monospace default.
+- Sizes come from the type scale in the token file (`--text-xs` 11 px to `--text-2xl` 20 px); the top bar and menus use 14 px for labels and 600 weight for titles, as in `topbar/top-bar.scss`.
 - Body text and line length: `Open: minimum body size and maximum line length, not yet set.`
 
 ## Spacing
@@ -31,7 +30,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 ## Radius and elevation
 
 - Radius comes from the scale in the token file; nested elements use a smaller radius than their parent.
-- Elevation: flat surfaces have no shadow; the top bar uses `--shadow`; only overlays (menus, dialogs) use `--shadow-lg`.
+- Elevation: flat surfaces have no shadow; the top bar uses `--shadow-1`; menus use `--shadow-2`; dialogs use `--shadow-3`.
 
 ## Components
 

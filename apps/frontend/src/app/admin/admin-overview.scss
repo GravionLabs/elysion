@@ -14,7 +14,7 @@
   padding: 14px 16px;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .tile-number {
@@ -24,18 +24,18 @@
 }
 
 .tile-label {
-  font-size: 14px;
+  font-size: var(--text-l);
   font-weight: 600;
 }
 
 .tile-detail {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 h2 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: var(--text-xl);
 }
 
 .facts {
@@ -43,7 +43,7 @@ h2 {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 6px 16px;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-l);
 
   dt {
     color: var(--c-text-subtle);
