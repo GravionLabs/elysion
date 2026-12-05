@@ -7,6 +7,7 @@ import {
   login,
   openBoardList,
   openBoardMenu,
+  pickTemplate,
 } from './helpers.js';
 
 /**
@@ -73,7 +74,7 @@ test('the new board dialog and the board page with its menus', async () => {
     .click();
   await expectAccessible(a, 'the new board dialog');
   await a.getByRole('textbox', { name: 'Board name' }).fill(BOARD);
-  await a.getByText('Retrospective', { exact: true }).click();
+  await pickTemplate(a, 'Retrospective');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
   await a.waitForTimeout(1500);
@@ -85,6 +86,11 @@ test('the new board dialog and the board page with its menus', async () => {
   await openBoardMenu(a);
   await expectAccessible(a, 'the board menu');
   await a.keyboard.press('Escape');
+  // The menu is closed before `openBoardMenu` reads its state again (right after the key press it can still say open).
+  await expect(a.getByRole('button', { name: 'Board', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
 
   for (const [button, where] of [
     ['Templates', 'the templates menu'],
