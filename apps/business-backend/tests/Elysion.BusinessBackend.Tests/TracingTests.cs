@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 
 using Elysion.BusinessBackend.Api.Logging;
@@ -98,12 +97,20 @@ public class TracingTests
     [Test]
     public async Task The_request_span_carries_the_request_id()
     {
-        var requestIds = new ConcurrentBag<object?>();
+        // The server span stops after the response has reached the client, so the test waits for it instead of
+        // reading it right after the response.
+        var requestId = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var listener = new ActivityListener
         {
             ShouldListenTo = candidate => candidate.Name == "Microsoft.AspNetCore",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => requestIds.Add(activity.GetTagItem(Tracing.RequestIdAttribute)),
+            ActivityStopped = activity =>
+            {
+                if (activity.GetTagItem(Tracing.RequestIdAttribute) is "req-trace-0001")
+                {
+                    requestId.TrySetResult(activity.GetTagItem(Tracing.RequestIdAttribute));
+                }
+            },
         };
         ActivitySource.AddActivityListener(listener);
         using var factory = new ApiFactory();
@@ -113,6 +120,6 @@ public class TracingTests
 
         using var response = await client.SendAsync(message);
 
-        requestIds.ShouldContain("req-trace-0001");
+        (await requestId.Task.WaitAsync(TimeSpan.FromSeconds(10))).ShouldBe("req-trace-0001");
     }
 }

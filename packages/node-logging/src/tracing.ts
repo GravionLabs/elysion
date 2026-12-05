@@ -47,10 +47,20 @@ function isRedacted(key: string): boolean {
   return REDACTED_ATTRIBUTES.includes(key) || REDACTED_PREFIXES.some((p) => key.startsWith(p));
 }
 
+/** `value` without the slashes at its end; a loop, as a regular expression on `/+$` backtracks on many slashes. */
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end--;
+  }
+  return value.slice(0, end);
+}
+
 /**
  * The OTLP/HTTP traces endpoint from the environment: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` as it is, or
  * `OTEL_EXPORTER_OTLP_ENDPOINT` with `/v1/traces` (the OpenTelemetry convention). `undefined` when neither is set: then
- * nothing is traced. A value that is no http(s) URL is an error.
+ * nothing is traced. A value that is no http(s) URL is an error (whose message leaves the value out: it may carry
+ * credentials).
  */
 export function tracesEndpoint(env: Record<string, string | undefined>): string | undefined {
   const own = env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?.trim();
@@ -58,7 +68,7 @@ export function tracesEndpoint(env: Record<string, string | undefined>): string 
   const [name, value] = own
     ? ['OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', own]
     : base
-      ? ['OTEL_EXPORTER_OTLP_ENDPOINT', `${base.replace(/\/+$/, '')}/v1/traces`]
+      ? ['OTEL_EXPORTER_OTLP_ENDPOINT', `${withoutTrailingSlashes(base)}/v1/traces`]
       : [undefined, undefined];
   if (value === undefined) {
     return undefined;
@@ -67,10 +77,10 @@ export function tracesEndpoint(env: Record<string, string | undefined>): string 
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`${name} must be an http(s) URL, got "${value}"`);
+    throw new Error(`${name} must be an http(s) URL`);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`${name} must be an http(s) URL, got "${value}"`);
+    throw new Error(`${name} must be an http(s) URL`);
   }
   return value;
 }

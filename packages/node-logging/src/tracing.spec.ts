@@ -19,6 +19,9 @@ describe('tracesEndpoint', () => {
       'http://viewer:18890/v1/traces',
     );
     expect(
+      tracesEndpoint({ OTEL_EXPORTER_OTLP_ENDPOINT: `http://viewer:18890${'/'.repeat(10_000)}` }),
+    ).toBe('http://viewer:18890/v1/traces');
+    expect(
       tracesEndpoint({
         OTEL_EXPORTER_OTLP_ENDPOINT: 'http://other:1',
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: 'http://viewer:2/v1/traces',
@@ -32,6 +35,12 @@ describe('tracesEndpoint', () => {
     );
     expect(() => tracesEndpoint({ OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://host' })).toThrow(
       /OTEL_EXPORTER_OTLP_ENDPOINT/,
+    );
+  });
+
+  it('leaves the value out of the message, as it may carry credentials', () => {
+    expect(() => tracesEndpoint({ OTEL_EXPORTER_OTLP_ENDPOINT: 'ftp://user:secret@host' })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('secret') }),
     );
   });
 });
