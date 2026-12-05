@@ -1,0 +1,17 @@
+{
+  "governance": {
+    "adrDir": "docs/adr",
+    "adrPaths": ["docker-compose*.yml", "infra/**", "apps/*/Dockerfile", ".github/workflows/**"],
+    "skipLabels": ["skip-adr"],
+    "specMap": {
+      "apps/bff/src/**": "docs/specs/bff.md",
+      "apps/business-backend/src/**": "docs/specs/business-backend.md",
+      "apps/frontend/src/**": "docs/specs/frontend.md",
+      "apps/frontend-canvas/src/**": "docs/specs/frontend.md",
+      "apps/realtime/src/**": "docs/specs/realtime.md",
+      "infra/traefik/**": "docs/specs/gateway.md",
+      "infra/keycloak/**": "docs/specs/identity.md"
+    },
+    "specMode": "warn"
+  }
+}
