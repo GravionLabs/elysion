@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using Elysion.BusinessBackend.Api.Entities;
+
+using Microsoft.EntityFrameworkCore;
+
 using Shouldly;
 
 namespace Elysion.BusinessBackend.Tests.Webhooks;
@@ -109,6 +113,108 @@ public class WebhookEventTests : WebhookTestBase
         payload.GetProperty("type").GetString().ShouldBe("member.added");
         payload.GetProperty("actorId").GetGuid().ShouldBe(Users["stranger"].Id);
         payload.GetProperty("data").GetProperty("role").GetString().ShouldBe("Editor");
+    }
+
+    [Test]
+    public async Task Accepting_an_invitation_that_gives_no_more_than_the_role_raises_nothing()
+    {
+        await RegisterAsync();
+        using var owner = As("owner");
+        var invitation = await (await owner.PostAsync($"/boards/{Board.Id}/invitations",
+                Json(new { role = "Viewer", expiresInHours = 24 })))
+            .Content.ReadFromJsonAsync<JsonElement>(Web);
+        using var editor = As("editor");
+
+        (await editor.PostAsync($"/invitations/{invitation.GetProperty("token").GetString()}/accept", null))
+            .EnsureSuccessStatusCode();
+
+        (await Deliveries()).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Accepting_an_invitation_with_a_higher_role_is_a_member_role_changed()
+    {
+        await RegisterAsync();
+        using var owner = As("owner");
+        var invitation = await (await owner.PostAsync($"/boards/{Board.Id}/invitations",
+                Json(new { role = "Editor", expiresInHours = 24 })))
+            .Content.ReadFromJsonAsync<JsonElement>(Web);
+        using var viewer = As("viewer");
+
+        (await viewer.PostAsync($"/invitations/{invitation.GetProperty("token").GetString()}/accept", null))
+            .EnsureSuccessStatusCode();
+
+        var payload = PayloadOf((await Deliveries()).ShouldHaveSingleItem());
+        payload.GetProperty("type").GetString().ShouldBe("member.role_changed");
+        payload.GetProperty("data").GetProperty("previousRole").GetString().ShouldBe("Viewer");
+        payload.GetProperty("data").GetProperty("role").GetString().ShouldBe("Editor");
+    }
+
+    [Test]
+    public async Task An_ownership_transfer_is_a_member_removed_for_the_giver_and_a_member_added_for_the_receiver()
+    {
+        await RegisterAsync();
+        await DeactivateAsync("owner");
+
+        await TransferAsync("owner", "stranger");
+
+        var payloads = (await Deliveries()).Select(PayloadOf).ToDictionary(p => p.GetProperty("type").GetString()!);
+        payloads.Keys.ShouldBe(["member.removed", "member.added"], ignoreOrder: true);
+        payloads["member.removed"].GetProperty("boardId").GetGuid().ShouldBe(Board.Id);
+        payloads["member.removed"].GetProperty("data").GetProperty("userId").GetGuid().ShouldBe(Users["owner"].Id);
+        payloads["member.removed"].GetProperty("data").GetProperty("role").GetString().ShouldBe("Owner");
+        payloads["member.added"].GetProperty("data").GetProperty("userId").GetGuid().ShouldBe(Users["stranger"].Id);
+        payloads["member.added"].GetProperty("data").GetProperty("role").GetString().ShouldBe("Owner");
+    }
+
+    [Test]
+    public async Task An_ownership_transfer_to_a_member_is_a_member_role_changed()
+    {
+        await RegisterAsync();
+        await DeactivateAsync("owner");
+
+        await TransferAsync("owner", "editor");
+
+        var payloads = (await Deliveries()).Select(PayloadOf).ToDictionary(p => p.GetProperty("type").GetString()!);
+        payloads.Keys.ShouldBe(["member.removed", "member.role_changed"], ignoreOrder: true);
+        payloads["member.role_changed"]
+            .GetProperty("data")
+            .GetProperty("previousRole")
+            .GetString()
+            .ShouldBe("Editor");
+        payloads["member.role_changed"].GetProperty("data").GetProperty("role").GetString().ShouldBe("Owner");
+    }
+
+    [Test]
+    public async Task An_ownership_transfer_of_a_room_raises_nothing_because_a_room_has_no_member_events()
+    {
+        await RegisterAsync();
+        var room = Room.Create(Guid.CreateVersion7(), "Team", Start, Users["viewer"].Id);
+        await InDb(db =>
+        {
+            db.Add(room);
+            return Task.CompletedTask;
+        });
+        await DeactivateAsync("viewer");
+
+        await TransferAsync("viewer", "stranger");
+
+        (await Deliveries()).ShouldBeEmpty();
+        (await Query(db => db.Rooms.AsNoTracking().SingleAsync(r => r.Id == room.Id))).OwnerId
+            .ShouldBe(Users["stranger"].Id);
+    }
+
+    private async Task DeactivateAsync(string name)
+    {
+        using var admin = As("admin");
+        (await admin.PostAsync($"/admin/users/{Users[name].Id}/deactivate", null)).EnsureSuccessStatusCode();
+    }
+
+    private async Task TransferAsync(string from, string to)
+    {
+        using var admin = As("admin");
+        (await admin.PostAsync("/admin/boards/transfer",
+            Json(new { fromUserId = Users[from].Id, toUserId = Users[to].Id }))).EnsureSuccessStatusCode();
     }
 
     [Test]
