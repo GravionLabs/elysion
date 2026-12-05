@@ -10,6 +10,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -90,6 +91,7 @@ test.afterAll(async () => {
 
 test('a yellow note drawn in the dark theme shows the dark palette, and the other person sees the stored paper', async () => {
   // By its whole name: the board's own name ("E2E dark sticky") is on a button too.
+  await openBoardMenu(a);
   await a.getByRole('button', { name: 'Switch to the dark theme' }).click();
   await expect(a.locator('elysion-canvas')).toHaveAttribute('theme', 'dark');
 

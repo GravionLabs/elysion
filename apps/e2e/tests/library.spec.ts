@@ -1,5 +1,12 @@
 import { type Page, expect, test } from '@playwright/test';
-import { USER_A, createBoard, deleteBoardsNamed, login, openBoardList } from './helpers.js';
+import {
+  USER_A,
+  createBoard,
+  deleteBoardsNamed,
+  login,
+  openBoardList,
+  openBoardMenu,
+} from './helpers.js';
 
 /**
  * The Excalidraw library (#770): "Browse libraries" sends the user to the library site, which opens the app again in a new
@@ -91,6 +98,7 @@ test('a library chosen on the library site is added after the confirmation, and 
     // The address is cleaned, so a reload does not add it again.
     await expect.poll(() => tab!.evaluate(() => location.hash)).not.toContain('addLibrary');
     await tab.reload();
+    await openBoardMenu(tab);
     await expect(tab.getByRole('button', { name: 'Library', exact: true })).toBeVisible();
     await tab.getByRole('button', { name: 'Library', exact: true }).click();
     // The saved library is loaded into the canvas again: its item is in the sidebar.

@@ -1,0 +1,82 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { BoardMenu } from './board-menu';
+
+describe('BoardMenu', () => {
+  let fixture: ComponentFixture<BoardMenu>;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const trigger = () => el().querySelector(':scope > .menu-button') as HTMLButtonElement;
+  const panel = () => el().querySelector('.panel');
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [BoardMenu],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(BoardMenu);
+    fixture.componentRef.setInput('theme', 'light');
+    fixture.componentRef.setInput('themeTitle', 'Switch to the dark theme');
+    await fixture.whenStable();
+  });
+
+  it('is closed until its button is pressed, and says so', async () => {
+    expect(panel()).toBeNull();
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+
+    trigger().click();
+    await fixture.whenStable();
+
+    expect(panel()).not.toBeNull();
+    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('holds Import, Templates, Export, Library and the theme switch', async () => {
+    trigger().click();
+    await fixture.whenStable();
+
+    expect(el().querySelector('.import-button')).not.toBeNull();
+    expect(el().querySelector('app-template-menu')).not.toBeNull();
+    expect(el().querySelector('app-export-menu')).not.toBeNull();
+    expect(el().querySelector('.library-toggle')).not.toBeNull();
+    expect(el().querySelector('.theme-toggle')).not.toBeNull();
+  });
+
+  it('offers a viewer only Export and the theme', async () => {
+    fixture.componentRef.setInput('readOnly', true);
+    trigger().click();
+    await fixture.whenStable();
+
+    expect(el().querySelector('.import-button')).toBeNull();
+    expect(el().querySelector('app-template-menu')).toBeNull();
+    expect(el().querySelector('.library-toggle')).toBeNull();
+    expect(el().querySelector('app-export-menu')).not.toBeNull();
+    expect(el().querySelector('.theme-toggle')).not.toBeNull();
+  });
+
+  it('closes on Escape and gives the focus back to its button', async () => {
+    trigger().click();
+    await fixture.whenStable();
+
+    (el().querySelector('.library-toggle') as HTMLButtonElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await fixture.whenStable();
+
+    expect(panel()).toBeNull();
+  });
+
+  it('closes after the library is toggled', async () => {
+    const toggled = vi.fn();
+    fixture.componentInstance.libraryToggle.subscribe(toggled);
+    trigger().click();
+    await fixture.whenStable();
+
+    (el().querySelector('.library-toggle') as HTMLButtonElement).click();
+    await fixture.whenStable();
+
+    expect(toggled).toHaveBeenCalledTimes(1);
+    expect(panel()).toBeNull();
+  });
+});

@@ -5110,6 +5110,30 @@
         <target>Favorit</target>
       </segment>
     </unit>
+    <unit id="topbar.board-menu-title">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu">
+      <segment>
+        <source>Board</source>
+        <target>Board</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu-group">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.facilitation">
+      <segment>
+        <source>Facilitation</source>
+        <target>Moderation</target>
+      </segment>
+    </unit>
     <unit id="topbar.import-title">
       <notes>
         <note category="location">src/app/topbar/top-bar.html:89,90</note>

@@ -101,27 +101,28 @@
   background: var(--c-danger);
 }
 
-.topbar-actions {
+// Left: the board's name, as wide as there is room for, and the connection. Middle: facilitation. Right: people and Share.
+.topbar-start {
   display: flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 2px;
-  margin-left: 8px;
+  gap: 10px;
+  min-width: 0;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
 }
 
 .topbar-end {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
-  margin-left: auto;
 }
 
 .menu-button {
@@ -174,15 +175,14 @@
   }
 }
 
-// The way back to the list stays as an icon where the bar is short of room.
+// The way back to the list is an icon (its name stays for screen readers): the room is the board name's.
 .all-boards span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (max-width: 860px) {
-  .all-boards span {
-    display: none;
-  }
 }
 
 .presence {
@@ -251,5 +251,19 @@ button.avatar {
     svg {
       fill: currentColor;
     }
+  }
+}
+
+// Share is the one primary button of the bar.
+.share-button.primary {
+  color: var(--c-on-primary);
+  background: var(--c-primary);
+
+  svg {
+    stroke: var(--c-on-primary);
+  }
+
+  &:hover {
+    background: var(--c-primary-hover);
   }
 }

@@ -227,3 +227,11 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
   );
   expect.soft(found, `accessibility violations: ${where}`).toEqual([]);
 }
+
+/** Opens the board menu of the top bar (#951), where Import, Templates, Export, Library and the theme switch are; no-op when open. */
+export async function openBoardMenu(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Board', exact: true });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.click();
+  }
+}
