@@ -202,6 +202,7 @@ app.MapAccessTokenEndpoints();
 app.MapAdminEndpoints();
 app.MapHistoryEndpoints();
 app.MapBoardDocumentEndpoints();
+app.MapBoardCommentEventEndpoints();
 app.MapBoardAccessEndpoints();
 app.MapBoardFileEndpoints();
 app.MapBoardThumbnailEndpoints();

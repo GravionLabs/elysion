@@ -8016,7 +8016,11 @@
                 "member.added",
                 "member.removed",
                 "member.role_changed",
-                "snapshot.created"
+                "snapshot.created",
+                "comment.created",
+                "comment.updated",
+                "comment.deleted",
+                "comment.resolved"
               ]
             }
           },
@@ -8124,7 +8128,11 @@
                 "member.added",
                 "member.removed",
                 "member.role_changed",
-                "snapshot.created"
+                "snapshot.created",
+                "comment.created",
+                "comment.updated",
+                "comment.deleted",
+                "comment.resolved"
               ]
             }
           },
@@ -8203,7 +8211,11 @@
                 "member.added",
                 "member.removed",
                 "member.role_changed",
-                "snapshot.created"
+                "snapshot.created",
+                "comment.created",
+                "comment.updated",
+                "comment.deleted",
+                "comment.resolved"
               ]
             }
           }
@@ -8232,7 +8244,11 @@
                 "member.added",
                 "member.removed",
                 "member.role_changed",
-                "snapshot.created"
+                "snapshot.created",
+                "comment.created",
+                "comment.updated",
+                "comment.deleted",
+                "comment.resolved"
               ]
             }
           },
