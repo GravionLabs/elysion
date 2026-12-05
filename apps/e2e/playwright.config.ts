@@ -18,6 +18,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Visual regression (#969, visual.spec.ts): the baselines are the Chromium ones, made on Linux, next to the spec.
+  snapshotPathTemplate: '{testDir}/{testFileName}-snapshots/{arg}{ext}',
   use: {
     baseURL: BASE_URL,
     viewport: { width: 1280, height: 800 },
