@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { LOCALE_ID } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import type { TemplateInfo } from '../board/template-api';
@@ -191,5 +192,33 @@ describe('TemplateMenu', () => {
     await fixture.whenStable();
 
     expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('shows the built-in templates in German with the German interface', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [TemplateMenu],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'de' },
+      ],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(TemplateMenu);
+    await fixture.whenStable();
+    await open();
+    http.expectOne('/api/templates').flush([
+      {
+        id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03',
+        name: 'Brainstorming',
+        description: 'A topic in the middle with room for ideas around it.',
+        isBuiltIn: true,
+        createdAt: '',
+      },
+    ]);
+    await fixture.whenStable();
+    expect(el().textContent).toContain('Ein Thema in der Mitte mit Platz für Ideen drumherum.');
+    expect(el().textContent).not.toContain('A topic in the middle');
   });
 });

@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { LOCALE_ID } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -1442,5 +1443,43 @@ describe('BoardList', () => {
 
       expect((TestBed.inject(SessionService) as unknown as FakeSession).logoutCalls).toBe(1);
     });
+  });
+});
+
+describe('BoardList in German', () => {
+  it('shows the built-in templates of the New board dialog in German', async () => {
+    await TestBed.configureTestingModule({
+      imports: [BoardList],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideFakeSession(),
+        { provide: LOCALE_ID, useValue: 'de' },
+      ],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(BoardList);
+    await fixture.whenStable();
+    http.expectOne('/api/boards').flush([]);
+    http.expectOne('/api/rooms').flush([]);
+    await fixture.whenStable();
+    (fixture.nativeElement.querySelector('.new-board') as HTMLElement).click();
+    await fixture.whenStable();
+    http.expectOne('/api/templates').flush([
+      {
+        id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
+        name: 'Kanban',
+        description: 'To do, Doing and Done columns with a few task cards.',
+        isBuiltIn: true,
+        createdAt: '',
+      },
+    ]);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Zu erledigen');
+    expect(text).not.toContain('task cards');
+    http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    http.verify();
   });
 });
