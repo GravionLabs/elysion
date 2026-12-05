@@ -244,6 +244,81 @@ public class WebhookEventTests : WebhookTestBase
         changes.ShouldAllBe(d => !d.Payload.Contains("AQJ6eg") && !d.Payload.Contains("state"));
     }
 
+    private async Task<HttpStatusCode> ReportCommentsAsync(params object[] events)
+    {
+        using var client = Factory.CreateInternalClient();
+        var response = await client.PostAsync($"/internal/boards/{Board.Id}/comment-events", Json(new { events }));
+        return response.StatusCode;
+    }
+
+    [TestCase("comment.created")]
+    [TestCase("comment.updated")]
+    [TestCase("comment.deleted")]
+    [TestCase("comment.resolved")]
+    public async Task A_comment_change_reported_by_the_realtime_service_is_an_event_without_the_text(string type)
+    {
+        await RegisterAsync(events: [type]);
+
+        (await ReportCommentsAsync(new
+        {
+            type, threadId = "t-1", commentId = "m-1", authorId = "alice", at = "2026-01-02T03:04:05Z",
+        })).ShouldBe(HttpStatusCode.NoContent);
+
+        var delivery = (await Deliveries()).ShouldHaveSingleItem();
+        delivery.EventType.ShouldBe(type);
+        var payload = PayloadOf(delivery);
+        payload.GetProperty("type").GetString().ShouldBe(type);
+        payload.GetProperty("boardId").GetGuid().ShouldBe(Board.Id);
+        payload.GetProperty("actorId").ValueKind.ShouldBe(JsonValueKind.Null);
+        var data = payload.GetProperty("data");
+        data.EnumerateObject().Select(p => p.Name).ShouldBe(["threadId", "commentId", "authorId", "at"]);
+        data.GetProperty("threadId").GetString().ShouldBe("t-1");
+        data.GetProperty("commentId").GetString().ShouldBe("m-1");
+        data.GetProperty("authorId").GetString().ShouldBe("alice");
+        data.GetProperty("at").GetDateTimeOffset().ShouldBe(DateTimeOffset.Parse("2026-01-02T03:04:05Z"));
+    }
+
+    [Test]
+    public async Task An_endpoint_for_all_events_gets_comment_events_and_one_for_other_events_does_not()
+    {
+        await RegisterAsync(url: "https://all.example.com/hook");
+        await RegisterAsync(url: "https://members.example.com/hook", events: ["member.added"]);
+        await RegisterAsync(url: "https://some.example.com/hook", events: ["comment.created", "comment.resolved"]);
+
+        (await ReportCommentsAsync(
+            new
+            {
+                type = "comment.created", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+            },
+            new
+            {
+                type = "comment.deleted", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+            }
+        )).ShouldBe(HttpStatusCode.NoContent);
+
+        var deliveries = await Deliveries();
+        deliveries.Count.ShouldBe(3); // all: created + deleted, some: created
+        deliveries.Count(d => d.EventType == "comment.created").ShouldBe(2);
+        deliveries.Count(d => d.EventType == "comment.deleted").ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_report_with_an_unknown_type_or_no_events_is_refused_and_stages_nothing()
+    {
+        await RegisterAsync();
+
+        (await ReportCommentsAsync()).ShouldBe(HttpStatusCode.BadRequest);
+        (await ReportCommentsAsync(
+            new
+            {
+                type = "comment.created", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+            },
+            new { type = "board.deleted", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z" }
+        )).ShouldBe(HttpStatusCode.BadRequest);
+
+        (await Deliveries()).ShouldBeEmpty();
+    }
+
     [Test]
     public async Task A_compaction_rebuild_is_not_a_content_change()
     {

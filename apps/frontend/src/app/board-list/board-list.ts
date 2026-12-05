@@ -30,6 +30,8 @@ import {
 } from '../board/room-api';
 import { describeError, ShareDialog } from '../share/share-dialog';
 import { BoardThumbnail } from './board-thumbnail';
+import { TemplatePreview } from './template-preview';
+import { SampleBoard } from './sample-board';
 import type { RoomsState } from './room-sidebar';
 import { RoomSidebar } from './room-sidebar';
 import { RoomPdfExporter } from './room-pdf-export';
@@ -102,6 +104,9 @@ export type RoomExportState =
   | { phase: 'failed'; room: RoomInfo };
 type CreateState = 'closed' | 'editing' | 'saving';
 
+/** How many boards "Recently opened" shows. */
+const RECENT_BOARDS = 6;
+
 /** One way to move a board: into a room, or (`roomId` null) out of its room. */
 export interface MoveOption {
   roomId: string | null;
@@ -113,7 +118,16 @@ export interface MoveOption {
  * route decides the view through `roomId`: no value is all boards, `none` the boards in no room, else one room.
  */
 @Component({
-  imports: [AppBrand, BoardThumbnail, DatePipe, RouterLink, RoomSidebar, ShareDialog, UserMenu],
+  imports: [
+    AppBrand,
+    BoardThumbnail,
+    DatePipe,
+    RouterLink,
+    RoomSidebar,
+    ShareDialog,
+    TemplatePreview,
+    UserMenu,
+  ],
   selector: 'app-board-list',
   styleUrls: ['./board-list.scss', './board-list-create.scss', './board-list-cards.scss'],
   templateUrl: './board-list.html',
@@ -128,6 +142,7 @@ export class BoardList {
   // Injected so the theme is applied to the page, which the board page does through its top bar.
   readonly #theme = inject(ThemeService);
   readonly #roomExporter = inject(RoomPdfExporter);
+  readonly #sampleBoard = inject(SampleBoard);
 
   /** The view, from the route: `undefined` for all boards, `none` for boards in no room, `favorites` for the starred ones, else a room's id. */
   readonly roomId = input<string | undefined>();
@@ -226,6 +241,15 @@ export class BoardList {
     }
   });
 
+  /** The last opened boards of the user, newest first, at most six; none in a room view. */
+  protected readonly recentBoards = computed(() => {
+    if (this.view() === 'room') return [];
+    return this.boards()
+      .filter((board) => board.lastOpenedAt)
+      .sort((a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''))
+      .slice(0, RECENT_BOARDS);
+  });
+
   protected readonly visibleBoards = computed(() => {
     const needle = this.search().trim().toLowerCase();
     const found = needle
@@ -233,6 +257,16 @@ export class BoardList {
       : this.#inView();
     return sortBoards(found, this.sort(), this.view() === 'all');
   });
+
+  /** The sample board of the first run while its hint is not dismissed (#960); `null` when there is none to point at. */
+  protected readonly sampleHint = computed(() => {
+    const id = this.#sampleBoard.hintBoardId();
+    return id === null ? null : (this.boards().find((board) => board.id === id) ?? null);
+  });
+
+  protected dismissSampleHint(): void {
+    this.#sampleBoard.dismissHint();
+  }
 
   /** Whether a search is narrowing the view. */
   protected readonly searching = computed(() => this.search().trim() !== '');
@@ -295,6 +329,14 @@ export class BoardList {
   constructor() {
     this.#pageTitle.setTitle($localize`:@@boards.pageTitle:Boards · Elysion`);
     this.load();
+    // The first run (#960): the sample board is made once per person; a board made now joins the list.
+    this.#sampleBoard.offer().subscribe((sample) => {
+      if (sample) {
+        this.boards.update((boards) =>
+          boards.some((b) => b.id === sample.id) ? boards : [sample, ...boards],
+        );
+      }
+    });
     // The address holds the search: arriving with `?q=` (or the back button) fills the field.
     // While the person types, the address trails behind the field: taking its (older) value back would eat characters.
     effect(() => {
@@ -421,10 +463,24 @@ export class BoardList {
 
   protected load(): void {
     this.state.set('loading');
+    // A list asked for before the sample board was made may miss it (#960).
+    const sampleBefore = this.#sampleBoard.made();
     this.#api.list().subscribe({
-      next: (boards) => {
+      next: (listed) => {
+        const sample = this.#sampleBoard.made();
+        const boards =
+          sample !== null && sampleBefore === null && !listed.some((b) => b.id === sample.id)
+            ? [sample, ...listed]
+            : listed;
         this.boards.set(boards);
         this.state.set('ready');
+        // The sample board was deleted: its hint has nothing left to point at.
+        const hinted = this.#sampleBoard.hintBoardId();
+        if (hinted !== null && !boards.some((board) => board.id === hinted)) {
+          this.#sampleBoard.dismissHint();
+        }
+        // An empty overview offers the templates to start from.
+        if (boards.length === 0) this.loadTemplates();
       },
       error: () => this.state.set('error'),
     });
@@ -442,22 +498,35 @@ export class BoardList {
     });
   }
 
-  protected openCreate(): void {
+  /** A catalog that cannot be loaded only takes the choice away: a blank board is always possible. */
+  #loadingTemplates = false;
+  protected loadTemplates(): void {
+    if (this.templates().length > 0 || this.#loadingTemplates) {
+      return;
+    }
+    this.#loadingTemplates = true;
+    this.#templateApi.list().subscribe({
+      next: (templates) => {
+        this.#loadingTemplates = false;
+        this.templates.set(templates);
+      },
+      error: () => {
+        this.#loadingTemplates = false;
+        this.templates.set([]);
+      },
+    });
+  }
+
+  protected openCreate(templateId: string | null = null): void {
     if (this.createState() !== 'closed') {
       return;
     }
     this.#createOpener = document.activeElement;
     this.draftName.set(DEFAULT_NEW_BOARD_NAME);
     this.createError.set(null);
-    this.selectedTemplateId.set(null);
+    this.selectedTemplateId.set(templateId);
     this.createState.set('editing');
-    if (this.templates().length === 0) {
-      // A catalog that cannot be loaded only takes the choice away: a blank board is always possible.
-      this.#templateApi.list().subscribe({
-        next: (templates) => this.templates.set(templates),
-        error: () => this.templates.set([]),
-      });
-    }
+    this.loadTemplates();
   }
 
   protected selectTemplate(id: string | null): void {
@@ -587,6 +656,8 @@ export class BoardList {
         this.boards.update((boards) => boards.filter((b) => b.id !== board.id));
         this.deleting.set(false);
         this.deleteTarget.set(null);
+        // The empty state that follows offers the templates.
+        if (this.boards().length === 0) this.loadTemplates();
       },
       error: () => {
         this.deleting.set(false);

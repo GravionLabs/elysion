@@ -35,12 +35,13 @@ function sortKeys(value: unknown): unknown {
   return value;
 }
 
+/** The fields that change with every write. */
+const VOLATILE = new Set(['version', 'versionNonce', 'updated']);
+
 /** Whether two elements are the same except for the fields that change with every write. */
-function sameContent(a: StoredElement, b: StoredElement): boolean {
-  const strip = (element: StoredElement) => {
-    const { version: _version, versionNonce: _versionNonce, updated: _updated, ...rest } = element;
-    return rest;
-  };
+export function sameContent(a: StoredElement, b: StoredElement): boolean {
+  const strip = (element: StoredElement) =>
+    Object.fromEntries(Object.entries(element).filter(([key]) => !VOLATILE.has(key)));
   return JSON.stringify(sortKeys(strip(a))) === JSON.stringify(sortKeys(strip(b)));
 }
 

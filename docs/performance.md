@@ -23,14 +23,15 @@ documents. Every number below is from a run you can repeat (`pnpm dev:load`, the
 
 ## Results
 
-| Scenario                  | Clients | Boards |  p50 |   p95 |   p99 |    max | Realtime replica (CPU mean / peak, memory peak) | Traefik CPU | Valkey commands/s | Lost writes |
-| ------------------------- | ------: | -----: | ---: | ----: | ----: | -----: | ----------------------------------------------- | ----------: | ----------------: | ----------: |
-| `smoke` (1 min)           |      20 |      2 | 3 ms |  4 ms |  6 ms |  12 ms | 1 % / 3 %, 99 MiB                               |         1 % |                38 |           0 |
-| `one-board` (5 min)       |      50 |      1 | 4 ms | 10 ms | 15 ms | 425 ms | 8 % / 11 %, 111 MiB                             |        19 % |               100 |           0 |
-| `many-boards` (5 min)     |     200 |     20 | 2 ms |  6 ms |  8 ms | 504 ms | 8 % / 13 %, 156 MiB                             |        13 % |               407 |           0 |
-| `reconnect-storm` (3 min) |     200 |     20 | 2 ms |  5 ms |  8 ms | 634 ms | 10 % / 23 %, 175 MiB                            |        14 % |               416 |           0 |
-| `replica-kill` (3 min)    |     100 |     10 | 2 ms |  4 ms |  5 ms | 493 ms | 6 % / 13 %, 176 MiB (the survivor)              |         7 % |               203 |           0 |
-| `stress` (2 min)          |     600 |     30 | 4 ms |  8 ms | 11 ms | 509 ms | 29 % / 40 %, 176 MiB                            | 69 % / 85 % |             1,257 |           0 |
+| Scenario                  | Clients | Boards |  p50 |   p95 |    p99 |    max | Realtime replica (CPU mean / peak, memory peak) | Traefik CPU | Valkey commands/s | Lost writes |
+| ------------------------- | ------: | -----: | ---: | ----: | -----: | -----: | ----------------------------------------------- | ----------: | ----------------: | ----------: |
+| `smoke` (1 min)           |      20 |      2 | 3 ms |  4 ms |   6 ms |  12 ms | 1 % / 3 %, 99 MiB                               |         1 % |                38 |           0 |
+| `one-board` (5 min)       |      50 |      1 | 4 ms | 10 ms |  15 ms | 425 ms | 8 % / 11 %, 111 MiB                             |        19 % |               100 |           0 |
+| `many-boards` (5 min)     |     200 |     20 | 2 ms |  6 ms |   8 ms | 504 ms | 8 % / 13 %, 156 MiB                             |        13 % |               407 |           0 |
+| `reconnect-storm` (3 min) |     200 |     20 | 2 ms |  5 ms |   8 ms | 634 ms | 10 % / 23 %, 175 MiB                            |        14 % |               416 |           0 |
+| `replica-kill` (3 min)    |     100 |     10 | 2 ms |  4 ms |   5 ms | 493 ms | 6 % / 13 %, 176 MiB (the survivor)              |         7 % |               203 |           0 |
+| `stress` (2 min)          |     600 |     30 | 4 ms |  8 ms |  11 ms | 509 ms | 29 % / 40 %, 176 MiB                            | 69 % / 85 % |             1,257 |           0 |
+| `boards-200` (3 min)      |   1,000 |    200 | 2 ms | 79 ms | 208 ms |  9.5 s | 54 % / 73 %, 239 MiB                            | 50 % / 69 % |             1,943 |           0 |
 
 Saves: 14 to 640 per run, 4 to 10 ms each (a whole document to the business backend and Postgres), none failed. Postgres and the
 business backend stayed under 10 % CPU in every run.
@@ -62,6 +63,30 @@ These are the numbers for **boards of the size the scenarios use**, on the machi
 - **Saves:** a save costs 4 to 10 ms for a small document. The save debounce (2 s, at most 10 s) keeps the number of saves at one per board per
   2 to 10 seconds however many people draw; a board of 5 MB takes longer per save (the whole state is sent).
 
+## Limits for 1.0
+
+The scenarios the 1.0 promise rests on, run on the machine above with the whole stack (two realtime replicas, Traefik, Valkey, business
+backend, Postgres, Keycloak) on it, on 2026-12-05 (`one-board` and `boards-200` again for this page; `boards-200` is
+`apps/load/scenarios/boards-200.json`):
+
+| Limit                   | Tested                                                                                                                         | Result                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **People on one board** | 50 people, each moving an element twice a second, 5 minutes (`one-board`)                                                      | p50 15 ms, p95 116 ms, p99 228 ms, max 861 ms, no lost write, 4 reads equal. Replicas 12 % CPU mean, edge 21 %.                                                                                                   |
+| **Boards per instance** | 200 boards with 5 people each, 1,000 connections, 3 minutes (`boards-200`)                                                     | p50 2 ms, p95 79 ms, p99 208 ms, no lost write, 4 reads equal, no connection refused. Replicas 54 % of a core each (peak 73 %), 239 MiB; business backend 55 % (peak 140 %); Traefik 50 %; 6,816 saves, 2 failed. |
+| **Elements per board**  | 20,000 elements or 8 MiB, enforced by the canvas and the server ([ADR 0026](adr/0026-board-document-compaction-and-limits.md)) | A product limit, **not load-tested here**: the scenarios hold one element per person. A board near it needs about 8 MiB twice per replica while it is saved (see Memory above).                                   |
+
+**Sizing for one host** (the machine above, 8 cores and 30 GB, all services on it): up to **about 1,000 simultaneous editors on about 200 boards, or
+50 on one board**, with two realtime replicas (p95 79 ms and 116 ms in the runs above; the earlier quiet-machine run of `one-board` had 10 ms). At 1,000 editors the host is the limit, not one service: the two
+replicas, the business backend and Traefik each need about half a core to one core, so plan **4 cores and 4 GiB of memory for the services
+plus 1 core per 250 simultaneous editors**, and more Traefik and realtime replicas beyond that (see below). Viewers cost far less than editors.
+A smaller host (2 cores, 4 GiB) carries the 20-person `smoke` load and tens of editors; it was not measured. The load generator ran on the same
+host, so a separate client machine leaves more for the services.
+
+**Bottlenecks found:** at 1,000 connections the tail grows (p99 208 ms, one stall of 9.5 s while two saves failed under the load of the
+business backend, which peaked at 140 % of a core) and the run of `one-board` for this page had a p95 of 116 ms where the earlier run had 10 ms (other stacks were running on the same machine, so this
+is not a clean comparison). The failed saves and the stall are written down as [#1004](https://github.com/GravionLabs/elysion/issues/1004) and not fixed here; the p95 stayed under the 500 ms of the
+scenario threshold and nothing was lost.
+
 ## What to change when you exceed them
 
 | You see                                                                 | Change                                                                                                                                                                                                    |
@@ -77,7 +102,7 @@ These are the numbers for **boards of the size the scenarios use**, on the machi
 ```sh
 pnpm dev:load                                         # the stack with two realtime replicas and no rate limit
 pnpm test:load -- --scenario smoke                    # one minute; fails above the p95 of its scenario file
-pnpm test:load -- --scenario many-boards              # also: one-board, reconnect-storm, replica-kill, stress
+pnpm test:load -- --scenario many-boards              # also: one-board, boards-200, reconnect-storm, replica-kill, stress
 ```
 
 The short `smoke` scenario also runs weekly in CI (`.github/workflows/load.yml`) on a hosted runner, which is slower than the machine above:

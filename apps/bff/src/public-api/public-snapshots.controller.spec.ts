@@ -1,4 +1,9 @@
-import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  GoneException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
@@ -179,6 +184,47 @@ describe('PublicSnapshotsController', () => {
         }),
       );
       await expect(unavailable.get(TOKEN, BOARD_ID, SNAPSHOT_ID)).rejects.toBe(down);
+    });
+  });
+
+  describe('restore', () => {
+    it('restores with the caller\'s token through the panel\'s restore and answers the "Before restore" version', async () => {
+      const before = {
+        ...snapshot('b1', '2026-10-01T12:00:00Z'),
+        kind: 'BeforeRestore' as const,
+        name: 'Before restore',
+        author: null,
+      };
+      const restoreSnapshot = vi.fn().mockResolvedValue({ before });
+      const controller = new PublicSnapshotsController(backendWith({ restoreSnapshot }));
+
+      const answer = await controller.restore(TOKEN, BOARD_ID, SNAPSHOT_ID);
+
+      expect(restoreSnapshot).toHaveBeenCalledWith(TOKEN, BOARD_ID, SNAPSHOT_ID);
+      expect(answer).toEqual({ before });
+    });
+
+    it('answers a null "Before restore" for a board without a stored state', async () => {
+      const controller = new PublicSnapshotsController(
+        backendWith({ restoreSnapshot: vi.fn().mockResolvedValue({ before: null }) }),
+      );
+
+      expect(await controller.restore(TOKEN, BOARD_ID, SNAPSHOT_ID)).toEqual({ before: null });
+    });
+
+    it("passes the backend's refusals on: 403 for an editor or viewer, 404, 410 and 503", async () => {
+      for (const refusal of [
+        new ForbiddenException(),
+        new NotFoundException(),
+        new GoneException(),
+        new ServiceUnavailableException(),
+      ]) {
+        const controller = new PublicSnapshotsController(
+          backendWith({ restoreSnapshot: vi.fn().mockRejectedValue(refusal) }),
+        );
+
+        await expect(controller.restore(TOKEN, BOARD_ID, SNAPSHOT_ID)).rejects.toBe(refusal);
+      }
     });
   });
 });

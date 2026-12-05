@@ -8,7 +8,7 @@ export function describeScope(scope: string): string {
     case 'members:write':
       return $localize`:@@tokens.scope.membersWrite:Add, change and remove members`;
     case 'snapshots:write':
-      return $localize`:@@tokens.scope.snapshotsWrite:Save versions of boards`;
+      return $localize`:@@tokens.scope.snapshotsWrite:Save and restore versions of boards`;
     case 'webhooks:write':
       return $localize`:@@tokens.scope.webhooksWrite:Register webhooks`;
     default:

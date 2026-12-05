@@ -10,6 +10,7 @@ import {
   elementCount,
   login,
   openBoardList,
+  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -29,6 +30,7 @@ const BOARD = 'E2E pdf export';
 let a: Page;
 
 async function openMenu(page: Page) {
+  await openBoardMenu(page);
   await page.getByRole('button', { name: 'Export', exact: true }).click();
   return page.getByRole('menu', { name: 'Export' });
 }

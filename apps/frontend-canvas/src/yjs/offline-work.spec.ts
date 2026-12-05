@@ -82,7 +82,8 @@ describe('OfflineWork', () => {
     first.work.disconnected();
     first.doc.getMap('elements').set('sticky', 'Hello');
     await settle();
-    expect(await databases()).toEqual([storeName('b1', 'g1')]);
+    // The database is created asynchronously: wait for it instead of hoping a fixed delay is long enough.
+    await vi.waitFor(async () => expect(await databases()).toEqual([storeName('b1', 'g1')]));
     first.work.destroy(); // the tab is closed
 
     const second = make();
@@ -135,7 +136,7 @@ describe('OfflineWork', () => {
     doc.getMap('elements').set('late', 1);
     await new Promise((resolve) => setTimeout(resolve, 60));
 
-    expect(await databases()).toEqual([storeName('b1', 'g1')]);
+    await vi.waitFor(async () => expect(await databases()).toEqual([storeName('b1', 'g1')]));
   });
 
   it('throws away the store of another generation, with a message, and does not apply it', async () => {
@@ -165,7 +166,7 @@ describe('OfflineWork', () => {
     const mine = make();
     await mine.work.synced('g9');
 
-    expect(await databases()).toEqual([storeName('other', 'g1')]);
+    await vi.waitFor(async () => expect(await databases()).toEqual([storeName('other', 'g1')]));
     expect(mine.discarded).not.toHaveBeenCalled();
   });
 
@@ -220,7 +221,7 @@ describe('OfflineWork', () => {
       await settle();
       work.destroy();
     }
-    expect((await databases()).length).toBe(2);
+    await vi.waitFor(async () => expect(await databases()).toHaveLength(2));
 
     await clearAllOfflineStores();
 

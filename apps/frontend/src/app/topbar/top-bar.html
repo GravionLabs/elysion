@@ -12,102 +12,74 @@
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M15 5l-7 7 7 7" />
     </svg>
-    <span i18n="@@topbar.all-boards">All boards</span>
+    <span class="visually-hidden" i18n="@@topbar.all-boards">All boards</span>
   </a>
 
-  <h1 class="board-title" [title]="boardId()">
-    @if (editing()) {
-      <input
-        #titleInput
-        class="title-input"
-        type="text"
-        autocomplete="off"
-        data-1p-ignore
-        data-lpignore="true"
-        aria-label="Board name"
-        i18n-aria-label="@@topbar.board-name"
-        [attr.maxlength]="maxNameLength"
-        [value]="draft()"
-        [attr.aria-invalid]="nameError() ? 'true' : null"
-        [attr.aria-describedby]="nameError() ? 'title-error' : null"
-        (input)="updateDraft($event)"
-        (keydown.enter)="submitRename()"
-        (keydown.escape)="cancelRename()"
-        (blur)="blurRename()"
-      />
-    } @else if (canRename()) {
-      <button
-        type="button"
-        class="title-button"
-        [attr.aria-label]="renameLabel()"
-        (click)="startRename()"
-      >
+  <div class="topbar-start">
+    <h1 class="board-title" [title]="boardId()">
+      @if (editing()) {
+        <input
+          #titleInput
+          class="title-input"
+          type="text"
+          autocomplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          aria-label="Board name"
+          i18n-aria-label="@@topbar.board-name"
+          [attr.maxlength]="maxNameLength"
+          [value]="draft()"
+          [attr.aria-invalid]="nameError() ? 'true' : null"
+          [attr.aria-describedby]="nameError() ? 'title-error' : null"
+          (input)="updateDraft($event)"
+          (keydown.enter)="submitRename()"
+          (keydown.escape)="cancelRename()"
+          (blur)="blurRename()"
+        />
+      } @else if (canRename()) {
+        <button
+          type="button"
+          class="title-button"
+          [attr.aria-label]="renameLabel()"
+          (click)="startRename()"
+        >
+          {{ title() }}
+        </button>
+      } @else {
         {{ title() }}
-      </button>
-    } @else {
-      {{ title() }}
-    }
-  </h1>
-  @if (canFavorite()) {
-    <button
-      type="button"
-      class="menu-button favorite-button"
-      [class.on]="favorite()"
-      [attr.aria-pressed]="favorite()"
-      aria-label="Favorite"
-      i18n-aria-label="@@topbar.favorite"
-      [title]="favorite() ? favoriteOffTitle : favoriteOnTitle"
-      (click)="favoriteToggle.emit()"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
-      </svg>
-    </button>
-  }
-  @if (nameError(); as message) {
-    <span id="title-error" class="title-error" role="alert">{{ message }}</span>
-  }
-
-  <span class="status" [attr.data-status]="status()" [title]="statusHint()" role="status">
-    <span class="status-dot" aria-hidden="true"></span>{{ statusLabel() }}
-  </span>
-
-  <div class="topbar-actions">
-    <input
-      #importInput
-      type="file"
-      accept=".excalidraw,.json,.pdf,application/json,application/pdf"
-      class="visually-hidden"
-      tabindex="-1"
-      aria-hidden="true"
-      (change)="chooseImport($event)"
-    />
-    @if (!readOnly()) {
+      }
+    </h1>
+    @if (canFavorite()) {
       <button
         type="button"
-        class="menu-button import-button"
-        title="Import an .excalidraw file or a PDF into this board"
-        i18n-title="@@topbar.import-title"
-        (click)="importInput.click()"
+        class="menu-button favorite-button"
+        [class.on]="favorite()"
+        [attr.aria-pressed]="favorite()"
+        aria-label="Favorite"
+        i18n-aria-label="@@topbar.favorite"
+        [title]="favorite() ? favoriteOffTitle : favoriteOnTitle"
+        (click)="favoriteToggle.emit()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 15V3m0 0L8 7m4-4 4 4M5 20h14" />
+          <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
         </svg>
-        <span i18n="@@topbar.import">Import</span>
       </button>
     }
-    @if (!readOnly()) {
-      <app-template-menu
-        [hasSelection]="hasSelection()"
-        (templateChosen)="templateChosen.emit($event)"
-        (saveRequested)="saveTemplateRequested.emit($event)"
-      />
+    @if (nameError(); as message) {
+      <span id="title-error" class="title-error" role="alert">{{ message }}</span>
     }
-    <app-export-menu
-      [hasSelection]="hasSelection()"
-      [busy]="exporting()"
-      (exportRequested)="exportRequested.emit($event)"
-    />
+
+    <span class="status" [attr.data-status]="status()" [title]="statusHint()" role="status">
+      <span class="status-dot" aria-hidden="true"></span>{{ statusLabel() }}
+    </span>
+  </div>
+
+  <div
+    class="topbar-actions"
+    role="group"
+    aria-label="Facilitation"
+    i18n-aria-label="@@topbar.facilitation"
+  >
     <app-timer-menu
       [timer]="timer()"
       [canControl]="!readOnly()"
@@ -126,6 +98,18 @@
       (clearRequested)="votingClear.emit()"
       (elementRequested)="votingFocus.emit($event)"
     />
+    <button
+      type="button"
+      class="menu-button agenda-button"
+      title="Agenda (Alt+A)"
+      i18n-title="@@topbar.agenda-title"
+      (click)="agendaToggle.emit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+      </svg>
+      <span class="label" i18n="@@topbar.agenda">Agenda</span>
+    </button>
     @if (!readOnly()) {
       <app-present-menu
         [presenting]="canStopPresenting()"
@@ -138,22 +122,6 @@
   </div>
 
   <div class="topbar-end">
-    @if (canShare()) {
-      <button
-        type="button"
-        class="menu-button share-button"
-        title="Share this board"
-        i18n-title="@@topbar.share-title"
-        (click)="shareRequested.emit()"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.2c.6-.2 1.3-.2 2-.2 3 0 6 2 6 5"
-          />
-        </svg>
-        <span i18n="@@topbar.share">Share</span>
-      </button>
-    }
     @if (users().length > 0) {
       <ul class="presence" [attr.aria-label]="presenceLabel()" [title]="presenceLabel()">
         @for (user of visibleUsers(); track user.id) {
@@ -178,46 +146,37 @@
         }
       </ul>
     }
-    @if (!readOnly()) {
+    @if (canShare()) {
       <button
         type="button"
-        class="menu-button library-toggle"
-        [class.active]="libraryOpen()"
-        [attr.aria-pressed]="libraryOpen()"
-        title="Show or hide the shape library"
-        i18n-title="@@topbar.library-title"
-        (click)="libraryToggle.emit()"
+        class="menu-button share-button primary"
+        title="Share this board"
+        i18n-title="@@topbar.share-title"
+        (click)="shareRequested.emit()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
-            d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"
+            d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM8 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15.2c.6-.2 1.3-.2 2-.2 3 0 6 2 6 5"
           />
         </svg>
-        <span i18n="@@topbar.library">Library</span>
+        <span i18n="@@topbar.share">Share</span>
       </button>
     }
-    <button
-      type="button"
-      class="menu-button theme-toggle"
-      [title]="themeTitle()"
-      [attr.aria-label]="themeTitle()"
-      (click)="themeToggle.emit()"
-    >
-      @if (theme() === 'dark') {
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-          />
-        </svg>
-        <span i18n="@@topbar.theme.light">Light</span>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
-        </svg>
-        <span i18n="@@topbar.theme.dark">Dark</span>
-      }
-    </button>
+    <app-board-menu
+      [theme]="theme()"
+      [themeTitle]="themeTitle()"
+      [hasSelection]="hasSelection()"
+      [exporting]="exporting()"
+      [libraryOpen]="libraryOpen()"
+      [readOnly]="readOnly()"
+      (importChosen)="importChosen.emit($event)"
+      (templateChosen)="templateChosen.emit($event)"
+      (saveTemplateRequested)="saveTemplateRequested.emit($event)"
+      (exportRequested)="exportRequested.emit($event)"
+      (libraryToggle)="libraryToggle.emit()"
+      (historyToggle)="historyToggle.emit()"
+      (themeToggle)="themeToggle.emit()"
+    />
     @if (user(); as signedIn) {
       <app-user-menu [user]="signedIn" (logoutRequested)="logoutRequested.emit()" />
     }

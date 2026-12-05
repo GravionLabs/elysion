@@ -16,8 +16,7 @@ import type { Theme } from '../theme/theme.service';
 import type { ExportFormat } from '../board/download';
 import type { PresentUser } from '../board/presence-store';
 import type { ExportRequest } from './export-menu';
-import { ExportMenu } from './export-menu';
-import { TemplateMenu } from './template-menu';
+import { BoardMenu } from './board-menu';
 import { PresentMenu } from './present-menu';
 import { TimerMenu } from './timer-menu';
 import { VotingMenu, type VotingRequest } from './voting-menu';
@@ -39,16 +38,7 @@ const STATUS_LABEL: Record<SyncStatus, string> = {
 
 /** The bar at the top of the board page, modeled on ariadne's: identity left, actions right. */
 @Component({
-  imports: [
-    AppBrand,
-    ExportMenu,
-    PresentMenu,
-    RouterLink,
-    TemplateMenu,
-    TimerMenu,
-    UserMenu,
-    VotingMenu,
-  ],
+  imports: [AppBrand, BoardMenu, PresentMenu, RouterLink, TimerMenu, UserMenu, VotingMenu],
   selector: 'app-top-bar',
   styleUrl: './top-bar.scss',
   templateUrl: './top-bar.html',
@@ -92,6 +82,9 @@ export class TopBar {
   readonly themeToggle = output();
   readonly favoriteToggle = output();
   readonly libraryToggle = output();
+  /** The canvas's own History and Agenda panels are toggled by the board page. */
+  readonly historyToggle = output();
+  readonly agendaToggle = output();
   readonly exportRequested = output<ExportRequest>();
   /** The user chose a template to add to the board. */
   readonly templateChosen = output<TemplateInfo>();
@@ -191,15 +184,6 @@ export class TopBar {
     this.cancelRename();
     if (name !== this.boardName()) {
       this.renameRequested.emit(name);
-    }
-  }
-
-  protected chooseImport(event: Event): void {
-    const fileInput = event.target as HTMLInputElement;
-    const file = fileInput.files?.[0];
-    fileInput.value = ''; // the same file can be chosen again
-    if (file) {
-      this.importChosen.emit(file);
     }
   }
 

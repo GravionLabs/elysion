@@ -80,6 +80,7 @@ export function borderColor(color: StickyColor): string {
 export function createStickyNote(
   color: StickyColor,
   center: { x: number; y: number },
+  text = 'Note',
 ): readonly ExcalidrawElement[] {
   return convertToExcalidrawElements([
     {
@@ -95,7 +96,7 @@ export function createStickyNote(
       roughness: 0,
       roundness: { type: 3 },
       label: {
-        text: 'Note',
+        text,
         fontSize: 20,
         fontFamily: 2,
         strokeColor: '#1a1c23',

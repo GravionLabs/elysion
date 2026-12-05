@@ -5,7 +5,7 @@ import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from './../src/app.module.js';
 import { TokenVerifier } from '../src/auth/token-verifier.js';
-import { FakeBusinessBackend } from './fake-business-backend.js';
+import { FakeBusinessBackend, WELCOME_TEMPLATE_ID } from './fake-business-backend.js';
 import { bearer, testVerifier } from './test-auth.js';
 
 describe('Boards (e2e, against a fake business backend)', () => {
@@ -109,6 +109,37 @@ describe('Boards (e2e, against a fake business backend)', () => {
 
     const before = upstream.requests;
     await api().post('/api/boards/not-a-uuid/duplicate').expect(404);
+    expect(upstream.requests).toBe(before);
+  });
+
+  it('makes the sample board once, in the language asked for, and answers 204 after that (#960)', async () => {
+    const { body } = await api().post('/api/boards/sample').send({ language: 'de' }).expect(201);
+
+    expect(body).toMatchObject({
+      name: 'Willkommen bei Elysion',
+      starterTemplateId: WELCOME_TEMPLATE_ID,
+      path: `/board/${body.id}`,
+    });
+    expect(upstream.lastSampleRequest).toEqual({ language: 'de' });
+    await api().post('/api/boards/sample').send({ language: 'en' }).expect(204);
+  });
+
+  it('passes only en or de on as the language of the sample board', async () => {
+    await api().post('/api/boards/sample').send({ language: 'xx' }).expect(201);
+    expect(upstream.lastSampleRequest).toEqual({ language: 'en' });
+    await api().post('/api/boards/sample').expect(204);
+    expect(upstream.lastSampleRequest).toEqual({ language: 'en' });
+  });
+
+  it('hands the starter template out once and then answers 204', async () => {
+    const sample = (await api().post('/api/boards/sample').send({ language: 'en' })).body;
+
+    const taken = await api().delete(`/api/boards/${sample.id}/starter-template`).expect(200);
+    expect(taken.body).toEqual({ templateId: WELCOME_TEMPLATE_ID });
+    await api().delete(`/api/boards/${sample.id}/starter-template`).expect(204);
+    await api().delete(`/api/boards/${randomUUID()}/starter-template`).expect(404);
+    const before = upstream.requests;
+    await api().delete('/api/boards/not-a-uuid/starter-template').expect(404);
     expect(upstream.requests).toBe(before);
   });
 

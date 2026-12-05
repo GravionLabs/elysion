@@ -2268,6 +2268,42 @@
         <target>Boards durchsuchen</target>
       </segment>
     </unit>
+    <unit id="boards.sampleHint.aria">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:270,271</note>
+      </notes>
+      <segment>
+        <source>Getting started</source>
+        <target>Erste Schritte</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.message">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:274,276</note>
+      </notes>
+      <segment>
+        <source> Welcome! We made you a board to start with: “<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>” shows sticky notes, voting and the timer. </source>
+        <target> Willkommen! Wir haben dir ein Board für den Anfang angelegt: „<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>“ zeigt Haftnotizen, Abstimmung und den Timer. </target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.open">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:279,281</note>
+      </notes>
+      <segment>
+        <source>Open it</source>
+        <target>Öffnen</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.dismiss">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:287,289</note>
+      </notes>
+      <segment>
+        <source> Dismiss </source>
+        <target> Ausblenden </target>
+      </segment>
+    </unit>
     <unit id="boards.search.aria">
       <notes>
         <note category="location">src/app/board-list/board-list.html:280,281</note>
@@ -2478,6 +2514,24 @@
       <segment>
         <source> Create your first board </source>
         <target> Erstes Board erstellen </target>
+      </segment>
+    </unit>
+    <unit id="boards.empty.templates">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source> Or start from a template </source>
+        <target> Oder mit einer Vorlage beginnen </target>
+      </segment>
+    </unit>
+    <unit id="boards.recent.title">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source>Recently opened</source>
+        <target>Zuletzt geöffnet</target>
       </segment>
     </unit>
     <unit id="boards.searchEmpty.title">
@@ -3311,6 +3365,24 @@
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
         <target><ph id="0" equiv="count" disp="count"/> Elemente aus <ph id="1" equiv="file" disp="file.name"/> importiert.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.csv.one">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
+        <target>1 Haftnotiz aus <ph id="0" equiv="file" disp="file.name"/> hinzugefügt.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.csv.many">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Haftnotizen aus <ph id="1" equiv="file" disp="file.name"/> hinzugefügt.</target>
       </segment>
     </unit>
     <unit id="board.error.templateAddFailed">
@@ -5110,6 +5182,30 @@
         <target>Favorit</target>
       </segment>
     </unit>
+    <unit id="topbar.board-menu-title">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu">
+      <segment>
+        <source>Board</source>
+        <target>Board</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu-group">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.facilitation">
+      <segment>
+        <source>Facilitation</source>
+        <target>Moderation</target>
+      </segment>
+    </unit>
     <unit id="topbar.import-title">
       <notes>
         <note category="location">src/app/topbar/top-bar.html:89,90</note>
@@ -5162,6 +5258,42 @@
       <segment>
         <source>Library</source>
         <target>Bibliothek</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>Show the versions of this board (Alt+H)</source>
+        <target>Die Versionen dieses Boards anzeigen (Alt+H)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>History</source>
+        <target>Verlauf</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda-title">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda (Alt+A)</source>
+        <target>Agenda (Alt+A)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda</source>
+        <target>Agenda</target>
       </segment>
     </unit>
     <unit id="topbar.theme.light">
@@ -6359,8 +6491,8 @@
         <note category="location">src/app/settings/scope-labels.ts:11</note>
       </notes>
       <segment>
-        <source>Save versions of boards</source>
-        <target>Versionen von Boards speichern</target>
+        <source>Save and restore versions of boards</source>
+        <target>Versionen von Boards speichern und wiederherstellen</target>
       </segment>
     </unit>
     <unit id="tokens.scope.webhooksWrite">
@@ -6911,6 +7043,42 @@
       <segment>
         <source>A version was saved</source>
         <target>Eine Version wurde gespeichert</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentCreated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was added</source>
+        <target>Ein Kommentar wurde hinzugefügt</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentUpdated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was changed</source>
+        <target>Ein Kommentar wurde geändert</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentDeleted">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was deleted</source>
+        <target>Ein Kommentar wurde gelöscht</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentResolved">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment thread was resolved</source>
+        <target>Ein Kommentar-Thread wurde gelöst</target>
       </segment>
     </unit>
     <unit id="webhooks.deliveries.aria">

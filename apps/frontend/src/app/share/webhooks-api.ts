@@ -12,6 +12,10 @@ export const WEBHOOK_EVENTS = [
   'member.removed',
   'member.role_changed',
   'snapshot.created',
+  'comment.created',
+  'comment.updated',
+  'comment.deleted',
+  'comment.resolved',
 ] as const;
 
 /** An endpoint that receives the events of one board, or of every board when `boardId` is null (an administrator's). */

@@ -8,6 +8,7 @@ const BOARD_ID = '0192f7a4-6f0e-7c3b-9d51-2a4b6c8d0e1f';
 const ROOM_ID = '0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20';
 const USER_ID = '0192f7a4-81c2-7e53-9f71-4c6d8e0f2a31';
 const SNAPSHOT_ID = '0192f7a5-0c3d-7f64-a082-5d7e9f1a3b42';
+const BEFORE_RESTORE_ID = '0192f7a5-1d4e-7075-b193-6e8fa02b4c53';
 const WEBHOOK_ID = '0192f7a6-2e5f-7186-c2a4-7f9b1c3d5e64';
 const DELIVERY_ID = '0192f7a6-3f60-7297-d3b5-8a0c2d4e6f75';
 const EVENT_ID = '0192f7a6-4071-73a8-e4c6-9b1d3e5f7086';
@@ -17,6 +18,7 @@ export const EXAMPLE_IDS = {
   ROOM_ID,
   USER_ID,
   SNAPSHOT_ID,
+  BEFORE_RESTORE_ID,
   WEBHOOK_ID,
   DELIVERY_ID,
   EVENT_ID,
@@ -187,6 +189,16 @@ export class SnapshotPage {
   next: string | null;
 }
 
+export class SnapshotRestored {
+  @ApiProperty({
+    type: Snapshot,
+    nullable: true,
+    description:
+      'The "Before restore" version kept first, with the state the board had before the restore; null when the board had no stored state.',
+  })
+  before: Snapshot | null;
+}
+
 export class SnapshotName {
   @ApiPropertyOptional({
     example: 'Before the workshop',
@@ -241,6 +253,28 @@ export class Scene {
   files: Record<string, SceneFile>;
 }
 
+export class ElementsBody {
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+    description:
+      'Excalidraw elements, each with its `id` (1 to 128 letters, digits, `-` or `_`). A new element needs its `type` ' +
+      '(`rectangle`, `diamond`, `ellipse`, `arrow`, `line`, `freedraw`, `text`, `image`, `frame`); every field it leaves out ' +
+      "gets Excalidraw's default, and one without `index` goes on top of the board. `version`, `versionNonce` and `updated` " +
+      'are set by Elysion. An `image` must show a file the board already has (`fileId`). The other fields of a scene ' +
+      '(`type`, `version`, `appState`, `files`) may be sent along and are ignored, so a read scene can be written back.',
+    example: [{ id: 'k3Jd9', type: 'rectangle', x: 120, y: 80, width: 200, height: 120 }],
+  })
+  elements: Array<Record<string, unknown>>;
+}
+
+export class ElementsWritten {
+  @ApiProperty({ example: 1, description: 'Elements added or changed.' })
+  changed: number;
+  @ApiProperty({ example: 0, description: 'Elements deleted.' })
+  deleted: number;
+}
+
 export class SnapshotWithScene extends Snapshot {
   @ApiProperty({ type: Scene })
   scene: Scene;
@@ -255,6 +289,10 @@ const WEBHOOK_EVENT_NAMES = [
   'member.removed',
   'member.role_changed',
   'snapshot.created',
+  'comment.created',
+  'comment.updated',
+  'comment.deleted',
+  'comment.resolved',
 ];
 
 export class Webhook {

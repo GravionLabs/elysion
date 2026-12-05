@@ -6,12 +6,29 @@ import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import { DocumentRelay, type DocumentMessage } from '../document/document-relay.js';
+import {
+  CommentEventReporter,
+  CommentEventsRejectedError,
+} from '../persistence/comment-event-reporter.js';
 import { DocumentRejectedError, DocumentStore } from '../persistence/document-store.js';
+import {
+  type CommentsSummary,
+  MAX_EVENTS_PER_REPORT,
+  diffComments,
+  summarizeComments,
+} from './comment-diff.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { MESSAGE_RESTORED, MESSAGE_SYNC } from './protocol.js';
 import { type RestoreResult, restoreSnapshot } from './restore.js';
+import {
+  ElementsRejectedError,
+  type WriteElementsResult,
+  type WriteMode,
+  encodeWrites,
+  planElementsWrite,
+} from './write-elements.js';
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
 
@@ -81,6 +98,9 @@ const STORE_ORIGIN = 'document-store';
 /** The origin of the update a restore makes: it goes to every client and is relayed and saved like an edit. */
 const RESTORE_ORIGIN = 'snapshot-restore';
 
+/** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
+const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
+
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
   /** The stored version the next save is based on; `null` while the board has no stored document. */
@@ -99,6 +119,8 @@ interface SaveState {
   compaction?: Promise<void> | null;
   /** The connection whose change is waiting to be saved: the save is logged and sent to the backend as its request (ADR 0025). */
   connection?: ConnectionContext;
+  /** The comments as of the last save that was reported (or the load), to find what the next save changed (#963). */
+  comments?: CommentsSummary;
 }
 
 export interface YjsRoom {
@@ -142,6 +164,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     private readonly relay: DocumentRelay,
     @Optional() @Inject(PERSISTENCE_OPTIONS) options?: Partial<PersistenceOptions>,
     @Optional() private readonly metrics?: SaveMetrics,
+    @Optional() private readonly commentEvents?: CommentEventReporter,
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -345,6 +368,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       failures: 0,
       evictionTimer: null,
       usage: 0,
+      comments: this.commentEvents ? summarizeComments(room.doc) : undefined,
     });
     this.rooms.set(boardId, room);
     this.followRelay(room);
@@ -470,6 +494,43 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       this.sendRestoredToClients(room, data);
       await this.relay.publish(boardId, { type: 'restored', data });
       return result;
+    } finally {
+      if (room.clients.size === 0) this.scheduleEviction(room);
+    }
+  }
+
+  /**
+   * Writes elements of the public API into the board (#961), by the path of a restore (ADR 0032): loads the board when nobody
+   * has it open, checks the write against the limits a client has (ADR 0026: the elements, the size of the update and of the
+   * board), merges it as one update that clients on every instance see like an edit, and stores the board before it answers.
+   * Rejects with {@link ElementsRejectedError} and changes nothing when the write is not valid or over a limit.
+   */
+  async writeElements(
+    boardId: string,
+    mode: WriteMode,
+    elements: unknown,
+  ): Promise<WriteElementsResult> {
+    const room = await this.getOrLoad(boardId);
+    try {
+      const plan = planElementsWrite(room.doc, mode, elements);
+      if (plan.writes.size === 0) return plan.result;
+      const update = encodeWrites(room.doc, plan.writes);
+      if (update.byteLength > this.options.maxUpdateBytes) {
+        throw new ElementsRejectedError(
+          `The change is larger than ${this.options.maxUpdateBytes} bytes.`,
+          'limit',
+        );
+      }
+      if (!this.fits(room, update.byteLength)) {
+        throw new ElementsRejectedError(
+          `The board would be larger than ${this.options.maxDocumentBytes} bytes.`,
+          'limit',
+        );
+      }
+      Y.applyUpdate(room.doc, update, ELEMENTS_WRITE_ORIGIN);
+      this.grew(room, update.byteLength);
+      await this.save(room);
+      return plan.result;
     } finally {
       if (room.clients.size === 0) this.scheduleEviction(room);
     }
@@ -648,9 +709,17 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           state.version = result.version;
           state.failures = 0;
           state.lost = false;
+          await this.reportComments(room, state);
           return true;
         }
         // Another instance saved first. Yjs merges are lossless: take its state in, then save the union.
+        // Its comment changes are its own to report (it saved them), so they are the baseline of this save's.
+        if (state.comments) {
+          const theirs = new Y.Doc();
+          Y.applyUpdate(theirs, result.current.state);
+          state.comments = summarizeComments(theirs);
+          theirs.destroy();
+        }
         Y.applyUpdate(room.doc, result.current.state, STORE_ORIGIN);
         state.version = result.current.version;
       }
@@ -684,6 +753,29 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       );
       this.schedule(room, state, delay);
       return false;
+    }
+  }
+
+  /**
+   * Webhooks about comments (#963): the backend cannot decode the document, so after a save this compares the comments with those
+   * of the previous one and reports the changes. A failed report is not a failed save: the baseline stays, so the next save reports
+   * the same changes again (unless the backend refused them for good, then they are dropped). A report is sent in chunks of at most 500 events. Changes that reach this instance from another one (relay) are reported by both when both save.
+   */
+  private async reportComments(room: YjsRoom, state: SaveState): Promise<void> {
+    if (!this.commentEvents || !state.comments) return;
+    try {
+      const current = summarizeComments(room.doc);
+      const events = diffComments(state.comments, current, Date.now());
+      for (let i = 0; i < events.length; i += MAX_EVENTS_PER_REPORT) {
+        await this.commentEvents.report(room.boardId, events.slice(i, i + MAX_EVENTS_PER_REPORT));
+      }
+      state.comments = current;
+    } catch (error) {
+      // A refusal is permanent: keeping the baseline would block every later report of the board.
+      if (error instanceof CommentEventsRejectedError) state.comments = summarizeComments(room.doc);
+      this.logger.warn(
+        `Reporting comment changes of board ${room.boardId} failed: ${String(error)}`,
+      );
     }
   }
 
