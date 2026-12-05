@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { MAX_ZOOM, MIN_ZOOM, clampZoom, zoomAbout, type View } from './zoom';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MAX_ZOOM,
+  MIN_ZOOM,
+  OPEN_VIEWPORT_FACTOR,
+  clampZoom,
+  fitOnOpen,
+  zoomAbout,
+  type View,
+} from './zoom';
 
 const view: View = { scrollX: 100, scrollY: -50, zoom: 1, width: 800, height: 600 };
 
@@ -43,5 +51,34 @@ describe('zoomAbout', () => {
 
   it('does not scroll when the zoom does not change', () => {
     expect(zoomAbout(view, 1)).toEqual({ zoom: 1, scrollX: 100, scrollY: -50 });
+  });
+});
+
+describe('fitOnOpen', () => {
+  const make = (elements: unknown[]) => ({
+    getSceneElements: vi.fn(() => elements),
+    scrollToContent: vi.fn(),
+    resetView: vi.fn(),
+  });
+
+  it('fits the elements into the view with a margin and never past 100%', () => {
+    const api = make([{ id: 'a' }, { id: 'b' }]);
+    fitOnOpen(api);
+
+    expect(api.scrollToContent).toHaveBeenCalledWith(api.getSceneElements(), {
+      fitToViewport: true,
+      viewportZoomFactor: OPEN_VIEWPORT_FACTOR,
+      maxZoom: 1,
+      animate: false,
+    });
+    expect(api.resetView).not.toHaveBeenCalled();
+  });
+
+  it('opens an empty board at 100%', () => {
+    const api = make([]);
+    fitOnOpen(api);
+
+    expect(api.resetView).toHaveBeenCalledOnce();
+    expect(api.scrollToContent).not.toHaveBeenCalled();
   });
 });
