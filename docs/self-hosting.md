@@ -84,6 +84,38 @@ same, and so does another provider that speaks OpenID Connect). Elysion's side o
   Keycloak set (it substitutes the placeholders): `ELYSION_APP_URL=https://elysion.example` (no trailing slash) and `ELYSION_BFF_CLIENT_SECRET` (a long random string; the
   BFF client's secret). Then add your users, or switch on Microsoft Entra ID, which the realm already has as an identity provider ([Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id)).
 
+### The login theme
+
+Keycloak's sign-in, error and logout pages use the theme `elysion` (`infra/keycloak/themes/elysion/`): the colors, the typeface (Inter, served by the theme itself) and the
+logo of the app, light or dark by the browser's `prefers-color-scheme`, in English and German. It extends Keycloak's `keycloak.v2` theme with one stylesheet, a logo and the
+messages; there is no build step. The realm files set `"loginTheme": "elysion"`; the Microsoft button is Keycloak's own and stays.
+
+- **Demo:** `docker-compose.yml` mounts the directory into Keycloak, so editing a file shows after a reload (dev mode does not cache themes). A realm that was imported before the
+  theme existed keeps its old theme: choose `elysion` under _Realm settings → Themes → Login theme_, or start with a fresh volume.
+- **Kubernetes:** the chart does not run Keycloak, so it can only hand you the files. `--set keycloakTheme.enabled=true` renders them as the ConfigMap `<release>-keycloak-theme`
+  (a key is the path of a file with `__` for `/`, so `resources__css__login.css`). Unpack them into `/opt/keycloak/themes/elysion/login` of your Keycloak pod with an init container:
+
+  ```yaml
+  initContainers:
+    - name: elysion-theme
+      image: bash:5
+      command:
+        - bash
+        - -c
+        - |
+          cd /flat && for f in *; do p="${f//__//}"; mkdir -p "/theme/login/$(dirname "$p")"; cp -L "$f" "/theme/login/$p"; done
+      volumeMounts:
+        - { name: elysion-theme-flat, mountPath: /flat }
+        - { name: elysion-theme, mountPath: /theme }
+  # volumes: elysion-theme-flat (configMap <release>-keycloak-theme), elysion-theme (emptyDir);
+  # in the Keycloak container: volumeMounts: { name: elysion-theme, mountPath: /opt/keycloak/themes/elysion }
+  ```
+
+  Or copy `infra/keycloak/themes/elysion` into your own Keycloak image.
+
+- **Your own look:** copy the directory to `themes/<name>/`, change `login/resources/css/login.css` (the color values are those of `packages/design-tokens/tokens.css`) and
+  `login/resources/img/logo.svg`, mount it the same way and set the realm's login theme to `<name>`. To go back to Keycloak's own pages, set it to `keycloak.v2`.
+
 ### 4. The Secret
 
 Create the Secret before the first install (the migration job needs it); nothing secret goes into a values file. `secrets.existingSecret` names it (default

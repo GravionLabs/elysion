@@ -163,3 +163,8 @@ security:
   cspMode: enforce
   # Strict-Transport-Security in seconds on the frontend and the API; 0: none. Set it only when TLS is on.
   hstsMaxAge: 0
+
+# The login theme `elysion` as a ConfigMap, for the Keycloak you run next to the release (docs/self-hosting.md, "The login theme").
+# The chart does not run Keycloak; off, so that a release without it carries no extra object.
+keycloakTheme:
+  enabled: false
