@@ -164,6 +164,8 @@ services:
       - '${KEYCLOAK_BIND:-127.0.0.1}:${KEYCLOAK_PORT:-8081}:8080'
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
+      # The login theme `elysion` (the realm's `loginTheme`), read at once in dev mode.
+      - ./infra/keycloak/themes/elysion:/opt/keycloak/themes/elysion:ro
     depends_on:
       keycloak-db:
         condition: service_completed_successfully
