@@ -293,4 +293,80 @@ public class InvitationApiTests
         (await anonymous.PostAsync($"/invitations/{link.Token}/accept", null)).StatusCode
             .ShouldBe(HttpStatusCode.Unauthorized);
     }
+    private async Task<HttpResponseMessage> ReserveSignUpAsync(string token)
+    {
+        using var anonymous = _factory.CreateClient();
+        return await anonymous.PostAsync($"/invitations/{token}/sign-ups", null);
+    }
+
+    private async Task<int> SignUpsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<ElysionDbContext>().Invitations.SingleAsync()).SignUps;
+    }
+
+    [Test]
+    public async Task A_sign_up_is_reserved_without_a_signed_in_person_and_joins_nobody()
+    {
+        var link = await CreateAsync(BoardUrl());
+
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await SignUpsAsync()).ShouldBe(1);
+        (await As("owner").GetFromJsonAsync<InvitationDto[]>(BoardUrl()))!.Single().Uses.ShouldBe(0);
+    }
+
+    [Test]
+    public async Task A_link_makes_at_most_as_many_accounts_as_it_has_uses()
+    {
+        var link = await CreateAsync(BoardUrl(), Body("Viewer", 24, 2));
+
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+
+        (await SignUpsAsync()).ShouldBe(2);
+    }
+
+    [Test]
+    public async Task A_released_sign_up_can_be_reserved_again()
+    {
+        var link = await CreateAsync(BoardUrl(), Body("Viewer", 24, 1));
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var anonymous = _factory.CreateClient();
+
+        (await anonymous.DeleteAsync($"/invitations/{link.Token}/sign-ups")).StatusCode
+            .ShouldBe(HttpStatusCode.NoContent);
+        (await anonymous.DeleteAsync($"/invitations/{link.Token}/sign-ups")).StatusCode
+            .ShouldBe(HttpStatusCode.NoContent);
+
+        (await SignUpsAsync()).ShouldBe(0);
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task A_link_that_is_used_up_makes_no_account()
+    {
+        var link = await CreateAsync(BoardUrl(), Body("Viewer", 24, 1));
+        await AcceptAsync("stranger", link.Token);
+
+        (await ReserveSignUpAsync(link.Token)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+    }
+
+    [Test]
+    public async Task An_expired_or_revoked_link_makes_no_account()
+    {
+        var expiring = await CreateAsync(BoardUrl(), Body("Viewer", 1));
+        var revoked = await CreateAsync(BoardUrl(), Body("Viewer", 48));
+        await As("owner").DeleteAsync(BoardUrl($"/{revoked.Id}"));
+        _time.Now = Start.AddHours(1);
+
+        (await ReserveSignUpAsync(expiring.Token)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+        (await ReserveSignUpAsync(revoked.Token)).StatusCode.ShouldBe(HttpStatusCode.Gone);
+    }
+
+    [TestCase("not-a-token")]
+    [TestCase("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public async Task An_unknown_token_makes_no_account(string token) =>
+        (await ReserveSignUpAsync(token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
 }

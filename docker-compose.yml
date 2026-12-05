@@ -252,6 +252,12 @@ services:
       WS_TOKEN_TTL_SECONDS: ${WS_TOKEN_TTL_SECONDS:-60}
       # Requests a minute per token on the public API (ADR 0033), announced in RateLimit-* headers.
       PUBLIC_API_RATE_LIMIT_PER_MINUTE: ${PUBLIC_API_RATE_LIMIT_PER_MINUTE:-600}
+      # Sign-up from an invitation link (ADR 0035): the BFF creates the person at Keycloak with the service account of its client
+      # `elysion-bff` (role manage-users). Development secret of the realm file; empty switches sign-up off.
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: elysion
+      KEYCLOAK_CLIENT_ID: elysion-bff
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET-elysion-bff-dev-secret}
       # Also send every log line to the log viewer (the `logs` profile, `pnpm dev:logs`, ADR 0025); empty: nothing is sent.
       OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: ${LOGS_OTLP_ENDPOINT:-}
     depends_on:
@@ -295,6 +301,16 @@ services:
       - 'traefik.http.routers.csp-report.priority=100'
       - 'traefik.http.routers.csp-report.middlewares=security-headers,rate-limit'
       - 'traefik.http.routers.csp-report.service=bff'
+      # Sign-up from an invitation link (ADR 0035): the person has no account, so no token and no bff-auth. A rate limit of its own per
+      # client address (each request may create an account at Keycloak) and a body limit; the BFF checks the link with the backend.
+      - 'traefik.http.routers.sign-up.rule=Path(`/api/sign-up`)'
+      - 'traefik.http.routers.sign-up.priority=100'
+      - 'traefik.http.routers.sign-up.middlewares=security-headers,sign-up-rate-limit,sign-up-body-limit'
+      - 'traefik.http.routers.sign-up.service=bff'
+      - 'traefik.http.middlewares.sign-up-rate-limit.ratelimit.average=${SIGN_UP_RATE_LIMIT_PER_MINUTE:-10}'
+      - 'traefik.http.middlewares.sign-up-rate-limit.ratelimit.burst=${SIGN_UP_RATE_LIMIT_BURST:-5}'
+      - 'traefik.http.middlewares.sign-up-rate-limit.ratelimit.period=1m'
+      - 'traefik.http.middlewares.sign-up-body-limit.buffering.maxRequestBodyBytes=8192'
       # The public API (ADR 0033): scripts with a personal access token or an integration's token, not browsers. No CORS and no
       # forwardAuth (the BFF's guard checks every request itself), a body limit of 1 MiB and a rate limit per client address: a
       # flood guard that also bounds made-up tokens, each of which costs the BFF a lookup. The limit per token, with its RateLimit-*

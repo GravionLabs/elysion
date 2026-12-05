@@ -39,6 +39,17 @@ oidc:
   # Optional: where the services fetch the realm's keys when that differs from the issuer (e.g. a cluster-internal address).
   jwksUri: ''
 
+# Sign-up from an invitation link (ADR 0035): a person without an account creates one from the link's page; the BFF creates them at
+# Keycloak with the service account of the confidential client `clientId` (the release's realm gives it realm-management/manage-users).
+# The client's secret is the key KEYCLOAK_CLIENT_SECRET of the Secret (`secrets.existingSecret`), never a value here; without that
+# key sign-up stays off. Leave it off when people come only from a company directory (oidc.idpHint).
+signUp:
+  enabled: false
+  # Where the BFF reaches Keycloak, without /realms (a cluster-internal address is fine): http://keycloak.identity.svc:8080
+  keycloakUrl: ''
+  realm: elysion
+  clientId: elysion-bff
+
 # The business backend applies its migrations itself at start-up; turn off when a pipeline migrates. With more than one replica
 # use the job below instead: replicas that migrate at the same time race each other.
 migrateOnStartup: true
@@ -125,6 +136,7 @@ secrets:
   #   REDIS_URL                    redis://:<password>@host:6379 of the Valkey instance (realtime); it MUST carry a password or an ACL user (#775)
   #   S3_ACCESS_KEY, S3_SECRET_KEY  credentials of the object store (business backend); read and write on the bucket, and creating it
   #   GRAPH_CLIENT_SECRET          only with graph.enabled: the client secret of the app registration that reads the groups from Microsoft Graph
+  #   KEYCLOAK_CLIENT_SECRET       only with signUp.enabled: the secret of the BFF's client in the realm (ELYSION_BFF_CLIENT_SECRET of the realm import)
   existingSecret: elysion-secrets
   # For throwaway installs only: render the Secret from `values` (which then sit in the release). Off by default.
   create: false
@@ -150,6 +162,12 @@ edge:
       average: 1200
       burst: 120
     maxRequestBodyBytes: 1048576
+  # Sign-up from an invitation link (/api/sign-up, ADR 0035): no token, so a rate limit of its own per client address (each request
+  # may create an account), requests a minute and the burst.
+  signUp:
+    rateLimit:
+      average: 10
+      burst: 5
   # A Secret of type kubernetes.io/tls to terminate TLS at the entry point; empty: none. cert-manager (or your PKI) makes it; the
   # chart never talks to an ACME server (ADR 0028). One wildcard certificate can serve the application and the identity host.
   tlsSecretName: ''

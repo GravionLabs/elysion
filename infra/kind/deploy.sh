@@ -67,7 +67,8 @@ up() {
       --from-literal=POSTGRES_CONNECTION_STRING="Host=$HOST_IP;Port=5432;Database=elysion_kind;Username=elysion;Password=elysion" \
       --from-literal=REDIS_URL="redis://:${VALKEY_PASSWORD}@valkey.elysion-external:6379" \
       --from-literal=S3_ACCESS_KEY="${S3_ACCESS_KEY:-elysion}" \
-      --from-literal=S3_SECRET_KEY="${S3_SECRET_KEY:-elysion123}"
+      --from-literal=S3_SECRET_KEY="${S3_SECRET_KEY:-elysion123}" \
+      --from-literal=KEYCLOAK_CLIENT_SECRET=elysion-bff-dev-secret
   fi
 
   echo "== elysion"
@@ -75,6 +76,7 @@ up() {
     -f infra/helm/elysion/values-kind.yaml \
     --set "oidc.jwksUri=http://$HOST_IP:8081/realms/elysion/protocol/openid-connect/certs" \
     --set "objectStore.endpoint=http://$HOST_IP:${RUSTFS_S3_PORT:-9100}" \
+    --set "signUp.keycloakUrl=http://$HOST_IP:8081" \
     ${HELM_ARGS} \
     --wait --timeout 5m
   # An image rebuilt under the same tag is only picked up by a restart.
