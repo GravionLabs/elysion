@@ -5110,6 +5110,30 @@
         <target>Favorit</target>
       </segment>
     </unit>
+    <unit id="topbar.board-menu-title">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu">
+      <segment>
+        <source>Board</source>
+        <target>Board</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu-group">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.facilitation">
+      <segment>
+        <source>Facilitation</source>
+        <target>Moderation</target>
+      </segment>
+    </unit>
     <unit id="topbar.import-title">
       <notes>
         <note category="location">src/app/topbar/top-bar.html:89,90</note>
@@ -5162,6 +5186,42 @@
       <segment>
         <source>Library</source>
         <target>Bibliothek</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>Show the versions of this board (Alt+H)</source>
+        <target>Die Versionen dieses Boards anzeigen (Alt+H)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>History</source>
+        <target>Verlauf</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda-title">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda (Alt+A)</source>
+        <target>Agenda (Alt+A)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda</source>
+        <target>Agenda</target>
       </segment>
     </unit>
     <unit id="topbar.theme.light">

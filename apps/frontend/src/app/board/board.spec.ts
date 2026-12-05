@@ -82,10 +82,19 @@ describe('Board', () => {
     expect(canvas().getAttribute('theme')).toBe('dark');
   });
 
+  /** The Import, Library, Export, Templates and theme controls are in the board menu (#951). */
+  const openBoardMenu = () => {
+    (
+      fixture.nativeElement.querySelector('app-board-menu > .menu-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+  };
+
   it('switches the app theme from the top bar', () => {
     const theme = TestBed.inject(ThemeService);
     theme.set('light');
     fixture.detectChanges();
+    openBoardMenu();
 
     fixture.nativeElement.querySelector('.theme-toggle').click();
     fixture.detectChanges();
@@ -173,12 +182,29 @@ describe('Board', () => {
     });
   });
 
+  describe('the canvas panels of the top bar (#951)', () => {
+    it('presses Alt+H and Alt+A on the body for the History and Agenda buttons', () => {
+      const codes: string[] = [];
+      const listener = (event: KeyboardEvent) => {
+        if (event.altKey) codes.push(event.code);
+      };
+      window.addEventListener('keydown', listener, true);
+
+      fixture.componentInstance.pressCanvasShortcut('KeyH');
+      fixture.componentInstance.pressCanvasShortcut('KeyA');
+
+      window.removeEventListener('keydown', listener, true);
+      expect(codes).toEqual(['KeyH', 'KeyA']);
+    });
+  });
+
   describe('library', () => {
     const canvas = () => fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
     const button = () =>
       fixture.nativeElement.querySelector('.library-toggle') as HTMLButtonElement;
 
     it('asks the element to toggle the library when the button is clicked', () => {
+      openBoardMenu();
       const toggleLibrary = vi.fn();
       Object.assign(canvas(), { toggleLibrary });
 
@@ -188,10 +214,12 @@ describe('Board', () => {
     });
 
     it('does nothing, without an error, while the element has no toggleLibrary yet', () => {
+      openBoardMenu();
       expect(() => button().click()).not.toThrow();
     });
 
     it('shows the library state the element reports', () => {
+      openBoardMenu();
       expect(button().getAttribute('aria-pressed')).toBe('false');
 
       canvas().dispatchEvent(new CustomEvent('librarychange', { detail: { open: true } }));
@@ -294,6 +322,7 @@ describe('Board', () => {
     });
 
     it('shows "Preparing PDF…" while the PDF is made and is ready for another export after', async () => {
+      openBoardMenu();
       let finish!: (blob: Blob) => void;
       Object.assign(canvas(), {
         exportBoard: vi.fn().mockReturnValue(new Promise<Blob>((resolve) => (finish = resolve))),
@@ -314,11 +343,15 @@ describe('Board', () => {
       await done;
       await settle();
 
+      expect(fixture.nativeElement.querySelector('app-board-menu .panel')).toBeNull();
+      openBoardMenu();
+      await settle();
       expect(button().textContent).toContain('Export');
       expect(downloads).toHaveLength(1);
     });
 
     it('says the export failed and stops showing "Preparing" when the PDF cannot be made', async () => {
+      openBoardMenu();
       Object.assign(canvas(), { exportBoard: vi.fn().mockRejectedValue(new Error('boom')) });
 
       await component.exportBoard({
@@ -381,6 +414,7 @@ describe('Board', () => {
     });
 
     it('tells the Export menu whether something is selected', async () => {
+      openBoardMenu();
       const menuButton = () =>
         fixture.nativeElement.querySelector('app-export-menu button') as HTMLButtonElement;
       menuButton().click();
@@ -1291,6 +1325,7 @@ describe('Board', () => {
 
     it('gives an editor no Share button and a canvas that is not read-only', async () => {
       await openAs('editor');
+      openBoardMenu();
 
       expect(bar().querySelector('.share-button')).toBeNull();
       expect(canvas()!.hasAttribute('readonly')).toBe(false);

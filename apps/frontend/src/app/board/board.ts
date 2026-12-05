@@ -756,6 +756,16 @@ export class Board {
     this.canvas()?.nativeElement.toggleLibrary?.();
   }
 
+  /**
+   * Opens or closes the canvas's own History (`KeyH`) or Agenda (`KeyA`) panel the way Alt+H and Alt+A do: the element contract
+   * has no method for them (#951), and the canvas listens for the key on the window.
+   */
+  pressCanvasShortcut(code: 'KeyH' | 'KeyA'): void {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }),
+    );
+  }
+
   openShare(): void {
     this.shareOpen.set(true);
   }

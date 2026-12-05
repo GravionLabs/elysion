@@ -5129,6 +5129,110 @@
         <source>Elysion: all boards</source>
       </segment>
     </unit>
+    <unit id="topbar.board-menu-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:16,17</note>
+      </notes>
+      <segment>
+        <source>Board menu</source>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:23,26</note>
+      </notes>
+      <segment>
+        <source>Board</source>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu-group">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:31,32</note>
+      </notes>
+      <segment>
+        <source>Board menu</source>
+      </segment>
+    </unit>
+    <unit id="topbar.import-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:38,39</note>
+      </notes>
+      <segment>
+        <source>Import an .excalidraw file or a PDF into this board</source>
+      </segment>
+    </unit>
+    <unit id="topbar.import">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:45,47</note>
+      </notes>
+      <segment>
+        <source>Import</source>
+      </segment>
+    </unit>
+    <unit id="topbar.library-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:64,65</note>
+      </notes>
+      <segment>
+        <source>Show or hide the shape library</source>
+      </segment>
+    </unit>
+    <unit id="topbar.library">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:73,75</note>
+      </notes>
+      <segment>
+        <source>Library</source>
+      </segment>
+    </unit>
+    <unit id="topbar.history-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>Show the versions of this board (Alt+H)</source>
+      </segment>
+    </unit>
+    <unit id="topbar.history">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>History</source>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda-title">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda (Alt+A)</source>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda</source>
+      </segment>
+    </unit>
+    <unit id="topbar.theme.light">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:90,92</note>
+      </notes>
+      <segment>
+        <source>Light</source>
+      </segment>
+    </unit>
+    <unit id="topbar.theme.dark">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html:95,98</note>
+      </notes>
+      <segment>
+        <source>Dark</source>
+      </segment>
+    </unit>
     <unit id="topbar.export.button-title">
       <notes>
         <note category="location">src/app/topbar/export-menu.html:7,8</note>
@@ -5693,7 +5797,7 @@
     </unit>
     <unit id="topbar.board-name">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:27,28</note>
+        <note category="location">src/app/topbar/top-bar.html:28,29</note>
       </notes>
       <segment>
         <source>Board name</source>
@@ -5701,31 +5805,23 @@
     </unit>
     <unit id="topbar.favorite">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:57,58</note>
+        <note category="location">src/app/topbar/top-bar.html:58,59</note>
       </notes>
       <segment>
         <source>Favorite</source>
       </segment>
     </unit>
-    <unit id="topbar.import-title">
+    <unit id="topbar.facilitation">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:89,90</note>
+        <note category="location">src/app/topbar/top-bar.html:77</note>
       </notes>
       <segment>
-        <source>Import an .excalidraw file or a PDF into this board</source>
-      </segment>
-    </unit>
-    <unit id="topbar.import">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:96,98</note>
-      </notes>
-      <segment>
-        <source>Import</source>
+        <source>Facilitation</source>
       </segment>
     </unit>
     <unit id="topbar.share-title">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:145,146</note>
+        <note category="location">src/app/topbar/top-bar.html:137,138</note>
       </notes>
       <segment>
         <source>Share this board</source>
@@ -5733,47 +5829,15 @@
     </unit>
     <unit id="topbar.share">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:154,156</note>
+        <note category="location">src/app/topbar/top-bar.html:146,148</note>
       </notes>
       <segment>
         <source>Share</source>
       </segment>
     </unit>
-    <unit id="topbar.library-title">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:187,188</note>
-      </notes>
-      <segment>
-        <source>Show or hide the shape library</source>
-      </segment>
-    </unit>
-    <unit id="topbar.library">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:196,198</note>
-      </notes>
-      <segment>
-        <source>Library</source>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.light">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:213,215</note>
-      </notes>
-      <segment>
-        <source>Light</source>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.dark">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:218,221</note>
-      </notes>
-      <segment>
-        <source>Dark</source>
-      </segment>
-    </unit>
     <unit id="topbar.status.connecting">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:35</note>
+        <note category="location">src/app/topbar/top-bar.ts:34</note>
       </notes>
       <segment>
         <source>Connecting…</source>
@@ -5781,7 +5845,7 @@
     </unit>
     <unit id="topbar.status.connected">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:36</note>
+        <note category="location">src/app/topbar/top-bar.ts:35</note>
       </notes>
       <segment>
         <source>Connected</source>
@@ -5789,7 +5853,7 @@
     </unit>
     <unit id="topbar.status.offline">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:37</note>
+        <note category="location">src/app/topbar/top-bar.ts:36</note>
       </notes>
       <segment>
         <source>Offline</source>
@@ -5797,7 +5861,7 @@
     </unit>
     <unit id="topbar.favorite-on">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:131</note>
+        <note category="location">src/app/topbar/top-bar.ts:129</note>
       </notes>
       <segment>
         <source>Add to favorites</source>
@@ -5805,7 +5869,7 @@
     </unit>
     <unit id="topbar.favorite-off">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:132</note>
+        <note category="location">src/app/topbar/top-bar.ts:130</note>
       </notes>
       <segment>
         <source>Remove from favorites</source>
@@ -5813,7 +5877,7 @@
     </unit>
     <unit id="topbar.rename.blank">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:185</note>
+        <note category="location">src/app/topbar/top-bar.ts:183</note>
       </notes>
       <segment>
         <source>A board needs a name.</source>
@@ -5821,7 +5885,7 @@
     </unit>
     <unit id="topbar.presence.one">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:212</note>
+        <note category="location">src/app/topbar/top-bar.ts:201</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="names[0]"/> is on this board</source>
@@ -5829,7 +5893,7 @@
     </unit>
     <unit id="topbar.presence.many">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:213</note>
+        <note category="location">src/app/topbar/top-bar.ts:202</note>
       </notes>
       <segment>
         <source>On this board: <ph id="0" equiv="names" disp="names.join(&apos;, &apos;)"/></source>
@@ -5837,7 +5901,7 @@
     </unit>
     <unit id="topbar.presence.follow">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:217</note>
+        <note category="location">src/app/topbar/top-bar.ts:206</note>
       </notes>
       <segment>
         <source>Follow <ph id="0" equiv="name" disp="name"/></source>
@@ -5845,7 +5909,7 @@
     </unit>
     <unit id="topbar.rename-aria">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:239</note>
+        <note category="location">src/app/topbar/top-bar.ts:228</note>
       </notes>
       <segment>
         <source>Rename the board <ph id="0" equiv="title" disp="this.title()"/></source>
@@ -5853,7 +5917,7 @@
     </unit>
     <unit id="topbar.status.connected.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:248</note>
+        <note category="location">src/app/topbar/top-bar.ts:237</note>
       </notes>
       <segment>
         <source>Connected to the board server: changes reach everyone at once.</source>
@@ -5861,7 +5925,7 @@
     </unit>
     <unit id="topbar.status.offline.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:251</note>
+        <note category="location">src/app/topbar/top-bar.ts:240</note>
       </notes>
       <segment>
         <source>No connection. Your changes are kept on this device and sent when it is back.</source>
@@ -5869,7 +5933,7 @@
     </unit>
     <unit id="topbar.status.connecting.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:252</note>
+        <note category="location">src/app/topbar/top-bar.ts:241</note>
       </notes>
       <segment>
         <source>Connecting to the board server.</source>
@@ -5877,7 +5941,7 @@
     </unit>
     <unit id="topbar.theme.to-light">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:256</note>
+        <note category="location">src/app/topbar/top-bar.ts:245</note>
       </notes>
       <segment>
         <source>Switch to the light theme</source>
@@ -5885,7 +5949,7 @@
     </unit>
     <unit id="topbar.theme.to-dark">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:257</note>
+        <note category="location">src/app/topbar/top-bar.ts:246</note>
       </notes>
       <segment>
         <source>Switch to the dark theme</source>
