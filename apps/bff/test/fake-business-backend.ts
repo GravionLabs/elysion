@@ -7,6 +7,8 @@ interface FakeBoard {
   name: string;
   createdAt: string;
   roomId: string | null;
+  /** The sample board's template until a writer takes it (#960). */
+  starterTemplateId?: string | null;
 }
 
 interface FakeRoom {
@@ -50,6 +52,9 @@ interface FakeMember {
   role: string;
 }
 
+/** The id of the built-in "Welcome to Elysion" template (the backend's `BuiltInTemplates.WelcomeId`). */
+export const WELCOME_TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04';
+
 /**
  * A stand-in for the business backend's Board API (apps/business-backend, `BoardsController`):
  * same routes and status codes, boards kept in memory. It counts the requests it receives so a test
@@ -91,6 +96,9 @@ export class FakeBusinessBackend {
   /** The bytes the document route of a snapshot serves. */
   snapshotDocument = Buffer.from([1, 2, 3]);
   requests = 0;
+  /** Whether the sample board was made (#960): the backend makes it once. */
+  sampleMade = false;
+  lastSampleRequest: unknown = null;
   /** The role per board id the caller has (`Owner`, `Editor`, `Viewer`); a board that is not in here: 404, as for a non-member. */
   readonly roles = new Map<string, string>();
   /** Answer every `membership/me` call with this status instead (an outage, a rejected token). */
@@ -567,6 +575,31 @@ export class FakeBusinessBackend {
       if (this.membershipStatus !== null) return send(this.membershipStatus);
       const role = this.roles.get(membership[1]);
       return role ? send(200, { boardId: membership[1], role }) : send(404);
+    }
+    if (req.url === '/boards/sample' && req.method === 'POST') {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      this.lastSampleRequest = JSON.parse(Buffer.concat(chunks).toString() || 'null');
+      if (this.sampleMade) return send(204);
+      this.sampleMade = true;
+      const language = (this.lastSampleRequest as { language?: string } | null)?.language;
+      const board = {
+        id: randomUUID(),
+        name: language === 'de' ? 'Willkommen bei Elysion' : 'Welcome to Elysion',
+        createdAt: new Date().toISOString(),
+        roomId: null,
+        starterTemplateId: WELCOME_TEMPLATE_ID,
+      };
+      this.boards.set(board.id, board);
+      return send(201, board);
+    }
+    const starter = /^\/boards\/([^/]+)\/starter-template$/.exec(req.url ?? '');
+    if (starter && req.method === 'DELETE') {
+      const board = this.boards.get(starter[1]);
+      if (!board) return send(404);
+      const templateId = board.starterTemplateId ?? null;
+      board.starterTemplateId = null;
+      return templateId ? send(200, { templateId }) : send(204);
     }
     const match = /^\/boards(?:\/([^/]+?)(\/duplicate)?)?$/.exec(req.url ?? '');
     if (!match) return send(404);

@@ -12,6 +12,7 @@ import { FAKE_USER, provideFakeSession } from '../auth/testing';
 import { SessionService } from '../auth/session.service';
 import { BoardList, boardInitials, boardTint, sortBoards } from './board-list';
 import { RoomPdfExporter } from './room-pdf-export';
+import { SampleBoard } from './sample-board';
 import { TemplatePreviews } from './template-preview';
 
 const board = (
@@ -26,6 +27,8 @@ const board = (
   roomId,
   path: `/board/${id}`,
 });
+
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 const TEMPLATES: TemplateInfo[] = [
   {
@@ -142,6 +145,8 @@ describe('BoardList', () => {
 
   afterEach(() => {
     http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    // The first run asks for the sample board (#960); tests that do not look at it answer that there is none.
+    http.match('/api/boards/sample').forEach((r) => r.flush(null, NO_CONTENT));
     // An empty overview asks for the templates; tests that do not look at them leave it open.
     http.match((r) => r.url.endsWith('/templates')).forEach((r) => r.flush([]));
     http.verify();
@@ -563,6 +568,7 @@ describe('BoardList', () => {
 
   describe('deleting a board', () => {
     beforeEach(async () => {
+      http.expectOne('/api/boards/sample').flush(null, NO_CONTENT);
       await respondWith([board('b2', 'Sprint review'), board('b1', 'Retro')]);
     });
 
@@ -1520,6 +1526,73 @@ describe('BoardList', () => {
     });
   });
 
+  describe('the sample board of the first run (#960)', () => {
+    const SAMPLE = { ...board('s1', 'Welcome to Elysion'), starterTemplateId: 'welcome' };
+    const hint = () => el().querySelector('aside.sample-hint');
+
+    it('asks for it in the language of the interface, once while the app runs', async () => {
+      const request = http.expectOne('/api/boards/sample');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ language: 'en' });
+      request.flush(null, NO_CONTENT);
+      await respondWith([]);
+
+      const again = TestBed.createComponent(BoardList);
+      await again.whenStable();
+      http.expectNone('/api/boards/sample');
+      http.match('/api/boards').forEach((r) => r.flush([]));
+      http.match('/api/rooms').forEach((r) => r.flush([]));
+    });
+
+    it('shows a board made now in the list with a hint that links to it', async () => {
+      await respondWith([]);
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await fixture.whenStable();
+
+      const cards = [...el().querySelectorAll('a.board-card')];
+      expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/board/s1']);
+      expect(hint()?.textContent).toContain('“Welcome to Elysion” shows sticky notes');
+      expect(hint()?.querySelector('a')?.getAttribute('href')).toBe('/board/s1');
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBe('s1');
+    });
+
+    it('does not show the board twice when the list already has it', async () => {
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await respondWith([SAMPLE, board('b1', 'Retro')]);
+
+      expect(el().querySelectorAll('a.board-card')).toHaveLength(2);
+    });
+
+    it('hides the hint for good when it is dismissed', async () => {
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await respondWith([SAMPLE]);
+
+      await click('aside.sample-hint button');
+
+      expect(hint()).toBeNull();
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBeNull();
+      expect(el().querySelectorAll('a.board-card')).toHaveLength(1);
+    });
+
+    it('shows no hint when no sample board was made', async () => {
+      http.expectOne('/api/boards/sample').flush(null, NO_CONTENT);
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(hint()).toBeNull();
+    });
+
+    it('drops the hint when the sample board is gone', async () => {
+      // A hint left from an earlier visit, for a board deleted since.
+      localStorage.setItem('elysion.sample-board-hint', 'deleted');
+      TestBed.inject(SampleBoard).hintBoardId.set('deleted');
+
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBeNull();
+      expect(hint()).toBeNull();
+    });
+  });
+
   describe('login', () => {
     it('shows the signed-in user in the header, with Log out', async () => {
       await respondWith([]);
@@ -1574,6 +1647,7 @@ describe('BoardList in German', () => {
     expect(text).toContain('Zu erledigen');
     expect(text).not.toContain('task cards');
     http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    http.match('/api/boards/sample').forEach((r) => r.flush(null, NO_CONTENT));
     http.verify();
   });
 });

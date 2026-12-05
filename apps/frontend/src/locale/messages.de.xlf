@@ -2268,6 +2268,42 @@
         <target>Boards durchsuchen</target>
       </segment>
     </unit>
+    <unit id="boards.sampleHint.aria">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:270,271</note>
+      </notes>
+      <segment>
+        <source>Getting started</source>
+        <target>Erste Schritte</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.message">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:274,276</note>
+      </notes>
+      <segment>
+        <source> Welcome! We made you a board to start with: “<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>” shows sticky notes, voting and the timer. </source>
+        <target> Willkommen! Wir haben dir ein Board für den Anfang angelegt: „<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>“ zeigt Haftnotizen, Abstimmung und den Timer. </target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.open">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:279,281</note>
+      </notes>
+      <segment>
+        <source>Open it</source>
+        <target>Öffnen</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.dismiss">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:287,289</note>
+      </notes>
+      <segment>
+        <source> Dismiss </source>
+        <target> Ausblenden </target>
+      </segment>
+    </unit>
     <unit id="boards.search.aria">
       <notes>
         <note category="location">src/app/board-list/board-list.html:280,281</note>

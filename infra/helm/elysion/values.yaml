@@ -56,6 +56,10 @@ quotas:
   # Boards a person owns; boards shared with them do not count.
   maxBoards: 1000
 
+# The first run of a new person (docs/specs/business-backend.md, "First run"): false gives nobody the sample board "Welcome to Elysion".
+onboarding:
+  sampleBoard: true
+
 # How many days the audit log keeps who gave or took away access (#669); a nightly job removes older entries.
 audit:
   retentionDays: 365

@@ -73,6 +73,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public ApiFactory(TimeProvider? time = null) => _time = time;
 
+    /// <summary>
+    /// When set, the API runs on this SQLite database instead of the in-memory provider: for tests that need a relational
+    /// database (a transaction, a conditional update, parallel requests).
+    /// </summary>
+    public SqliteDatabase? Sqlite { get; init; }
+
     /// <summary>A signed access token; the defaults are what Keycloak would issue to the dev user.</summary>
     public static string CreateToken(
         string subject = "kc-sub-1",
@@ -197,7 +203,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 services.Remove(descriptor);
             }
 
-            services.AddDbContext<ElysionDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            if (Sqlite is { } sqlite)
+            {
+                services.RemoveAll<ElysionDbContext>();
+                services.AddScoped(_ => sqlite.NewContext());
+            }
+            else
+            {
+                services.AddDbContext<ElysionDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            }
 
             services.RemoveAll<IVotingNotifier>();
             services.AddSingleton<IVotingNotifier>(Notifications);

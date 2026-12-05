@@ -11,6 +11,7 @@ using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Logging;
 using Elysion.BusinessBackend.Api.Members;
 using Elysion.BusinessBackend.Api.Observability;
+using Elysion.BusinessBackend.Api.Onboarding;
 using Elysion.BusinessBackend.Api.Quotas;
 using Elysion.BusinessBackend.Api.Snapshots;
 using Elysion.BusinessBackend.Api.Invitations;
@@ -37,6 +38,9 @@ builder.Services.AddBoardAuthorization();
 builder.Services.AddElysionFileStorage();
 
 // What one person may keep: templates and boards (#777).
+builder.Services.AddOptions<OnboardingOptions>()
+    .Configure<IConfiguration>((options, configuration) =>
+        options.SampleBoardEnabled = configuration.GetValue(OnboardingOptions.SampleBoardEnabledSetting, true));
 builder.Services.AddOptions<QuotaOptions>()
     .Configure<IConfiguration>((options, configuration) =>
     {
@@ -187,6 +191,7 @@ app.UseAuthorization();
 app.MapHealthEndpoints();
 app.MapElysionMetrics();
 app.MapBoardEndpoints();
+app.MapOnboardingEndpoints();
 app.MapBoardMemberEndpoints();
 app.MapRoomEndpoints();
 app.MapRoomMemberEndpoints();

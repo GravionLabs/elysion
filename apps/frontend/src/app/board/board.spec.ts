@@ -1528,7 +1528,11 @@ describe('Board', () => {
     let importFile: ReturnType<typeof vi.fn>;
 
     /** Opens a new stored board the way the board list does: the template travels in the history state. */
-    const openNewBoard = async (state: unknown = { templateId: 't1' }, role = 'owner') => {
+    const openNewBoard = async (
+      state: unknown = { templateId: 't1' },
+      role = 'owner',
+      starterTemplateId: string | null = null,
+    ) => {
       TestBed.inject(Location).replaceState('/', '', state);
       fixture = TestBed.createComponent(Board);
       component = fixture.componentInstance;
@@ -1537,7 +1541,7 @@ describe('Board', () => {
       await fixture.whenStable();
       http
         .expectOne(`/api/boards/${uuid}`)
-        .flush({ id: uuid, name: 'New', createdAt: '', path: '' });
+        .flush({ id: uuid, name: 'New', createdAt: '', path: '', starterTemplateId });
       http.expectOne(`/api/boards/${uuid}/membership/me`).flush({ boardId: uuid, role });
       await fixture.whenStable();
       fixture.detectChanges();
@@ -1590,6 +1594,49 @@ describe('Board', () => {
 
       http.expectNone('/api/templates/t1');
       expect(importFile).not.toHaveBeenCalled();
+    });
+
+    describe('the starter template of the sample board (#960)', () => {
+      const take = `/api/boards/${uuid}/starter-template`;
+
+      it('takes it off the board once connected and writes it into the canvas', async () => {
+        const canvas = await openNewBoard({}, 'owner', 't1');
+
+        http.expectNone(take);
+        await connect(canvas);
+        const request = http.expectOne(take);
+        expect(request.request.method).toBe('DELETE');
+        request.flush({ templateId: 't1' });
+        await fixture.whenStable();
+        fixture.detectChanges();
+        http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+        await fixture.whenStable();
+
+        expect(importFile).toHaveBeenCalledOnce();
+        expect(await (importFile.mock.calls[0][0] as Blob).text()).toBe(SCENE);
+        canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
+        await connect(canvas);
+        http.expectNone(take);
+      });
+
+      it('applies nothing when somebody else took it first', async () => {
+        const canvas = await openNewBoard({}, 'editor', 't1');
+
+        await connect(canvas);
+        http.expectOne(take).flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+
+        http.expectNone('/api/templates/t1');
+        expect(importFile).not.toHaveBeenCalled();
+      });
+
+      it('is left to a writer: a viewer does not ask for it', async () => {
+        const canvas = await openNewBoard({}, 'viewer', 't1');
+
+        await connect(canvas);
+
+        http.expectNone(take);
+      });
     });
 
     it('tells the user when the template cannot be applied', async () => {
