@@ -1,0 +1,10 @@
+{
+  "name": "boards-200",
+  "description": "1000 clients on 200 boards (5 per board) for three minutes: the 'many small boards' limit stated in docs/performance.md.",
+  "clients": 1000,
+  "boards": 200,
+  "durationMs": 180000,
+  "rampMs": 60000,
+  "writeEveryMs": 500,
+  "events": []
+}
