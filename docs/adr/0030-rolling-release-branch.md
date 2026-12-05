@@ -1,6 +1,6 @@
 # ADR 0030: A rolling release branch, release milestones and a roadmap of the order
 
-- Status: Accepted
+- Status: Accepted, amended by #888 (no `+semver: minor` commit and no `Minor` increment: the bump comes from the Conventional Commits)
 - Date: 2026-10-31
 - Amends: [ADR 0021](0021-versioning-and-releases.md)
 - Builds on: the release model of [GravionLabs/skills](https://github.com/GravionLabs/skills) (`github-release`, `deliver`)
@@ -38,3 +38,13 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
   ones are in the history of `main`.
 - Every pull request into `release/next` waits for the whole CI, including the image scans. A flaky or slow job now blocks the merge.
 - The `Phase` field of the project board and the M1–M15 milestones stay as history; new issues get a release milestone.
+
+## Amendment (#888): no bump commit, the merge methods
+
+- `github-release finish` adds no `+semver: minor` commit any more, and `GitVersion.yml` gives `release/next` no `Minor` increment: the
+  version comes from the Conventional Commits merged into the branch ([ADR 0021](0021-versioning-and-releases.md), amendment). A `feat:`
+  makes the release a minor, a release of `fix:` only a patch.
+- A pull request into `release/**` is squash-merged, so its checked title is the one commit of the PBI; the release pull request and a
+  hotfix into `main` are merged with a merge commit, so GitVersion and the release notes see every Conventional Commit. The rulesets say
+  so (`allowed_merge_methods`); the owner keeps the bypass for a back-merge of `main` into `release/next`.
+- Since #869 the rulesets require the aggregate check `pr-checks / PR checks` of the shared `pr-checks.yml` instead of `ready`.
