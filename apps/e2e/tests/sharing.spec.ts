@@ -8,6 +8,7 @@ import {
   login,
   loginThroughMicrosoft,
   openBoardList,
+  usablePage,
 } from './helpers.js';
 
 /**
@@ -35,17 +36,25 @@ test.beforeAll(async ({ browser }) => {
   const erika = await loginThroughMicrosoft(browser, PERSON);
   await erika.context().close();
   a = await login(browser, USER_A);
+  await deleteRooms(a);
 });
+
+/** Deletes every room of ours with the name: one left by a run that died half way would make `roomLink` ambiguous. */
+async function deleteRooms(page: Page): Promise<void> {
+  await openBoardList(page);
+  while (await roomLink(page).count()) {
+    const count = await roomLink(page).count();
+    await roomLink(page).first().click();
+    await page.getByRole('button', { name: 'Delete room' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
+    await expect(roomLink(page)).toHaveCount(count - 1);
+  }
+}
 
 test.afterAll(async () => {
   if (a) {
-    await openBoardList(a);
-    if (await roomLink(a).count()) {
-      await roomLink(a).click();
-      await a.getByRole('button', { name: 'Delete room' }).click();
-      await a.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
-      await expect(roomLink(a)).toHaveCount(0);
-    }
+    a = await usablePage(a);
+    await deleteRooms(a);
     await openBoardList(a);
     await deleteBoardsNamed(a, BOARD);
   }

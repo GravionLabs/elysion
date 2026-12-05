@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { USER_A, USER_B, emailOf, login, openBoard } from './helpers.js';
+import { USER_A, USER_B, emailOf, glide, login, openBoard } from './helpers.js';
 
 /**
  * The grid (#753, #754): dots in the board's background, never Excalidraw's lines, snapping that is a setting of its own,
@@ -108,8 +108,8 @@ test('a rectangle snaps to the grid by default, with no line grid showing while 
   await page.getByRole('button', { name: 'Rectangle' }).click();
   await page.mouse.move(413, 337);
   await page.mouse.down();
-  await page.mouse.move(500, 400, { steps: 4 });
-  await page.mouse.move(578, 453, { steps: 4 });
+  await glide(page, { x: 413, y: 337 }, { x: 500, y: 400 });
+  await glide(page, { x: 500, y: 400 }, { x: 578, y: 453 });
   // Excalidraw's grid mode is on now (it is what snaps); its lines would be drawn on the static canvas, far from the rectangle.
   expect(await opaquePixelsInRow(120)).toBe(0);
   await page.mouse.up();
@@ -131,8 +131,8 @@ test('a dragged rectangle aligns its center with another one by default, with a 
   await page.getByRole('button', { name: 'Rectangle' }).click();
   await page.mouse.move(700, 150);
   await page.mouse.down();
-  await page.mouse.move(780, 190, { steps: 4 });
-  await page.mouse.move(850, 230, { steps: 4 });
+  await glide(page, { x: 700, y: 150 }, { x: 780, y: 190 });
+  await glide(page, { x: 780, y: 190 }, { x: 850, y: 230 });
   await page.mouse.up();
   await expect.poll(async () => (await rectangles()).length).toBe(2);
   const second = (await rectangles())[1];
@@ -144,10 +144,11 @@ test('a dragged rectangle aligns its center with another one by default, with a 
   const dx = target + 2 - (second.x + second.width / 2);
   const startX = canvas.x + second.x + second.width / 2;
   const startY = canvas.y + second.y;
+  const middle = { x: startX + dx / 2, y: startY + 5 };
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX + dx / 2, startY + 5, { steps: 4 });
-  await page.mouse.move(startX + dx, startY + 10, { steps: 4 });
+  await glide(page, { x: startX, y: startY }, middle);
+  await glide(page, middle, { x: startX + dx, y: startY + 10 });
   await page.mouse.up();
 
   await expect

@@ -15,6 +15,28 @@ let b: Page;
 let boardUrl: string;
 const BOARD_NAME = 'E2E images';
 
+/**
+ * The color in the middle of the board's PNG export, as `[red, green, blue]`. With one image on the board that is the
+ * middle of the image: the gradient of `makePng`, which a missing file (an empty frame) does not have.
+ */
+async function exportedMiddle(page: Page): Promise<number[]> {
+  return page.evaluate(async () => {
+    const canvas = document.querySelector('elysion-canvas') as HTMLElement & {
+      exportBoard(format: string): Promise<Blob | null>;
+    };
+    const blob = await canvas.exportBoard('png');
+    if (!blob) return [];
+    const bitmap = await createImageBitmap(blob);
+    const copy = document.createElement('canvas');
+    copy.width = bitmap.width;
+    copy.height = bitmap.height;
+    const context = copy.getContext('2d')!;
+    context.drawImage(bitmap, 0, 0);
+    const middle = context.getImageData(bitmap.width / 2, bitmap.height / 2, 1, 1).data;
+    return [middle[0], middle[1], middle[2]];
+  });
+}
+
 /** The size of the board's PNG export in bytes, or 0 when there is nothing to export. */
 async function exportedPngSize(page: Page): Promise<number> {
   return page.evaluate(async () => {
@@ -96,7 +118,10 @@ test('an image inserted by one person shows for the other, and both keep it afte
   await openBoard(b, boardUrl);
   await expect.poll(() => exportedPngSize(a)).toBeGreaterThan(0);
   await expect.poll(() => exportedPngSize(b)).toBeGreaterThan(0);
-  // What B exports is the picture: more than the empty frame a missing file would leave.
-  const size = await exportedPngSize(b);
-  expect(size).toBeGreaterThan(400);
+  // What B exports is the picture, not the empty frame a missing file would leave: its middle has the gradient's middle color
+  // (the size of the PNG says less, WebKit compresses it to under 400 bytes, #968).
+  const [red, green, blue] = await exportedMiddle(b);
+  expect(Math.abs(red - 127)).toBeLessThanOrEqual(4);
+  expect(Math.abs(green - 127)).toBeLessThanOrEqual(4);
+  expect(Math.abs(blue - 160)).toBeLessThanOrEqual(4);
 });

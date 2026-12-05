@@ -43,6 +43,34 @@ export async function login(
 }
 
 /**
+ * Moves the mouse from one point to another in steps, one animation frame each, as a hand does. Playwright's `steps` sends the
+ * moves at once; headless WebKit then hands Excalidraw only some of them, and a drag ends short of where the mouse is (#968).
+ */
+export async function glide(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 8,
+): Promise<void> {
+  for (let step = 1; step <= steps; step++) {
+    await page.mouse.move(
+      from.x + ((to.x - from.x) * step) / steps,
+      from.y + ((to.y - from.y) * step) / steps,
+    );
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+}
+
+/**
+ * The page for an `afterAll`: the same one, or a new page of its context (the same person) when the page crashed or was
+ * closed, so that the clean-up still runs after a test that took the page down.
+ */
+export async function usablePage(page: Page): Promise<Page> {
+  const alive = !page.isClosed() && (await page.evaluate(() => true).catch(() => false));
+  return alive ? page : page.context().newPage();
+}
+
+/**
  * Logs a person in through the identity provider the realm brokers to (the stand-in realm `entra-stub`, ADR 0027): "Microsoft" on
  * Keycloak's page, then the form of the stand-in (the password is the username: `erika`, `emil`). The page has the name of the person.
  */
@@ -228,6 +256,31 @@ export const AXE_ALLOWLIST = [
 
 /** Fails when the page has a violation of the WCAG 2.1 A or AA rules outside the allowlist; `where` names the state in the message. */
 export async function expectAccessible(page: Page, where: string): Promise<void> {
+  if (page.context().browser()?.browserType().name() === 'firefox') {
+    // axe reads ARIA element reflection (`ariaLabelledByElements` and the like) before the attributes; in Playwright's
+    // Firefox a DOM update of the page after such a read crashes the content process (#968). Without the properties axe
+    // reads the attributes, which give the same result. The app itself does not use them.
+    await page.evaluate(() => {
+      for (const name of Object.getOwnPropertyNames(Element.prototype)) {
+        if (/^aria\w+Elements?$/.test(name)) {
+          delete (Element.prototype as unknown as Record<string, unknown>)[name];
+        }
+      }
+    });
+  }
+  // Contrast is measured on the colors the page ends with: a theme switch fades backgrounds (`--transition-fast`) while the
+  // text color changes at once, and WebKit is slow enough for axe to see the first frame of it (#968).
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
   // One `exclude` per entry: a list in one call would be read as a path through shadow roots.
   const builder = AXE_ALLOWLIST.reduce(
     (axe, selector) => axe.exclude(selector),
