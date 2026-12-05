@@ -97,11 +97,11 @@ describe('Toolbar undo, redo and zoom', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset zoom to 100%/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom to fit' }));
 
     expect(onZoom.mock.calls).toEqual([['out'], ['in'], ['reset'], ['fit']]);
-    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' }).textContent).toBe('125%');
+    expect(screen.getByRole('button', { name: /Reset zoom to 100%/ }).textContent).toBe('125%');
   });
 });
 

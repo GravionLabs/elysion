@@ -463,7 +463,7 @@ export function Toolbar({
           <button
             type="button"
             className="elysion-zoom-level"
-            aria-label={t.zoomResetLabel}
+            aria-label={`${percent((zoomPercent ?? 100) / 100)}: ${t.zoomResetLabel}`}
             title={`${t.zoomReset} (${ctrl}+0)`}
             data-testid="elysion-zoom-reset"
             onClick={() => onZoom('reset')}
