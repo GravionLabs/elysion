@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { USER_A, USER_B, emailOf, login, openBoard } from './helpers.js';
+import { USER_A, USER_B, emailOf, login, openBoard, pickTemplate } from './helpers.js';
 
 /**
  * Two people on one board, in two browsers: what the shell and the realtime service do together. The tests of the
@@ -9,8 +9,12 @@ import { USER_A, USER_B, emailOf, login, openBoard } from './helpers.js';
 test.describe.configure({ mode: 'serial' });
 
 const NOTE_TEXT = 'Pairing made the release smooth';
-/** The first note of the Retrospective template, in a 1280x800 window right after the board was made. */
-const FIRST_NOTE = { x: 220, y: 305 };
+/**
+ * The first note of the Retrospective template in a 1280x800 window, in the view a board opens with: all of it in view at no
+ * more than 100 % (#954). Both people open the board that way (A reloads it after the template was applied), so the note is
+ * at the same place for both.
+ */
+const FIRST_NOTE = { x: 360, y: 345 };
 
 let a: Page;
 let b: Page;
@@ -42,12 +46,14 @@ test('a board made from a template can be shared with a second person', async ()
     .first()
     .click();
   await a.getByRole('textbox', { name: 'Board name' }).fill('E2E retrospective');
-  await a.getByText('Retrospective', { exact: true }).click();
+  await pickTemplate(a, 'Retrospective');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a).toHaveURL(/\/board\/[0-9a-f-]+$/);
   boardUrl = a.url();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-  await a.waitForTimeout(3000); // the template is applied by this browser; the view fits to it
+  await a.waitForTimeout(3000); // the template is applied by this browser
+  // Opened again, the board shows all of the template at 100 %: the view B gets too (#954).
+  await openBoard(a, boardUrl);
 
   await a.mouse.dblclick(FIRST_NOTE.x, FIRST_NOTE.y);
   await a.keyboard.type(NOTE_TEXT);
@@ -142,9 +148,10 @@ test('a viewer votes too, and a named voting shows who voted for what', async ()
   await a.mouse.click(FIRST_NOTE.x, FIRST_NOTE.y);
 
   for (const page of [a, b]) {
-    // The two views are not the same size, so the clicks may land on different notes: what counts is the names.
+    // The clicks may land on one note ("Voted by dev1, dev2") or on two: what counts is the names.
     await expect(results(page)).toContainText('2 votes in total');
-    await expect(results(page)).toContainText(`Voted by ${USER_A}`);
-    await expect(results(page)).toContainText(`Voted by ${USER_B}`);
+    for (const user of [USER_A, USER_B]) {
+      await expect(results(page)).toContainText(new RegExp(`Voted by [\\w, ]*\\b${user}\\b`));
+    }
   }
 });

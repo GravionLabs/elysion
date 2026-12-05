@@ -1749,6 +1749,7 @@ export function CanvasApp({
           commentsOpen={commentsOpen}
           onZoom={onZoom}
           zoomPercent={zoomPercent}
+          onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
           menuItems={menuItems}
           readOnly={readOnly}
           imagesEnabled={imagesEnabled}
