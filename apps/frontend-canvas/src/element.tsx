@@ -240,6 +240,17 @@ class ElysionCanvasElement extends HTMLElement {
       : Promise.reject(new Error(this.#notReady()));
   }
 
+  /**
+   * Puts one sticky note per row of a CSV (the sticky-note export of Miro or Mural, or one column of text) on the board (#958): at most 500,
+   * colored by the color column, in a grid around the middle of the view, selected, one undo step. Resolves with the number of notes; rejects
+   * with a message for an unknown header, an empty file, more than 500 notes, a read-only canvas and before the canvas is up.
+   */
+  importCsv(file: Blob): Promise<number> {
+    return this.#controls
+      ? this.#controls.importCsv(file)
+      : Promise.reject(new Error(this.#notReady()));
+  }
+
   /** Adds an .excalidraw file to the board with fresh ids, at the middle of the view, and selects it; one undo step. Resolves with the number of elements added. */
   insertFile(file: Blob): Promise<number> {
     return this.#controls

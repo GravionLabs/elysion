@@ -3331,6 +3331,24 @@
         <target><ph id="0" equiv="count" disp="count"/> Elemente aus <ph id="1" equiv="file" disp="file.name"/> importiert.</target>
       </segment>
     </unit>
+    <unit id="board.notice.csv.one">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
+        <target>1 Haftnotiz aus <ph id="0" equiv="file" disp="file.name"/> hinzugefügt.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.csv.many">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Haftnotizen aus <ph id="1" equiv="file" disp="file.name"/> hinzugefügt.</target>
+      </segment>
+    </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
         <note category="location">src/app/board/board.ts:618</note>

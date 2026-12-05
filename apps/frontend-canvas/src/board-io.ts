@@ -18,6 +18,7 @@ import { framesInOrder, type ExportOptions } from './export-options';
 import { recolor, sceneToStored, storedToScene } from './sticky-dark';
 import { svgsToPdf, type PdfAppendix, type PdfTextPage } from './pdf';
 import { AGENDA_FILE_KEY } from './facilitation/agenda';
+import { layoutNotes, parseStickyCsv } from './csv-import';
 
 export type ExportFormat = 'png' | 'svg' | 'excalidraw' | 'pdf';
 export type { ExportOptions } from './export-options';
@@ -389,6 +390,29 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
   return added.length;
+}
+
+/**
+ * Puts one sticky note per row of a Miro / Mural / plain CSV on the board (#958), in a grid around the middle of the view,
+ * selected, in one undo step. Rejects with a `CsvImportError` for an unknown header, an empty file or more than 500 notes.
+ */
+export async function importCsvNotes(api: ExcalidrawImperativeAPI, file: Blob): Promise<number> {
+  const { notes } = parseStickyCsv(await file.text());
+  const { scrollX, scrollY, zoom, width, height } = api.getAppState();
+  const added = layoutNotes(notes, {
+    x: width / 2 / zoom.value - scrollX,
+    y: height / 2 / zoom.value - scrollY,
+  });
+  api.updateScene({
+    elements: [...api.getSceneElementsIncludingDeleted(), ...added],
+    appState: {
+      selectedElementIds: Object.fromEntries(
+        added.filter((element) => element.type !== 'text').map((element) => [element.id, true]),
+      ),
+    },
+    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+  });
+  return notes.length;
 }
 
 /**

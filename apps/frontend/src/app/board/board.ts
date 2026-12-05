@@ -585,7 +585,7 @@ export class Board {
   }
 
   /**
-   * A file was picked. A PDF is added to the board (the canvas shows its pages to choose from, #725), so nothing is asked here;
+   * A file was picked. A PDF or a CSV of sticky notes is added to the board (for a PDF the canvas shows its pages to choose from, #725), so nothing is asked here;
    * anything else is an .excalidraw file, which replaces what is on the board, so the person is asked first.
    */
   chooseImport(file: File): void {
@@ -594,7 +594,34 @@ export class Board {
       void this.importPdf(file);
       return;
     }
+    if (file.type === 'text/csv' || /\.csv$/i.test(file.name)) {
+      void this.importCsv(file);
+      return;
+    }
     this.pendingImport.set(file);
+  }
+
+  /** A CSV adds sticky notes and replaces nothing (#958), so nothing is asked. */
+  private async importCsv(file: File): Promise<void> {
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas?.importCsv) {
+      this.notice.set(CANVAS_NOT_READY);
+      return;
+    }
+    try {
+      const count = await canvas.importCsv(file);
+      this.notice.set(
+        count === 1
+          ? $localize`:@@board.notice.csv.one:Added 1 sticky note from ${file.name}:file:.`
+          : $localize`:@@board.notice.csv.many:Added ${count}:count: sticky notes from ${file.name}:file:.`,
+      );
+    } catch (error) {
+      this.notice.set(
+        error instanceof Error
+          ? error.message
+          : $localize`:@@board.error.importFailed:The import failed.`,
+      );
+    }
   }
 
   private async importPdf(file: File): Promise<void> {
