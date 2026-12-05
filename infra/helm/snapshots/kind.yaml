@@ -698,6 +698,7 @@ spec:
     average: 10
     burst: 5
     period: 1m
+
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
@@ -712,6 +713,7 @@ metadata:
 spec:
   buffering:
     maxRequestBodyBytes: 8192
+
 ---
 # Source: elysion/templates/edge.yaml
 apiVersion: traefik.io/v1alpha1
