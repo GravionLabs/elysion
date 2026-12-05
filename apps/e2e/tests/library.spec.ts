@@ -60,11 +60,11 @@ const LIBRARY = {
   ],
 };
 
+/** The items of the saved library; -1 while the page navigates (the new tab signs in through the identity provider). */
 const savedItems = (page: Page) =>
-  page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key) ?? '[]').length as number,
-    STORAGE_KEY,
-  );
+  page
+    .evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]').length as number, STORAGE_KEY)
+    .catch(() => -1);
 
 test('a library chosen on the library site is added after the confirmation, and is still there after a reload', async ({
   browser,
