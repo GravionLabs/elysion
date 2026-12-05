@@ -1,5 +1,6 @@
-// Renovate keeps npm packages, NuGet packages, Dockerfile base images and GitHub Actions current: a few grouped pull
-// requests a week, gated by CI, merged by a person (no automerge). See docs/adr/0024-renovate-for-dependency-updates.md.
+// Renovate keeps npm packages, NuGet packages, Dockerfile base images and GitHub Actions current: one grouped pull
+// request a week against release/next (majors apart), gated by CI, merged by a person (no automerge). See
+// docs/adr/0024-renovate-for-dependency-updates.md.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
@@ -9,6 +10,10 @@
     // 7 days minimum release age (security fixes exempt); every foreign action in .github/workflows is pinned to a
     // commit SHA, and Renovate moves SHA and comment together.
     'github>GravionLabs/ci',
+    // Pull requests target release/next (ADR 0030), so no back-merge into release/next after a dependency update; every
+    // minor, patch, pin and digest update and every security fix comes in one pull request, `all non-major
+    // dependencies`. No groupName of our own below: a later rule would split that group again.
+    'github>GravionLabs/ci:release-next',
   ],
   // `chore(deps): …` keeps dependency updates out of the release notes (cliff.toml leaves `chore` out).
   // Issue titles start with their level (AGENTS.md): the dashboard is a PBI.
@@ -21,43 +26,20 @@
   // Raise the range in package.json to the new version instead of leaving it as it was.
   rangeStrategy: 'bump',
   postUpdateOptions: ['pnpmDedupe'],
-  // A known vulnerability gets a pull request at once, outside the schedule.
+  // A known vulnerability joins the grouped pull request at once, outside the schedule.
   vulnerabilityAlerts: { enabled: true, labels: ['security'], schedule: ['at any time'] },
   osvVulnerabilityAlerts: true,
   packageRules: [
-    {
-      groupName: 'angular',
-      // Angular pins the range of TypeScript it supports: they move together.
-      matchPackageNames: [
-        '@angular/{/,}**',
-        '@angular-devkit/{/,}**',
-        '@schematics/angular',
-        'zone.js',
-        'typescript',
-      ],
-    },
     {
       // TypeScript 6 on every app, not 7 (docs/adr/0002-typescript-version-split.md): raise this together with Angular
       // and @nestjs/cli, by hand.
       matchPackageNames: ['typescript'],
       allowedVersions: '<7.0.0',
     },
-    { groupName: 'nestjs', matchPackageNames: ['@nestjs/{/,}**'] },
     {
-      groupName: 'excalidraw',
-      matchPackageNames: [
-        '@excalidraw/{/,}**',
-        'react',
-        'react-dom',
-        '@types/react',
-        '@types/react-dom',
-      ],
-    },
-    {
-      // The linters and the formatter move together and only after a week (ADR 0006 of GravionLabs/skills): oxlint,
-      // oxfmt, oxlint-tsgolint and the Angular plugin of oxlint are pinned to exact versions, because JS plugins are
-      // alpha, and an update must keep the lint probe of apps/frontend green (`pnpm lint`).
-      groupName: 'lint and format',
+      // The linters and the formatter come only after a week (ADR 0006 of GravionLabs/skills): oxlint, oxfmt,
+      // oxlint-tsgolint and the Angular plugin of oxlint are pinned to exact versions, because JS plugins are alpha,
+      // and an update must keep the lint probe of apps/frontend green (`pnpm lint`).
       matchPackageNames: [
         'oxlint',
         'oxfmt',
@@ -70,27 +52,6 @@
       minimumReleaseAge: '7 days',
     },
     {
-      groupName: 'build and test tooling',
-      matchPackageNames: [
-        'vitest',
-        '@vitest/{/,}**',
-        'vite',
-        '@vitejs/{/,}**',
-        'vite-tsconfig-paths',
-        'jsdom',
-        'simple-git-hooks',
-        'lint-staged',
-        'playwright',
-        '@playwright/{/,}**',
-        'vitepress',
-      ],
-    },
-    {
-      groupName: 'types',
-      matchPackageNames: ['@types/{/,}**', '!@types/react', '!@types/react-dom'],
-    },
-    { groupName: 'dotnet', matchManagers: ['nuget'] },
-    {
       // The backend stays on .NET 10 LTS (#947): the 11.0 releases of these packages target .NET 11, so keep them on
       // the 10.x line until .NET 11 is decided.
       matchManagers: ['nuget'],
@@ -102,7 +63,6 @@
       ],
       allowedVersions: '<11.0.0',
     },
-    { groupName: 'github-actions', matchManagers: ['github-actions'] },
     {
       // Node 26 is the LTS of this repository (.nvmrc, the Dockerfiles, CI); a newer line is a decision, not an update.
       matchDatasources: ['docker'],
