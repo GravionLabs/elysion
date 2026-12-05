@@ -10,6 +10,7 @@ import {
   exportBoard,
   exportThumbnail,
   fitInto,
+  importCsvNotes,
   importFile,
   insertFile,
   replaceScene,
@@ -584,5 +585,34 @@ describe('clearScene', () => {
 
   it('is an empty list for an empty scene', () => {
     expect(clearScene([])).toEqual([]);
+  });
+});
+
+describe('importCsvNotes', () => {
+  it('adds one note per row around the view middle in one undo step, keeping the board', async () => {
+    const { api, updateScene } = fakeApi([rect('old')]);
+
+    const count = await importCsvNotes(api, new Blob(['Text,Color\nA,red\nB,blue\n']));
+
+    expect(count).toBe(2);
+    expect(updateScene).toHaveBeenCalledOnce();
+    const call = updateScene.mock.calls[0][0];
+    expect(call.captureUpdate).toBe('IMMEDIATELY');
+    const scene = call.elements as ExcalidrawElement[];
+    expect(scene[0].id).toBe('old');
+    expect(scene.filter((e) => e.type === 'rectangle')).toHaveLength(3);
+    expect(Object.keys(call.appState.selectedElementIds)).toHaveLength(2);
+    // view middle: 1000 / 2 / 2 + 100 = 350, 600 / 2 / 2 + 50 = 200
+    const notes = scene.filter((e) => e.type === 'rectangle' && e.id !== 'old');
+    const midX = notes.reduce((sum, e) => sum + e.x + e.width / 2, 0) / notes.length;
+    expect(midX).toBeCloseTo(350);
+  });
+
+  it('rejects a file it does not know and leaves the board alone', async () => {
+    const { api, updateScene } = fakeApi([]);
+    await expect(importCsvNotes(api, new Blob(['a,b\n1,2']))).rejects.toMatchObject({
+      code: 'unknown',
+    });
+    expect(updateScene).not.toHaveBeenCalled();
   });
 });

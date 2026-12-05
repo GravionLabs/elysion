@@ -1,0 +1,5 @@
+Id,Type,Content,Color,Tags
+1,sticky_note,"First idea",light_yellow,
+2,sticky_note,"Second, with comma",#ff0000,
+3,sticky_note,"Line one
+line two",blue,x

@@ -3259,6 +3259,22 @@
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
       </segment>
     </unit>
+    <unit id="board.notice.csv.one">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
+      </segment>
+    </unit>
+    <unit id="board.notice.csv.many">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
+      </segment>
+    </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
         <note category="location">src/app/board/board.ts:660</note>
