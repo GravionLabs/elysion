@@ -91,6 +91,17 @@ export async function loginThroughMicrosoft(
   return page;
 }
 
+/**
+ * Signs a demo user in once and closes the browser context again, so that Elysion knows them: a person is found in the
+ * Share dialog or in administration only after their first sign-in (on a fresh stack nobody else has made it yet). A spec
+ * that searches for a person calls it in its `beforeAll` (`sharing.spec.ts`, `audit.spec.ts`, `admin.spec.ts`), so that it
+ * passes alone and not only after another spec signed them in.
+ */
+export async function knownPerson(browser: Browser, user: string): Promise<void> {
+  const page = await login(browser, user);
+  await page.context().close();
+}
+
 /** Opens a board and waits until the realtime connection is up. */
 export async function openBoard(page: Page, url: string): Promise<void> {
   await page.goto(url);

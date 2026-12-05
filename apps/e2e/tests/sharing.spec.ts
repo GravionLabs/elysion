@@ -4,7 +4,9 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  USER_B,
   expectAccessible,
+  knownPerson,
   login,
   loginThroughMicrosoft,
   openBoardList,
@@ -35,6 +37,8 @@ test.beforeAll(async ({ browser }) => {
   // Her first sign-in makes her user and her two groups in Elysion; nobody can find them before.
   const erika = await loginThroughMicrosoft(browser, PERSON);
   await erika.context().close();
+  // The search below finds "dev" only once dev2 has signed in (a fresh stack knows nobody before their first sign-in).
+  await knownPerson(browser, USER_B);
   a = await login(browser, USER_A);
   await deleteRooms(a);
 });
