@@ -32,6 +32,27 @@ export const boardListMatcher: UrlMatcher = (segments) => {
  */
 export const boardLeaveGuard: CanDeactivateFn<Board> = (board) => board.prepareToLeave();
 
+/**
+ * The login guard with the address of a person who has just created their account (`?email=`) as Keycloak's `login_hint`, so the
+ * login form has it filled in. The login library passes a route's `data` on as parameters of the authorization request.
+ */
+export function withLoginHint(loginGuard: CanActivateFn): CanActivateFn {
+  return (route, state) => {
+    const email = route.queryParamMap.get('email');
+    if (!email || email.length > 254 || /\s/.test(email)) {
+      return loginGuard(route, state);
+    }
+    const hinted = Object.assign(
+      Object.create(Object.getPrototypeOf(route) as object) as object,
+      route,
+      {
+        data: { ...route.data, login_hint: email },
+      },
+    ) as typeof route;
+    return loginGuard(hinted, state);
+  };
+}
+
 // The route param is called `boardId` so `withComponentInputBinding()` hands it to `Board.boardId`.
 /**
  * The routes, behind a login guard. Everything needs a login: a user who is not signed in is sent to the identity
@@ -51,11 +72,17 @@ export function buildRoutes(loginGuard: CanActivateFn): Routes {
       canActivate: [boardIdGuard, loginGuard],
       canDeactivate: [boardLeaveGuard],
     },
-    // An invitation link (#734): the login guard first, so the link survives the round trip to the identity provider.
+    // An invitation link (#734). No login guard: somebody who is not signed in chooses between signing in and creating an account
+    // (#957, ADR 0035). Signing in goes through `sign-in`, behind the login guard, so the link survives the round trip to the
+    // identity provider; `?email=` (after a sign-up) becomes the login hint.
     {
       path: 'invite/:token',
       loadComponent: () => import('./invite/invite').then((m) => m.Invite),
-      canActivate: [loginGuard],
+    },
+    {
+      path: 'invite/:token/sign-in',
+      loadComponent: () => import('./invite/invite').then((m) => m.Invite),
+      canActivate: [withLoginHint(loginGuard)],
     },
     // Where a deactivated account lands (#668): a message and Log out, nothing else.
     {

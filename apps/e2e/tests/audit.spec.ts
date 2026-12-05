@@ -18,7 +18,8 @@ import {
 test.describe.configure({ mode: 'serial' });
 
 const ADMIN = 'dev';
-const BOARD = 'E2E audit board';
+// The audit log keeps every entry, also of earlier runs and of the other browsers (#968): a name of its own per run.
+const BOARD = `E2E audit board ${Date.now().toString(36)}`;
 
 let owner: Page;
 let admin: Page;

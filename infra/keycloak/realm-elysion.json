@@ -1,6 +1,11 @@
 {
   "realm": "elysion",
+  "displayName": "Elysion",
   "enabled": true,
+  "loginTheme": "elysion",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "de"],
+  "defaultLocale": "en",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
@@ -185,6 +190,15 @@
         }
       ],
       "realmRoles": ["board-user"]
+    },
+    {
+      "username": "service-account-elysion-bff",
+      "enabled": true,
+      "serviceAccountClientId": "elysion-bff",
+      "realmRoles": ["default-roles-elysion"],
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
     },
     {
       "username": "service-account-elysion-integration-example",

@@ -1,0 +1,247 @@
+# Elysion on one host for a small team (ADR 0028, docs/self-hosting.md "Run it with Docker Compose"): an overlay of docker-compose.yml
+# that only overrides it (one stack definition, ADR 0023).
+#
+#   bash scripts/prod-env.sh elysion.example.com id.example.com     # writes .env with generated secrets (from .env.prod.example)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# What it changes against the demo:
+#   - Traefik terminates TLS on 443 with certificates from Let's Encrypt (HTTP-01 on 80, which redirects everything else to https),
+#     for two host names: the application (ELYSION_APP_HOST) and the identity provider (ELYSION_ID_HOST). No dashboard, no API.
+#   - Keycloak runs `start` (production mode) with its host name behind Traefik, which routes only /realms/ and /resources/ to it
+#     (not /admin, not the master realm). The realm is the production one, derived from the development realm by
+#     scripts/build-realm.mjs: no users, no example clients, no password grant.
+#   - Every secret comes from .env, none has a default; `prod-check` (scripts/check-prod-env.sh) refuses to let the stack start
+#     while one is missing, too short or a development value.
+#   - No host port except 80 and 443; the backup runs (the profile `backup` is on).
+#
+# Everything with `:?` must be set in .env; the start fails with the message otherwise.
+
+services:
+  # The guard: every service with a secret, and Traefik, waits for it, so nothing starts with a development value.
+  prod-check:
+    image: alpine:3.23
+    command: ['sh', '/check-prod-env.sh']
+    environment:
+      ELYSION_APP_HOST: ${ELYSION_APP_HOST:?set ELYSION_APP_HOST in .env (the application host name)}
+      ELYSION_ID_HOST: ${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env (the identity provider host name)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      WS_TOKEN_SECRET: ${WS_TOKEN_SECRET:?set WS_TOKEN_SECRET in .env}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+      KEYCLOAK_ADMIN_USER: ${KEYCLOAK_ADMIN_USER:-elysion-bootstrap-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      ELYSION_BFF_CLIENT_SECRET: ${ELYSION_BFF_CLIENT_SECRET:?set ELYSION_BFF_CLIENT_SECRET in .env}
+    volumes:
+      - ./scripts/check-prod-env.sh:/check-prod-env.sh:ro
+    restart: 'no'
+    network_mode: none
+
+  traefik:
+    # The static configuration as flags (not infra/traefik/traefik.yml, which is the demo's): the flags can read .env, the file cannot.
+    # The access log drops what infra/traefik/traefik.yml drops (query parameters, the path, every header but X-Request-Id); keep
+    # the two in step.
+    command:
+      - '--entryPoints.web.address=:80'
+      - '--entryPoints.web.http.redirections.entryPoint.to=websecure'
+      - '--entryPoints.web.http.redirections.entryPoint.scheme=https'
+      - '--entryPoints.web.http.redirections.entryPoint.permanent=true'
+      - '--entryPoints.websecure.address=:443'
+      # The routers name no entry point, so they are all on websecure, with TLS.
+      - '--entryPoints.websecure.asDefault=true'
+      - '--entryPoints.websecure.http.tls=true'
+      - '--entryPoints.metrics.address=:8082'
+      # Let's Encrypt with the HTTP-01 challenge: port 80 must be reachable from the internet and both names must resolve to this host.
+      # The challenge is answered before the redirect to https. The certificates are kept in the volume `letsencrypt`.
+      - '--certificatesResolvers.letsencrypt.acme.email=${ACME_EMAIL:-}'
+      - '--certificatesResolvers.letsencrypt.acme.storage=/letsencrypt/acme.json'
+      - '--certificatesResolvers.letsencrypt.acme.httpChallenge.entryPoint=web'
+      # Let's Encrypt's staging server (https://acme-staging-v02.api.letsencrypt.org/directory) for a first try: no rate limit.
+      - '--certificatesResolvers.letsencrypt.acme.caServer=${ACME_CA_SERVER:-https://acme-v02.api.letsencrypt.org/directory}'
+      - '--providers.docker.endpoint=unix:///var/run/docker.sock'
+      - '--providers.docker.exposedByDefault=false'
+      - '--providers.docker.network=${COMPOSE_PROJECT_NAME}_elysion'
+      - '--providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME}`)'
+      - '--providers.file.directory=/etc/traefik/dynamic'
+      - '--log.level=INFO'
+      - '--accessLog=true'
+      - '--accessLog.format=json'
+      - '--accessLog.fields.defaultMode=keep'
+      - '--accessLog.fields.queryParameters.defaultMode=drop'
+      - '--accessLog.fields.names.RequestPath=drop'
+      - '--accessLog.fields.headers.defaultMode=drop'
+      - '--accessLog.fields.headers.names.X-Request-Id=keep'
+      - '--metrics.prometheus.entryPoint=metrics'
+      - '--metrics.prometheus.addEntryPointsLabels=true'
+      - '--metrics.prometheus.addRoutersLabels=true'
+      - '--metrics.prometheus.addServicesLabels=true'
+    ports: !override
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      !override # Read-only, and Traefik has no dashboard and no API here; still, whoever controls Traefik can read the Docker API (ADR 0028).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/traefik/dynamic:/etc/traefik/dynamic:ro
+      - letsencrypt:/letsencrypt
+    restart: unless-stopped
+    depends_on:
+      prod-check:
+        condition: service_completed_successfully
+
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    restart: unless-stopped
+    depends_on:
+      prod-check:
+        condition: service_completed_successfully
+
+  valkey:
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}
+    depends_on:
+      prod-check:
+        condition: service_completed_successfully
+
+  rustfs:
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    depends_on:
+      prod-check:
+        condition: service_completed_successfully
+
+  # On: a nightly pg_dump of both databases and a copy of the bucket into the volume `backup-data` or BACKUP_PATH. Copy it off the host.
+  backup:
+    profiles: !reset []
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+
+  keycloak-db:
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+  # Writes the production realm (scripts/build-realm.mjs) into the volume Keycloak imports from, instead of the development realms.
+  keycloak-realm:
+    image: node:26-alpine
+    command: ['node', '/elysion/scripts/build-realm.mjs', '/import/realm-elysion.json']
+    volumes:
+      - ./scripts/build-realm.mjs:/elysion/scripts/build-realm.mjs:ro
+      - ./infra/keycloak/realm-elysion.json:/elysion/infra/keycloak/realm-elysion.json:ro
+      - keycloak-import:/import
+    restart: 'no'
+    network_mode: none
+
+  keycloak:
+    # Production mode. The realm is imported once, into an empty database; a later start leaves it as it is.
+    command: ['start', '--import-realm']
+    environment:
+      # The first administrator of the master realm, for the first start only: replace it with a named one and delete it
+      # (docs/self-hosting.md). The admin console is not routed; administer with kcadm.sh inside the container.
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-elysion-bootstrap-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      KC_HOSTNAME: https://${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env}
+      # Traefik terminates TLS and sets X-Forwarded-*; Keycloak listens on plain HTTP inside the network only.
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: 'true'
+      # Requests from inside the network (the services fetch the keys at keycloak:8080, kcadm.sh uses localhost:8080) keep their address.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+      # The placeholders of the production realm (scripts/build-realm.mjs).
+      ELYSION_APP_URL: https://${ELYSION_APP_HOST:?set ELYSION_APP_HOST in .env}
+      ELYSION_BFF_CLIENT_SECRET: ${ELYSION_BFF_CLIENT_SECRET:?set ELYSION_BFF_CLIENT_SECRET in .env}
+      # Microsoft Entra ID (docs/self-hosting.md): off unless .env sets ENTRA_*; without them the realm's own defaults apply, not the
+      # demo's stand-in on localhost.
+      ENTRA_ENABLED: ${ENTRA_ENABLED:-false}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-not-configured}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-not-configured}
+      ENTRA_ISSUER_URL: ${ENTRA_ISSUER_URL:-https://login.microsoftonline.com/organizations/v2.0}
+      ENTRA_AUTH_URL: ${ENTRA_AUTH_URL:-https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize}
+      ENTRA_TOKEN_URL: ${ENTRA_TOKEN_URL:-https://login.microsoftonline.com/organizations/oauth2/v2.0/token}
+      ENTRA_JWKS_URL: ${ENTRA_JWKS_URL:-https://login.microsoftonline.com/organizations/discovery/v2.0/keys}
+      ENTRA_ADMIN_GROUP_ID: ${ENTRA_ADMIN_GROUP_ID:-00000000-0000-0000-0000-000000000000}
+      # Only the development realms read these; the production realm has its own placeholders above.
+      ELYSION_DEV_APP_URL: !reset null
+      ELYSION_DEV_FRONTEND_URL: !reset null
+      ELYSION_DEV_KEYCLOAK_URL: !reset null
+    ports: !reset []
+    volumes: !override
+      - keycloak-import:/opt/keycloak/data/import:ro
+    restart: unless-stopped
+    depends_on:
+      keycloak-realm:
+        condition: service_completed_successfully
+    labels:
+      - 'traefik.enable=true'
+      # Login, tokens, keys, the account pages and their assets; not /admin and not the master realm (ADR 0028).
+      - 'traefik.http.routers.keycloak.rule=Host(`${ELYSION_ID_HOST}`) && (PathPrefix(`/realms/`) || PathPrefix(`/resources/`)) && !PathPrefix(`/realms/master`)'
+      - 'traefik.http.routers.keycloak.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.keycloak.middlewares=hsts'
+      - 'traefik.http.services.keycloak.loadbalancer.server.port=8080'
+      # Strict-Transport-Security without includeSubDomains (ADR 0028), replacing the one Keycloak and the frontend's nginx send.
+      - 'traefik.http.middlewares.hsts.headers.stsSeconds=${HSTS_MAX_AGE:-604800}'
+      - 'traefik.http.middlewares.hsts.headers.forceSTSHeader=true'
+
+  business-backend:
+    environment:
+      ConnectionStrings__Elysion: Host=postgres;Port=5432;Database=elysion;Username=elysion;Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      OIDC_ISSUER_URL: https://${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env}/realms/elysion
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+    restart: unless-stopped
+
+  bff:
+    environment:
+      OIDC_ISSUER_URL: https://${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env}/realms/elysion
+      WS_TOKEN_SECRET: ${WS_TOKEN_SECRET:?set WS_TOKEN_SECRET in .env}
+    restart: unless-stopped
+    labels:
+      - 'traefik.http.routers.bff.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/api`)'
+      - 'traefik.http.routers.bff.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.csp-report.rule=Host(`${ELYSION_APP_HOST}`) && Path(`/api/csp-report`)'
+      - 'traefik.http.routers.csp-report.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.bff-invitation-accept.rule=Host(`${ELYSION_APP_HOST}`) && PathRegexp(`^/api/invitations/[^/]+/accept$`)'
+      - 'traefik.http.routers.bff-invitation-accept.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.public-api.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/public/v1`)'
+      - 'traefik.http.routers.public-api.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      # The application is same-origin; CORS only for the origins you add.
+      - 'traefik.http.middlewares.cors.headers.accessControlAllowOriginList=${CORS_ALLOWED_ORIGINS:-https://${ELYSION_APP_HOST}}'
+      # HSTS without includeSubDomains (ADR 0028): the rest of the domain is not Elysion's to commit.
+      - 'traefik.http.middlewares.security-headers.headers.stsSeconds=${HSTS_MAX_AGE:-604800}'
+      - 'traefik.http.middlewares.security-headers.headers.stsIncludeSubdomains=false'
+
+  realtime:
+    environment:
+      REDIS_URL: redis://:${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}@valkey:6379
+      WS_TOKEN_SECRET: ${WS_TOKEN_SECRET:?set WS_TOKEN_SECRET in .env}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+    restart: unless-stopped
+    labels:
+      - 'traefik.http.routers.realtime.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/yjs`)'
+      - 'traefik.http.routers.realtime.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+
+  frontend:
+    environment:
+      OIDC_ISSUER_URL: https://${ELYSION_ID_HOST:?set ELYSION_ID_HOST in .env}/realms/elysion
+      # One week for a first deployment; raise it to 31536000 once everything works (docs/self-hosting.md).
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-604800}
+    restart: unless-stopped
+    depends_on:
+      prod-check:
+        condition: service_completed_successfully
+    labels:
+      - 'traefik.http.routers.frontend.rule=Host(`${ELYSION_APP_HOST}`)'
+      - 'traefik.http.routers.frontend.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.frontend.middlewares=hsts'
+      - 'traefik.http.routers.frontend-invite.rule=Host(`${ELYSION_APP_HOST}`) && PathPrefix(`/invite/`)'
+      - 'traefik.http.routers.frontend-invite.tls.certResolver=${TLS_CERT_RESOLVER-letsencrypt}'
+      - 'traefik.http.routers.frontend-invite.middlewares=hsts'
+
+volumes:
+  letsencrypt:
+  keycloak-import:

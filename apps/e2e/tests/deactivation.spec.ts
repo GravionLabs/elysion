@@ -8,6 +8,7 @@ import {
   expectAccessible,
   login,
   openBoardList,
+  usablePage,
 } from './helpers.js';
 
 /**
@@ -41,7 +42,8 @@ async function openPerson(name: string): Promise<void> {
 
 test.afterAll(async () => {
   if (admin) {
-    // The person must not stay deactivated when a test failed half way.
+    // The person must not stay deactivated when a test failed half way, even one that took the page down.
+    admin = await usablePage(admin);
     await openPerson(USER_B);
     const reactivate = admin.getByRole('button', { name: 'Reactivate', exact: true });
     if (await reactivate.count()) {

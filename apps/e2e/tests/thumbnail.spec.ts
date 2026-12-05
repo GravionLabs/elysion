@@ -9,6 +9,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -55,17 +56,20 @@ test('an editor who leaves a drawn board makes the picture of its card', async (
   await a.getByTestId('elysion-tool-rectangle').click();
   await a.mouse.move(box.x + 300, box.y + 200);
   await a.mouse.down();
-  await a.mouse.move(box.x + 520, box.y + 330, { steps: 6 });
+  await glide(a, { x: box.x + 300, y: box.y + 200 }, { x: box.x + 520, y: box.y + 330 }, 6);
   await a.mouse.up();
   await a.waitForTimeout(500);
 
   const stored = a.waitForResponse((r) => isThumbnailPut(r.request()));
+  await a.getByRole('link', { name: 'Elysion: all boards' }).click();
+  expect((await stored).status()).toBe(204);
+
+  // The picture is stored in the background while the list loads: a list that was faster than the upload shows the initials
+  // until it is loaded again (#968 found it), so the list is loaded once more after the upload.
   const shown = a.waitForResponse(
     (r) => r.request().method() === 'GET' && /\/api\/boards\/[^/]+\/thumbnail/.test(r.url()),
   );
-  await a.getByRole('link', { name: 'Elysion: all boards' }).click();
-
-  expect((await stored).status()).toBe(204);
+  await openBoardList(a);
   const answer = await shown;
   expect(answer.status()).toBe(200);
   expect(answer.headers()['content-type']).toBe('image/png');
