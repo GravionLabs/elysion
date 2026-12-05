@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 
 using Serilog.Context;
@@ -27,6 +28,8 @@ public sealed partial class RequestIdMiddleware(RequestDelegate next)
         var incoming = context.Request.Headers[HeaderName].ToString();
         var requestId = IsValid(incoming) ? incoming : Guid.NewGuid().ToString("D");
         context.Response.Headers[HeaderName] = requestId;
+        // The request's span, when tracing is on (#891): its children get the id from it (ElysionSpanProcessor).
+        Activity.Current?.SetTag(Tracing.RequestIdAttribute, requestId);
         using (LogContext.PushProperty(PropertyName, requestId))
         {
             await next(context);
