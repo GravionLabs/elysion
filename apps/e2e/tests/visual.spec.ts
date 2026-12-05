@@ -21,6 +21,8 @@ import {
  * sample board, or one this spec makes), so the empty room shows "No boards in this room yet", not the first-run "No boards yet".
  */
 test.describe.configure({ mode: 'serial' });
+// The baselines are Chromium's; Firefox and WebKit render text differently (#968).
+test.skip(({ browserName }) => browserName !== 'chromium', 'baselines are Chromium only');
 
 const ROOM = 'E2E visual room';
 const BOARD_A = 'E2E visual board';
