@@ -1,7 +1,8 @@
 # Self-hosting Elysion
 
-Elysion is a **pre-release**. It runs end to end and the images are published, but the stack in this repository is a
-demo and a development setup; production is Kubernetes through the Helm chart. This page says how to run the published images as a demo and how to install the chart.
+Elysion is a **pre-release**. It runs end to end and the images are published. `docker-compose.yml` is a demo and a development setup;
+production is Kubernetes through the Helm chart, or, for a small team on one host, Docker Compose with the production overlay
+(`docker-compose.prod.yml`). This page says how to run the published images as a demo, how to install the chart and how to run the overlay.
 
 ## The images
 
@@ -34,15 +35,16 @@ Then open <http://localhost> and log in as `dev`, `dev1` or `dev2` (the password
 to pin one (`ELYSION_VERSION=0.1.0-beta.126`). Settings (`ELYSION_VERSION`, ports) can also go into a `.env` (copy `.env.example`). `pnpm demo` builds the images from the checkout instead.
 `docker compose down` stops it, and `down -v` also forgets the data.
 
-This is the demo: plain HTTP, development values, a Keycloak in development mode. For anything real see [Run it in Kubernetes](#run-it-in-kubernetes).
+This is the demo: plain HTTP, development values, a Keycloak in development mode. For anything real see [Run it in Kubernetes](#run-it-in-kubernetes)
+or [Run it with Docker Compose](#run-it-with-docker-compose).
 
 The stack is Traefik (port 80), the four images, Postgres, Valkey (its own, for the realtime service), RustFS (the object store that keeps the images of boards) and Keycloak (port 8081,
 admin console `admin` / `admin`). The business backend applies its database migrations when it starts.
 
 ## Run it in Kubernetes
 
-Production is Kubernetes through the Helm chart (`infra/helm/elysion`, [ADR 0018](adr/0018-kubernetes-packaging.md)); the compose stack above is the demo and
-stays on plain HTTP with development values. The topology is decided in [ADR 0028](adr/0028-production-topology-tls-and-keycloak.md): the application on
+Kubernetes through the Helm chart (`infra/helm/elysion`, [ADR 0018](adr/0018-kubernetes-packaging.md)) is the main production path; the compose stack above is the demo and
+stays on plain HTTP with development values (one host for a small team: [Run it with Docker Compose](#run-it-with-docker-compose)). The topology is decided in [ADR 0028](adr/0028-production-topology-tls-and-keycloak.md): the application on
 one host name (`elysion.example` below), the identity provider on its own (`id.example`), both behind Traefik with TLS, and **Keycloak run by you**, not by the
 chart. The chart has been run on a local kind cluster ([infra/kind](../infra/kind/README.md)) and has not yet been run on a managed cluster.
 
@@ -191,6 +193,94 @@ or S3 key is changed at its owner first and in the Secret second.
 
 Not part of this yet: Keycloak as an optional part of the chart, and Microsoft Entra ID without Keycloak (with Keycloak: [Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id)) ([ADR 0028](adr/0028-production-topology-tls-and-keycloak.md),
 [ADR 0027](adr/0027-enterprise-sign-in-groups-and-administration.md)).
+
+## Run it with Docker Compose
+
+For a small team on **one host** (a VM with Docker and Compose 2.24 or later): the demo's `docker-compose.yml` with the production overlay
+`docker-compose.prod.yml` on top, which only overrides it ([ADR 0028](adr/0028-production-topology-tls-and-keycloak.md)). It has the topology of the
+chart: the application on one host name, Keycloak on its own, both behind Traefik with TLS. Unlike the chart, everything runs on that host: Postgres,
+Valkey, RustFS, Keycloak and the backup. The Helm chart stays the main path; choose it when you need more than one host or more than one replica.
+
+### What you bring
+
+| You need                                                               | Why                                                                                                                          |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A host with Docker, Compose 2.24 or later, `git`, `bash` and `openssl` | The stack mounts the Traefik middlewares, the realm and two scripts from a checkout of this repository.                      |
+| Two DNS names to the host: `elysion.example.com` and `id.example.com`  | The application and Keycloak. Sibling subdomains of one domain, so that cookies stay first-party.                            |
+| Ports **80 and 443** open to the internet                              | Let's Encrypt checks the names on port 80 (HTTP-01); everything else on 80 is redirected to 443. No other port is published. |
+| A second disk or another machine for the backups                       | The backup runs on the same host; copy it away ([Back up and restore](#back-up-and-restore)).                                |
+
+### 1. Settings and secrets
+
+```sh
+git clone https://github.com/GravionLabs/elysion.git && cd elysion && git checkout <tag>
+bash scripts/prod-env.sh elysion.example.com id.example.com ops@example.com
+```
+
+`scripts/prod-env.sh` writes `.env` (mode 600) from [`.env.prod.example`](../.env.prod.example): the two host names, the address for Let's Encrypt's
+notices and a random value for every secret (the database, Valkey, RustFS, the two token secrets, the BFF client's secret and Keycloak's first
+administrator). It never overwrites a `.env`. Pin `ELYSION_VERSION` to a version and read the rest of the file: HSTS, the backup's schedule and path,
+and Microsoft Entra ID ([Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id), set before the first start). **Back up `.env`**: the
+database and the object store only open with the secrets they were made with.
+
+### 2. Start
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+```
+
+What starts, on top of the demo's services:
+
+- **`prod-check`** ([`scripts/check-prod-env.sh`](../scripts/check-prod-env.sh)) runs first, and every service with a secret waits for it: a secret that is
+  missing, shorter than 32 characters (the S3 key 16) or a value of the demo (`dev-only-…`, `elysion123`, `elysion-bff-dev-secret`, `admin`,
+  `localhost`, the placeholder `generate`) stops the start with the name of the variable. A missing variable already stops `docker compose`.
+- **Traefik** on 80 and 443, without dashboard and API, gets a certificate for each host name from Let's Encrypt (kept in the volume `letsencrypt`).
+  Try with Let's Encrypt's staging server first (`ACME_CA_SERVER` in `.env`) when you are not sure the names resolve: the production server
+  limits failed attempts.
+- **Keycloak** in production mode (`start`), `KC_HOSTNAME=https://id.example.com`, behind Traefik, which routes **only `/realms/` and `/resources/`**: the
+  admin console and the master realm are not reachable from outside. The realm is the production realm (`scripts/build-realm.mjs`: no users, no example
+  clients, no password grant), written by the one-off service `keycloak-realm` and imported on the first start.
+- **The backup** (the `backup` profile is on): `pg_dump` of both databases and a copy of the bucket every night at 3:00, kept 14 days.
+- HSTS of one week (`HSTS_MAX_AGE=604800`) on both hosts, without `includeSubDomains`; raise it to `31536000` once everything works.
+
+`POSTGRES_PASSWORD` takes effect on an empty database volume only: start the overlay on a new project, not on the volumes of the demo.
+
+### 3. The first administrator and the users
+
+The admin console is not routed. Administer Keycloak with `kcadm.sh` in its container, as the bootstrap administrator of `.env`:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec keycloak bash
+kcadm.sh config credentials --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+kcadm.sh create users -r elysion -s username=anna -s email=anna@example.com -s emailVerified=true -s enabled=true
+kcadm.sh set-password -r elysion --username anna --new-password '<a password>' --temporary
+kcadm.sh add-roles -r elysion --uusername anna --rolename board-user     # elysion-admin for an administrator of Elysion
+```
+
+Replace the bootstrap administrator with a named one in the master realm (`kcadm.sh create users -r master ...`, role `admin`) and delete it, as
+Keycloak's own guidance says. For the admin console itself, open an SSH tunnel to the container's port (`docker compose ... port` does not help: it
+publishes nothing): `ssh -L 8081:<the container's address>:8080 <host>`, then `http://localhost:8081/admin/`. Or switch on Microsoft Entra ID and let
+people sign in with their company account.
+
+### 4. Check it
+
+Open `https://elysion.example.com`, log in, create a board and open it in a second browser. `http://elysion.example.com` redirects;
+`https://id.example.com/admin/` is a `404`; `https://elysion.example.com/api/boards` without a token is a `401`.
+`bash scripts/prod-smoke.sh elysion.example.com id.example.com` runs the demo's end-to-end check against the overlay, but it adds three users and turns the
+password grant on for its run: use it on a stack you can throw away (with `TLS_CERT_RESOLVER=` in `.env` Traefik serves its own self-signed certificate,
+and `HTTP_PORT` and `HTTPS_PORT` move the two ports, for a rehearsal next to another stack).
+
+### Update and back up
+
+Set the new `ELYSION_VERSION` in `.env`, then `docker compose -f docker-compose.yml -f docker-compose.prod.yml pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
+([Update](#update): read the notes first, take a backup first). The backup is the `backup` service of [Back up and restore](#back-up-and-restore); restore with
+`COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml bash scripts/restore.sh latest`.
+
+### What it does not do
+
+One host, one replica of everything: no high availability. The Docker socket is mounted into Traefik (read-only, no dashboard, no API), so whoever takes over
+Traefik can read every container's environment; the chart does not have this ([ADR 0028](adr/0028-production-topology-tls-and-keycloak.md)). A certificate
+of your own CA instead of Let's Encrypt is not built in. The overlay has no alerts: [Watch it](#watch-it) is a development setup (ports on the loopback, a default login).
 
 ## Taking a person off
 

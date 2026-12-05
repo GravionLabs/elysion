@@ -2,6 +2,7 @@
 
 - Status: Accepted (2026-10-10, by the product owner; on 2026-10-09 the owner had answered the open questions: **compose is for development and the demo, production is Kubernetes through the Helm chart**)
 - Date: 2026-10-09
+- Amended: 2026-12-05 by #966 (Feature #943): Docker Compose gets a production overlay for one host next to the chart, see [Amendment](#amendment-2026-12-05-a-production-overlay-for-docker-compose)
 - Issues: #672 (Feature #671, Epic #670); implemented in #673
 - Builds on: [ADR 0014](0014-keycloak-identity-provider.md) (Keycloak, the realm as a file), [ADR 0018](0018-kubernetes-packaging.md) (the chart deploys the four services only), [ADR 0023](0023-own-valkey-one-compose-file.md) (one stack definition), ADR 0027 (enterprise sign-in, Proposed in #747) (brokering needs a public Keycloak)
 
@@ -125,7 +126,7 @@ the environment set (`ELYSION_APP_URL`, `ELYSION_BFF_CLIENT_SECRET`), and adds t
 ## Decision (proposed)
 
 1. **Production is Kubernetes through the Helm chart; compose is for development and the demo** (the owner's answer). There is no production compose
-   overlay.
+   overlay. _Amended 2026-12-05: the chart stays the main path and Compose has a production overlay for one host ([Amendment](#amendment-2026-12-05-a-production-overlay-for-docker-compose))._
 2. **Keycloak on its own host name behind the ingress (B)**, sibling subdomains of one registrable domain, run by the operator next to the release; **only
    `/realms/` and `/resources/` are routed**, the admin console is internal; an external provider (C) needs nothing else. Elysion documents Keycloak's
    settings and ships the realm. The demo keeps `localhost:8081` and `start-dev`.
@@ -143,7 +144,8 @@ the environment set (`ELYSION_APP_URL`, `ELYSION_BFF_CLIENT_SECRET`), and adds t
 
 ## Rejected options
 
-- **A production compose overlay with ACME in Traefik and required-secret variables:** drafted first, dropped on the owner's answer. A single-host
+- **A production compose overlay with ACME in Traefik and required-secret variables:** drafted first, dropped on the owner's answer (_taken up again
+  by the [Amendment](#amendment-2026-12-05-a-production-overlay-for-docker-compose) of 2026-12-05_). A single-host
   compose production would be a second production target to build, document and keep secure (its Docker socket, its backup, its upgrades) for a use that
   is not planned.
 - **A (a path of the app host):** a build-time option of Keycloak and a prefix that every redirect, asset and the frontend's authority must honour; the
@@ -187,3 +189,35 @@ the environment set (`ELYSION_APP_URL`, `ELYSION_BFF_CLIENT_SECRET`), and adds t
 ## Decision
 
 _Accepted by the product owner on 2026-10-10 as written under "Decision (proposed)", with the follow-ups above. `needs-decision` is removed from #672; #673 is rewritten for the Helm chart._
+
+## Amendment (2026-12-05): a production overlay for Docker Compose
+
+**Owner decision (#966, Feature #943), for 1.0: both production paths.** Helm stays the main path, checked on a real cluster; Compose gets a
+production overlay for a small team on one VM. That reverses decision 1 and the first rejected option for Compose only; everything else above
+stands, and the overlay has the same topology as the chart.
+
+- **One stack definition** ([ADR 0023](0023-own-valkey-one-compose-file.md)): `docker-compose.prod.yml` only overrides `docker-compose.yml`
+  (`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`); the services, images and routes stay in the one file. It uses Compose's
+  `!override` and `!reset` (Compose 2.24 or later) to drop what the demo publishes.
+- **Host names:** as decision 2, the application (`ELYSION_APP_HOST`) and Keycloak (`ELYSION_ID_HOST`) on two sibling host names. Every router of the
+  demo gets a `Host(...)` rule. Keycloak's router takes **only `/realms/` and `/resources/`, not `/realms/master`**; the admin console is not routed.
+- **TLS: ACME in Traefik, HTTP-01**, unlike the chart (decision 3): on one host there is no cert-manager, and HTTP-01 needs no DNS credentials. Port 80
+  answers the challenge and redirects everything else to 443 permanently; the certificates are in a volume. `TLS_CERT_RESOLVER=` (empty) leaves
+  Traefik's own self-signed certificate, for a rehearsal or a test; a certificate of the operator's CA is not built in. HSTS as decision 3 (one week
+  to start, no `includeSubDomains`, no `preload`), set by a Traefik middleware on both hosts, so it replaces the header with `includeSubDomains`
+  that Keycloak and the frontend's nginx send by themselves.
+- **Traefik's static configuration** is given as flags in the overlay, not as a second file: the flags can read `.env` (the project name in the
+  provider's constraint, the ACME server). No dashboard, no API. **The Docker socket stays** (read-only): the Docker provider is what lets the overlay
+  reuse the demo's routes, and a file provider would be a second definition of all of them. This is the one accepted difference from the chart's
+  edge: whoever takes over Traefik can read the containers' environment.
+- **Keycloak:** `start`, `KC_HOSTNAME=https://<identity host>`, `KC_PROXY_HEADERS=xforwarded`, HTTP inside the network only,
+  `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` (the services fetch keys at `keycloak:8080`, `kcadm.sh` works at `localhost:8080`). The realm is the
+  production realm of decision 5, built by `scripts/build-realm.mjs` in a one-off container into the volume Keycloak imports from, with
+  `ELYSION_APP_URL` and `ELYSION_BFF_CLIENT_SECRET` from `.env`. The bootstrap administrator is not called `admin`; it is replaced as above.
+- **Secrets** (decision 6): no default in the overlay; `scripts/prod-env.sh` writes `.env` from `.env.prod.example` with random values, and the
+  one-off service `prod-check` (`scripts/check-prod-env.sh`), which every service with a secret waits for, refuses a missing, short or development
+  value. A test (`.github/scripts/prod-overlay.test.mjs`) renders the overlay and fails on any value that `infra/helm/check-no-dev-values.sh`
+  refuses in the chart.
+- **Host ports:** 80 and 443 only. **The backup** (the `backup` profile) is on.
+- **Tests:** `scripts/prod-smoke.sh` runs `scripts/demo-smoke.sh` against the overlay with throwaway users (the production realm has none and no
+  password grant). The CI job that starts the overlay with a self-signed certificate and runs it is a workflow change and has its own PBI.
