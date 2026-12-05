@@ -19,7 +19,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 ## Typography
 
 - The shell and the canvas UI use Inter (`--font-sans`, variable, self-hosted in `apps/frontend/public/fonts/`, no third-party font host); the Excalidraw drawing fonts are unchanged. Code uses the monospace default.
-- Sizes come from the type scale in the token file (`--text-xs` 11 px to `--text-2xl` 20 px); the top bar and menus use 14 px for labels and 600 weight for titles, as in `topbar/top-bar.scss`.
+- Sizes come from the type scale in the token file (`--text-2xs` 10 px to `--text-4xl` 28 px); the top bar and menus use 14 px for labels and 600 weight for titles, as in `topbar/top-bar.scss`.
 - Body text and line length: `Open: minimum body size and maximum line length, not yet set.`
 
 ## Spacing

@@ -28,7 +28,7 @@
 
 .elysion-canvas .elysion-pdf-dialog h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   overflow-wrap: anywhere;
 }
 
@@ -59,7 +59,7 @@
   flex-direction: column;
   gap: 0.25rem;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--text-m);
   cursor: pointer;
 }
 

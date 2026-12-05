@@ -36,7 +36,7 @@ import { RouterLink } from '@angular/router';
     }
 
     .app-title {
-      font-size: 15px;
+      font-size: var(--text-base);
       font-weight: 700;
       letter-spacing: -0.01em;
     }

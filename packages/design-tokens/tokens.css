@@ -55,12 +55,19 @@
 
   /* Typeface (Inter is served by apps/frontend, @font-face in its styles.scss) and type scale. */
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --text-2xs: 10px;
   --text-xs: 11px;
   --text-s: 12px;
   --text-m: 13px;
   --text-l: 14px;
+  --text-base: 15px;
   --text-xl: 16px;
+  --text-lg: 17px;
+  --text-icon-s: 18px;
   --text-2xl: 20px;
+  --text-3xl: 22px;
+  --text-icon-l: 26px;
+  --text-4xl: 28px;
 
   --transition-fast: 0.12s ease;
 }

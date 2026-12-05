@@ -73,7 +73,7 @@
 .elysion-canvas .elysion-comments__header h2 {
   flex: 1;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
