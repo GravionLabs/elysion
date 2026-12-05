@@ -145,8 +145,10 @@ change in Entra reaches Elysion within the realm's SSO session maximum, **8 hour
 `ENTRA_ENABLED` is `true`); the identity provider mappers `groups` (the claim `groups` into the user attribute `groups`) and `administrators` (members of
 the group `ENTRA_ADMIN_GROUP_ID` get the realm role `elysion-admin`, re-evaluated at every login); a protocol mapper `groups` on `elysion-frontend` that
 puts the attribute into the **access token** as the multi-valued claim `groups`; the realm role `elysion-admin` (the development user `dev` has it); and
-the first-login flow `elysion first broker login`, which creates the Keycloak user or links the person to the one with the same e-mail address (the provider
-has `trustEmail`: use it only with an app registration for a **single tenant**, whose e-mail addresses the company controls). Keycloak substitutes the
+the first-login flow `elysion first broker login`, which creates the Keycloak user or, when one with the same e-mail address exists, links the person to it
+**only after they confirmed the link and signed in with that account's password** (`idp-confirm-link` and `idp-username-password-form`, #972: a silent
+link would hand the company account to whoever made a local account with the address first, for example by sign-up from an invitation link). The provider
+has `trustEmail`: use it only with an app registration for a **single tenant**, whose e-mail addresses the company controls. Keycloak substitutes the
 `${ENTRA_...}` placeholders from its environment when it imports the file; an import only happens for a realm that does not exist, so a change needs a
 fresh `keycloak` database (ADR 0014).
 
@@ -169,7 +171,7 @@ was called on: the browser follows `ENTRA_AUTH_URL` on `localhost:8081`, Keycloa
 as `OIDC_JWKS_URI`). The compose file defaults all `ENTRA_*` to these values, so `pnpm dev:infra` and `pnpm dev:stack` show "Microsoft" on the login page. The
 stand-in cannot show Entra's own claim shapes (the overage pointer, `upn`, a missing `email`); those are checked once by hand against a real tenant.
 
-**Deactivating a person** (#668). An administrator can switch a person off in Elysion (the admin Users page, `POST /admin/users/{id}/deactivate`): every request of theirs is refused with `403` (`account-deactivated`), they are not found by the people search and stay in member lists as "deactivated", and an open board connection ends at the realtime service's next membership check. **Elysion does not change Keycloak or Entra** (it has no administrator credentials for them), so the account must also be **disabled at the identity provider**: Elysion's switch does not stop the person from signing in there or from using other applications, and the identity provider's switch alone leaves the person's Elysion access alive until their token and the realm's SSO session (8 hours) run out. Both together cut the person off at once and for good. What the person owned is handed over by an administrator (`POST /admin/boards/transfer`); until then it stays where it is.
+**Deactivating a person** (#668). An administrator can switch a person off in Elysion (the admin Users page, `POST /admin/users/{id}/deactivate`): every request of theirs is refused with `403` (`account-deactivated`), they are not found by the people search and stay in member lists as "deactivated", and an open board connection ends at the realtime service's next membership check. **Elysion does not change Keycloak or Entra** (the one credential it has, the BFF's for sign-up, only ever creates people), so the account must also be **disabled at the identity provider**: Elysion's switch does not stop the person from signing in there or from using other applications, and the identity provider's switch alone leaves the person's Elysion access alive until their token and the realm's SSO session (8 hours) run out. Both together cut the person off at once and for good. What the person owned is handed over by an administrator (`POST /admin/boards/transfer`); until then it stays where it is.
 
 **The shell and the person's name** (#644). With `AUTH_IDP_HINT` (the frontend container; Helm `oidc.idpHint`; the `idpHint` of `/auth-config.json`) the shell
 adds `kc_idp_hint=<alias>` to the authorization request, and Keycloak forwards to that identity provider without showing its own page; empty means
@@ -178,6 +180,32 @@ Keycloak's page with the "Microsoft" button. **One name everywhere:** the shell 
 which is what Entra makes of it), then `name`; else `name`, `preferred_username`, `email`, `sub`. **Logging out** ends the Keycloak session as before and does
 not log the person out of Entra ID (that would end their Office session); a second click on "Microsoft" does not ask for the password again. The identity
 provider a person used is not shown in the user menu: it would need a Keycloak mapper for `identity_provider` and is not worth it yet.
+
+## Sign-up from an invitation link
+
+Decided in [ADR 0035](../adr/0035-sign-up-from-an-invitation-link.md) (Proposed), #957. The realm keeps **`registrationAllowed: false`**: Keycloak's own
+registration page answers "registration not allowed" to everybody. A person without an account opens an invitation link (#734), chooses **Create an account**
+on its page and sends name, address and password to the BFF's public `POST /api/sign-up`. The business backend reserves one account of the link (it must work,
+and a link with a number of uses makes at most that many accounts); then the BFF creates the person through Keycloak's Admin REST API with the **service
+account of its client `elysion-bff`**, which has the one client role `realm-management` / `manage-users` (in the development realm and in the release's
+production realm, `scripts/build-realm.mjs` keeps that service-account user). The person then signs in on Keycloak's page and the link is used as for anybody.
+
+- **E-mail verification follows the realm:** the account is made with `emailVerified: false`; with the realm's `verifyEmail` on, Keycloak asks for it at the
+  first login (it needs the realm's SMTP settings); off, as in the development realm, it does not. Keycloak's password policy applies (the release's
+  production realm: at least 8 characters, not the username or the address, and brute-force protection, #972).
+- **Until it is verified the address is not the person's in Elysion** (#972): the business backend keeps no e-mail address of a token whose
+  `email_verified` is `false` (`UserProvisioningService`). So an account made with somebody else's address is not found by "add a member by e-mail", does
+  not adopt the directory's pending groups of that address (#667) and shows its name only. A token without the claim keeps today's trust in the address.
+- **An address that has an account is refused** (`409`): a deactivated person (#668) or one disabled at Keycloak cannot make a second account with it.
+- **The secret of `elysion-bff` can manage every user of the realm**: keep it like the other secrets. Without it sign-up is off (`503`); a deployment that
+  signs in only through Entra ID leaves it unset.
+
+| Variable                 | Read by | Meaning                                                                                                           |
+| ------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `KEYCLOAK_URL`           | BFF     | Where the BFF reaches Keycloak, without `/realms`: `http://keycloak:8080` in compose. Required with the secret    |
+| `KEYCLOAK_REALM`         | BFF     | The realm, `elysion` by default                                                                                   |
+| `KEYCLOAK_CLIENT_ID`     | BFF     | The confidential client whose service account creates people, `elysion-bff` by default                            |
+| `KEYCLOAK_CLIENT_SECRET` | BFF     | Its secret (`ELYSION_BFF_CLIENT_SECRET` of the realm import; `elysion-bff-dev-secret` in development); unset: off |
 
 ## Who does what
 

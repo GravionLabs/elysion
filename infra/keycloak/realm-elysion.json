@@ -1,6 +1,11 @@
 {
   "realm": "elysion",
+  "displayName": "Elysion",
   "enabled": true,
+  "loginTheme": "elysion",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "de"],
+  "defaultLocale": "en",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
@@ -187,6 +192,15 @@
       "realmRoles": ["board-user"]
     },
     {
+      "username": "service-account-elysion-bff",
+      "enabled": true,
+      "serviceAccountClientId": "elysion-bff",
+      "realmRoles": ["default-roles-elysion"],
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
+    },
+    {
       "username": "service-account-elysion-integration-example",
       "enabled": true,
       "serviceAccountClientId": "elysion-integration-example",
@@ -198,7 +212,7 @@
   "authenticationFlows": [
     {
       "alias": "elysion first broker login",
-      "description": "Creates the user, or links the person to the user with the same e-mail address (ADR 0027)",
+      "description": "Creates the user, or links the person to the user with the same e-mail address after they signed in as that user (ADR 0027, #972)",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -211,9 +225,32 @@
           "userSetupAllowed": false
         },
         {
-          "authenticator": "idp-auto-link",
-          "authenticatorFlow": false,
+          "authenticatorFlow": true,
           "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "flowAlias": "elysion link existing account",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "elysion link existing account",
+      "description": "An account with the address exists: the person confirms the link and signs in with its password, so an account somebody else made with the address is never taken over (#972)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "idp-confirm-link",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "idp-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
           "priority": 20,
           "userSetupAllowed": false
         }

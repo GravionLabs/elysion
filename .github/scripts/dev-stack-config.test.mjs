@@ -12,6 +12,7 @@ import {
   stackSettings,
   usesUserSecrets,
 } from '../../scripts/dev-stack-config.mjs';
+import { authConfig } from '../../apps/frontend/proxy.conf.mjs';
 
 const ALL_PORTS = (stack) => Object.values(stack.ports);
 
@@ -105,6 +106,7 @@ describe('the dev stack of a checkout (#890)', () => {
       PORT: '3010',
       BUSINESS_BACKEND_URL: 'http://localhost:5184',
       OIDC_ISSUER_URL: 'http://localhost:8091/realms/elysion',
+      KEYCLOAK_URL: 'http://localhost:8091',
     });
     assert.equal(apps.realtime.PORT, '3011');
     assert.equal(apps.realtime.REDIS_URL, 'redis://:dev-only-valkey-password@localhost:6390');
@@ -244,5 +246,13 @@ describe('the dev stack of a checkout (#890)', () => {
     ]) {
       assert.ok(compose.includes(`\${${variable}:-`), `compose does not read ${variable}`);
     }
+  });
+
+  it('gives ng serve the authority of the stack through the auth config (#902)', () => {
+    const issuer = (env) => stackSettings(env).urls.issuer;
+    assert.equal(authConfig(issuer({})).authority, 'http://localhost:8081/realms/elysion');
+    const second = authConfig(issuer({ ELYSION_STACK: 'b', ELYSION_PORT_OFFSET: '10' }));
+    assert.equal(second.authority, 'http://localhost:8091/realms/elysion');
+    assert.equal(second.clientId, 'elysion-frontend');
   });
 });

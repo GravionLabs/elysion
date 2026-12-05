@@ -27,6 +27,16 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
     public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     public void DiscardChanges() => ChangeTracker.Clear();
+
+    public async Task<T> InTransactionAsync<T>(Func<CancellationToken, Task<T>> work,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+        var result = await work(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public DbSet<Vote> Votes => Set<Vote>();
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<GroupMembership> GroupMemberships => Set<GroupMembership>();
@@ -227,6 +237,7 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.Property(i => i.Role).HasConversion<string>().HasMaxLength(16);
             invitation.Property(i => i.Uses).IsConcurrencyToken();
+            invitation.Property(i => i.SignUps).IsConcurrencyToken();
             invitation.HasOne(i => i.Board).WithMany().HasForeignKey(i => i.BoardId).OnDelete(DeleteBehavior.Cascade);
             invitation.HasOne(i => i.Room).WithMany().HasForeignKey(i => i.RoomId).OnDelete(DeleteBehavior.Cascade);
             invitation.HasIndex(i => i.BoardId);

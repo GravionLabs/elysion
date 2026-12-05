@@ -66,7 +66,7 @@ test('a star puts a board into Favorites and first in All boards', async () => {
   ).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('.board-name').first()).toHaveText(FIRST);
+  await expect(page.locator('ul.boards .board-name').first()).toHaveText(FIRST);
 
   await page.getByRole('link', { name: /^Favorites/ }).click();
   await expect(page.getByRole('heading', { name: 'Favorites' })).toBeVisible();
@@ -83,7 +83,7 @@ test('the order "Last opened" follows what was opened, and is remembered', async
     .click({ force: true });
 
   await page.getByLabel('Sort by').selectOption('opened');
-  await expect(page.locator('.board-name').first()).toHaveText(SECOND);
+  await expect(page.locator('ul.boards .board-name').first()).toHaveText(SECOND);
 
   await page.reload();
   await expect(page.getByLabel('Sort by')).toHaveValue('opened');

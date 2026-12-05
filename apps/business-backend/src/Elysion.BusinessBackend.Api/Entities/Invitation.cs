@@ -34,6 +34,12 @@ public class Invitation
     /// <summary>How many times the link added or raised a membership. A concurrency token: two people using the last use cannot both get it.</summary>
     public int Uses { get; set; }
 
+    /// <summary>
+    /// How many accounts were made through the link (#957, ADR 0035): a link with <see cref="MaxUses"/> makes at most that many. A
+    /// concurrency token like <see cref="Uses"/>.
+    /// </summary>
+    public int SignUps { get; set; }
+
     public Guid CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? RevokedAt { get; set; }
@@ -43,4 +49,7 @@ public class Invitation
 
     public bool IsActive(DateTimeOffset now) =>
         RevokedAt is null && now < ExpiresAt && (MaxUses is null || Uses < MaxUses);
+
+    /// <summary>Whether the link may make one more account: it works, and it has made fewer than <see cref="MaxUses"/>.</summary>
+    public bool AllowsSignUp(DateTimeOffset now) => IsActive(now) && (MaxUses is null || SignUps < MaxUses);
 }

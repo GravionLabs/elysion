@@ -2,6 +2,7 @@ using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
+using Elysion.BusinessBackend.Api.Elements;
 using Elysion.BusinessBackend.Api.Endpoints;
 using Elysion.BusinessBackend.Api.Endpoints.Admin;
 using Elysion.BusinessBackend.Api.Files;
@@ -10,6 +11,7 @@ using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Logging;
 using Elysion.BusinessBackend.Api.Members;
 using Elysion.BusinessBackend.Api.Observability;
+using Elysion.BusinessBackend.Api.Onboarding;
 using Elysion.BusinessBackend.Api.Quotas;
 using Elysion.BusinessBackend.Api.Snapshots;
 using Elysion.BusinessBackend.Api.Invitations;
@@ -24,6 +26,8 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 // Serilog, JSON lines on stdout, one line per request (ADR 0025).
 builder.AddElysionLogging();
+// Traces over OTLP, only when an endpoint is set (#891).
+builder.AddElysionTracing();
 
 // Add services to the container.
 
@@ -36,6 +40,9 @@ builder.Services.AddBoardAuthorization();
 builder.Services.AddElysionFileStorage();
 
 // What one person may keep: templates and boards (#777).
+builder.Services.AddOptions<OnboardingOptions>()
+    .Configure<IConfiguration>((options, configuration) =>
+        options.SampleBoardEnabled = configuration.GetValue(OnboardingOptions.SampleBoardEnabledSetting, true));
 builder.Services.AddOptions<QuotaOptions>()
     .Configure<IConfiguration>((options, configuration) =>
     {
@@ -124,6 +131,7 @@ builder.Services.AddOptions<RealtimeOptions>()
 builder.Services.AddHttpClient<IVotingNotifier, HttpVotingNotifier>();
 builder.Services.AddHttpClient<IRealtimeBoardSaver, HttpRealtimeBoardSaver>();
 builder.Services.AddHttpClient<IRealtimeBoardRestorer, HttpRealtimeBoardRestorer>();
+builder.Services.AddHttpClient<IRealtimeElementWriter, HttpRealtimeElementWriter>();
 
 // The optional second source of group members: Microsoft Graph reads the linked groups (#667). Off unless tenant, client and secret are set.
 builder.Services.AddOptions<GraphOptions>()
@@ -185,6 +193,7 @@ app.UseAuthorization();
 app.MapHealthEndpoints();
 app.MapElysionMetrics();
 app.MapBoardEndpoints();
+app.MapOnboardingEndpoints();
 app.MapBoardMemberEndpoints();
 app.MapRoomEndpoints();
 app.MapRoomMemberEndpoints();
@@ -195,10 +204,12 @@ app.MapAccessTokenEndpoints();
 app.MapAdminEndpoints();
 app.MapHistoryEndpoints();
 app.MapBoardDocumentEndpoints();
+app.MapBoardCommentEventEndpoints();
 app.MapBoardAccessEndpoints();
 app.MapBoardFileEndpoints();
 app.MapBoardThumbnailEndpoints();
 app.MapBoardSnapshotEndpoints();
+app.MapBoardElementEndpoints();
 app.MapBoardUserStateEndpoints();
 app.MapVotingEndpoints();
 app.MapInvitationEndpoints();

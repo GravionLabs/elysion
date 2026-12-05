@@ -1,25 +1,135 @@
+// The page of an invitation link: its messages, and for somebody who is not signed in the choice between signing in and creating an
+// account (#957) with the sign-up form. Buttons and fields as on the board list (board-list.scss, board-list-create.scss).
 .invite-page {
   display: flex;
   max-width: 480px;
   margin: 15vh auto 0;
-  padding: 0 16px;
+  padding: 0 16px 32px;
   flex-direction: column;
   gap: 8px;
   color: var(--c-text);
 
   h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--text-2xl);
     font-weight: 700;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: var(--text-lg);
   }
 
   p {
     margin: 0;
   }
 
-  a {
+  a:not(.button) {
     color: var(--c-text); // the primary color is 4.4:1 on this background
     font-weight: 600;
     text-decoration: underline;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sign-up {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+
+  label {
+    color: var(--c-text-subtle);
+    font-size: var(--text-s);
+    font-weight: 600;
+  }
+
+  input {
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--text-l);
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-m);
+
+    &:focus-visible {
+      outline: 2px solid var(--c-focus);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--c-danger);
+    }
+  }
+}
+
+.hint {
+  color: var(--c-text-subtle);
+  font-size: var(--text-s);
+}
+
+.field-error {
+  color: var(--c-danger);
+  font-size: var(--text-m);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--text-m);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+
+  &:hover:not(:disabled) {
+    background: var(--c-surface-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &.primary {
+    color: var(--c-on-primary);
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--c-primary-hover);
+      border-color: var(--c-primary-hover);
+    }
   }
 }

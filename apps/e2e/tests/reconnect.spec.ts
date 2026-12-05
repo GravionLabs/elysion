@@ -14,6 +14,7 @@ import {
   openBoard,
   waitForApi,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -40,7 +41,7 @@ async function drawRectangle(page: Page, x: number, y: number) {
   await page.getByTestId('elysion-tool-rectangle').click();
   await page.mouse.move(box.x + x, box.y + y);
   await page.mouse.down();
-  await page.mouse.move(box.x + x + 60, box.y + y + 40, { steps: 5 });
+  await glide(page, { x: box.x + x, y: box.y + y }, { x: box.x + x + 60, y: box.y + y + 40 }, 5);
   await page.mouse.up();
 }
 

@@ -3,7 +3,7 @@ import { CanvasApp, type CanvasControls } from './CanvasApp';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
-import type { ExportFormat, ExportOptions } from './board-io';
+import { thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
 import type { FileStore } from './yjs/files';
@@ -40,6 +40,14 @@ const OBSERVED_ATTRIBUTES = [
 class ElysionCanvasElement extends HTMLElement {
   static get observedAttributes(): readonly string[] {
     return OBSERVED_ATTRIBUTES;
+  }
+
+  /**
+   * The preview picture of a scene (the text of an `.excalidraw` file, a template's) as a 480 by 300 PNG, or `null` when it has
+   * nothing to draw (#953). Static: it needs no board, so the shell draws the template cards without mounting a canvas.
+   */
+  static previewScene(scene: string): Promise<Blob | null> {
+    return thumbnailOfScene(scene);
   }
 
   #root: Root | null = null;
@@ -229,6 +237,17 @@ class ElysionCanvasElement extends HTMLElement {
   importPdf(file: Blob): Promise<number> {
     return this.#controls
       ? this.#controls.importPdf(file)
+      : Promise.reject(new Error(this.#notReady()));
+  }
+
+  /**
+   * Puts one sticky note per row of a CSV (the sticky-note export of Miro or Mural, or one column of text) on the board (#958): at most 500,
+   * colored by the color column, in a grid around the middle of the view, selected, one undo step. Resolves with the number of notes; rejects
+   * with a message for an unknown header, an empty file, more than 500 notes, a read-only canvas and before the canvas is up.
+   */
+  importCsv(file: Blob): Promise<number> {
+    return this.#controls
+      ? this.#controls.importCsv(file)
       : Promise.reject(new Error(this.#notReady()));
   }
 

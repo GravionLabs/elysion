@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { provideFakeSession } from '../auth/testing';
@@ -14,7 +15,7 @@ const token = (n: number, extra: Partial<AccessTokenItem> = {}): AccessTokenItem
   scopes: ['boards:read'],
   createdAt: '2026-10-01T10:00:00Z',
   lastUsedAt: null,
-  expiresAt: '2026-12-01T10:00:00Z',
+  expiresAt: '2099-12-01T10:00:00Z',
   ...extra,
 });
 
@@ -27,8 +28,7 @@ describe('AccessTokens', () => {
   const rows = () => [...el().querySelectorAll('tbody tr')];
   const settle = () => fixture.whenStable();
   const button = (text: string) =>
-    [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === text) as
-      HTMLButtonElement | undefined;
+    [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
   const type = (selector: string, value: string) => {
     const input = el().querySelector(selector) as HTMLInputElement;
     input.value = value;

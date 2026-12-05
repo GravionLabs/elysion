@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../.oxlintrc.json"],
+  "plugins": ["typescript", "unicorn", "oxc", "vitest", "react"],
+  "env": { "browser": true, "es2022": true },
+  "ignorePatterns": ["dist", "dist-element"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    // The automatic JSX runtime (Vite, React 19) needs no React import.
+    "react/react-in-jsx-scope": "off",
+    // Off: oxlint 1.95 added the React Compiler rules (a ref read during render, a set-state in an effect, impure
+    // calls, effect dependencies). The canvas keeps its Excalidraw API, Yjs and pointer state in refs on purpose and
+    // the app does not use the React Compiler, so about 100 findings are a design question, not a dependency update;
+    // `react/exhaustive-deps` above still checks the hook dependencies.
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/immutability": "off",
+    "react/set-state-in-effect": "off",
+    "react/exhaustive-effect-dependencies": "off",
+    // Off: an effect returns its cleanup on the paths that set something up and nothing on the others, which React
+    // treats as "no cleanup"; the rule asks for an explicit `return undefined` there.
+    "typescript/consistent-return": "off"
+  }
+}

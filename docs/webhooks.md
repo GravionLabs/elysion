@@ -51,17 +51,24 @@ The request also carries the headers `Content-Type: application/json`, `User-Age
 
 ## Events
 
-| Event                   | When                                                                                                                                         | `data`                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `board.created`         | A board was made: new, a duplicate, or a version opened as a new board. Only instance-wide webhooks hear it (the board had none before).     | `name`; `duplicatedFrom` (a board id) for a duplicate; `openedFrom: { boardId, snapshotId }` for a version |
-| `board.renamed`         | The board's name changed (renaming to the same name sends nothing).                                                                          | `name`, `previousName`                                                                                     |
-| `board.deleted`         | The board was deleted. Its own webhooks still get this one; they are removed after it was delivered (or given up).                           | `name`                                                                                                     |
-| `board.content.changed` | Somebody changed what is on the board. Sent when the realtime service saves the board, **at most once a minute per board**.                  | `version`: the version of the stored state                                                                 |
-| `member.added`          | A person got a role on the board: added in the Share dialog or through the API, or joined with an invitation link (then they are the actor). | `userId`, `role`                                                                                           |
-| `member.role_changed`   | A member's role changed (also when an invitation link raises it).                                                                            | `userId`, `previousRole`, `role`                                                                           |
-| `member.removed`        | A member was removed.                                                                                                                        | `userId`, `role` (the one they had)                                                                        |
-| `snapshot.created`      | A person saved a version ("Save version", or `POST /public/v1/boards/{id}/snapshots`).                                                       | `snapshotId`, `name` (or `null`)                                                                           |
-| `webhook.test`          | Somebody pressed **Send test event** (or called `POST .../webhooks/{webhookId}/test`). Only that webhook gets it; nobody subscribes to it.   | `webhookId`                                                                                                |
+| Event                   | When                                                                                                                                                                  | `data`                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `board.created`         | A board was made: new, a duplicate, or a version opened as a new board. Only instance-wide webhooks hear it (the board had none before).                              | `name`; `duplicatedFrom` (a board id) for a duplicate; `openedFrom: { boardId, snapshotId }` for a version |
+| `board.renamed`         | The board's name changed (renaming to the same name sends nothing).                                                                                                   | `name`, `previousName`                                                                                     |
+| `board.deleted`         | The board was deleted. Its own webhooks still get this one; they are removed after it was delivered (or given up).                                                    | `name`                                                                                                     |
+| `board.content.changed` | Somebody changed what is on the board, in the browser or through the public API. Sent when the realtime service saves the board, **at most once a minute per board**. | `version`: the version of the stored state                                                                 |
+| `member.added`          | A person got a role on the board: added in the Share dialog or through the API, or joined with an invitation link (then they are the actor).                          | `userId`, `role`                                                                                           |
+| `member.role_changed`   | A member's role changed (also when an invitation link raises it).                                                                                                     | `userId`, `previousRole`, `role`                                                                           |
+| `member.removed`        | A member was removed.                                                                                                                                                 | `userId`, `role` (the one they had)                                                                        |
+| `snapshot.created`      | A person saved a version ("Save version", or `POST /public/v1/boards/{id}/snapshots`).                                                                                | `snapshotId`, `name` (or `null`)                                                                           |
+| `comment.created`       | A message was added to a comment thread: a new thread, or a reply. Sent when the realtime service saves the board (a few seconds after the change).                   | `threadId`, `commentId`, `authorId` (the author's identity-provider id), `at` (when it was written)        |
+| `comment.updated`       | The text of a message changed.                                                                                                                                        | `threadId`, `commentId`, `authorId`, `at` (when it was seen)                                               |
+| `comment.deleted`       | A message was deleted; the thread goes with its last message (then every message of it is reported).                                                                  | `threadId`, `commentId`, `authorId` (the message's author), `at` (when it was seen)                        |
+| `comment.resolved`      | A comment thread was marked resolved (opening it again sends nothing).                                                                                                | `threadId`, `commentId` (the first message), `authorId` (who resolved it), `at` (when it was seen)         |
+| `webhook.test`          | Somebody pressed **Send test event** (or called `POST .../webhooks/{webhookId}/test`). Only that webhook gets it; nobody subscribes to it.                            | `webhookId`                                                                                                |
+
+**New event types are an additive change.** A webhook with no events selected ("all") receives every type there is, also one added later, so a
+receiver **ignores types it does not know** (answer `2xx`, do nothing). Select the events you handle to hear only those.
 
 Roles are `Owner`, `Editor` and `Viewer`. Members of a **room** are not board events: a webhook is per board (webhooks per room are not in
 v1).
@@ -72,8 +79,14 @@ v1).
   automatic ones are Elysion's own history (one an hour while a board is edited, kept 30 days), and their changes are already reported
   by `board.content.changed`; a "Before restore" version is a step of a restore, not a person's decision to keep a version. They have
   no actor, which every other event has.
-- **`comment.created`**, which [ADR 0033](adr/0033-public-api-tokens-and-webhooks.md) lists, is not in v1: the backend keeps a board as a
-  Yjs state it does not decode, so it cannot tell a comment from any other change in a save. A comment is a `board.content.changed`.
+- **The text of a comment** is never in an event, and **mentions** are not events of their own. Comment events have no `actorId` (the realtime
+  service reports them, not a request); `authorId` is the id the identity provider gave the person, not an Elysion user id.
+  **`authorId` and `at` are what the board's document says**, and the document is written by the people on the board (viewers may
+  write comments): a member can put another person's id or another time on a message. Treat them as a label, not as proof of who
+  wrote it ([security](security.md), the review of #972).
+- **Comment events are not exactly once.** The realtime service compares the comments of each save with the previous one. When
+  reporting fails, the same changes are reported with the next save; when two realtime instances hold one board, a change one of them
+  merges in from the other may be reported by both. Deduplicate on `threadId` and `commentId` with the type if that matters to you.
 - A **compaction** of a board's stored state (ADR 0026) changes nothing on the board and sends nothing.
 
 ## Delivery and retries
@@ -205,7 +218,7 @@ what happened.
   IPv6 ones (`::ffff:10.0.0.1`). It connects to the address it checked, so a name that resolves to something else a moment later
   (DNS rebinding) changes nothing. A URL with a user name or password is refused; no proxy is used; redirects are not followed.
 - The URL's path and query are never logged (only the host), and neither are the secret, the headers or the body. The audit log
-  records who added or deleted a webhook, with its host (`webhook.created`, `webhook.deleted`).
+  records who added or deleted a webhook or changed its address, with its host (`webhook.created`, `webhook.deleted`, `webhook.url-changed`).
 - Your receiver should check the signature and the time on every request, and treat the payload as a hint: fetch what you need through
   the API with your own token.
 

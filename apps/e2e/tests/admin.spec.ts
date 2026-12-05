@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { USER_A, expectAccessible, login } from './helpers.js';
+import { USER_A, USER_B, expectAccessible, knownPerson, login } from './helpers.js';
 
 /**
  * The administration pages (#659, ADR 0027). `dev` is the administrator of the dev realm (the realm role `elysion-admin`); `dev1` is
@@ -18,6 +18,8 @@ let other: Page;
 test.beforeAll(async ({ browser }) => {
   admin = await login(browser, ADMIN);
   other = await login(browser, USER_A);
+  // The test adds dev2 as a member by a search: dev2 must have signed in once (a fresh stack knows nobody before that).
+  await knownPerson(browser, USER_B);
 });
 
 test.afterAll(async () => {

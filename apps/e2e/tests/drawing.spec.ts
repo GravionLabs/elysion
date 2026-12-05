@@ -11,6 +11,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -31,10 +32,9 @@ let boardUrl: string;
 async function drag(page: Page, from: [number, number], to: [number, number]) {
   await page.mouse.move(...from);
   await page.mouse.down();
-  await page.mouse.move(from[0] + (to[0] - from[0]) / 2, from[1] + (to[1] - from[1]) / 2, {
-    steps: 5,
-  });
-  await page.mouse.move(...to, { steps: 5 });
+  const middle = { x: from[0] + (to[0] - from[0]) / 2, y: from[1] + (to[1] - from[1]) / 2 };
+  await glide(page, { x: from[0], y: from[1] }, middle, 5);
+  await glide(page, middle, { x: to[0], y: to[1] }, 5);
   await page.mouse.up();
 }
 
@@ -90,10 +90,10 @@ test('a rectangle drawn by one person shows for the other, in the same place', a
 
   const [mine] = await ofType(a, 'rectangle');
   const [theirs] = await ofType(b, 'rectangle');
-  expect(theirs!.id).toBe(mine!.id);
-  expect(theirs!.x).toBe(mine!.x);
-  expect(theirs!.y).toBe(mine!.y);
-  expect(mine!.width).toBeGreaterThan(100);
+  expect(theirs.id).toBe(mine.id);
+  expect(theirs.x).toBe(mine.x);
+  expect(theirs.y).toBe(mine.y);
+  expect(mine.width).toBeGreaterThan(100);
 });
 
 test('text typed by one person is read by the other', async () => {
@@ -119,8 +119,8 @@ test('a sticky note takes the color chosen for it', async () => {
   await bothSee(6);
 
   const notes = (await ofType(b, 'rectangle')).slice(-2);
-  expect(notes[1]!.id).not.toBe(first!.id);
-  expect(notes[1]!.backgroundColor).not.toBe(first!.backgroundColor);
+  expect(notes[1].id).not.toBe(first.id);
+  expect(notes[1].backgroundColor).not.toBe(first.backgroundColor);
 });
 
 test('an arrow is drawn', async () => {
@@ -128,7 +128,7 @@ test('an arrow is drawn', async () => {
   await drag(a, await onCanvas(a, 320, 330), await onCanvas(a, 520, 330));
   await bothSee(7);
   const [arrow] = await ofType(b, 'arrow');
-  expect(arrow!.points!.at(-1)![0]).toBeGreaterThan(100);
+  expect(arrow.points!.at(-1)![0]).toBeGreaterThan(100);
 });
 
 test('a connector made from a connection point follows the shape that is moved', async () => {

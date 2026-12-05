@@ -1933,6 +1933,15 @@
         <target><ph id="0" equiv="actor" disp="actor"/> hat den Webhook an <ph id="1" equiv="host" disp="text(entry, &apos;host&apos;)"/> gelöscht</target>
       </segment>
     </unit>
+    <unit id="audit.webhook.url-changed">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:77</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> changed a webhook from <ph id="1" equiv="previousHost" disp="text(entry, &apos;previousHost&apos;)"/> to <ph id="2" equiv="host" disp="text(entry, &apos;host&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat einen Webhook von <ph id="1" equiv="previousHost" disp="text(entry, &apos;previousHost&apos;)"/> auf <ph id="2" equiv="host" disp="text(entry, &apos;host&apos;)"/> umgestellt</target>
+      </segment>
+    </unit>
     <unit id="audit.invitation.created">
       <notes>
         <note category="location">src/app/audit/audit.ts:69</note>
@@ -2268,6 +2277,42 @@
         <target>Boards durchsuchen</target>
       </segment>
     </unit>
+    <unit id="boards.sampleHint.aria">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:270,271</note>
+      </notes>
+      <segment>
+        <source>Getting started</source>
+        <target>Erste Schritte</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.message">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:274,276</note>
+      </notes>
+      <segment>
+        <source> Welcome! We made you a board to start with: “<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>” shows sticky notes, voting and the timer. </source>
+        <target> Willkommen! Wir haben dir ein Board für den Anfang angelegt: „<ph id="0" equiv="INTERPOLATION" disp="{{ sample.name }}"/>“ zeigt Haftnotizen, Abstimmung und den Timer. </target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.open">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:279,281</note>
+      </notes>
+      <segment>
+        <source>Open it</source>
+        <target>Öffnen</target>
+      </segment>
+    </unit>
+    <unit id="boards.sampleHint.dismiss">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:287,289</note>
+      </notes>
+      <segment>
+        <source> Dismiss </source>
+        <target> Ausblenden </target>
+      </segment>
+    </unit>
     <unit id="boards.search.aria">
       <notes>
         <note category="location">src/app/board-list/board-list.html:280,281</note>
@@ -2478,6 +2523,24 @@
       <segment>
         <source> Create your first board </source>
         <target> Erstes Board erstellen </target>
+      </segment>
+    </unit>
+    <unit id="boards.empty.templates">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source> Or start from a template </source>
+        <target> Oder mit einer Vorlage beginnen </target>
+      </segment>
+    </unit>
+    <unit id="boards.recent.title">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html</note>
+      </notes>
+      <segment>
+        <source>Recently opened</source>
+        <target>Zuletzt geöffnet</target>
       </segment>
     </unit>
     <unit id="boards.searchEmpty.title">
@@ -3313,6 +3376,24 @@
         <target><ph id="0" equiv="count" disp="count"/> Elemente aus <ph id="1" equiv="file" disp="file.name"/> importiert.</target>
       </segment>
     </unit>
+    <unit id="board.notice.csv.one">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
+        <target>1 Haftnotiz aus <ph id="0" equiv="file" disp="file.name"/> hinzugefügt.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.csv.many">
+      <notes>
+        <note category="location">src/app/board/board.ts:600</note>
+      </notes>
+      <segment>
+        <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
+        <target><ph id="0" equiv="count" disp="count"/> Haftnotizen aus <ph id="1" equiv="file" disp="file.name"/> hinzugefügt.</target>
+      </segment>
+    </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
         <note category="location">src/app/board/board.ts:618</note>
@@ -3572,6 +3653,204 @@
       <segment>
         <source>Account deactivated · Elysion</source>
         <target>Konto deaktiviert · Elysion</target>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.title">
+      <notes>
+        <note category="location">src/app/invite/invite.html:4,5</note>
+      </notes>
+      <segment>
+        <source>You have been invited to Elysion</source>
+        <target>Du wurdest zu Elysion eingeladen</target>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.message">
+      <notes>
+        <note category="location">src/app/invite/invite.html:6,9</note>
+      </notes>
+      <segment>
+        <source> Sign in to open the board or room of this link. No account yet? The link lets you create one. </source>
+        <target> Melde dich an, um das Board oder den Raum dieses Links zu öffnen. Noch kein Konto? Mit dem Link kannst du eines anlegen. </target>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.signIn">
+      <notes>
+        <note category="location">src/app/invite/invite.html:11,14</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+        <target>Anmelden</target>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.createAccount">
+      <notes>
+        <note category="location">src/app/invite/invite.html:19,22</note>
+      </notes>
+      <segment>
+        <source> Create an account </source>
+        <target> Konto anlegen </target>
+      </segment>
+    </unit>
+    <unit id="invite.signUp.haveAccount">
+      <notes>
+        <note category="location">src/app/invite/invite.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Have an account already?</source>
+        <target>Du hast schon ein Konto?</target>
+      </segment>
+    </unit>
+    <unit id="invite.signUp.signIn">
+      <notes>
+        <note category="location">src/app/invite/invite.html:28,31</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+        <target>Anmelden</target>
+      </segment>
+    </unit>
+    <unit id="signUp.title">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:2,3</note>
+      </notes>
+      <segment>
+        <source>Create an account</source>
+        <target>Konto anlegen</target>
+      </segment>
+    </unit>
+    <unit id="signUp.firstName">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:4,6</note>
+      </notes>
+      <segment>
+        <source>First name</source>
+        <target>Vorname</target>
+      </segment>
+    </unit>
+    <unit id="signUp.firstName.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:21,25</note>
+      </notes>
+      <segment>
+        <source> Enter your first name. </source>
+        <target> Gib deinen Vornamen ein. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.lastName">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Last name</source>
+        <target>Nachname</target>
+      </segment>
+    </unit>
+    <unit id="signUp.lastName.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:43,47</note>
+      </notes>
+      <segment>
+        <source> Enter your last name. </source>
+        <target> Gib deinen Nachnamen ein. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.email">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:48,50</note>
+      </notes>
+      <segment>
+        <source>E-mail address</source>
+        <target>E-Mail-Adresse</target>
+      </segment>
+    </unit>
+    <unit id="signUp.email.taken">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:65,67</note>
+      </notes>
+      <segment>
+        <source> There is an account with this address already. Sign in with it instead. </source>
+        <target> Für diese Adresse gibt es schon ein Konto. Melde dich stattdessen damit an. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.email.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:69,72</note>
+      </notes>
+      <segment>
+        <source> Enter an e-mail address such as name@example.com. </source>
+        <target> Gib eine E-Mail-Adresse wie name@example.com ein. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.password">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:74,76</note>
+      </notes>
+      <segment>
+        <source>Password</source>
+        <target>Passwort</target>
+      </segment>
+    </unit>
+    <unit id="signUp.password.hint">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:92,94</note>
+      </notes>
+      <segment>
+        <source> At least <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> characters. </source>
+        <target> Mindestens <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> Zeichen. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.password.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:96,99</note>
+      </notes>
+      <segment>
+        <source> Choose a password of at least <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> characters. </source>
+        <target> Wähle ein Passwort mit mindestens <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> Zeichen. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.refused">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:103,106</note>
+      </notes>
+      <segment>
+        <source> The password does not meet the rules of this site, or a field was not accepted. Choose a longer or stronger password and check the other fields. </source>
+        <target> Das Passwort erfüllt die Regeln dieser Seite nicht, oder ein Feld wurde nicht angenommen. Wähle ein längeres oder stärkeres Passwort und prüfe die anderen Felder. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.unavailable">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:109,112</note>
+      </notes>
+      <segment>
+        <source> Creating an account is not available here. Ask the person who sent the link for an account. </source>
+        <target> Hier kann kein Konto angelegt werden. Bitte die Person, die dir den Link geschickt hat, um ein Konto. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.failed">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:114,117</note>
+      </notes>
+      <segment>
+        <source> The account could not be created. Try again in a moment. </source>
+        <target> Das Konto konnte nicht angelegt werden. Versuche es gleich noch einmal. </target>
+      </segment>
+    </unit>
+    <unit id="signUp.saving">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:121,122</note>
+      </notes>
+      <segment>
+        <source>Creating the account…</source>
+        <target>Konto wird angelegt…</target>
+      </segment>
+    </unit>
+    <unit id="signUp.submit">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:123,125</note>
+      </notes>
+      <segment>
+        <source>Create account</source>
+        <target>Konto anlegen</target>
       </segment>
     </unit>
     <unit id="invite.joining">
@@ -5110,6 +5389,30 @@
         <target>Favorit</target>
       </segment>
     </unit>
+    <unit id="topbar.board-menu-title">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu">
+      <segment>
+        <source>Board</source>
+        <target>Board</target>
+      </segment>
+    </unit>
+    <unit id="topbar.board-menu-group">
+      <segment>
+        <source>Board menu</source>
+        <target>Board-Menü</target>
+      </segment>
+    </unit>
+    <unit id="topbar.facilitation">
+      <segment>
+        <source>Facilitation</source>
+        <target>Moderation</target>
+      </segment>
+    </unit>
     <unit id="topbar.import-title">
       <notes>
         <note category="location">src/app/topbar/top-bar.html:89,90</note>
@@ -5162,6 +5465,42 @@
       <segment>
         <source>Library</source>
         <target>Bibliothek</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history-title">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>Show the versions of this board (Alt+H)</source>
+        <target>Die Versionen dieses Boards anzeigen (Alt+H)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.history">
+      <notes>
+        <note category="location">src/app/topbar/board-menu.html</note>
+      </notes>
+      <segment>
+        <source>History</source>
+        <target>Verlauf</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda-title">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda (Alt+A)</source>
+        <target>Agenda (Alt+A)</target>
+      </segment>
+    </unit>
+    <unit id="topbar.agenda">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.html</note>
+      </notes>
+      <segment>
+        <source>Agenda</source>
+        <target>Agenda</target>
       </segment>
     </unit>
     <unit id="topbar.theme.light">
@@ -6359,8 +6698,8 @@
         <note category="location">src/app/settings/scope-labels.ts:11</note>
       </notes>
       <segment>
-        <source>Save versions of boards</source>
-        <target>Versionen von Boards speichern</target>
+        <source>Save and restore versions of boards</source>
+        <target>Versionen von Boards speichern und wiederherstellen</target>
       </segment>
     </unit>
     <unit id="tokens.scope.webhooksWrite">
@@ -6911,6 +7250,42 @@
       <segment>
         <source>A version was saved</source>
         <target>Eine Version wurde gespeichert</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentCreated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was added</source>
+        <target>Ein Kommentar wurde hinzugefügt</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentUpdated">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was changed</source>
+        <target>Ein Kommentar wurde geändert</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentDeleted">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment was deleted</source>
+        <target>Ein Kommentar wurde gelöscht</target>
+      </segment>
+    </unit>
+    <unit id="webhooks.event.commentResolved">
+      <notes>
+        <note category="location">src/app/share/webhooks.ts:238</note>
+      </notes>
+      <segment>
+        <source>A comment thread was resolved</source>
+        <target>Ein Kommentar-Thread wurde gelöst</target>
       </segment>
     </unit>
     <unit id="webhooks.deliveries.aria">

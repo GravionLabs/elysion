@@ -12,7 +12,8 @@ export interface AuditEntry {
   id: string;
   at: string;
   action: string;
-  subjectType: 'board' | 'room' | 'group' | 'user' | string;
+  /** One of the known kinds, or a newer one the backend added (`string & {}` keeps the known ones as suggestions). */
+  subjectType: 'board' | 'room' | 'group' | 'user' | (string & {});
   subjectId: string | null;
   subjectName: string | null;
   actor: AuditPerson | null;
@@ -73,6 +74,8 @@ export function describeAuditEntry(entry: AuditEntry): string {
       return $localize`:@@audit.webhook.created:${actor}:actor: added a webhook to ${text(entry, 'host')}:host:`;
     case 'webhook.deleted':
       return $localize`:@@audit.webhook.deleted:${actor}:actor: deleted the webhook to ${text(entry, 'host')}:host:`;
+    case 'webhook.url-changed':
+      return $localize`:@@audit.webhook.url-changed:${actor}:actor: changed a webhook from ${text(entry, 'previousHost')}:previousHost: to ${text(entry, 'host')}:host:`;
     case 'invitation.created':
       return $localize`:@@audit.invitation.created:${actor}:actor: made an invitation link for the role ${role}:role:`;
     case 'invitation.revoked':

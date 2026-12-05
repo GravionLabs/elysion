@@ -57,6 +57,13 @@ public interface IWebhookRepository
     Task<IReadOnlyList<WebhookDelivery>>
         ListPendingForUpdateAsync(Guid endpointId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The still pending deliveries among <paramref name="ids"/>, tracked with their endpoints as they are now (to record a batch
+    /// again, endpoint by endpoint, after a concurrency conflict); rows of a deleted endpoint, or already given up, are not there.
+    /// </summary>
+    Task<IReadOnlyList<WebhookDelivery>> ListPendingByIdForUpdateAsync(IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken);
+
     /// <summary>How many deliveries wait: the size of the outbox.</summary>
     Task<int> CountPendingAsync(CancellationToken cancellationToken);
 

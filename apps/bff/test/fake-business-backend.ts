@@ -7,6 +7,8 @@ interface FakeBoard {
   name: string;
   createdAt: string;
   roomId: string | null;
+  /** The sample board's template until a writer takes it (#960). */
+  starterTemplateId?: string | null;
 }
 
 interface FakeRoom {
@@ -50,6 +52,9 @@ interface FakeMember {
   role: string;
 }
 
+/** The id of the built-in "Welcome to Elysion" template (the backend's `BuiltInTemplates.WelcomeId`). */
+export const WELCOME_TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04';
+
 /**
  * A stand-in for the business backend's Board API (apps/business-backend, `BoardsController`):
  * same routes and status codes, boards kept in memory. It counts the requests it receives so a test
@@ -81,9 +86,19 @@ export class FakeBusinessBackend {
   lastSnapshotRequest: { method: string; path: string; body: unknown } | null = null;
   /** What the snapshot routes answer; a test sets it. `body` undefined is an empty answer. */
   snapshotAnswer: { status: number; body?: unknown } = { status: 200, body: undefined };
+  /** The last write of elements (#961): method, path and parsed body. */
+  lastElementsRequest: { method: string; path: string; body: unknown } | null = null;
+  /** What a write of elements answers for an editor or owner; a test sets it (a refusal of the realtime service). */
+  elementsAnswer: { status: number; body?: unknown } = {
+    status: 200,
+    body: { changed: 1, deleted: 0 },
+  };
   /** The bytes the document route of a snapshot serves. */
   snapshotDocument = Buffer.from([1, 2, 3]);
   requests = 0;
+  /** Whether the sample board was made (#960): the backend makes it once. */
+  sampleMade = false;
+  lastSampleRequest: unknown = null;
   /** The role per board id the caller has (`Owner`, `Editor`, `Viewer`); a board that is not in here: 404, as for a non-member. */
   readonly roles = new Map<string, string>();
   /** Answer every `membership/me` call with this status instead (an outage, a rejected token). */
@@ -195,8 +210,8 @@ export class FakeBusinessBackend {
     const body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
     this.lastWebhookRequest = { method: req.method ?? '', path: req.url ?? '', body };
     const [, boardId, webhookId, action, deliveryId] = route;
-    if (!this.boards.has(boardId!)) return send(404);
-    const role = this.roles.get(boardId!);
+    if (!this.boards.has(boardId)) return send(404);
+    const role = this.roles.get(boardId);
     if (role !== undefined && role !== 'Owner') return send(403);
     const shown = ({ secret: _secret, ...webhook }: FakeWebhook) => webhook;
     const notFound = () => send(404, { status: 404, detail: 'There is no such webhook.' });
@@ -213,7 +228,7 @@ export class FakeBusinessBackend {
       const secret = `whsec_${'s'.repeat(43)}`;
       const webhook: FakeWebhook = {
         id: randomUUID(),
-        boardId: boardId!,
+        boardId: boardId,
         url: body.url,
         events: body.events ?? [],
         enabled: true,
@@ -342,10 +357,20 @@ export class FakeBusinessBackend {
         req.url ?? '',
       );
     if (webhookRoute) return this.#handleWebhooks(req, webhookRoute, send);
+    const elementsRoute = /^\/boards\/([^/]+)\/elements$/.exec(req.url ?? '');
+    if (elementsRoute && (req.method === 'PUT' || req.method === 'PATCH')) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString()) : undefined;
+      this.lastElementsRequest = { method: req.method, path: req.url ?? '', body };
+      if (!this.boards.has(elementsRoute[1])) return send(404);
+      if (this.roles.get(elementsRoute[1]) === 'Viewer') return send(403);
+      return send(this.elementsAnswer.status, this.elementsAnswer.body);
+    }
     const documentRoute = /^\/boards\/([^/]+)\/document$/.exec(req.url ?? '');
     if (documentRoute && req.method === 'GET') {
-      if (!this.boards.has(documentRoute[1]!)) return send(404);
-      const state = this.documents.get(documentRoute[1]!);
+      if (!this.boards.has(documentRoute[1])) return send(404);
+      const state = this.documents.get(documentRoute[1]);
       if (state === undefined) return send(204);
       res.writeHead(200, { 'content-type': 'application/octet-stream', etag: '"1"' });
       return void res.end(Buffer.from(state));
@@ -435,7 +460,7 @@ export class FakeBusinessBackend {
     const stateRoute = /^\/boards\/([^/?]+)\/(open|favorite)$/.exec(req.url ?? '');
     if (stateRoute) {
       this.lastStateRequest = { method: req.method ?? '', path: req.url ?? '' };
-      return this.boards.has(stateRoute[1]!) ? send(204) : send(404);
+      return this.boards.has(stateRoute[1]) ? send(204) : send(404);
     }
     if ((req.url ?? '').startsWith('/boards?')) {
       this.lastStateRequest = { method: req.method ?? '', path: req.url ?? '' };
@@ -495,7 +520,7 @@ export class FakeBusinessBackend {
     }
     const thumbnailRoute = /^\/boards\/([^/]+)\/thumbnail$/.exec(req.url ?? '');
     if (thumbnailRoute) {
-      const id = thumbnailRoute[1]!;
+      const id = thumbnailRoute[1];
       if (req.method === 'PUT') {
         const parts: Buffer[] = [];
         for await (const chunk of req) parts.push(chunk as Buffer);
@@ -551,6 +576,31 @@ export class FakeBusinessBackend {
       const role = this.roles.get(membership[1]);
       return role ? send(200, { boardId: membership[1], role }) : send(404);
     }
+    if (req.url === '/boards/sample' && req.method === 'POST') {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      this.lastSampleRequest = JSON.parse(Buffer.concat(chunks).toString() || 'null');
+      if (this.sampleMade) return send(204);
+      this.sampleMade = true;
+      const language = (this.lastSampleRequest as { language?: string } | null)?.language;
+      const board = {
+        id: randomUUID(),
+        name: language === 'de' ? 'Willkommen bei Elysion' : 'Welcome to Elysion',
+        createdAt: new Date().toISOString(),
+        roomId: null,
+        starterTemplateId: WELCOME_TEMPLATE_ID,
+      };
+      this.boards.set(board.id, board);
+      return send(201, board);
+    }
+    const starter = /^\/boards\/([^/]+)\/starter-template$/.exec(req.url ?? '');
+    if (starter && req.method === 'DELETE') {
+      const board = this.boards.get(starter[1]);
+      if (!board) return send(404);
+      const templateId = board.starterTemplateId ?? null;
+      board.starterTemplateId = null;
+      return templateId ? send(200, { templateId }) : send(204);
+    }
     const match = /^\/boards(?:\/([^/]+?)(\/duplicate)?)?$/.exec(req.url ?? '');
     if (!match) return send(404);
     const id = match[1];
@@ -592,7 +642,7 @@ export class FakeBusinessBackend {
       return send(200, board);
     }
     if (req.method === 'DELETE') {
-      this.boards.delete(id!);
+      this.boards.delete(id);
       return send(204);
     }
     return send(405);
@@ -627,8 +677,8 @@ export class FakeBusinessBackend {
         [...this.groups.values()].filter((g) => this.myGroups.has(g.id)),
       );
     }
-    const roles = this.roomGroups.get(roomId!);
-    if (!this.rooms.has(roomId!)) return send(404);
+    const roles = this.roomGroups.get(roomId);
+    if (!this.rooms.has(roomId)) return send(404);
     if (req.method === 'GET' && !groupId) {
       return send(
         200,
@@ -639,13 +689,13 @@ export class FakeBusinessBackend {
         })),
       );
     }
-    const group = this.groups.get(groupId!);
+    const group = this.groups.get(groupId);
     if (!group) return send(404);
     if (req.method === 'PUT') {
       if (!['Owner', 'Editor', 'Viewer'].includes(body?.role)) return send(400);
       const map = roles ?? new Map<string, string>();
       map.set(group.id, body.role);
-      this.roomGroups.set(roomId!, map);
+      this.roomGroups.set(roomId, map);
       return send(200, { groupId: group.id, name: group.name, role: body.role });
     }
     if (req.method === 'DELETE') {

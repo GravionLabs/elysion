@@ -80,7 +80,11 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
     delete process.env.BUSINESS_BACKEND_URL;
   });
 
-  const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, token?: string) => {
+  const call = (
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+    path: string,
+    token?: string,
+  ) => {
     const pending = request(app.getHttpServer())[method](path);
     return token === undefined ? pending : pending.set('Authorization', `Bearer ${token}`);
   };
@@ -333,6 +337,91 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       expect(upstream.requests).toBe(before); // the credential was remembered: no call at all
       expectContract('get', '/public/v1/boards/{id}/files/{fileId}', file);
     });
+
+    describe('written (#961)', () => {
+      const elements = [{ id: 'k3Jd9', type: 'rectangle', x: 120, y: 80 }];
+
+      it('replace with PUT and change with PATCH (boards:write), through the backend', async () => {
+        const retro = board('Retro', '2026-10-01T10:00:00Z');
+        upstream.elementsAnswer = { status: 200, body: { changed: 1, deleted: 3 } };
+
+        const put = await call('put', `/public/v1/boards/${retro.id}/elements`, WRITE)
+          .send({ type: 'excalidraw', version: 2, elements, appState: {}, files: {} })
+          .expect(200);
+        expect(upstream.lastElementsRequest).toEqual({
+          method: 'PUT',
+          path: `/boards/${retro.id}/elements`,
+          body: { elements },
+        });
+        const patch = await call('patch', `/public/v1/boards/${retro.id}/elements`, WRITE)
+          .send({ elements: [{ id: 'k3Jd9', isDeleted: true }] })
+          .expect(200);
+
+        expect(put.body).toEqual({ changed: 1, deleted: 3 });
+        expect(upstream.lastElementsRequest?.method).toBe('PATCH');
+        expectContract('put', '/public/v1/boards/{id}/elements', put);
+        expectContract('patch', '/public/v1/boards/{id}/elements', patch);
+      });
+
+      it("refuse a viewer's token (403) and a foreign board (404) as problem details", async () => {
+        const retro = board('Retro', '2026-10-01T10:00:00Z');
+        upstream.roles.set(retro.id, 'Viewer');
+
+        const viewer = await call('patch', `/public/v1/boards/${retro.id}/elements`, WRITE)
+          .send({ elements })
+          .expect(403);
+        const foreign = await call('put', `/public/v1/boards/${randomUUID()}/elements`, WRITE)
+          .send({ elements })
+          .expect(404);
+
+        expect(viewer.headers['content-type']).toMatch(PROBLEM);
+        expect(foreign.body).toEqual({ type: 'about:blank', title: 'Not Found', status: 404 });
+        expectContract('patch', '/public/v1/boards/{id}/elements', viewer);
+      });
+
+      it('pass on what the realtime service refuses: a bad element (400), a limit (422), an outage (503)', async () => {
+        const retro = board('Retro', '2026-10-01T10:00:00Z');
+        const path = `/public/v1/boards/${retro.id}/elements`;
+
+        upstream.elementsAnswer = {
+          status: 400,
+          body: {
+            title: 'One or more validation errors occurred.',
+            errors: { elements: ['elements[0].x must be a number.'] },
+          },
+        };
+        const invalid = await call('patch', path, WRITE).send({ elements }).expect(400);
+        upstream.elementsAnswer = {
+          status: 422,
+          body: { status: 422, detail: 'A board holds at most 20000 elements.' },
+        };
+        const over = await call('patch', path, WRITE).send({ elements }).expect(422);
+        upstream.elementsAnswer = { status: 503, body: { detail: 'Try again in a moment.' } };
+        const down = await call('put', path, WRITE).send({ elements }).expect(503);
+
+        expect(invalid.body.detail).toBe('elements[0].x must be a number.');
+        expect(over.body).toEqual({
+          type: 'about:blank',
+          title: 'Unprocessable Entity',
+          status: 422,
+          detail: 'A board holds at most 20000 elements.',
+        });
+        expect(down.headers['content-type']).toMatch(PROBLEM);
+        expectContract('patch', '/public/v1/boards/{id}/elements', over);
+      });
+
+      it('refuse a body without a list of elements (400) and one over 1 MiB (413) before the backend is asked', async () => {
+        const retro = board('Retro', '2026-10-01T10:00:00Z');
+        const path = `/public/v1/boards/${retro.id}/elements`;
+
+        await call('patch', path, WRITE).send({ elements: {} }).expect(400);
+        await call('put', path, WRITE)
+          .send({ elements: [{ id: 'a', type: 'text', text: 'x'.repeat(1_100_000) }] })
+          .expect(413);
+
+        expect(upstream.lastElementsRequest).toBeNull();
+      });
+    });
   });
 
   describe('members', () => {
@@ -545,7 +634,48 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       expectContract('get', '/public/v1/boards/{id}/snapshots/{snapshotId}', response);
     });
 
-    it('has no rename, delete, restore or copy in v1', async () => {
+    it('is restored by an owner with snapshots:write, like the History panel: "Before restore" first', async () => {
+      const retro = board('Retro', '2026-10-01T10:00:00Z');
+      const kept = snapshot(randomUUID(), '2026-10-01T11:00:00Z');
+      const before = {
+        ...snapshot(randomUUID(), '2026-10-01T12:00:00Z'),
+        kind: 'BeforeRestore',
+        name: 'Before restore',
+        author: null,
+      };
+      upstream.snapshotAnswer = { status: 200, body: { before } };
+      const path = `/public/v1/boards/${retro.id}/snapshots/${kept.id}/restore`;
+
+      const response = await call('post', path, SNAPSHOTS).expect(200);
+
+      expect(response.body).toEqual({ before });
+      // The panel's restore of the backend, with the token: the backend checks the owner role and keeps "Before restore".
+      expect(upstream.lastSnapshotRequest).toEqual({
+        method: 'POST',
+        path: `/boards/${retro.id}/snapshots/${kept.id}/restore`,
+        body: null,
+      });
+      expectContract('post', '/public/v1/boards/{id}/snapshots/{snapshotId}/restore', response);
+    });
+
+    it('refuses a restore by an editor or viewer (403), of a missing version (404) or a lost one (410)', async () => {
+      const retro = board('Retro', '2026-10-01T10:00:00Z');
+      const path = `/public/v1/boards/${retro.id}/snapshots/${randomUUID()}/restore`;
+
+      for (const status of [403, 404, 410, 503]) {
+        upstream.snapshotAnswer = { status };
+        const response = await call('post', path, SNAPSHOTS).expect(status);
+        expect(response.headers['content-type'], String(status)).toMatch(PROBLEM);
+        expectContract('post', '/public/v1/boards/{id}/snapshots/{snapshotId}/restore', response);
+      }
+      await call(
+        'post',
+        `/public/v1/boards/${retro.id}/snapshots/not-a-uuid/restore`,
+        SNAPSHOTS,
+      ).expect(404);
+    });
+
+    it('has no rename, delete or copy in v1', async () => {
       const retro = board('Retro', '2026-10-01T10:00:00Z');
       const id = randomUUID();
       const path = `/public/v1/boards/${retro.id}/snapshots/${id}`;
@@ -553,7 +683,6 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       for (const [method, url] of [
         ['patch', path],
         ['delete', path],
-        ['post', `${path}/restore`],
         ['post', `${path}/copy`],
       ] as const) {
         const response = await call(method, url, ALL).expect(404);
@@ -596,7 +725,12 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       const r = `/public/v1/rooms/${ROOM_ID}`;
       const snapshotId = randomUUID();
       const scoped: Array<
-        [method: 'get' | 'post' | 'patch' | 'delete', path: string, token: string, scope: string]
+        [
+          method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+          path: string,
+          token: string,
+          scope: string,
+        ]
       > = [
         ['get', '/public/v1/boards', WRITE, 'boards:read'],
         ['post', '/public/v1/boards', READ, 'boards:write'],
@@ -605,6 +739,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['delete', b, READ, 'boards:write'],
         ['post', `${b}/duplicate`, READ, 'boards:write'],
         ['get', `${b}/elements`, WRITE, 'boards:read'],
+        ['put', `${b}/elements`, READ, 'boards:write'],
+        ['patch', `${b}/elements`, READ, 'boards:write'],
         ['get', `${b}/files/f1`, WRITE, 'boards:read'],
         ['get', `${b}/members`, WRITE, 'boards:read'],
         ['post', `${b}/members`, WRITE, 'members:write'],
@@ -613,6 +749,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['get', `${b}/snapshots`, WRITE, 'boards:read'],
         ['post', `${b}/snapshots`, READ, 'snapshots:write'],
         ['get', `${b}/snapshots/${snapshotId}`, WRITE, 'boards:read'],
+        ['post', `${b}/snapshots/${snapshotId}/restore`, WRITE, 'snapshots:write'],
+        ['post', `${b}/snapshots/${snapshotId}/restore`, READ, 'snapshots:write'],
         ['get', '/public/v1/rooms', WRITE, 'boards:read'],
         ['get', r, WRITE, 'boards:read'],
         ['get', `${r}/members`, WRITE, 'boards:read'],
@@ -650,7 +788,9 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       const foreignRoom = `/public/v1/rooms/${randomUUID()}`;
       // The backend answers a non-member's snapshot calls 404, as every board route (ADR 0032).
       upstream.snapshotAnswer = { status: 404 };
-      const routes: Array<[method: 'get' | 'post' | 'patch' | 'delete', path: string]> = [
+      const foreignRoutes: Array<
+        [method: 'get' | 'post' | 'put' | 'patch' | 'delete', path: string]
+      > = [
         ['get', foreign],
         ['patch', foreign],
         ['delete', foreign],
@@ -664,6 +804,7 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['get', `${foreign}/snapshots`],
         ['post', `${foreign}/snapshots`],
         ['get', `${foreign}/snapshots/${randomUUID()}`],
+        ['post', `${foreign}/snapshots/${randomUUID()}/restore`],
         ['get', foreignRoom],
         ['get', `${foreignRoom}/members`],
         ['post', `${foreignRoom}/members`],
@@ -671,7 +812,7 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['delete', `${foreignRoom}/members/${USER_A}`],
       ];
 
-      for (const [method, path] of routes) {
+      for (const [method, path] of foreignRoutes) {
         const response = await call(method, path, ALL)
           .set('If-Match', '*')
           .send({ name: 'x', email: 'bob@example.com', role: 'Editor' })
@@ -745,17 +886,17 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       for (let i = 0; i < 4; i += 1) answers.push(await call('get', '/public/v1/boards', READ));
 
       expect(answers.map((a) => a.status)).toEqual([200, 200, 200, 429]);
-      expect(answers[0]!.headers).toMatchObject({
+      expect(answers[0].headers).toMatchObject({
         'ratelimit-limit': '3',
         'ratelimit-remaining': '2',
         'ratelimit-policy': '3;w=60',
       });
-      expect(Number(answers[0]!.headers['ratelimit-reset'])).toBeGreaterThan(0);
-      expect(answers[3]!.headers['retry-after']).toMatch(/^\d+$/);
-      expect(answers[3]!.headers['content-type']).toMatch(PROBLEM);
-      expect(answers[3]!.body.status).toBe(429);
-      expectContract('get', '/public/v1/boards', answers[0]!);
-      expectContract('get', '/public/v1/boards', answers[3]!);
+      expect(Number(answers[0].headers['ratelimit-reset'])).toBeGreaterThan(0);
+      expect(answers[3].headers['retry-after']).toMatch(/^\d+$/);
+      expect(answers[3].headers['content-type']).toMatch(PROBLEM);
+      expect(answers[3].body.status).toBe(429);
+      expectContract('get', '/public/v1/boards', answers[0]);
+      expectContract('get', '/public/v1/boards', answers[3]);
     });
 
     it('counts each token on its own', async () => {

@@ -6,14 +6,15 @@
   "type": "module",
   "description": "Browser tests of the running stack (Playwright). Not part of `pnpm test`: they need the stack, see AGENTS.md.",
   "scripts": {
-    "lint": "oxlint -c oxlint.json .",
+    "lint": "oxlint --deny-warnings .",
     "typecheck": "tsc --noEmit",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:visual:update": "playwright test visual.spec.ts --update-snapshots"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
-    "@playwright/test": "^1.63.0",
-    "@types/node": "^26.6.6",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
     "pdf-lib": "^1.17.1",
     "typescript": "^6.0.3"
   }

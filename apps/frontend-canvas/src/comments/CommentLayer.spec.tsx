@@ -125,7 +125,7 @@ describe('comments on the canvas', () => {
   });
 
   it('does not select or draw while the tool is armed, and Esc stops it', async () => {
-    const { canvas } = await setup();
+    await setup();
     const selected = () =>
       screen.getByRole('button', { name: 'Selection' }).getAttribute('aria-pressed');
 
@@ -134,7 +134,6 @@ describe('comments on the canvas', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(document.querySelector('[data-comment-mode]')).toBeNull());
     expect(selected()).toBe('true');
-    void canvas;
   });
 
   it('opens with the key C when there is nothing to connect, and closes with it', async () => {
@@ -172,9 +171,9 @@ describe('comments on the canvas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Comments' }));
     press(canvas, [600, 400]);
 
-    const box = (await screen.findByPlaceholderText(
+    const box = await screen.findByPlaceholderText<HTMLTextAreaElement>(
       'Write a comment… (@ mentions someone)',
-    )) as HTMLTextAreaElement;
+    );
     fireEvent.change(box, { target: { value: 'hi @b' } });
     box.setSelectionRange(5, 5);
     fireEvent.change(box, { target: { value: 'hi @b' } });

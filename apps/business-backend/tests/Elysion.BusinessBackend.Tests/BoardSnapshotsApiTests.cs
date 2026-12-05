@@ -24,6 +24,7 @@ namespace Elysion.BusinessBackend.Tests;
 /// <summary>The versions of a board, made on request and on the saves of the realtime service (ADR 0032, #846).</summary>
 public class BoardSnapshotsApiTests
 {
+    private static readonly string[] SnapshotsScope = ["snapshots:write"];
     private static readonly DateTimeOffset Start = new(2026, 10, 5, 12, 0, 0, TimeSpan.Zero);
 
     private ApiFactory _factory = null!;
@@ -651,6 +652,40 @@ public class BoardSnapshotsApiTests
 
         _factory.RealtimeRestores.Asked.ShouldBeEmpty();
         (await Query(db => db.AuditEntries.CountAsync(e => e.Action == AuditActions.SnapshotRestored))).ShouldBe(0);
+    }
+
+    private async Task<HttpClient> WithAccessTokenOfAsync(string who)
+    {
+        using var person = As(who);
+        var created = await person.PostAsync("/access-tokens",
+            Json(new { name = "script", scopes = SnapshotsScope, expiresInDays = 7 }));
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var token = (await created.Content.ReadFromJsonAsync<CreatedAccessTokenDto>(JsonSerializerOptions.Web))!.Token;
+        var script = _factory.CreateClient();
+        script.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return script;
+    }
+
+    [Test]
+    public async Task Restore_through_the_public_api_is_the_panels_restore_and_needs_an_owner_too()
+    {
+        await SaveDocumentAsync([1]);
+        var version = await SaveVersionAsync();
+        using var editorScript = await WithAccessTokenOfAsync("editor");
+        using var ownerScript = await WithAccessTokenOfAsync("owner");
+
+        (await editorScript.PostAsync(Url($"/{version.Id}/restore"), null)).StatusCode.ShouldBe(
+            HttpStatusCode.Forbidden);
+        _factory.RealtimeRestores.Asked.ShouldBeEmpty();
+
+        var response = await ownerScript.PostAsync(Url($"/{version.Id}/restore"), null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<RestoreSnapshotResponse>())!.Before!.Kind.ShouldBe("BeforeRestore");
+        _factory.RealtimeRestores.Asked.Single().SnapshotId.ShouldBe(version.Id);
+        var entry = (await Query(db => db.AuditEntries.Where(e => e.Action == AuditActions.SnapshotRestored)
+            .ToListAsync())).Single();
+        entry.ActorUserId.ShouldBe(_users["owner"].Id);
     }
 
     [Test]

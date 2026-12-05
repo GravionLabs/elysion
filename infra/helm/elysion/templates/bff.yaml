@@ -7,4 +7,11 @@
 -}}
 {{- if .Values.oidc.jwksUri }}{{ $env = append $env (dict "name" "OIDC_JWKS_URI" "value" .Values.oidc.jwksUri) }}{{ end }}
 {{- $env = append $env (include "elysion.secretEnv" (dict "root" . "name" "WS_TOKEN_SECRET") | fromYaml) -}}
+{{- if .Values.signUp.enabled }}
+{{- $env = append $env (dict "name" "KEYCLOAK_URL" "value" (required "signUp.keycloakUrl is required with signUp.enabled" .Values.signUp.keycloakUrl)) }}
+{{- $env = append $env (dict "name" "KEYCLOAK_REALM" "value" .Values.signUp.realm) }}
+{{- $env = append $env (dict "name" "KEYCLOAK_CLIENT_ID" "value" .Values.signUp.clientId) }}
+{{- /* Optional: a Secret without the key leaves sign-up off (the BFF answers 503) instead of stopping the pod. */}}
+{{- $env = append $env (dict "name" "KEYCLOAK_CLIENT_SECRET" "valueFrom" (dict "secretKeyRef" (dict "name" .Values.secrets.existingSecret "key" "KEYCLOAK_CLIENT_SECRET" "optional" true))) }}
+{{- end -}}
 {{ include "elysion.component" (dict "root" . "name" "bff" "image" "bff" "port" 3000 "probe" "/health" "env" $env "runAsUser" 1000 "startupSeconds" 30) }}

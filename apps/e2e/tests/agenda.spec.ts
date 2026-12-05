@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Download, type Page, expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import {
   USER_A,
@@ -13,6 +13,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -136,16 +137,18 @@ test('"Next" finishes the item and brings both to the next frame', async () => {
 });
 
 test('a PDF can start with the agenda', async () => {
+  await openBoardMenu(a);
   await a.getByRole('button', { name: 'Export', exact: true }).click();
   const menu = a.getByRole('menu', { name: 'Export' });
   await a.getByRole('checkbox', { name: 'Agenda as the first page of a PDF' }).check();
   const download = a.waitForEvent('download');
   await menu.getByRole('menuitem', { name: 'PDF document' }).click();
-  const pdf = await PDFDocument.load(await readFile(await ((await download) as Download).path()));
+  const pdf = await PDFDocument.load(await readFile(await (await download).path()));
   expect(pdf.getPageCount()).toBe(3); // the agenda, then one page per frame
 });
 
 test('the agenda comes with the template into a new board, as a plan with nothing run', async () => {
+  await openBoardMenu(a);
   await a.getByRole('button', { name: 'Templates', exact: true }).click();
   await a
     .getByRole('menu', { name: 'Templates' })
@@ -166,6 +169,7 @@ test('the agenda comes with the template into a new board, as a plan with nothin
   await expect(panel.getByText('Done')).toHaveCount(0);
 
   // The own template goes again.
+  await openBoardMenu(a);
   await a.getByRole('button', { name: 'Templates', exact: true }).click();
   const templates = a.getByRole('menu', { name: 'Templates' });
   await a.getByRole('button', { name: `Delete the template ${TEMPLATE}` }).click();

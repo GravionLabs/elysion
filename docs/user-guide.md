@@ -175,6 +175,13 @@ others see them a moment later, and **Undo** takes all of them off again in one 
 pictures of the pages are stored. A PDF that is protected by a password, larger than 10 MB or not a PDF is refused with a message, and the progress of a long
 PDF is shown per page and can be canceled.
 
+### Sticky notes from Miro or Mural
+
+Choose a `.csv` file with **Import**: the sticky-note export of Miro or Mural, or a plain file with one column of text (one note per line). Every row
+becomes a sticky note in a grid in the middle of what you see, colored like the file's color column (the nearest of the eight note colors; yellow when there is
+none), and **Undo** takes all of them off again in one step. Nothing on the board is replaced, so nothing is asked first. A file has at most 500 notes; a file
+whose header is neither export, or a file without notes, is refused with a message. The file is read in your browser.
+
 ## Running a workshop
 
 The agenda, the timer and the voting are for the people who lead a session. Everybody on the board sees them; owners and editors start and end them, and everybody, viewers too, votes.

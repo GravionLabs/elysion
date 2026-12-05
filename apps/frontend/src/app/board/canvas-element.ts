@@ -1,4 +1,4 @@
-import { ExportFormat } from './download';
+import type { ExportFormat } from './download';
 import type { BoardFileStore } from './files-api';
 
 /** The board's shared timer (ADR 0020), as the canvas announces it in its `timer` event. */
@@ -176,6 +176,8 @@ export type CanvasElement = HTMLElement & {
   importFile?(file: Blob): Promise<number>;
   /** Opens the PDF import (#725): a dialog with the pages, then a picture in a frame per chosen page; resolves with the number of pages put on the board (0: canceled). */
   importPdf?(file: Blob): Promise<number>;
+  /** Puts one sticky note per row of a Miro / Mural / plain CSV on the board (#958); resolves with the number of notes. */
+  importCsv?(file: Blob): Promise<number>;
   /** Adds an .excalidraw file to the board around the view center, selected, as one undo step; resolves with the number of elements added. */
   insertFile?(file: Blob): Promise<number>;
   /**

@@ -125,6 +125,16 @@ public sealed class BoardRepository(ElysionDbContext db) : IBoardRepository
         return await db.Boards.FirstOrDefaultAsync(board => board.Id == id, cancellationToken);
     }
 
+    public async Task<bool> TryTakeStarterTemplateAsync(Guid id, Guid templateId, CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(id);
+        var changed = await db.Boards
+            .Where(board => board.Id == id && board.StarterTemplateId == templateId)
+            .ExecuteUpdateAsync(set => set.SetProperty(board => board.StarterTemplateId, (Guid?)null),
+                cancellationToken);
+        return changed == 1;
+    }
+
     public async Task<IReadOnlyList<Board>> ListInRoomForUpdateAsync(Guid roomId, CancellationToken cancellationToken)
     {
         Guard.Against.Default(roomId);

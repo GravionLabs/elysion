@@ -1,8 +1,9 @@
 # The version comes from the git history (GitVersion, via GravionLabs/ci), see docs/adr/0021-versioning-and-releases.md
 # and docs/adr/0030-rolling-release-branch.md. Every merge to main that passes the checks is a (pre-)release: with the
 # label below the version is 0.5.0-beta.<commits since the last tag>, and the GitHub release is marked as a pre-release.
-# `+semver: minor` or `+semver: major` in a commit message bumps that part; `github-release finish` adds it to the
-# rolling release branch `release/next` before the release pull request is merged into main.
+# The bump comes from the Conventional Commits (the `version` job in ci.yml, #888): `fix:`, `perf:` and `revert:` bump
+# the patch, `feat:` the minor and `<type>!:` or `BREAKING CHANGE:` the major; `+semver: <part>` in a commit message
+# still works as an escape hatch. No `!` and no `BREAKING CHANGE:` before 1.0: it would jump to 1.0.0 (#973).
 #
 # To release a stable version: delete the `label` line (and set next-version to 1.0.0). Then a merge to main is
 # 1.0.0, 1.0.1, ... and the images also get `latest`, `1` and `1.0`.
@@ -13,4 +14,3 @@ branches:
     label: beta
   release:
     regex: ^release/next$
-    increment: Minor

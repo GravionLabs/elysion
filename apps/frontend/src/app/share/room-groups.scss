@@ -7,7 +7,7 @@
 
   h3 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-l);
     font-weight: 600;
   }
 }
@@ -31,7 +31,7 @@
 
 .field-label {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 select {
@@ -41,9 +41,9 @@ select {
   color: var(--c-text);
   background: var(--c-surface-2, var(--c-bg));
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   &:focus-visible {
     outline: 2px solid var(--c-focus);
@@ -57,9 +57,9 @@ select {
   color: var(--c-on-primary);
   background: var(--c-primary);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   cursor: pointer;
 
@@ -78,8 +78,8 @@ select {
   padding: 8px 10px;
   color: var(--c-danger);
   background: var(--c-surface-3);
-  border-radius: var(--radius-md);
-  font-size: 13px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-m);
 }
 
 .link {
@@ -95,7 +95,7 @@ select {
 .note {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .groups {
@@ -119,7 +119,7 @@ select {
   overflow: hidden;
   min-width: 0;
   flex: 1;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -127,7 +127,7 @@ select {
 
 .group-role {
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .remove {
@@ -136,9 +136,9 @@ select {
   color: var(--c-text);
   background: transparent;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-s);
   cursor: pointer;
 
   &:hover:not(:disabled) {

@@ -43,6 +43,60 @@ export async function login(
 }
 
 /**
+ * Moves the mouse from one point to another in steps, one animation frame each, as a hand does. Playwright's `steps` sends the
+ * moves at once; headless WebKit then hands Excalidraw only some of them, and a drag ends short of where the mouse is (#968).
+ */
+export async function glide(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 8,
+): Promise<void> {
+  for (let step = 1; step <= steps; step++) {
+    await page.mouse.move(
+      from.x + ((to.x - from.x) * step) / steps,
+      from.y + ((to.y - from.y) * step) / steps,
+    );
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  }
+}
+
+/** The links of the rooms called `name` in the side bar (the link's name ends with the number of boards). */
+export const roomLinks = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\d+$`),
+  });
+
+/**
+ * Deletes every room of the person called `name`: one left behind by an earlier run or another browser's project would make a
+ * room link ambiguous. Each deletion is checked against a freshly loaded list.
+ */
+export async function deleteRoomsNamed(page: Page, name: string): Promise<void> {
+  await openBoardList(page);
+  for (let left = await roomLinks(page, name).count(); left > 0; left -= 1) {
+    await roomLinks(page, name).first().click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    const deleted = page.waitForResponse(
+      (r) => r.request().method() === 'DELETE' && /\/api\/rooms\/[^/]+$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: 'Delete room' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
+    expect((await deleted).ok()).toBe(true);
+    await openBoardList(page);
+    await expect(roomLinks(page, name)).toHaveCount(left - 1);
+  }
+}
+
+/**
+ * The page for an `afterAll`: the same one, or a new page of its context (the same person) when the page crashed or was
+ * closed, so that the clean-up still runs after a test that took the page down.
+ */
+export async function usablePage(page: Page): Promise<Page> {
+  const alive = !page.isClosed() && (await page.evaluate(() => true).catch(() => false));
+  return alive ? page : page.context().newPage();
+}
+
+/**
  * Logs a person in through the identity provider the realm brokers to (the stand-in realm `entra-stub`, ADR 0027): "Microsoft" on
  * Keycloak's page, then the form of the stand-in (the password is the username: `erika`, `emil`). The page has the name of the person.
  */
@@ -63,6 +117,17 @@ export async function loginThroughMicrosoft(
   return page;
 }
 
+/**
+ * Signs a demo user in once and closes the browser context again, so that Elysion knows them: a person is found in the
+ * Share dialog or in administration only after their first sign-in (on a fresh stack nobody else has made it yet). A spec
+ * that searches for a person calls it in its `beforeAll` (`sharing.spec.ts`, `audit.spec.ts`, `admin.spec.ts`), so that it
+ * passes alone and not only after another spec signed them in.
+ */
+export async function knownPerson(browser: Browser, user: string): Promise<void> {
+  const page = await login(browser, user);
+  await page.context().close();
+}
+
 /** Opens a board and waits until the realtime connection is up. */
 export async function openBoard(page: Page, url: string): Promise<void> {
   await page.goto(url);
@@ -77,6 +142,18 @@ export async function openBoardList(page: Page, path = '/'): Promise<void> {
   await expect(page.getByRole('navigation', { name: 'Rooms' })).toBeVisible();
 }
 
+/** The New board dialog of the board list. */
+export const newBoardDialog = (page: Page) =>
+  page.getByRole('dialog', { name: 'New board', exact: true });
+
+/**
+ * Picks a template in the open New board dialog. The empty board list offers the same templates as cards (#952), so the
+ * name alone is not unique on the page.
+ */
+export async function pickTemplate(page: Page, template: string): Promise<void> {
+  await newBoardDialog(page).getByText(template, { exact: true }).click();
+}
+
 /** Makes a board from the board list (in the room whose view is open, if any) and waits until it is open; returns its URL. */
 export async function createBoard(page: Page, name: string, template?: string): Promise<string> {
   await page
@@ -84,21 +161,30 @@ export async function createBoard(page: Page, name: string, template?: string): 
     .first()
     .click();
   await page.getByRole('textbox', { name: 'Board name' }).fill(name);
-  if (template) await page.getByText(template, { exact: true }).click();
+  if (template) await pickTemplate(page, template);
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page).toHaveURL(/\/board\/[0-9a-f-]+$/);
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
   return page.url();
 }
 
+/**
+ * The cards of the boards with this exact name in the list of the view (the grid of cards). The row "Recently opened" above
+ * it (#952) shows the same names again, so the name alone is no board.
+ */
+export const boardCards = (page: Page, name: string) =>
+  page.locator('ul.boards > li').filter({ has: page.getByText(name, { exact: true }) });
+
 /** Deletes a board of the list by its name (the page shows the list that holds it); one of them if there are several. */
 export async function deleteBoard(page: Page, name: string): Promise<void> {
-  const cards = page.getByText(name, { exact: true });
+  const cards = boardCards(page, name);
+  const card = cards.first();
+  // The list may still be loading: counting then would find none.
+  await expect(card).toBeVisible();
   const before = await cards.count();
-  await cards.first().hover();
-  await page
+  await card.hover();
+  await card
     .getByRole('button', { name: `Delete the board ${name}`, exact: true })
-    .first()
     .click({ force: true });
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(cards).toHaveCount(before - 1);
@@ -106,12 +192,15 @@ export async function deleteBoard(page: Page, name: string): Promise<void> {
 
 /** Deletes every board of the list with this name. */
 export async function deleteBoardsNamed(page: Page, name: string): Promise<void> {
-  while (await page.getByText(name, { exact: true }).count()) await deleteBoard(page, name);
+  while (await boardCards(page, name).count()) await deleteBoard(page, name);
 }
 
-/** The card of a board in the list. */
+/** The card of a board in the list of the view (not in "Recently opened"), by a part of its name. */
 export const boardCard = (page: Page, name: string) =>
-  page.getByRole('link', { name: new RegExp(name) }).first();
+  page
+    .locator('ul.boards')
+    .getByRole('link', { name: new RegExp(name) })
+    .first();
 
 /** The elements on the board, read from the board's own Excalidraw export (what the canvas element offers). */
 export interface BoardElement {
@@ -140,8 +229,9 @@ export async function boardElements(page: Page, timeout = 10_000): Promise<Board
   for (;;) {
     const text = await page
       .evaluate(async () => {
-        const canvas = document.querySelector('elysion-canvas') as
-          (HTMLElement & { exportBoard?(format: string): Promise<Blob | null> }) | null;
+        const canvas = document.querySelector<
+          HTMLElement & { exportBoard?(format: string): Promise<Blob | null> }
+        >('elysion-canvas');
         if (!canvas?.exportBoard) return null;
         const blob = await canvas.exportBoard('excalidraw');
         return blob ? await blob.text() : '{"elements":[]}'; // the canvas exports nothing for an empty board
@@ -203,6 +293,31 @@ export const AXE_ALLOWLIST = [
 
 /** Fails when the page has a violation of the WCAG 2.1 A or AA rules outside the allowlist; `where` names the state in the message. */
 export async function expectAccessible(page: Page, where: string): Promise<void> {
+  if (page.context().browser()?.browserType().name() === 'firefox') {
+    // axe reads ARIA element reflection (`ariaLabelledByElements` and the like) before the attributes; in Playwright's
+    // Firefox a DOM update of the page after such a read crashes the content process (#968). Without the properties axe
+    // reads the attributes, which give the same result. The app itself does not use them.
+    await page.evaluate(() => {
+      for (const name of Object.getOwnPropertyNames(Element.prototype)) {
+        if (/^aria\w+Elements?$/.test(name)) {
+          delete (Element.prototype as unknown as Record<string, unknown>)[name];
+        }
+      }
+    });
+  }
+  // Contrast is measured on the colors the page ends with: a theme switch fades backgrounds (`--transition-fast`) while the
+  // text color changes at once, and WebKit is slow enough for axe to see the first frame of it (#968).
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
   // One `exclude` per entry: a list in one call would be read as a path through shadow roots.
   const builder = AXE_ALLOWLIST.reduce(
     (axe, selector) => axe.exclude(selector),
@@ -215,7 +330,8 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
         .slice(0, 4)
         .map((node) => {
           const data = node.any[0]?.data as
-            { fgColor?: string; bgColor?: string; contrastRatio?: number } | undefined;
+            | { fgColor?: string; bgColor?: string; contrastRatio?: number }
+            | undefined;
           const colors = data?.fgColor
             ? ` (${data.fgColor} on ${data.bgColor}, ${data.contrastRatio})`
             : '';
@@ -224,4 +340,12 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
         .join('\n')}`,
   );
   expect.soft(found, `accessibility violations: ${where}`).toEqual([]);
+}
+
+/** Opens the board menu of the top bar (#951), where Import, Templates, Export, Library and the theme switch are; no-op when open. */
+export async function openBoardMenu(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Board', exact: true });
+  if ((await button.getAttribute('aria-expanded')) !== 'true') {
+    await button.click();
+  }
 }

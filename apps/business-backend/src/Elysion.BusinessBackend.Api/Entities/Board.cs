@@ -33,6 +33,14 @@ public class Board
     /// </summary>
     public DateTimeOffset? ThumbnailUpdatedAt { get; set; }
 
+    /// <summary>
+    /// The template the first person who opens the board with write access puts on its canvas, or null (#960). Only the sample board
+    /// has one: the backend cannot write the canvas (a Yjs document), so the shell applies the template and takes it off the board
+    /// (<c>DELETE /boards/{id}/starter-template</c>). No foreign key: the template is a built-in one, and a missing one is simply
+    /// not applied.
+    /// </summary>
+    public Guid? StarterTemplateId { get; set; }
+
     public List<BoardMembership> Memberships { get; set; } = [];
 
     /// <summary>

@@ -19,8 +19,8 @@
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 }
 
 .dialog-header {
@@ -30,7 +30,7 @@
 
   h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: var(--text-xl);
     font-weight: 600;
   }
 }
@@ -41,8 +41,8 @@
   color: var(--c-text-subtle);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-md);
-  font-size: 20px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-2xl);
   line-height: 1;
   cursor: pointer;
 
@@ -71,7 +71,7 @@
 
 .field-label {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 input,
@@ -82,9 +82,9 @@ select {
   color: var(--c-text);
   background: var(--c-surface-2, var(--c-bg));
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
 
   &:focus-visible {
     outline: 2px solid var(--c-focus);
@@ -98,9 +98,9 @@ select {
   color: var(--c-on-primary);
   background: var(--c-primary);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   cursor: pointer;
 
@@ -119,8 +119,8 @@ select {
   padding: 8px 10px;
   color: var(--c-danger);
   background: var(--c-surface-3);
-  border-radius: var(--radius-md);
-  font-size: 13px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-m);
 }
 
 .link {
@@ -137,7 +137,7 @@ select {
 .hint {
   margin: 0;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .members {
@@ -166,7 +166,7 @@ select {
 
 .member-name {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-m);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -178,14 +178,14 @@ select {
   color: var(--c-text);
   background: var(--c-surface-3);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
-  font-size: 12px;
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
 }
 
 .member-email {
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -196,9 +196,9 @@ select {
   color: var(--c-text);
   background: transparent;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-s);
   cursor: pointer;
 
   &:hover:not(:disabled) {

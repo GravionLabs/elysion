@@ -19,14 +19,16 @@ Domain logic, persistence (PostgreSQL), templates, export service (PNG/PDF). Int
 
 The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) are the Board service. It returns and accepts DTOs (`Contracts/BoardContracts.cs`); the `Board` entity is never exposed. Reached through the BFF only.
 
-| Request                                  | Result                                                |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `POST /boards` `{ "name": "..." }`       | `201` with a `Location` header and the board          |
-| `GET /boards`                            | `200`, all boards, newest first                       |
-| `GET /boards/{id}`                       | `200` or `404`                                        |
-| `PATCH /boards/{id}` `{ "name": "..." }` | `200` with the renamed board, or `404`                |
-| `POST /boards/{id}/duplicate`            | `201` with the copy and a `Location` header, or `404` |
-| `DELETE /boards/{id}`                    | `204` or `404`                                        |
+| Request                                      | Result                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board                                  |
+| `GET /boards`                                | `200`, all boards, newest first                                               |
+| `GET /boards/{id}`                           | `200` or `404`                                                                |
+| `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`                                        |
+| `POST /boards/{id}/duplicate`                | `201` with the copy and a `Location` header, or `404`                         |
+| `DELETE /boards/{id}`                        | `204` or `404`                                                                |
+| `POST /boards/sample` `{ "language": "de" }` | `201` with the sample board the first time, else `204` (see "First run")      |
+| `DELETE /boards/{id}/starter-template`       | `200` `{ templateId }` once, then `204`; needs write access (see "First run") |
 
 A board is `{ id, name, createdAt, roomId }` (`roomId` is the room it is in, or `null`; see "Rooms"). The name is trimmed and must be 1 to 120 characters; otherwise the answer is `400` with problem details (`errors.name`). A route id that is not a GUID is a `404`. `createdAt` is cut to microseconds, which is what Postgres keeps, so a create and every later read show the same value.
 
@@ -43,7 +45,7 @@ Templates (`Template`: `Id`, `Name`, `Description`, `Scene`, `IsBuiltIn`, `Creat
 | `GET /templates`      | `200`, built-in templates first, then by name; each without its `scene` |
 | `GET /templates/{id}` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
 
-The built-in templates (Retrospective, Kanban, Brainstorming) are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
+The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
 
 ## Authentication
 
@@ -80,6 +82,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $TOKEN" http:
 - **Rejected tokens.** A refused bearer token logs one warning with `reason` (`expired`, `not_yet_valid`, `wrong_issuer`, `wrong_audience`, `wrong_algorithm`, `invalid_signature`, `malformed`, `invalid`) and `scheme`: `Bearer` for a Keycloak token, `Internal` for the realtime service's token on `/internal` (ADR 0017). A request to the internal API without any token logs "No bearer token". The token and the exception's message are never logged.
 - **Never logged:** `Authorization`, `Cookie`, query strings (the request line has the route, not the URL), and any configured secret. `LoggingTests` sends marker strings in each and asserts that none reaches the output.
 - **The framework's own request lines** (`Microsoft.AspNetCore`, EF Core commands, `HttpClient`) are limited to warnings; the HTTPS-redirect middleware's "no HTTPS port" warning is limited to errors, because the service speaks plain HTTP behind the edge.
+- **Traces** (#891, `Logging/Tracing.cs`, `builder.AddElysionTracing()`): `OpenTelemetry.Extensions.Hosting` with the ASP.NET Core, `HttpClient` and Npgsql instrumentation (`Npgsql.OpenTelemetry`: a span per database command EF Core sends, with its SQL text and its parameters as placeholders, never their values), exported over OTLP/HTTP (protobuf) to `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, or to `OTEL_EXPORTER_OTLP_ENDPOINT` with `/v1/traces` (headers: `OTEL_EXPORTER_OTLP_TRACES_HEADERS` or `OTEL_EXPORTER_OTLP_HEADERS`). **Off by default:** without an endpoint nothing is registered (`TracingTests`); a value that is no http(s) URL stops the start. The request's span takes over the BFF's trace context (`traceparent`), so a request is one trace from Traefik through the BFF to the database. `RequestIdMiddleware` puts `requestId` on the request's span and `ElysionSpanProcessor` gives it to every span below it; the processor also removes the URL, its path and query, header values and the client's address from every span before it is exported (`Tracing.RedactedAttributes`). Health checks and metrics get no span.
 
 ## Users are created from the token (just-in-time)
 
@@ -203,10 +206,10 @@ The model for the identity epic (#91); no endpoint uses it yet.
 
 The files of a board (the images drawn on it) are kept in an S3-compatible object store, never in the shared document (#702): the document holds a reference, `{ fileId, mimeType, created }`, and the bytes live under the key `boards/{boardId}/{fileId}`. `fileId` is the id Excalidraw gives a file, a hash of its content, so the same image is stored once per board.
 
-| Request                           | Result                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUT /boards/{id}/files/{fileId}` | `204`; needs the board's write role. The body is the file, `Content-Type` one of `image/png`, `image/jpeg`, `image/gif`, `image/webp`. `415` for another type, `400` for bytes that are not that image, `413` over `MAX_FILE_BYTES`, `409` when the board holds `MAX_FILES_PER_BOARD` files |
-| `GET /boards/{id}/files/{fileId}` | `200` with the bytes (`Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, a sandboxing CSP) or `404`; needs the read role                                                                                                                             |
+| Request                           | Result                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUT /boards/{id}/files/{fileId}` | `204`; needs the board's write role. The body is the file, `Content-Type` one of `image/png`, `image/jpeg`, `image/gif`, `image/webp`. `415` for another type, `400` for bytes that are not that image, `413` over `MAX_FILE_BYTES`, `409` when the board holds `MAX_FILES_PER_BOARD` files; an id that is stored already answers `204` and keeps its bytes |
+| `GET /boards/{id}/files/{fileId}` | `200` with the bytes (`Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, a sandboxing CSP) or `404`; needs the read role                                                                                                                                                                                             |
 
 The type is checked by the first bytes, not by the header alone. **SVG is refused:** it is a document that can carry script, and the canvas draws the four raster formats. The upload is read into memory up to the limit (10 MiB by default) before it goes to the store, so that the bytes can be checked and the SDK can sign a payload of known length; the BFF in front streams. Deleting a board deletes every object under its prefix, duplicating one copies the prefix (the copy's document refers to the same ids). Endpoints: `Endpoints/BoardFileEndpoints.cs`; the store: `Files/` (`IFileStore`, `S3FileStore` with path-style addressing, `InMemoryFileStore` for the tests).
 
@@ -218,7 +221,14 @@ At start the service creates the bucket if it is missing and checks that it can 
 - `ConnectionStrings:Elysion` — the Postgres connection string.
 - `Database:MigrateOnStartup` (default `false`) — when `true`, the app applies pending EF Core migrations at startup. The dev stack's container sets it, because it starts against an empty database; local runs use `dotnet ef database update`.
 - `WEBHOOKS_ALLOW_HTTP` and `WEBHOOKS_ALLOW_PRIVATE_NETWORKS` (default `false`, **development only**) — accept plain `http` webhook URLs, and let the worker connect to private and loopback addresses (see "Webhooks"). `WEBHOOKS_WORKER_ENABLED` (default `true`) — `false` stops this instance from sending webhooks (another instance does; the tests switch it off and run passes themselves).
+- `SAMPLE_BOARD_ENABLED` (default `true`) — `false` gives nobody the sample board of the first run (see "First run"). Compose, `.env.example` and the chart's `onboarding.sampleBoard` set it.
 - `--migrate` (command-line argument) — applies the pending migrations and exits without serving. The Helm chart runs it as a hook job before an install or upgrade (`migrateJob.enabled`), so that replicas never migrate at the same time; the replicas then keep `MigrateOnStartup` off.
+
+## First run
+
+A new person gets one sample board, "Welcome to Elysion" ("Willkommen bei Elysion" with the German interface), with short notes on sticky notes, voting, the timer and sharing (#960). The board list asks for it every time the app starts (`POST /boards/sample`, `OnboardingEndpoints`); the backend makes it only the first time: the person's `User.OnboardedAt` is set by a conditional update (`WHERE "OnboardedAt" IS NULL`) in the same transaction as the board, and every later call answers `204`; of two calls that arrive together (two tabs at the first sign-in) only the one whose update changed the row makes a board. So a person who deletes the sample board does not get it again. With `SAMPLE_BOARD_ENABLED=false` the first call answers `204` and sets `OnboardedAt` as well (turning the setting on later does not give people who came meanwhile a board), as it does when the person owns as many boards as the quota allows; an integration never gets one. The migration `AddOnboarding` sets `OnboardedAt` for everybody who existed before it, so only people who sign in for the first time after it get the board. The board is an ordinary board the person owns (it can be renamed, shared and deleted; it raises `board.created`).
+
+The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The texts on the board are translated by the shell (frontend spec, "Built-in templates in the interface language").
 
 ## Quotas
 
@@ -275,6 +285,7 @@ Who gave or took away access (#669). `AuditEntry` (`Id`, `At`, `ActorUserId`, `A
 | `snapshot.deleted`, `snapshot.restored`                                             | `board`                                 | `snapshotId`, `kind` (ADR 0032; the restore writes its entry in #847)                                                                                  |
 | `token.created`, `token.revoked`                                                    | `user` (owner)                          | `tokenId`, `name`, and for a new one `scopes` and `expiresAt` (#851); never the token or its prefix. A revoke's actor is the owner or an administrator |
 | `webhook.created`, `webhook.deleted`                                                | `board` (none for an instance-wide one) | `webhookId`, `host` (#853); never the path or query of the URL, never the secret                                                                       |
+| `webhook.url-changed`                                                               | `board` (none for an instance-wide one) | `webhookId`, `previousHost`, `host` (#972): the URL now points elsewhere; never the path, query or secret                                              |
 
 Details hold ids, roles, counts and the names of groups, **never** a token (an invitation's token is not in its entries), an email address, or what is on a board. Actions of an administrator on people (deactivating, handing over, #668) will write through the same service.
 
@@ -314,8 +325,12 @@ Share a board or a room with a link (#734). `Invitation` has a SHA-256 of the to
 | `GET .../invitations`                                                                                                          | Administer           | `200` the active links (not revoked, not expired, not used up), oldest first, without the token                                                                                                          |
 | `DELETE .../invitations/{invitationId}`                                                                                        | Administer           | `204`, also a second time; `404` for a link of another board or room                                                                                                                                     |
 | `POST /invitations/{token}/accept`                                                                                             | any signed-in person | `200` with `{kind: "board" or "room", id, role}`, the role the person has now; `404` for a token that does not exist (also one that cannot be a token), `410` when it expired, was revoked or is used up |
+| `POST /invitations/{token}/sign-ups`                                                                                           | anonymous (the BFF)  | `204`: one account of the link is reserved (`SignUps` + 1) before the BFF creates the person at Keycloak (ADR 0035); `404` unknown, `410` when the link does not work or has made `MaxUses` accounts     |
+| `DELETE /invitations/{token}/sign-ups`                                                                                         | anonymous (the BFF)  | `204`: a reservation is given back (Keycloak refused the account); nothing happens for an unknown token or none reserved                                                                                 |
 
 Following a link adds the person's own membership with the link's role, or raises their own membership; it never lowers a role. A person who has that role or a higher one already (through their own row, through a room, or as the creator) is told their role and nothing changes. **A use is counted only when a membership was added or raised**, so a link is not spent by people who did not need it. `Uses` is a concurrency token: two people taking the last use at the same moment cannot both get it (the second looks again and gets `410`). A link never makes an Owner; an Owner adds Owners through the member API.
+
+**Sign-up from a link** (#957, [ADR 0035](../adr/0035-sign-up-from-an-invitation-link.md)): a person without an account creates one through the BFF, which first reserves one account of the link here. `SignUps` counts the accounts a link made; a link with `MaxUses` makes at most that many (a link without a limit makes accounts until it expires or is revoked). It is a concurrency token like `Uses`. Reserving joins nobody and counts no use: the new person follows the link after signing in, as anybody does. The two endpoints are anonymous, because nobody is signed in yet: the token is the authority, and the backend has no edge route, so only the BFF calls them.
 
 ## What a person keeps about a board
 
@@ -339,6 +354,16 @@ Viewers vote (the read policy); a voting of another board is a `404`. **What the
 ## Board thumbnails
 
 The picture on a board's card (#729). `PUT /boards/{id}/thumbnail` (the board's write role) takes a PNG of at most 512 KiB (`415` for another type, `400` for bytes that are no PNG, `413` over the limit), keeps it in the object store under `thumbnails/{boardId}.png` (outside the board's file prefix on purpose: the files of a board are counted and copied by that prefix) and sets `Board.ThumbnailUpdatedAt`, the version of the picture. `GET /boards/{id}/thumbnail` (the read role) answers the PNG with an `ETag` made of that timestamp (`304` for a browser that has it, without reading the store), `private, no-cache`, `nosniff` and a sandboxing CSP, or `404` when there is none. The board list and a board carry `thumbnailUpdatedAt` and `hasThumbnail`. Duplicating a board copies the picture; deleting a board deletes it.
+
+## Elements (public API, #961)
+
+`PUT /boards/{id}/elements` (replace) and `PATCH /boards/{id}/elements` (merge) with `{ elements: [...] }` (`application/json`, else
+`415`) write the elements of a board for the public API (`Endpoints/BoardElementEndpoints.cs`). The write policy: editors and owners,
+a viewer is `403`, a non-member `404`. The backend cannot decode the board, so it checks only that `elements` is a list (`400`) and has
+the realtime service merge it into the live document (`IRealtimeElementWriter`, `HttpRealtimeElementWriter`: `POST
+{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, the service token, 30 seconds), the path of a restore. It answers
+`200 { changed, deleted }`; the service's `400` (a malformed element) is a validation problem with its reason, its `422` (and `413`)
+a `422` problem with its reason, any other failure `503`. The realtime service's save raises `board.content.changed`.
 
 ## Snapshots
 
@@ -452,4 +477,4 @@ Logs name the endpoint id and the host, never the path, the query, a header or t
 | `POST /boards/{id}/webhooks/{webhookId}/deliveries/{deliveryId}/redeliver`             | `202` with a new delivery of the same event (same `eventId` and body); `409` while the delivery is pending; `404`                                                                                                                  |
 | `/admin/webhooks...`                                                                   | the same for the instance-wide endpoints (`BoardId` null), `AdminPolicies.InstanceAdminister`                                                                                                                                      |
 
-Creating and deleting an endpoint are in the audit log (`webhook.created`, `webhook.deleted`, with the host).
+Creating and deleting an endpoint and changing its URL are in the audit log (`webhook.created`, `webhook.deleted`, `webhook.url-changed`, with the host).

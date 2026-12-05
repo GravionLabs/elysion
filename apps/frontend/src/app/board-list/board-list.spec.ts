@@ -1,14 +1,21 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { LOCALE_ID } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { BoardInfo } from '../board/board-api';
-import { RoomInfo } from '../board/room-api';
-import { TemplateInfo } from '../board/template-api';
-import { FAKE_USER, FakeSession, provideFakeSession } from '../auth/testing';
+import type { BoardInfo } from '../board/board-api';
+import type { CanvasElement } from '../board/canvas-element';
+import type { RoomInfo } from '../board/room-api';
+import type { TemplateInfo } from '../board/template-api';
+import type { FakeSession } from '../auth/testing';
+import { FAKE_USER, provideFakeSession } from '../auth/testing';
 import { SessionService } from '../auth/session.service';
 import { BoardList, boardInitials, boardTint, sortBoards } from './board-list';
 import { RoomPdfExporter } from './room-pdf-export';
+import { ThumbnailUploader } from '../board/thumbnail-uploader';
+import { SampleBoard } from './sample-board';
+import { TemplatePreviews } from './template-preview';
 
 const board = (
   id: string,
@@ -22,6 +29,8 @@ const board = (
   roomId,
   path: `/board/${id}`,
 });
+
+const NO_CONTENT = { status: 204, statusText: 'No Content' };
 
 const TEMPLATES: TemplateInfo[] = [
   {
@@ -123,6 +132,11 @@ describe('BoardList', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideFakeSession(),
+        // The pictures need the canvas bundle, which the unit tests do not load; template-preview.spec.ts covers the real one.
+        {
+          provide: TemplatePreviews,
+          useValue: { urlOf: (id: string) => Promise.resolve(`blob:preview-${id}`) },
+        },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -133,6 +147,10 @@ describe('BoardList', () => {
 
   afterEach(() => {
     http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    // The first run asks for the sample board (#960); tests that do not look at it answer that there is none.
+    http.match('/api/boards/sample').forEach((r) => r.flush(null, NO_CONTENT));
+    // An empty overview asks for the templates; tests that do not look at them leave it open.
+    http.match((r) => r.url.endsWith('/templates')).forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -219,6 +237,44 @@ describe('BoardList', () => {
     });
   });
 
+  describe('the picture of the board just left (#1016)', () => {
+    it('gives only the card of that board a picture when its upload finishes after the list loaded', async () => {
+      await respondWith([
+        board('b1', 'Just left'),
+        {
+          ...board('b2', 'Other'),
+          hasThumbnail: true,
+          thumbnailUpdatedAt: '2026-10-10T10:00:00Z',
+        },
+      ]);
+      const answerPictures = () =>
+        http
+          .match((r) => r.url.endsWith('/thumbnail'))
+          .map((r) => {
+            r.flush(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
+            return r.request.url;
+          });
+      answerPictures();
+      const cards = () => [...el().querySelectorAll('.board-item')];
+      expect(cards()[0].querySelector('app-board-thumbnail')).toBeNull();
+
+      // The upload of the board just left finishes now.
+      const picture = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+      const saving = TestBed.inject(ThumbnailUploader).save('b1', {
+        exportThumbnail: async () => picture,
+      } as unknown as CanvasElement);
+      await new Promise((resolve) => setTimeout(resolve));
+      http.expectOne('/api/boards/b1/thumbnail').flush(null);
+      await saving;
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(cards()[0].querySelector('app-board-thumbnail')).not.toBeNull();
+      // Only the card of that board asks for a picture; the other keeps its own.
+      expect(answerPictures()).toEqual(['/api/boards/b1/thumbnail']);
+    });
+  });
+
   it('shows an empty state with a way to create the first board', async () => {
     await respondWith([]);
 
@@ -231,7 +287,7 @@ describe('BoardList', () => {
 
   describe('the New board button in the header', () => {
     const headerButton = () =>
-      el().querySelector('.page-header button.new-board') as HTMLButtonElement | null;
+      el().querySelector<HTMLButtonElement>('.page-header button.new-board');
 
     it('is there while the boards load', () => {
       expect(headerButton()?.getAttribute('aria-label')).toBe('New board');
@@ -381,6 +437,21 @@ describe('BoardList', () => {
       expect(text()).toContain('Three columns.');
     });
 
+    it('draws a preview picture on every template card; Blank, the first card, has an empty page (#953)', async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const cards = [...el().querySelectorAll('label.template-option')];
+
+      expect(cards[0].querySelector('.template-picture.blank')).not.toBeNull();
+      expect(cards[0].querySelector('img')).toBeNull();
+      expect(cards.slice(1).map((c) => c.querySelector('img')?.getAttribute('src'))).toEqual([
+        'blob:preview-t-retro',
+        'blob:preview-t-kanban',
+      ]);
+      // The picture is decoration: the name and description are the card's text.
+      expect(cards[1].querySelector('.template-picture')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
     it('creates a blank board without a template by default', async () => {
       const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
@@ -452,6 +523,77 @@ describe('BoardList', () => {
     });
   });
 
+  describe('recently opened and the templates of an empty overview (#952)', () => {
+    const opened = (id: string, at: string, roomId: string | null = null): BoardInfo => ({
+      ...board(id, `Board ${id}`, '2026-10-05T10:00:00Z', roomId),
+      lastOpenedAt: at,
+    });
+    const recent = () =>
+      [...el().querySelectorAll('.recent-card .board-name')].map((n) => n.textContent);
+
+    it('shows the last six opened boards, newest first', async () => {
+      const boards = [1, 2, 3, 4, 5, 6, 7].map((n) => opened(`b${n}`, `2026-10-0${n}T00:00:00Z`));
+      await respondWith([...boards, board('never', 'Never opened')]);
+
+      expect(el().querySelector('.recent h2')?.textContent).toBe('Recently opened');
+      expect(recent()).toEqual([7, 6, 5, 4, 3, 2].map((n) => `Board b${n}`));
+    });
+
+    it('is hidden when no board was opened', async () => {
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('is hidden when a room is selected', async () => {
+      fixture.componentRef.setInput('roomId', 'r1');
+      await fixture.whenStable();
+      await respondWith(
+        [opened('b1', '2026-10-01T00:00:00Z', 'r1')],
+        [{ id: 'r1', name: 'Team', role: 'Owner', createdAt: '2026-10-01T00:00:00Z' }],
+      );
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('offers the templates when there are no boards, and a pick opens the dialog with it', async () => {
+      await respondWith([]);
+      http.expectOne('/api/templates').flush(TEMPLATES);
+      await fixture.whenStable();
+
+      const tiles = [...el().querySelectorAll('.empty-template .template-name')];
+      expect(tiles.map((n) => n.textContent)).toEqual(['Retrospective', 'Kanban']);
+
+      (el().querySelectorAll('.empty-template')[1] as HTMLElement).click();
+      await fixture.whenStable();
+
+      const radios = [...el().querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
+      expect(radios.map((r) => r.checked)).toEqual([false, false, true]);
+    });
+
+    it('offers the templates after the last board is deleted', async () => {
+      await respondWith([board('b1', 'Retro')]);
+      http.expectNone('/api/templates');
+
+      (el().querySelector('button[aria-label="Delete the board Retro"]') as HTMLElement).click();
+      await fixture.whenStable();
+      (el().querySelector('[role="alertdialog"] .danger') as HTMLElement).click();
+      await fixture.whenStable();
+      http.expectOne('/api/boards/b1').flush(null, { status: 204, statusText: 'No Content' });
+      http.expectOne('/api/templates').flush(TEMPLATES);
+      await fixture.whenStable();
+
+      expect(el().querySelectorAll('.empty-template').length).toBe(2);
+    });
+
+    it('labels the sort select', async () => {
+      await respondWith([board('b1', 'Retro')]);
+
+      const select = el().querySelector('label.sort select.select') as HTMLSelectElement;
+      expect(select.labels?.[0].textContent).toContain('Sort by');
+    });
+  });
+
   describe('a catalog that cannot be loaded', () => {
     it('still offers a blank board', async () => {
       await respondWith([board('b1', 'Retro')]);
@@ -466,6 +608,7 @@ describe('BoardList', () => {
 
   describe('deleting a board', () => {
     beforeEach(async () => {
+      http.expectOne('/api/boards/sample').flush(null, NO_CONTENT);
       await respondWith([board('b2', 'Sprint review'), board('b1', 'Retro')]);
     });
 
@@ -473,7 +616,7 @@ describe('BoardList', () => {
       (el().querySelector(`button[aria-label="Delete the board ${name}"]`) as HTMLElement).click();
       await fixture.whenStable();
     };
-    const confirm = () => el().querySelector('[role="alertdialog"]') as HTMLElement | null;
+    const confirm = () => el().querySelector<HTMLElement>('[role="alertdialog"]');
     const confirmButton = (selector: string) =>
       (confirm() as HTMLElement).querySelector(selector) as HTMLElement;
     const names = () =>
@@ -657,8 +800,7 @@ describe('BoardList', () => {
       await fixture.whenStable();
     };
     const button = (label: string) =>
-      [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as
-        HTMLButtonElement | undefined;
+      [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
     const clickButton = async (label: string) => {
       button(label)!.click();
       await fixture.whenStable();
@@ -1038,7 +1180,7 @@ describe('BoardList', () => {
           el().querySelector('[role="dialog"][aria-label="Exporting the room"]')?.textContent,
         ).toContain('Retro');
         expect(button('Export room')!.disabled).toBe(true);
-        expect(spy.mock.calls[0]![0]).toEqual([{ id: 'b1', name: 'Retro' }]);
+        expect(spy.mock.calls[0][0]).toEqual([{ id: 'b1', name: 'Retro' }]);
 
         await clickButton('Cancel');
         release();
@@ -1424,6 +1566,73 @@ describe('BoardList', () => {
     });
   });
 
+  describe('the sample board of the first run (#960)', () => {
+    const SAMPLE = { ...board('s1', 'Welcome to Elysion'), starterTemplateId: 'welcome' };
+    const hint = () => el().querySelector('aside.sample-hint');
+
+    it('asks for it in the language of the interface, once while the app runs', async () => {
+      const request = http.expectOne('/api/boards/sample');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ language: 'en' });
+      request.flush(null, NO_CONTENT);
+      await respondWith([]);
+
+      const again = TestBed.createComponent(BoardList);
+      await again.whenStable();
+      http.expectNone('/api/boards/sample');
+      http.match('/api/boards').forEach((r) => r.flush([]));
+      http.match('/api/rooms').forEach((r) => r.flush([]));
+    });
+
+    it('shows a board made now in the list with a hint that links to it', async () => {
+      await respondWith([]);
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await fixture.whenStable();
+
+      const cards = [...el().querySelectorAll('a.board-card')];
+      expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/board/s1']);
+      expect(hint()?.textContent).toContain('“Welcome to Elysion” shows sticky notes');
+      expect(hint()?.querySelector('a')?.getAttribute('href')).toBe('/board/s1');
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBe('s1');
+    });
+
+    it('does not show the board twice when the list already has it', async () => {
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await respondWith([SAMPLE, board('b1', 'Retro')]);
+
+      expect(el().querySelectorAll('a.board-card')).toHaveLength(2);
+    });
+
+    it('hides the hint for good when it is dismissed', async () => {
+      http.expectOne('/api/boards/sample').flush(SAMPLE);
+      await respondWith([SAMPLE]);
+
+      await click('aside.sample-hint button');
+
+      expect(hint()).toBeNull();
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBeNull();
+      expect(el().querySelectorAll('a.board-card')).toHaveLength(1);
+    });
+
+    it('shows no hint when no sample board was made', async () => {
+      http.expectOne('/api/boards/sample').flush(null, NO_CONTENT);
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(hint()).toBeNull();
+    });
+
+    it('drops the hint when the sample board is gone', async () => {
+      // A hint left from an earlier visit, for a board deleted since.
+      localStorage.setItem('elysion.sample-board-hint', 'deleted');
+      TestBed.inject(SampleBoard).hintBoardId.set('deleted');
+
+      await respondWith([board('b1', 'Retro')]);
+
+      expect(localStorage.getItem('elysion.sample-board-hint')).toBeNull();
+      expect(hint()).toBeNull();
+    });
+  });
+
   describe('login', () => {
     it('shows the signed-in user in the header, with Log out', async () => {
       await respondWith([]);
@@ -1441,5 +1650,44 @@ describe('BoardList', () => {
 
       expect((TestBed.inject(SessionService) as unknown as FakeSession).logoutCalls).toBe(1);
     });
+  });
+});
+
+describe('BoardList in German', () => {
+  it('shows the built-in templates of the New board dialog in German', async () => {
+    await TestBed.configureTestingModule({
+      imports: [BoardList],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideFakeSession(),
+        { provide: LOCALE_ID, useValue: 'de' },
+      ],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(BoardList);
+    await fixture.whenStable();
+    http.expectOne('/api/boards').flush([]);
+    http.expectOne('/api/rooms').flush([]);
+    await fixture.whenStable();
+    (fixture.nativeElement.querySelector('.new-board') as HTMLElement).click();
+    await fixture.whenStable();
+    http.expectOne('/api/templates').flush([
+      {
+        id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
+        name: 'Kanban',
+        description: 'To do, Doing and Done columns with a few task cards.',
+        isBuiltIn: true,
+        createdAt: '',
+      },
+    ]);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Zu erledigen');
+    expect(text).not.toContain('task cards');
+    http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    http.match('/api/boards/sample').forEach((r) => r.flush(null, NO_CONTENT));
+    http.verify();
   });
 });

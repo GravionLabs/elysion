@@ -33,7 +33,7 @@ or a person's own Keycloak token. A token acts as its person or integration and 
 - **Rate limit**: per credential, 600 requests a minute by default; every answer has \`RateLimit-Limit\`, \`RateLimit-Remaining\` and \
 \`RateLimit-Reset\`, a refused one \`429\` with \`Retry-After\`.
 - **Bodies** are JSON of at most 1 MiB.
-- **Not in v1**: writing elements; renaming, deleting and restoring versions and opening one as a new board; webhooks.`;
+- **Not in v1**: renaming, deleting and restoring versions and opening one as a new board; webhooks.`;
 
 /** The OpenAPI 3.1 document of the public API, made from the controllers' decorators. */
 export async function buildOpenApiDocument(): Promise<OpenAPIObject> {

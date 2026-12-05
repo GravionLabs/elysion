@@ -14,8 +14,8 @@
   color: var(--c-text);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
 }
 
 .elysion-canvas .elysion-history__header {
@@ -29,7 +29,7 @@
 .elysion-canvas .elysion-history__header h2 {
   flex: 1;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
@@ -38,10 +38,10 @@
   padding: 4px 10px;
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-m);
   background: var(--c-surface-2, var(--c-surface-1));
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-history button:not(.elysion-comment-close) {
@@ -75,7 +75,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  font-size: 13px;
+  font-size: var(--text-m);
   border-bottom: 1px solid var(--c-border);
 }
 
@@ -84,7 +84,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .elysion-canvas .elysion-history__body {
@@ -96,18 +96,18 @@
 .elysion-canvas .elysion-history__problem {
   margin: 4px 0 8px;
   color: var(--c-danger-text, #b42318);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .elysion-canvas .elysion-history__empty {
   color: var(--c-text-subtle);
-  font-size: 13px;
+  font-size: var(--text-m);
 }
 
 .elysion-canvas .elysion-history__day {
   margin: 12px 0 6px;
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -127,7 +127,7 @@
   gap: 10px;
   padding: 6px;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-history__preview {
@@ -139,10 +139,10 @@
   height: 60px;
   overflow: hidden;
   color: var(--c-text-subtle);
-  font-size: 11px;
+  font-size: var(--text-xs);
   background: #fff;
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-sm, 4px);
+  border-radius: var(--radius-s);
 }
 
 .elysion-canvas .elysion-history__preview img {
@@ -161,18 +161,18 @@
 
 .elysion-canvas .elysion-history__title {
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--text-m);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .elysion-canvas .elysion-history__meta {
   color: var(--c-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-s);
 }
 
 .elysion-canvas .elysion-history__done {
   margin: 4px 0 8px;
   color: var(--c-text);
-  font-size: 13px;
+  font-size: var(--text-m);
 }

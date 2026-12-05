@@ -1,12 +1,14 @@
 import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
 import { By, Title } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { TopBar } from '../topbar/top-bar';
 import { ShareDialog } from '../share/share-dialog';
-import { FAKE_USER, FakeSession, provideFakeSession } from '../auth/testing';
+import type { FakeSession } from '../auth/testing';
+import { FAKE_USER, provideFakeSession } from '../auth/testing';
 import { SessionService } from '../auth/session.service';
 import { ThemeService } from '../theme/theme.service';
 import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-settings';
@@ -80,10 +82,19 @@ describe('Board', () => {
     expect(canvas().getAttribute('theme')).toBe('dark');
   });
 
+  /** The Import, Library, Export, Templates and theme controls are in the board menu (#951). */
+  const openBoardMenu = () => {
+    (
+      fixture.nativeElement.querySelector('app-board-menu > .menu-button') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+  };
+
   it('switches the app theme from the top bar', () => {
     const theme = TestBed.inject(ThemeService);
     theme.set('light');
     fixture.detectChanges();
+    openBoardMenu();
 
     fixture.nativeElement.querySelector('.theme-toggle').click();
     fixture.detectChanges();
@@ -171,12 +182,29 @@ describe('Board', () => {
     });
   });
 
+  describe('the canvas panels of the top bar (#951)', () => {
+    it('presses Alt+H and Alt+A on the body for the History and Agenda buttons', () => {
+      const codes: string[] = [];
+      const listener = (event: KeyboardEvent) => {
+        if (event.altKey) codes.push(event.code);
+      };
+      window.addEventListener('keydown', listener, true);
+
+      fixture.componentInstance.pressCanvasShortcut('KeyH');
+      fixture.componentInstance.pressCanvasShortcut('KeyA');
+
+      window.removeEventListener('keydown', listener, true);
+      expect(codes).toEqual(['KeyH', 'KeyA']);
+    });
+  });
+
   describe('library', () => {
     const canvas = () => fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
     const button = () =>
       fixture.nativeElement.querySelector('.library-toggle') as HTMLButtonElement;
 
     it('asks the element to toggle the library when the button is clicked', () => {
+      openBoardMenu();
       const toggleLibrary = vi.fn();
       Object.assign(canvas(), { toggleLibrary });
 
@@ -186,10 +214,12 @@ describe('Board', () => {
     });
 
     it('does nothing, without an error, while the element has no toggleLibrary yet', () => {
+      openBoardMenu();
       expect(() => button().click()).not.toThrow();
     });
 
     it('shows the library state the element reports', () => {
+      openBoardMenu();
       expect(button().getAttribute('aria-pressed')).toBe('false');
 
       canvas().dispatchEvent(new CustomEvent('librarychange', { detail: { open: true } }));
@@ -292,6 +322,7 @@ describe('Board', () => {
     });
 
     it('shows "Preparing PDF…" while the PDF is made and is ready for another export after', async () => {
+      openBoardMenu();
       let finish!: (blob: Blob) => void;
       Object.assign(canvas(), {
         exportBoard: vi.fn().mockReturnValue(new Promise<Blob>((resolve) => (finish = resolve))),
@@ -312,11 +343,15 @@ describe('Board', () => {
       await done;
       await settle();
 
+      expect(fixture.nativeElement.querySelector('app-board-menu .panel')).toBeNull();
+      openBoardMenu();
+      await settle();
       expect(button().textContent).toContain('Export');
       expect(downloads).toHaveLength(1);
     });
 
     it('says the export failed and stops showing "Preparing" when the PDF cannot be made', async () => {
+      openBoardMenu();
       Object.assign(canvas(), { exportBoard: vi.fn().mockRejectedValue(new Error('boom')) });
 
       await component.exportBoard({
@@ -379,6 +414,7 @@ describe('Board', () => {
     });
 
     it('tells the Export menu whether something is selected', async () => {
+      openBoardMenu();
       const menuButton = () =>
         fixture.nativeElement.querySelector('app-export-menu button') as HTMLButtonElement;
       menuButton().click();
@@ -407,7 +443,7 @@ describe('Board', () => {
         );
         expect(importFile).not.toHaveBeenCalled();
 
-        (banner()!.querySelectorAll('button')[1] as HTMLButtonElement).click(); // Cancel
+        banner()!.querySelectorAll('button')[1].click(); // Cancel
         await settle();
 
         expect(importFile).not.toHaveBeenCalled();
@@ -420,7 +456,7 @@ describe('Board', () => {
         component.chooseImport(file);
         await settle();
 
-        (banner()!.querySelectorAll('button')[0] as HTMLButtonElement).click(); // Replace
+        banner()!.querySelectorAll('button')[0].click(); // Replace
         await settle();
 
         expect(importFile).toHaveBeenCalledWith(file);
@@ -1289,6 +1325,7 @@ describe('Board', () => {
 
     it('gives an editor no Share button and a canvas that is not read-only', async () => {
       await openAs('editor');
+      openBoardMenu();
 
       expect(bar().querySelector('.share-button')).toBeNull();
       expect(canvas()!.hasAttribute('readonly')).toBe(false);
@@ -1491,7 +1528,11 @@ describe('Board', () => {
     let importFile: ReturnType<typeof vi.fn>;
 
     /** Opens a new stored board the way the board list does: the template travels in the history state. */
-    const openNewBoard = async (state: unknown = { templateId: 't1' }, role = 'owner') => {
+    const openNewBoard = async (
+      state: unknown = { templateId: 't1' },
+      role = 'owner',
+      starterTemplateId: string | null = null,
+    ) => {
       TestBed.inject(Location).replaceState('/', '', state);
       fixture = TestBed.createComponent(Board);
       component = fixture.componentInstance;
@@ -1500,7 +1541,7 @@ describe('Board', () => {
       await fixture.whenStable();
       http
         .expectOne(`/api/boards/${uuid}`)
-        .flush({ id: uuid, name: 'New', createdAt: '', path: '' });
+        .flush({ id: uuid, name: 'New', createdAt: '', path: '', starterTemplateId });
       http.expectOne(`/api/boards/${uuid}/membership/me`).flush({ boardId: uuid, role });
       await fixture.whenStable();
       fixture.detectChanges();
@@ -1553,6 +1594,49 @@ describe('Board', () => {
 
       http.expectNone('/api/templates/t1');
       expect(importFile).not.toHaveBeenCalled();
+    });
+
+    describe('the starter template of the sample board (#960)', () => {
+      const take = `/api/boards/${uuid}/starter-template`;
+
+      it('takes it off the board once connected and writes it into the canvas', async () => {
+        const canvas = await openNewBoard({}, 'owner', 't1');
+
+        http.expectNone(take);
+        await connect(canvas);
+        const request = http.expectOne(take);
+        expect(request.request.method).toBe('DELETE');
+        request.flush({ templateId: 't1' });
+        await fixture.whenStable();
+        fixture.detectChanges();
+        http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+        await fixture.whenStable();
+
+        expect(importFile).toHaveBeenCalledOnce();
+        expect(await (importFile.mock.calls[0][0] as Blob).text()).toBe(SCENE);
+        canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
+        await connect(canvas);
+        http.expectNone(take);
+      });
+
+      it('applies nothing when somebody else took it first', async () => {
+        const canvas = await openNewBoard({}, 'editor', 't1');
+
+        await connect(canvas);
+        http.expectOne(take).flush(null, { status: 204, statusText: 'No Content' });
+        await fixture.whenStable();
+
+        http.expectNone('/api/templates/t1');
+        expect(importFile).not.toHaveBeenCalled();
+      });
+
+      it('is left to a writer: a viewer does not ask for it', async () => {
+        const canvas = await openNewBoard({}, 'viewer', 't1');
+
+        await connect(canvas);
+
+        http.expectNone(take);
+      });
     });
 
     it('tells the user when the template cannot be applied', async () => {

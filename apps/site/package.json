@@ -10,11 +10,12 @@
     "dev": "pnpm prepare:site && vitepress dev",
     "build": "pnpm prepare:site && vitepress build",
     "preview": "vitepress preview",
+    "lint": "oxlint --deny-warnings .vitepress scripts tests",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "vitepress": "^1.6.4",
-    "vitest": "^5"
+    "vitest": "^5.1.2"
   }
 }

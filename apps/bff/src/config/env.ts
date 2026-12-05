@@ -20,6 +20,14 @@ export interface AppConfig {
   WS_TOKEN_TTL_SECONDS: number;
   /** Requests a minute one credential may make on the public API (ADR 0033), per BFF instance; announced in `RateLimit-*` headers. */
   PUBLIC_API_RATE_LIMIT_PER_MINUTE: number;
+  /**
+   * Sign-up from an invitation link (ADR 0035): where the BFF reaches Keycloak (`http://keycloak:8080` in compose), the realm, and the
+   * confidential client whose service account may create users. Without `KEYCLOAK_CLIENT_SECRET` sign-up is off (`503`).
+   */
+  KEYCLOAK_URL?: string;
+  KEYCLOAK_REALM: string;
+  KEYCLOAK_CLIENT_ID: string;
+  KEYCLOAK_CLIENT_SECRET?: string;
   /** `trace`, `debug`, `info`, `warn`, `error` or `fatal` (ADR 0025). */
   LOG_LEVEL: LogLevel;
   /** `json` or `text`; unset: text in a terminal, JSON everywhere else (a container). */
@@ -104,6 +112,17 @@ export function validateEnv(env: Env): AppConfig {
     problems.push(`WS_TOKEN_SECRET must be at least ${MIN_SECRET_LENGTH} characters long`);
   }
 
+  const keycloakSecret = text('KEYCLOAK_CLIENT_SECRET');
+  if (keycloakSecret !== undefined && text('KEYCLOAK_URL') === undefined) {
+    problems.push(
+      'KEYCLOAK_URL is required when KEYCLOAK_CLIENT_SECRET is set (where the BFF reaches Keycloak)',
+    );
+  }
+  const realm = text('KEYCLOAK_REALM') ?? 'elysion';
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(realm)) {
+    problems.push('KEYCLOAK_REALM must be a realm name (letters, digits, ".", "_" and "-")');
+  }
+
   const config: AppConfig = {
     PORT: integer('PORT', 3000, 1, 65535),
     BUSINESS_BACKEND_URL: url('BUSINESS_BACKEND_URL', 'http://localhost:5174'),
@@ -115,6 +134,10 @@ export function validateEnv(env: Env): AppConfig {
     WS_TOKEN_SECRET: secret ?? '',
     WS_TOKEN_TTL_SECONDS: integer('WS_TOKEN_TTL_SECONDS', 60, 1, 3600),
     PUBLIC_API_RATE_LIMIT_PER_MINUTE: integer('PUBLIC_API_RATE_LIMIT_PER_MINUTE', 600, 1, 100_000),
+    ...(text('KEYCLOAK_URL') === undefined ? {} : { KEYCLOAK_URL: url('KEYCLOAK_URL') }),
+    KEYCLOAK_REALM: realm,
+    KEYCLOAK_CLIENT_ID: text('KEYCLOAK_CLIENT_ID') ?? 'elysion-bff',
+    ...(keycloakSecret === undefined ? {} : { KEYCLOAK_CLIENT_SECRET: keycloakSecret }),
     LOG_LEVEL:
       oneOf<LogLevel>('LOG_LEVEL', ['trace', 'debug', 'info', 'warn', 'error', 'fatal']) ?? 'info',
     ...(logFormat === undefined ? {} : { LOG_FORMAT: logFormat }),

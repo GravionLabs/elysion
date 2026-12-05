@@ -17,6 +17,14 @@ public enum AcceptOutcome
     Gone,
 }
 
+/// <summary>What reserving a sign-up of a link gave (#957).</summary>
+public enum SignUpOutcome
+{
+    Reserved,
+    Unknown,
+    Gone,
+}
+
 public sealed record AcceptResult(
     AcceptOutcome Outcome,
     string Kind = "",
@@ -64,6 +72,75 @@ public sealed class InvitationService(
         }
     }
 
+    /// <summary>
+    /// Reserves one account of the link before the BFF creates it at Keycloak (#957, ADR 0035): the link must work and have made fewer
+    /// accounts than its number of uses. Nothing else changes: the person joins when they follow the link after signing in.
+    /// </summary>
+    public async Task<SignUpOutcome> ReserveSignUpAsync(string token, CancellationToken cancellationToken)
+    {
+        if (!InvitationTokens.LooksValid(token))
+        {
+            return SignUpOutcome.Unknown;
+        }
+
+        var hash = InvitationTokens.Hash(token);
+        for (var attempt = 1;; attempt++)
+        {
+            try
+            {
+                var invitation = await invitations.FindByHashForUpdateAsync(hash, cancellationToken);
+                if (invitation is null)
+                {
+                    return SignUpOutcome.Unknown;
+                }
+
+                if (!invitation.AllowsSignUp(time.GetUtcNow()))
+                {
+                    return SignUpOutcome.Gone;
+                }
+
+                invitation.SignUps++;
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return SignUpOutcome.Reserved;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
+                // Somebody else signed up or used the link at the same moment: look at it again.
+                unitOfWork.DiscardChanges();
+            }
+        }
+    }
+
+    /// <summary>Gives a reservation back: Keycloak did not create the account (#957). An unknown token or none reserved is a no-op.</summary>
+    public async Task ReleaseSignUpAsync(string token, CancellationToken cancellationToken)
+    {
+        if (!InvitationTokens.LooksValid(token))
+        {
+            return;
+        }
+
+        var hash = InvitationTokens.Hash(token);
+        for (var attempt = 1;; attempt++)
+        {
+            try
+            {
+                var invitation = await invitations.FindByHashForUpdateAsync(hash, cancellationToken);
+                if (invitation is null || invitation.SignUps == 0)
+                {
+                    return;
+                }
+
+                invitation.SignUps--;
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < Attempts)
+            {
+                unitOfWork.DiscardChanges();
+            }
+        }
+    }
+
     private async Task<AcceptResult> TryAcceptAsync(string hash, Guid userId, CancellationToken cancellationToken)
     {
         var invitation = await invitations.FindByHashForUpdateAsync(hash, cancellationToken);
@@ -105,11 +182,14 @@ public sealed class InvitationService(
             {
                 var previous = own.Role;
                 own.Role = invitation.Role;
-                await webhooks.RaiseAsync(WebhookEventTypes.MemberRoleChanged,
-                    targetId,
-                    new { userId, previousRole = previous.ToString(), role = invitation.Role.ToString() },
-                    cancellationToken,
-                    userId);
+                if (previous != invitation.Role)
+                {
+                    await webhooks.RaiseAsync(WebhookEventTypes.MemberRoleChanged,
+                        targetId,
+                        new { userId, previousRole = previous.ToString(), role = invitation.Role.ToString() },
+                        cancellationToken,
+                        userId);
+                }
             }
         }
         else

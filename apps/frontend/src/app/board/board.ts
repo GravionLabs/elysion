@@ -1,7 +1,7 @@
+import type { ElementRef } from '@angular/core';
 import {
   CUSTOM_ELEMENTS_SCHEMA,
   Component,
-  ElementRef,
   HostListener,
   computed,
   effect,
@@ -16,11 +16,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom, startWith, switchMap } from 'rxjs';
-import { Theme, ThemeService } from '../theme/theme.service';
-import { SyncStatus, TopBar } from '../topbar/top-bar';
+import type { Theme } from '../theme/theme.service';
+import { ThemeService } from '../theme/theme.service';
+import type { SyncStatus } from '../topbar/top-bar';
+import { TopBar } from '../topbar/top-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
-import { BoardApi, BoardLookup, BoardRole, isStoredBoardId } from './board-api';
+import type { BoardLookup, BoardRole } from './board-api';
+import { BoardApi, isStoredBoardId } from './board-api';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
 import { VotingApi } from './voting-api';
@@ -28,9 +31,9 @@ import { ThumbnailUploader } from './thumbnail-uploader';
 import { ShareDialog } from '../share/share-dialog';
 import { MembersApi } from '../share/members-api';
 import { MIN_USER_QUERY, UsersApi } from '../share/users-api';
-import { CanvasElement } from './canvas-element';
+import type { CanvasElement } from './canvas-element';
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
-import { ExportRequest } from '../topbar/export-menu';
+import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from './canvas-element-loader';
 import { SessionService } from '../auth/session.service';
@@ -183,7 +186,7 @@ export class Board {
           .pipe(startWith(ROLE_PENDING as BoardRole | typeof ROLE_PENDING | null)),
       ),
     ),
-    { initialValue: ROLE_PENDING as BoardRole | typeof ROLE_PENDING | null },
+    { initialValue: ROLE_PENDING },
   );
 
   /** The user's role, or `null` while it loads and for a room without a board record. */
@@ -274,6 +277,22 @@ export class Board {
         untracked(() => void this.#applyTemplate(templateId));
       }
     });
+    // The sample board (#960) carries its template on the server: the first writer to open it takes it off and applies it.
+    effect(() => {
+      const lookup = this.#lookup();
+      if (
+        lookup.status === 'found' &&
+        lookup.board.starterTemplateId &&
+        this.#starterTakenFor !== lookup.board.id &&
+        this.#pendingTemplateId() === null &&
+        this.status() === 'ready' &&
+        this.syncStatus() === 'connected' &&
+        this.role() !== null &&
+        !this.readOnly()
+      ) {
+        untracked(() => void this.#takeStarterTemplate(lookup.board.id));
+      }
+    });
     effect(() => {
       const name = this.boardName();
       this.#pageTitle.setTitle(
@@ -284,6 +303,25 @@ export class Board {
             : 'Elysion',
       );
     });
+  }
+
+  /** The board whose starter template was asked for, so that it is asked for once per board shown. */
+  #starterTakenFor: string | null = null;
+
+  /**
+   * Takes the starter template off the board and hands it to the template effect above. Only one browser gets it (the server
+   * answers it once), the others receive the content through the sync. A failure leaves it on the server for the next opening.
+   */
+  async #takeStarterTemplate(boardId: string): Promise<void> {
+    this.#starterTakenFor = boardId;
+    try {
+      const templateId = await firstValueFrom(this.#api.takeStarterTemplate(boardId));
+      if (templateId && boardId === this.boardId()) {
+        this.#pendingTemplateId.set(templateId);
+      }
+    } catch {
+      this.#starterTakenFor = null;
+    }
   }
 
   #templateFromHistory(): string | null {
@@ -452,7 +490,7 @@ export class Board {
   @HostListener('document:visibilitychange')
   protected onVisibilityChange(): void {
     if (document.visibilityState === 'hidden') {
-      this.#saveThumbnail();
+      void this.#saveThumbnail();
     }
   }
 
@@ -582,7 +620,7 @@ export class Board {
   }
 
   /**
-   * A file was picked. A PDF is added to the board (the canvas shows its pages to choose from, #725), so nothing is asked here;
+   * A file was picked. A PDF or a CSV of sticky notes is added to the board (for a PDF the canvas shows its pages to choose from, #725), so nothing is asked here;
    * anything else is an .excalidraw file, which replaces what is on the board, so the person is asked first.
    */
   chooseImport(file: File): void {
@@ -591,7 +629,34 @@ export class Board {
       void this.importPdf(file);
       return;
     }
+    if (file.type === 'text/csv' || /\.csv$/i.test(file.name)) {
+      void this.importCsv(file);
+      return;
+    }
     this.pendingImport.set(file);
+  }
+
+  /** A CSV adds sticky notes and replaces nothing (#958), so nothing is asked. */
+  private async importCsv(file: File): Promise<void> {
+    const canvas = this.canvas()?.nativeElement;
+    if (!canvas?.importCsv) {
+      this.notice.set(CANVAS_NOT_READY);
+      return;
+    }
+    try {
+      const count = await canvas.importCsv(file);
+      this.notice.set(
+        count === 1
+          ? $localize`:@@board.notice.csv.one:Added 1 sticky note from ${file.name}:file:.`
+          : $localize`:@@board.notice.csv.many:Added ${count}:count: sticky notes from ${file.name}:file:.`,
+      );
+    } catch (error) {
+      this.notice.set(
+        error instanceof Error
+          ? error.message
+          : $localize`:@@board.error.importFailed:The import failed.`,
+      );
+    }
   }
 
   private async importPdf(file: File): Promise<void> {
@@ -751,6 +816,16 @@ export class Board {
 
   toggleLibrary(): void {
     this.canvas()?.nativeElement.toggleLibrary?.();
+  }
+
+  /**
+   * Opens or closes the canvas's own History (`KeyH`) or Agenda (`KeyA`) panel the way Alt+H and Alt+A do: the element contract
+   * has no method for them (#951), and the canvas listens for the key on the window.
+   */
+  pressCanvasShortcut(code: 'KeyH' | 'KeyA'): void {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { code, altKey: true, bubbles: true, cancelable: true }),
+    );
   }
 
   openShare(): void {

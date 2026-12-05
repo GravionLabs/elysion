@@ -80,6 +80,27 @@ public class UserProvisioningTests
     }
 
     [Test]
+    public async Task An_address_the_provider_marks_as_unverified_is_not_kept_and_a_verified_one_is()
+    {
+        // Sign-up from an invitation link takes any address (ADR 0035): until it is verified it must not be found by
+        // "add a member by e-mail" or adopt the directory's pending groups of the address's owner (#972).
+        await ProvisionAsync(Principal(("sub", "kc-1"),
+            ("email", "ceo@example.com"),
+            ("email_verified", "false"),
+            ("name", "Mallory")));
+
+        var stored = (await AllUsersAsync()).ShouldHaveSingleItem();
+        (stored.Email, stored.DisplayName).ShouldBe((null, "Mallory"));
+
+        await ProvisionAsync(Principal(("sub", "kc-1"),
+            ("email", "ceo@example.com"),
+            ("email_verified", "true"),
+            ("name", "Mallory")));
+
+        (await AllUsersAsync()).ShouldHaveSingleItem().Email.ShouldBe("ceo@example.com");
+    }
+
+    [Test]
     public async Task The_same_subject_again_is_the_same_user_and_a_changed_email_or_name_updates_it()
     {
         var first = await ProvisionAsync(Principal(("sub", "kc-1"),
@@ -222,6 +243,9 @@ public class UserProvisioningTests
 
         public Task<User?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
             inner.FindForUpdateAsync(id, cancellationToken);
+
+        public Task<bool> TryMarkOnboardedAsync(Guid id, DateTimeOffset at, CancellationToken cancellationToken) =>
+            inner.TryMarkOnboardedAsync(id, at, cancellationToken);
 
         public Task<User?> FindAsync(Guid id, CancellationToken cancellationToken) =>
             inner.FindAsync(id, cancellationToken);

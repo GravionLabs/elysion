@@ -10,13 +10,19 @@ public sealed record BoardDto(
     Guid? RoomId,
     DateTimeOffset? ThumbnailUpdatedAt = null,
     DateTimeOffset? LastOpenedAt = null,
-    bool IsFavorite = false)
+    bool IsFavorite = false,
+    Guid? StarterTemplateId = null)
 {
     /// <summary>Whether the board has a preview picture (<c>GET /boards/{id}/thumbnail</c>).</summary>
     public bool HasThumbnail => ThumbnailUpdatedAt is not null;
 
     public static BoardDto From(Board board) =>
-        new(board.Id, board.Name, board.CreatedAt, board.RoomId, board.ThumbnailUpdatedAt);
+        new(board.Id,
+            board.Name,
+            board.CreatedAt,
+            board.RoomId,
+            board.ThumbnailUpdatedAt,
+            StarterTemplateId: board.StarterTemplateId);
 
     /// <summary>The board as one person sees it: with when they last opened it (<c>LastOpenedAt</c>) and their star (<c>IsFavorite</c>).</summary>
     public static BoardDto From(Board board, BoardUserState state) =>
@@ -25,3 +31,9 @@ public sealed record BoardDto(
 
 /// <summary>Body for creating and for renaming a board. The name is checked and trimmed by the endpoint.</summary>
 public sealed record BoardNameRequest(string? Name);
+
+/// <summary>Body of <c>POST /boards/sample</c>: the interface language (<c>en</c> or <c>de</c>), which names the board.</summary>
+public sealed record SampleBoardRequest(string? Language);
+
+/// <summary>The template a board's canvas is to start with (<c>DELETE /boards/{id}/starter-template</c>).</summary>
+public sealed record StarterTemplateDto(Guid TemplateId);

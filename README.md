@@ -36,8 +36,8 @@ Known gaps, so nobody finds them by surprise (the [roadmap](docs/roadmap.md) say
 - **Timer clocks** of two clients may differ by a few seconds (the end is worked out on every client).
 - **Images are PNG, JPEG, GIF or WebP** up to 10 MiB, 200 per board (SVG is refused: it can carry script). They are kept in the object store (RustFS in the stack).
 - **Backup is a service you start** (`docker compose --profile backup up -d backup`, [self-hosting](docs/self-hosting.md#back-up-and-restore)): nightly dumps of the databases and a copy of the images, on the same host unless you point it elsewhere, and an alert (`BackupTooOld`, [operations](docs/operations.md#backuptooold)) when the last good one is older than 36 hours, if you run the alerting of `docker-compose.observability.yml`.
-- **The public API reads elements but does not write them**; webhooks report board, member and version events but not comments ([docs/webhooks.md](docs/webhooks.md)); versions can be listed, saved and read, not restored, through it ([docs/api.md](docs/api.md)).
-- **Browser tests cover the main paths, not every corner:** `apps/e2e` (Playwright, two browsers on one board, against the container stack in CI) covers sharing, the timer, the dot voting, a viewer's limits, images, rooms, templates, import and export, the drawing tools with connectors and undo, and losing and regaining the connection; there is no visual regression test and only Chromium is used.
+- Webhooks report board, member and version events but not comments ([docs/webhooks.md](docs/webhooks.md)); versions can be listed, saved, read and restored, but not renamed or deleted, through the public API ([docs/api.md](docs/api.md)).
+- **Browser tests cover the main paths, not every corner:** `apps/e2e` (Playwright, two browsers on one board, against the container stack in CI) covers sharing, the timer, the dot voting, a viewer's limits, images, rooms, templates, import and export, the drawing tools with connectors and undo, and losing and regaining the connection; there is no visual regression test and the tests run in Chromium, Firefox and WebKit.
 
 ## Architecture
 
@@ -90,9 +90,9 @@ Other commands (each runs across the whole workspace):
 ```sh
 pnpm build           # build every app, including the .NET solution
 pnpm test            # unit tests: Vitest, NUnit, and the repo scripts' node tests
-pnpm lint            # oxlint, and the JetBrains formatter check (`jb cleanupcode`) for the backend's C#
-pnpm format:dotnet  # formats the backend's C# with the JetBrains tools (Prettier does the rest: `pnpm format`)
-pnpm format:check    # Prettier (pnpm format fixes)
+pnpm lint            # oxlint (type-aware), ESLint for the Angular templates, and the JetBrains formatter check (`jb cleanupcode`) for the backend's C#
+pnpm format:dotnet  # formats the backend's C# with the JetBrains tools (oxfmt does the rest: `pnpm format`)
+pnpm format:check    # oxfmt (pnpm format fixes)
 ```
 
 The browser tests (`apps/e2e`) need the running stack: `pnpm demo`, then `pnpm test:browser` (see its `AGENTS.md`). To verify a change as a whole, run `pnpm format:check && pnpm lint && pnpm test && pnpm build` (CI runs the same commands). CI (`.github/workflows/ci.yml`) has three jobs: that command chain; the .NET tests with a coverage report; and the BFF and realtime end-to-end tests against a Valkey service container, plus their coverage. Coverage reports are uploaded as workflow artifacts; there is no threshold yet. The .NET parts need the .NET 10 SDK; the realtime end-to-end tests need a Valkey: `pnpm dev:infra` starts the stack's on `localhost:6380`, so run them with `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380 pnpm --filter @elysion/realtime test:e2e` (CI uses a service container on 6379).
@@ -160,7 +160,7 @@ The agent skills (.NET, Angular, TypeScript plus the `core` preset) come from [G
 
 ## Pre-commit hook
 
-`pnpm install` installs a git pre-commit hook (`simple-git-hooks`, configured in the root `package.json`) that runs [lint-staged](lint-staged.config.mjs) on the staged files only: Prettier rewrites them, and oxlint with the app's own `oxlint.json` checks staged TypeScript files and blocks the commit on any finding. It takes a second or two. C# files are not checked in the hook, because the JetBrains formatter needs about 40 seconds for the solution; `pnpm lint` and CI cover them.
+`pnpm install` installs a git pre-commit hook (`simple-git-hooks`, configured in the root `package.json`) that runs [lint-staged](lint-staged.config.mjs) on the staged files only: oxfmt rewrites them, oxlint with the project's own `.oxlintrc.json` checks staged TypeScript files and ESLint the staged Angular templates, and any finding blocks the commit. It takes a second or two. C# files are not checked in the hook, because the JetBrains formatter needs about 40 seconds for the solution; `pnpm lint` and CI cover them.
 
 In an emergency, skip the hook with `git commit --no-verify`; CI runs the same checks, so the problem will show up there.
 

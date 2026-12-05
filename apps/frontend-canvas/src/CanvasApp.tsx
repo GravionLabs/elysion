@@ -4,6 +4,7 @@ import {
   exportThumbnail,
   clearScene,
   importFile,
+  importCsvNotes,
   insertFile,
   type ExportFormat,
   type ExportOptions,
@@ -34,12 +35,13 @@ import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
 import { SceneStore } from './scene-store';
 import { scrollToCenter } from './minimap-geometry';
-import { ZOOM_STEP, zoomAbout } from './zoom';
+import { ZOOM_STEP, fitOnOpen, zoomAbout } from './zoom';
 import { isAllowedLibraryUrl, libraryAdapter, parseAddLibrary } from './library-store';
 import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18n';
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
+import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
 import { createStickyNote, type StickyColor } from './sticky-note';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
@@ -69,7 +71,6 @@ import { OfflineWork, type OfflineState } from './yjs/offline-work.js';
 import { createSessionIdentity, withHostIdentity } from './presence/identity';
 import type { PresentUser } from './presence/collaborators';
 import type { Awareness } from 'y-protocols/awareness';
-import type { VotableElement } from './facilitation/voting';
 import { PresenceSync } from './presence/presence';
 import { FollowController, NOT_FOLLOWING, type FollowState } from './presence/follow';
 import { FollowOverlay } from './presence/FollowOverlay';
@@ -161,6 +162,7 @@ export interface CanvasControls {
   importFile(file: Blob): Promise<number>;
   /** Opens the PDF import (#725): a dialog with the pages, then a picture in a frame per chosen page; resolves with the number of pages put on the board (0 when canceled). */
   importPdf(file: Blob): Promise<number>;
+  importCsv(file: Blob): Promise<number>;
   /** Adds the contents of an .excalidraw file next to what is on the board, around the view center; resolves with the count added. */
   insertFile(file: Blob): Promise<number>;
   /**
@@ -501,6 +503,8 @@ export function CanvasApp({
   const [epoch, setEpoch] = useState(0);
   const maxElementsRef = useRef(maxElements);
   maxElementsRef.current = maxElements;
+  // The board opens fitted into the view once, on the first sync (#954); a reconnect or a replaced document keeps the view.
+  const openFitted = useRef(false);
   const bindingRef = useRef<ExcalidrawYjsBinding | null>(null);
   const presenceRef = useRef<PresenceSync | null>(null);
   const followRef = useRef<FollowController | null>(null);
@@ -673,7 +677,7 @@ export function CanvasApp({
     // The voting lives on the server (ADR 0029): this follows it for the person, through the host's `votingApi`.
     const votingSync = new VotingController({
       api: () => votingApiRef.current,
-      elements: () => (apiRef.current?.getSceneElements() ?? []) as readonly VotableElement[],
+      elements: () => apiRef.current?.getSceneElements() ?? [],
       onChange: (snapshot) => {
         setVoting(snapshot);
         votingCallback.current?.(snapshot.view);
@@ -714,6 +718,27 @@ export function CanvasApp({
       onSynced: () => {
         void offlineWork.synced(connection.client?.generation ?? '');
         syncedCallback.current?.();
+        // Before following starts, so that a follower's view of the target is not overwritten.
+        if (!openFitted.current && apiRef.current) {
+          openFitted.current = true;
+          const api = apiRef.current;
+          fitOnOpen({
+            getSceneElements: () => api.getSceneElements(),
+            scrollToContent: (target, options) =>
+              api.scrollToContent(target as ReturnType<typeof api.getSceneElements>, options),
+            resetView: () => {
+              const { zoom } = api.getAppState();
+              api.updateScene({
+                appState: {
+                  scrollX: 0,
+                  scrollY: 0,
+                  zoom: { value: 1 as typeof zoom.value },
+                },
+                captureUpdate: CaptureUpdateAction.NEVER,
+              });
+            },
+          });
+        }
         followRef.current?.synced();
         // The voting is the server's: ask for it (a late joiner, a reconnect). The old document key goes.
         void votingSync.refresh();
@@ -1477,6 +1502,23 @@ export function CanvasApp({
                 return count;
               },
               importPdf: (file) => startPdfRef.current(file),
+              importCsv: async (file) => {
+                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
+                try {
+                  return await importCsvNotes(api, file);
+                } catch (error) {
+                  if (!(error instanceof CsvImportError)) throw error;
+                  const text = tRef.current;
+                  throw new Error(
+                    error.code === 'unknown'
+                      ? text.csvUnknown
+                      : error.code === 'empty'
+                        ? text.csvEmpty
+                        : text.csvTooMany(MAX_CSV_NOTES),
+                    { cause: error },
+                  );
+                }
+              },
               insertFile: (file) =>
                 readOnlyRef.current
                   ? Promise.reject(new Error(tRef.current.errorReadOnly))
@@ -1707,6 +1749,7 @@ export function CanvasApp({
           commentsOpen={commentsOpen}
           onZoom={onZoom}
           zoomPercent={zoomPercent}
+          onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
           menuItems={menuItems}
           readOnly={readOnly}
           imagesEnabled={imagesEnabled}

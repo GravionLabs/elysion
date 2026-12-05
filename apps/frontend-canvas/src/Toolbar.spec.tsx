@@ -97,11 +97,55 @@ describe('Toolbar undo, redo and zoom', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset zoom to 100%/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Zoom to fit' }));
 
     expect(onZoom.mock.calls).toEqual([['out'], ['in'], ['reset'], ['fit']]);
-    expect(screen.getByRole('button', { name: 'Reset zoom to 100%' }).textContent).toBe('125%');
+    expect(screen.getByRole('button', { name: /Reset zoom to 100%/ }).textContent).toBe('125%');
+  });
+});
+
+describe('Toolbar help button', () => {
+  it('sits after the fit button, at the end of the zoom group, and calls onHelp', () => {
+    const onHelp = vi.fn();
+    render(
+      <Toolbar
+        activeTool="selection"
+        onSelect={() => {}}
+        onZoom={() => {}}
+        zoomPercent={100}
+        onHelp={onHelp}
+      />,
+    );
+
+    const help = screen.getByRole('button', { name: 'Help' });
+    expect(help.getAttribute('title')).toBe('Help (?)');
+    expect(help.previousElementSibling?.getAttribute('aria-label')).toBe('Zoom to fit');
+    fireEvent.click(help);
+    expect(onHelp).toHaveBeenCalledTimes(1);
+  });
+
+  it('is shown to a viewer too', () => {
+    render(
+      <Toolbar
+        activeTool="selection"
+        onSelect={() => {}}
+        onZoom={() => {}}
+        zoomPercent={100}
+        onHelp={() => {}}
+        readOnly
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Help' })).toBeTruthy();
+  });
+
+  it('is not shown without a handler', () => {
+    render(
+      <Toolbar activeTool="selection" onSelect={() => {}} onZoom={() => {}} zoomPercent={100} />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Help' })).toBeNull();
   });
 });
 

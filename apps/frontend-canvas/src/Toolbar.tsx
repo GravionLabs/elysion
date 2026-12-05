@@ -207,6 +207,8 @@ export interface ToolbarProps {
   onZoom?: (action: ZoomAction) => void;
   /** The current zoom in percent, shown on the reset button. */
   zoomPercent?: number;
+  /** Opens Excalidraw's help dialog; the button is last in the zoom group, shown to viewers too, and only when given. */
+  onHelp?: () => void;
   /** What the canvas menu at the end of the toolbar lists; without items there is no menu. */
   menuItems?: readonly CanvasMenuItem[];
   /** A viewer: no tools, no undo and redo, no sticky notes; only the zoom is shown. */
@@ -241,6 +243,12 @@ const ZOOM_IN_ICON = (
 const FIT_ICON = (
   <Icon>
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </Icon>
+);
+const HELP_ICON = (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14m0 3h.01" />
   </Icon>
 );
 
@@ -298,6 +306,7 @@ export function Toolbar({
   commentsOpen = false,
   onZoom,
   zoomPercent,
+  onHelp,
   menuItems,
   readOnly = false,
   imagesEnabled = false,
@@ -463,7 +472,7 @@ export function Toolbar({
           <button
             type="button"
             className="elysion-zoom-level"
-            aria-label={t.zoomResetLabel}
+            aria-label={`${percent((zoomPercent ?? 100) / 100)}: ${t.zoomResetLabel}`}
             title={`${t.zoomReset} (${ctrl}+0)`}
             data-testid="elysion-zoom-reset"
             onClick={() => onZoom('reset')}
@@ -490,6 +499,18 @@ export function Toolbar({
           >
             {FIT_ICON}
           </button>
+          {onHelp && (
+            <button
+              type="button"
+              className="elysion-icon-button"
+              aria-label={t.menuHelp}
+              title={`${t.menuHelp} (?)`}
+              data-testid="elysion-help"
+              onClick={onHelp}
+            >
+              {HELP_ICON}
+            </button>
+          )}
         </div>
       )}
       {menuItems && menuItems.length > 0 && (

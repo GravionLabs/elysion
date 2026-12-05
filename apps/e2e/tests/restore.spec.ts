@@ -9,6 +9,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -30,7 +31,7 @@ async function rectangle(page: Page, at: [number, number]) {
   await page.getByTestId('elysion-tool-rectangle').click();
   await page.mouse.move(...at);
   await page.mouse.down();
-  await page.mouse.move(at[0] + 60, at[1] + 40, { steps: 5 });
+  await glide(page, { x: at[0], y: at[1] }, { x: at[0] + 60, y: at[1] + 40 }, 5);
   await page.mouse.up();
   await page.keyboard.press('Escape');
 }
@@ -82,7 +83,7 @@ test('only the owner may restore: B sees "Open as new board" but no Restore', as
   await b.keyboard.press('Alt+h');
   await expect(history(b)).toBeVisible();
   await expect(
-    history(b).getByRole('button', { name: 'Open Good state as new board' }),
+    history(b).getByRole('button', { name: 'Open as new board: Good state' }),
   ).toBeVisible();
   await expect(history(b).getByRole('button', { name: /^Restore/ })).toHaveCount(0);
   await b.keyboard.press('Escape');
@@ -119,7 +120,7 @@ test('A goes back by restoring "Before restore": both have two rectangles again'
 
 test('B opens the version as a new board with one rectangle; the old board keeps two', async () => {
   await b.keyboard.press('Alt+h');
-  await b.getByRole('button', { name: 'Open Good state as new board' }).click();
+  await b.getByRole('button', { name: 'Open as new board: Good state' }).click();
 
   // The board page is already at a /board/ address: wait for the new one, not for the pattern.
   await expect(b).not.toHaveURL(boardUrl);

@@ -1,6 +1,6 @@
 # ADR 0021: Versioning and releases: GitVersion, GHCR images, a pre-release first
 
-- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`)
+- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`) and by #888 (the bump from the Conventional Commits, see below)
 - Date: 2026-10-07
 - Builds on: [ADR 0018](0018-kubernetes-packaging.md), the release setup of [ariadne](https://github.com/GravionLabs/ariadne) and `GravionLabs/ci`
 
@@ -50,3 +50,13 @@ images, and the reusable workflow makes one release per call, so it does not fit
 - The Helm chart's default image names are not the GHCR ones yet; the self-hosting page says how to set them.
 - The version is not shown in the application yet; the images carry it as OCI labels (`org.opencontainers.image.version`).
 - The documentation site on GitHub Pages is [ADR 0022](0022-documentation-site.md).
+
+## Amendment (#888): the bump from the Conventional Commits
+
+The `version` job no longer turns off the Conventional Commit bump of `GravionLabs/ci/versioning/determine-version` (`conventional-commits`
+is left at its default `true`, GravionLabs/ci#107). GitVersion bumps from the commit messages on `main`: `fix:`, `perf:` and `revert:` the
+patch, `feat:` the minor, `<type>!:` or `BREAKING CHANGE:` the major. `+semver: <part>` stays as an escape hatch. The label `beta` on `main`
+and `next-version` are unchanged, so a release is still a pre-release; while the last tag is a pre-release of `0.5.0`, the version stays
+`0.5.0-beta.N`, and after a stable tag a `feat:` gives the next minor and a `fix:` alone the next patch. Before 1.0 no commit carries `!` or
+`BREAKING CHANGE:`: it would make the release `1.0.0`, which is #973. Pull request titles are checked as Conventional Commits by the `title`
+job of `pr-checks.yml` (GravionLabs/ci#108).

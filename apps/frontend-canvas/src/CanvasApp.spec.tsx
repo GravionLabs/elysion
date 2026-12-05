@@ -96,10 +96,14 @@ describe('CanvasApp', () => {
     const { toggleLibrary } = onControls.mock.calls[0][0];
     expect(onLibraryChange).not.toHaveBeenCalled();
 
-    act(() => toggleLibrary());
+    act(() => {
+      toggleLibrary();
+    });
     await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(true));
 
-    act(() => toggleLibrary());
+    act(() => {
+      toggleLibrary();
+    });
     await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(false));
     expect(onLibraryChange).toHaveBeenCalledTimes(2);
   });
@@ -185,7 +189,7 @@ describe('CanvasApp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
     await waitFor(() => expect(level()).toBe('110%'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reset zoom to 100%' }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset zoom to 100%/ }));
     await waitFor(() => expect(level()).toBe('100%'));
   });
 

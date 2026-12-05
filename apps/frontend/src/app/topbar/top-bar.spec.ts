@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DEFAULT_EXPORT_SETTINGS } from './export-settings';
 import { TopBar } from './top-bar';
@@ -8,6 +9,11 @@ import { TopBar } from './top-bar';
 describe('TopBar', () => {
   let fixture: ComponentFixture<TopBar>;
   const el = () => fixture.nativeElement as HTMLElement;
+  /** Import, Templates, Export, Library and the theme are in the board menu (#951). */
+  const openBoardMenu = async () => {
+    (el().querySelector('app-board-menu > .menu-button') as HTMLButtonElement).click();
+    await fixture.whenStable();
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -75,6 +81,7 @@ describe('TopBar', () => {
   });
 
   it('offers the theme to switch to, like ariadne', async () => {
+    await openBoardMenu();
     const button = () => el().querySelector('.theme-toggle') as HTMLButtonElement;
     expect(button().textContent).toContain('Dark');
     expect(button().getAttribute('aria-label')).toBe('Switch to the dark theme');
@@ -86,7 +93,8 @@ describe('TopBar', () => {
     expect(button().getAttribute('aria-label')).toBe('Switch to the light theme');
   });
 
-  it('emits when the theme button is clicked', () => {
+  it('emits when the theme button is clicked', async () => {
+    await openBoardMenu();
     const toggled = vi.fn();
     fixture.componentInstance.themeToggle.subscribe(toggled);
 
@@ -96,6 +104,7 @@ describe('TopBar', () => {
   });
 
   it('has a Library button that reflects whether the sidebar is open', async () => {
+    await openBoardMenu();
     const button = () => el().querySelector('.library-toggle') as HTMLButtonElement;
     expect(button().textContent).toContain('Library');
     expect(button().getAttribute('aria-pressed')).toBe('false');
@@ -107,7 +116,30 @@ describe('TopBar', () => {
     expect(button().classList).toContain('active');
   });
 
-  it('emits when the Library button is clicked', () => {
+  it('emits when the History entry of the board menu is clicked', async () => {
+    await openBoardMenu();
+    const toggled = vi.fn();
+    fixture.componentInstance.historyToggle.subscribe(toggled);
+
+    (el().querySelector('.history-toggle') as HTMLButtonElement).click();
+
+    expect(toggled).toHaveBeenCalledTimes(1);
+  });
+
+  it('has an Agenda button in the facilitation group, also for a viewer', () => {
+    const toggled = vi.fn();
+    fixture.componentInstance.agendaToggle.subscribe(toggled);
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+
+    const button = el().querySelector('.topbar-actions .agenda-button') as HTMLButtonElement;
+    button.click();
+
+    expect(toggled).toHaveBeenCalledTimes(1);
+  });
+
+  it('emits when the Library button is clicked', async () => {
+    await openBoardMenu();
     const toggled = vi.fn();
     fixture.componentInstance.libraryToggle.subscribe(toggled);
 
@@ -147,6 +179,7 @@ describe('TopBar', () => {
   });
 
   it('forwards an export request from the menu and tells it about the selection', async () => {
+    await openBoardMenu();
     const requests: unknown[] = [];
     fixture.componentInstance.exportRequested.subscribe((request) => requests.push(request));
     fixture.componentRef.setInput('hasSelection', true);
@@ -159,14 +192,12 @@ describe('TopBar', () => {
     expect(requests).toEqual([
       { format: 'png', selectionOnly: false, settings: DEFAULT_EXPORT_SETTINGS },
     ]);
-    expect(
-      (el().querySelector('input[type="checkbox"]') as HTMLInputElement | null)?.disabled,
-    ).not.toBe(true);
+    expect(el().querySelector<HTMLInputElement>('input[type="checkbox"]')?.disabled).not.toBe(true);
   });
 
   describe('renaming', () => {
-    const titleButton = () => el().querySelector('.title-button') as HTMLButtonElement | null;
-    const field = () => el().querySelector('.title-input') as HTMLInputElement | null;
+    const titleButton = () => el().querySelector<HTMLButtonElement>('.title-button');
+    const field = () => el().querySelector<HTMLInputElement>('.title-input');
     const emitted = () => {
       const names: string[] = [];
       fixture.componentInstance.renameRequested.subscribe((name) => names.push(name));
@@ -381,16 +412,16 @@ describe('TopBar', () => {
   });
 
   describe('presenting (#848)', () => {
-    const menu = () => el().querySelector('app-present-menu') as HTMLElement | null;
+    const menu = () => el().querySelector<HTMLElement>('app-present-menu');
     const trigger = () => menu()?.querySelector('button') as HTMLButtonElement;
     const item = (label: string) =>
       [...(menu()?.querySelectorAll('[role="menuitem"]') ?? [])].find((button) =>
         button.textContent?.includes(label),
       ) as HTMLButtonElement;
 
-    it('has a Present button after Voting for those who may write, and none for a viewer', async () => {
+    it('has a Present button after Agenda for those who may write, and none for a viewer', async () => {
       expect(trigger().textContent).toContain('Present');
-      expect(menu()?.previousElementSibling?.tagName).toBe('APP-VOTING-MENU');
+      expect(menu()?.previousElementSibling?.classList).toContain('agenda-button');
 
       fixture.componentRef.setInput('readOnly', true);
       await fixture.whenStable();
@@ -500,12 +531,14 @@ describe('TopBar', () => {
       expect(shares).toBe(1);
     });
 
-    it('shows Import and Library to an editor', () => {
+    it('shows Import and Library to an editor', async () => {
+      await openBoardMenu();
       expect(el().querySelector('.import-button')).toBeTruthy();
       expect(el().querySelector('.library-toggle')).toBeTruthy();
     });
 
     it('shows Templates to an editor and hides it from a viewer, who cannot change the board', async () => {
+      await openBoardMenu();
       expect(el().querySelector('app-template-menu')).toBeTruthy();
 
       fixture.componentRef.setInput('readOnly', true);
@@ -515,6 +548,7 @@ describe('TopBar', () => {
     });
 
     it('hides Import and Library from a viewer, who cannot change the board, but keeps Export', async () => {
+      await openBoardMenu();
       fixture.componentRef.setInput('readOnly', true);
       await fixture.whenStable();
 

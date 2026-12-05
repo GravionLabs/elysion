@@ -59,9 +59,11 @@ async function send(page: Page, kind: 'drop' | 'paste', files: Sent[], at = { x:
           }),
         );
       } else {
-        (document.activeElement ?? document.body).dispatchEvent(
-          new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }),
-        );
+        const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+        // Firefox's constructor copies only the strings of `clipboardData`, not the files (#968): the event gets the
+        // transfer itself, as a real paste has it in every browser.
+        Object.defineProperty(paste, 'clipboardData', { value: transfer });
+        (document.activeElement ?? document.body).dispatchEvent(paste);
       }
     },
     { kind, files, at },
@@ -109,8 +111,8 @@ test('two PNGs dropped together become a row at the drop point, and the other pe
 
   await expect.poll(async () => (await images(a)).length).toBe(2);
   const [first, second] = (await images(a)).sort((p, q) => p.x - q.x);
-  expect(second!.x).toBeGreaterThan(first!.x + first!.width); // side by side with a gap
-  expect(Math.abs(first!.y + first!.height / 2 - (second!.y + second!.height / 2))).toBeLessThan(1); // one line
+  expect(second.x).toBeGreaterThan(first.x + first.width); // side by side with a gap
+  expect(Math.abs(first.y + first.height / 2 - (second.y + second.height / 2))).toBeLessThan(1); // one line
   await expect.poll(async () => (await images(b)).length).toBe(2);
   expect(uploads).toEqual(['image/png', 'image/png']);
 });
