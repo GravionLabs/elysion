@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { CommentEventReporter } from '../persistence/comment-event-reporter.js';
+import {
+  CommentEventReporter,
+  CommentEventsRejectedError,
+} from '../persistence/comment-event-reporter.js';
 import { InMemoryDocumentStore } from '../persistence/in-memory-document-store.js';
 import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import type { PresenceRelay } from '../presence/presence-relay.js';
@@ -98,6 +101,27 @@ describe('YjsRoomRegistry comment events (#963)', () => {
     expect(store.documents.has('b')).toBe(true);
 
     room.doc.getMap('elements').set('x', 1);
+    await vi.advanceTimersByTimeAsync(OPTIONS.saveDebounceMs + 1);
+
+    expect(report).toHaveBeenCalledTimes(2);
+    expect(report.mock.calls[1][1]).toHaveLength(1);
+  });
+
+  it('splits a report into chunks of at most 500 events', async () => {
+    const room = await registry.getOrLoad('b');
+    for (let i = 0; i < 1_100; i++) addComment(room.doc, `t${i}`, `m${i}`);
+    await vi.advanceTimersByTimeAsync(OPTIONS.saveDebounceMs + 1);
+
+    expect(report.mock.calls.map((call) => (call[1] as unknown[]).length)).toEqual([500, 500, 100]);
+  });
+
+  it('drops changes the backend refused for good instead of sending them again', async () => {
+    report.mockRejectedValueOnce(new CommentEventsRejectedError('refused with 400'));
+    const room = await registry.getOrLoad('b');
+    addComment(room.doc, 't', 'm1');
+    await vi.advanceTimersByTimeAsync(OPTIONS.saveDebounceMs + 1);
+
+    addComment(room.doc, 't2', 'm2');
     await vi.advanceTimersByTimeAsync(OPTIONS.saveDebounceMs + 1);
 
     expect(report).toHaveBeenCalledTimes(2);

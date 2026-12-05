@@ -6,9 +6,17 @@ import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import { DocumentRelay, type DocumentMessage } from '../document/document-relay.js';
-import { CommentEventReporter } from '../persistence/comment-event-reporter.js';
+import {
+  CommentEventReporter,
+  CommentEventsRejectedError,
+} from '../persistence/comment-event-reporter.js';
 import { DocumentRejectedError, DocumentStore } from '../persistence/document-store.js';
-import { type CommentsSummary, diffComments, summarizeComments } from './comment-diff.js';
+import {
+  type CommentsSummary,
+  MAX_EVENTS_PER_REPORT,
+  diffComments,
+  summarizeComments,
+} from './comment-diff.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
@@ -751,16 +759,20 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   /**
    * Webhooks about comments (#963): the backend cannot decode the document, so after a save this compares the comments with those
    * of the previous one and reports the changes. A failed report is not a failed save: the baseline stays, so the next save reports
-   * the same changes again. Changes that reach this instance from another one (relay) are reported by both when both save.
+   * the same changes again (unless the backend refused them for good, then they are dropped). A report is sent in chunks of at most 500 events. Changes that reach this instance from another one (relay) are reported by both when both save.
    */
   private async reportComments(room: YjsRoom, state: SaveState): Promise<void> {
     if (!this.commentEvents || !state.comments) return;
     try {
       const current = summarizeComments(room.doc);
       const events = diffComments(state.comments, current, Date.now());
-      if (events.length > 0) await this.commentEvents.report(room.boardId, events);
+      for (let i = 0; i < events.length; i += MAX_EVENTS_PER_REPORT) {
+        await this.commentEvents.report(room.boardId, events.slice(i, i + MAX_EVENTS_PER_REPORT));
+      }
       state.comments = current;
     } catch (error) {
+      // A refusal is permanent: keeping the baseline would block every later report of the board.
+      if (error instanceof CommentEventsRejectedError) state.comments = summarizeComments(room.doc);
       this.logger.warn(
         `Reporting comment changes of board ${room.boardId} failed: ${String(error)}`,
       );

@@ -36,6 +36,14 @@ interface ThreadSummary {
 /** The comments of a board as plain data, to compare one save with the next. */
 export type CommentsSummary = ReadonlyMap<string, ThreadSummary>;
 
+/** The limits of the backend's `BoardCommentEventEndpoints.IsValid`: an event beyond them would be refused for the whole batch. */
+export const MAX_EVENTS_PER_REPORT = 500;
+const validId = (value: unknown, max: number): value is string =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= max;
+/** A time the Date can show; anything else counts as undated (0), which `diffComments` replaces with now. */
+const validTime = (value: unknown): number =>
+  typeof value === 'number' && Math.abs(value) <= 8.64e15 ? value : 0;
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -45,20 +53,21 @@ export function summarizeComments(doc: Y.Doc): CommentsSummary {
   const comments = doc.getMap<unknown>(SESSION_MAP_KEY).get(COMMENTS_KEY);
   if (!(comments instanceof Y.Map)) return summary;
   comments.forEach((thread, threadId) => {
+    if (!validId(threadId, 128)) return;
     const raw: unknown = thread instanceof Y.Map ? thread.toJSON() : null;
     if (!isObject(raw) || !Array.isArray(raw['replies'])) return;
     const messages = new Map<string, MessageSummary>();
     for (const reply of raw['replies'] as unknown[]) {
       if (
         isObject(reply) &&
-        typeof reply['id'] === 'string' &&
-        typeof reply['authorId'] === 'string' &&
+        validId(reply['id'], 128) &&
+        validId(reply['authorId'], 256) &&
         typeof reply['text'] === 'string'
       ) {
         messages.set(reply['id'], {
           authorId: reply['authorId'],
           text: reply['text'],
-          createdAt: typeof reply['createdAt'] === 'number' ? reply['createdAt'] : 0,
+          createdAt: validTime(reply['createdAt']),
         });
       }
     }
@@ -66,7 +75,7 @@ export function summarizeComments(doc: Y.Doc): CommentsSummary {
     const by = raw['resolvedBy'];
     summary.set(threadId, {
       resolved: raw['resolved'] === true,
-      resolvedBy: isObject(by) && typeof by['id'] === 'string' ? by['id'] : null,
+      resolvedBy: isObject(by) && validId(by['id'], 256) ? by['id'] : null,
       messages,
     });
   });

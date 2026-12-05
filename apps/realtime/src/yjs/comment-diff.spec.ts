@@ -136,4 +136,22 @@ describe('diffComments', () => {
     doc.getMap('session').set('comments', 'garbage');
     expect(summarizeComments(doc).size).toBe(0);
   });
+
+  it('skips messages the backend would refuse and dates a bad time as now', () => {
+    const doc = new Y.Doc();
+    thread(doc, 't', [
+      ['ok', 'alice', 'hi'],
+      ['', 'alice', 'no id'],
+      ['long', 'a'.repeat(257), 'long author'],
+      ['blank', '  ', 'blank author'],
+    ]);
+    thread(doc, 'x'.repeat(129), [['m', 'alice', 'long thread id']]);
+    replies(doc, 't').get(0).set('createdAt', 1e20);
+
+    const events = diffComments(new Map(), summarizeComments(doc), Date.UTC(2026, 0, 1));
+
+    expect(events).toEqual([
+      expect.objectContaining({ commentId: 'ok', at: '2026-01-01T00:00:00.000Z' }),
+    ]);
+  });
 });

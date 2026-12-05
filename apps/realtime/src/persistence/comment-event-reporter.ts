@@ -4,9 +4,12 @@ import type { CommentEvent } from '../yjs/comment-diff.js';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+/** The backend refused the events for good (a 4xx): sending them again would be refused again. */
+export class CommentEventsRejectedError extends Error {}
+
 /** Tells the business backend which comments changed in a save, so it can send the webhook events (ADR 0033, #963). */
 export abstract class CommentEventReporter {
-  /** Throws when the backend did not take the events; the caller then reports them with the next save. */
+  /** Throws when the backend did not take the events (`CommentEventsRejectedError` when it never will); the caller then reports them with the next save. */
   abstract report(boardId: string, events: readonly CommentEvent[]): Promise<void>;
 }
 
@@ -36,6 +39,14 @@ export class HttpCommentEventReporter extends CommentEventReporter {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       },
     );
+    if (
+      response.status >= 400 &&
+      response.status < 500 &&
+      response.status !== 408 &&
+      response.status !== 429
+    ) {
+      throw new CommentEventsRejectedError(`Comment events were refused with ${response.status}`);
+    }
     if (response.status !== 204) {
       throw new Error(`Comment events were answered with ${response.status}, expected 204`);
     }
