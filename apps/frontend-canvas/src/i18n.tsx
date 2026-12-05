@@ -136,7 +136,7 @@ export const en = {
   historyRestoreFailed: 'The version could not be restored.',
   historyRestored: 'The version is restored. The previous state is kept as "Before restore".',
   historyOpenAsNew: 'Open as new board',
-  historyOpenAsNewOf: (title: string) => `Open ${title} as new board`,
+  historyOpenAsNewOf: (title: string) => `Open as new board: ${title}`,
   historyOpenAsNewFailed: 'The version could not be opened as a new board.',
   // The agenda of a workshop (#849)
   menuFacilitation: 'Facilitation',
@@ -386,7 +386,7 @@ export const de: Messages = {
   historyRestored:
     'Die Version ist wiederhergestellt. Der vorherige Stand bleibt als „Vor der Wiederherstellung“ erhalten.',
   historyOpenAsNew: 'Als neues Board öffnen',
-  historyOpenAsNewOf: (title: string) => `${title} als neues Board öffnen`,
+  historyOpenAsNewOf: (title: string) => `Als neues Board öffnen: ${title}`,
   historyOpenAsNewFailed: 'Die Version konnte nicht als neues Board geöffnet werden.',
   menuFacilitation: 'Moderation',
   menuAgenda: 'Agenda',
