@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Counter, Histogram, Registry, collectDefaultMetrics } from 'prom-client';
+import { Counter, Histogram, Registry, collectDefaultMetrics } from '@prometheus-io/client';
 
 /**
  * Prometheus metrics of the BFF, served at `GET /metrics` (docs/specs/gateway.md): the process's own (CPU,
