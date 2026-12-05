@@ -9,6 +9,7 @@ import {
   login,
   openBoard,
   openBoardList,
+  glide,
 } from './helpers.js';
 
 /**
@@ -30,7 +31,7 @@ async function rectangle(page: Page, at: [number, number]) {
   await page.getByTestId('elysion-tool-rectangle').click();
   await page.mouse.move(...at);
   await page.mouse.down();
-  await page.mouse.move(at[0] + 60, at[1] + 40, { steps: 5 });
+  await glide(page, { x: at[0], y: at[1] }, { x: at[0] + 60, y: at[1] + 40 }, 5);
   await page.mouse.up();
   await page.keyboard.press('Escape');
 }
