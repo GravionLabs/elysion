@@ -64,12 +64,12 @@ test('an editor who leaves a drawn board makes the picture of its card', async (
   await a.getByRole('link', { name: 'Elysion: all boards' }).click();
   expect((await stored).status()).toBe(204);
 
-  // The picture is stored in the background while the list loads: a list that was faster than the upload shows the initials
-  // until it is loaded again (#968 found it), so the list is loaded once more after the upload.
+  // The picture is stored in the background while the list loads: the card of the board just left picks it up when the upload
+  // is done (#1016), without a reload of the list.
   const shown = a.waitForResponse(
     (r) => r.request().method() === 'GET' && /\/api\/boards\/[^/]+\/thumbnail/.test(r.url()),
   );
-  await openBoardList(a);
+  await expect(a.getByRole('navigation', { name: 'Rooms' })).toBeVisible();
   const answer = await shown;
   expect(answer.status()).toBe(200);
   expect(answer.headers()['content-type']).toBe('image/png');
