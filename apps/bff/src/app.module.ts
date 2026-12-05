@@ -8,6 +8,7 @@ import { MetricsModule } from './metrics/metrics.module.js';
 import { ConfigModule } from './config/config.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { PublicApiModule } from './public-api/public-api.module.js';
+import { SignUpModule } from './sign-up/sign-up.module.js';
 import { CspReportController } from './csp/csp-report.controller.js';
 import { HealthController } from './health.controller.js';
 import { LoggingModule } from './logging/logging.module.js';
@@ -22,6 +23,7 @@ import { LoggingModule } from './logging/logging.module.js';
     AdminModule,
     RealtimeModule,
     PublicApiModule,
+    SignUpModule,
   ],
   controllers: [AppController, HealthController, CspReportController],
   providers: [AppService],

@@ -1,5 +1,33 @@
 <main class="invite-page">
   @switch (state()) {
+    @case ('welcome') {
+      <h1 i18n="@@invite.welcome.title">You have been invited to Elysion</h1>
+      <p i18n="@@invite.welcome.message">
+        Sign in to open the board or room of this link. No account yet? The link lets you create
+        one.
+      </p>
+      <p class="actions">
+        <a class="button primary" [routerLink]="signInUrl()" i18n="@@invite.welcome.signIn"
+          >Sign in</a
+        >
+        <button
+          type="button"
+          class="button"
+          (click)="showSignUp()"
+          i18n="@@invite.welcome.createAccount"
+        >
+          Create an account
+        </button>
+      </p>
+    }
+    @case ('sign-up') {
+      <app-sign-up-form [token]="token()" (created)="signIn($event)" (deadEnd)="deadEnd($event)" />
+      <p>
+        <ng-container i18n="@@invite.signUp.haveAccount">Have an account already?</ng-container>
+        {{ ' ' }}
+        <a [routerLink]="signInUrl()" i18n="@@invite.signUp.signIn">Sign in</a>
+      </p>
+    }
     @case ('joining') {
       <p role="status" i18n="@@invite.joining">Joining…</p>
     }
@@ -21,7 +49,7 @@
       <p role="alert" i18n="@@invite.failed.message">Something went wrong. Try the link again.</p>
     }
   }
-  @if (state() !== 'joining') {
+  @if (state() === 'gone' || state() === 'unknown' || state() === 'failed') {
     <p>
       <a routerLink="/" i18n="@@invite.toBoards">Go to your boards</a>
     </p>

@@ -25,8 +25,32 @@ describe('validateEnv', () => {
       WS_TOKEN_SECRET: SECRET,
       WS_TOKEN_TTL_SECONDS: 60,
       PUBLIC_API_RATE_LIMIT_PER_MINUTE: 600,
+      KEYCLOAK_REALM: 'elysion',
+      KEYCLOAK_CLIENT_ID: 'elysion-bff',
       LOG_LEVEL: 'info',
     });
+  });
+
+  it('switches sign-up on with a client secret and the address of Keycloak (ADR 0035)', () => {
+    const config = validateEnv({
+      ...valid,
+      KEYCLOAK_URL: 'http://keycloak:8080',
+      KEYCLOAK_CLIENT_SECRET: 'secret',
+      KEYCLOAK_REALM: 'other',
+      KEYCLOAK_CLIENT_ID: 'my-bff',
+    });
+
+    expect(config).toMatchObject({
+      KEYCLOAK_URL: 'http://keycloak:8080',
+      KEYCLOAK_CLIENT_SECRET: 'secret',
+      KEYCLOAK_REALM: 'other',
+      KEYCLOAK_CLIENT_ID: 'my-bff',
+    });
+  });
+
+  it('refuses a client secret without the address of Keycloak, and a realm that is no name', () => {
+    expect(messageOf({ ...valid, KEYCLOAK_CLIENT_SECRET: 'secret' })).toContain('KEYCLOAK_URL');
+    expect(messageOf({ ...valid, KEYCLOAK_REALM: '../master' })).toContain('KEYCLOAK_REALM');
   });
 
   it('reads the rate limit of the public API and refuses one below 1', () => {

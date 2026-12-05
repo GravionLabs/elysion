@@ -3540,9 +3540,57 @@
         <source>Account deactivated · Elysion</source>
       </segment>
     </unit>
+    <unit id="invite.welcome.title">
+      <notes>
+        <note category="location">src/app/invite/invite.html:4,5</note>
+      </notes>
+      <segment>
+        <source>You have been invited to Elysion</source>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.message">
+      <notes>
+        <note category="location">src/app/invite/invite.html:6,9</note>
+      </notes>
+      <segment>
+        <source> Sign in to open the board or room of this link. No account yet? The link lets you create one. </source>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.signIn">
+      <notes>
+        <note category="location">src/app/invite/invite.html:11,14</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+      </segment>
+    </unit>
+    <unit id="invite.welcome.createAccount">
+      <notes>
+        <note category="location">src/app/invite/invite.html:19,22</note>
+      </notes>
+      <segment>
+        <source> Create an account </source>
+      </segment>
+    </unit>
+    <unit id="invite.signUp.haveAccount">
+      <notes>
+        <note category="location">src/app/invite/invite.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Have an account already?</source>
+      </segment>
+    </unit>
+    <unit id="invite.signUp.signIn">
+      <notes>
+        <note category="location">src/app/invite/invite.html:28,31</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+      </segment>
+    </unit>
     <unit id="invite.joining">
       <notes>
-        <note category="location">src/app/invite/invite.html:4,6</note>
+        <note category="location">src/app/invite/invite.html:32,34</note>
       </notes>
       <segment>
         <source>Joining…</source>
@@ -3550,7 +3598,7 @@
     </unit>
     <unit id="invite.gone.title">
       <notes>
-        <note category="location">src/app/invite/invite.html:7,8</note>
+        <note category="location">src/app/invite/invite.html:35,36</note>
       </notes>
       <segment>
         <source>This link does not work any more</source>
@@ -3558,7 +3606,7 @@
     </unit>
     <unit id="invite.gone.message">
       <notes>
-        <note category="location">src/app/invite/invite.html:9,13</note>
+        <note category="location">src/app/invite/invite.html:37,41</note>
       </notes>
       <segment>
         <source> It has expired, was revoked or has been used as often as it allows. Ask the person who sent it for a new one. </source>
@@ -3566,7 +3614,7 @@
     </unit>
     <unit id="invite.unknown.title">
       <notes>
-        <note category="location">src/app/invite/invite.html:14,15</note>
+        <note category="location">src/app/invite/invite.html:42,43</note>
       </notes>
       <segment>
         <source>This link is not valid</source>
@@ -3574,7 +3622,7 @@
     </unit>
     <unit id="invite.unknown.message">
       <notes>
-        <note category="location">src/app/invite/invite.html:16,19</note>
+        <note category="location">src/app/invite/invite.html:44,47</note>
       </notes>
       <segment>
         <source> Check that the whole address was copied, or ask the person who sent it for a new one. </source>
@@ -3582,7 +3630,7 @@
     </unit>
     <unit id="invite.failed.title">
       <notes>
-        <note category="location">src/app/invite/invite.html:20,21</note>
+        <note category="location">src/app/invite/invite.html:48,49</note>
       </notes>
       <segment>
         <source>The link could not be used</source>
@@ -3590,7 +3638,7 @@
     </unit>
     <unit id="invite.failed.message">
       <notes>
-        <note category="location">src/app/invite/invite.html:21,24</note>
+        <note category="location">src/app/invite/invite.html:49,52</note>
       </notes>
       <segment>
         <source>Something went wrong. Try the link again.</source>
@@ -3598,7 +3646,7 @@
     </unit>
     <unit id="invite.toBoards">
       <notes>
-        <note category="location">src/app/invite/invite.html:26,30</note>
+        <note category="location">src/app/invite/invite.html:54,58</note>
       </notes>
       <segment>
         <source>Go to your boards</source>
@@ -3606,10 +3654,138 @@
     </unit>
     <unit id="invite.pageTitle">
       <notes>
-        <note category="location">src/app/invite/invite.ts:32</note>
+        <note category="location">src/app/invite/invite.ts:44</note>
       </notes>
       <segment>
         <source>Joining · Elysion</source>
+      </segment>
+    </unit>
+    <unit id="signUp.title">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:2,3</note>
+      </notes>
+      <segment>
+        <source>Create an account</source>
+      </segment>
+    </unit>
+    <unit id="signUp.firstName">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:4,6</note>
+      </notes>
+      <segment>
+        <source>First name</source>
+      </segment>
+    </unit>
+    <unit id="signUp.firstName.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:21,25</note>
+      </notes>
+      <segment>
+        <source> Enter your first name. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.lastName">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Last name</source>
+      </segment>
+    </unit>
+    <unit id="signUp.lastName.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:43,47</note>
+      </notes>
+      <segment>
+        <source> Enter your last name. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.email">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:48,50</note>
+      </notes>
+      <segment>
+        <source>E-mail address</source>
+      </segment>
+    </unit>
+    <unit id="signUp.email.taken">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:65,67</note>
+      </notes>
+      <segment>
+        <source> There is an account with this address already. Sign in with it instead. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.email.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:69,72</note>
+      </notes>
+      <segment>
+        <source> Enter an e-mail address such as name@example.com. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.password">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:74,76</note>
+      </notes>
+      <segment>
+        <source>Password</source>
+      </segment>
+    </unit>
+    <unit id="signUp.password.hint">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:92,94</note>
+      </notes>
+      <segment>
+        <source> At least <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> characters. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.password.error">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:96,99</note>
+      </notes>
+      <segment>
+        <source> Choose a password of at least <ph id="0" equiv="INTERPOLATION" disp="{{ minPasswordLength }}"/> characters. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.refused">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:103,106</note>
+      </notes>
+      <segment>
+        <source> The password does not meet the rules of this site, or a field was not accepted. Choose a longer or stronger password and check the other fields. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.unavailable">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:109,112</note>
+      </notes>
+      <segment>
+        <source> Creating an account is not available here. Ask the person who sent the link for an account. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.failed">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:114,117</note>
+      </notes>
+      <segment>
+        <source> The account could not be created. Try again in a moment. </source>
+      </segment>
+    </unit>
+    <unit id="signUp.saving">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:121,122</note>
+      </notes>
+      <segment>
+        <source>Creating the account…</source>
+      </segment>
+    </unit>
+    <unit id="signUp.submit">
+      <notes>
+        <note category="location">src/app/invite/sign-up-form.html:123,125</note>
+      </notes>
+      <segment>
+        <source>Create account</source>
       </segment>
     </unit>
     <unit id="tokens.back">
@@ -5180,7 +5356,7 @@
     </unit>
     <unit id="webhooks.event.commentCreated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:238</note>
+        <note category="location">src/app/share/webhooks.ts:239</note>
       </notes>
       <segment>
         <source>A comment was added</source>
@@ -5188,7 +5364,7 @@
     </unit>
     <unit id="webhooks.event.commentUpdated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:238</note>
+        <note category="location">src/app/share/webhooks.ts:241</note>
       </notes>
       <segment>
         <source>A comment was changed</source>
@@ -5196,7 +5372,7 @@
     </unit>
     <unit id="webhooks.event.commentDeleted">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:238</note>
+        <note category="location">src/app/share/webhooks.ts:243</note>
       </notes>
       <segment>
         <source>A comment was deleted</source>
@@ -5204,7 +5380,7 @@
     </unit>
     <unit id="webhooks.event.commentResolved">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:238</note>
+        <note category="location">src/app/share/webhooks.ts:245</note>
       </notes>
       <segment>
         <source>A comment thread was resolved</source>
@@ -5212,7 +5388,7 @@
     </unit>
     <unit id="webhooks.deliveries.aria">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:244</note>
+        <note category="location">src/app/share/webhooks.ts:252</note>
       </notes>
       <segment>
         <source>Last deliveries to <ph id="0" equiv="url" disp="webhook.url"/></source>

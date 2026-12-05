@@ -192,6 +192,15 @@
       "realmRoles": ["board-user"]
     },
     {
+      "username": "service-account-elysion-bff",
+      "enabled": true,
+      "serviceAccountClientId": "elysion-bff",
+      "realmRoles": ["default-roles-elysion"],
+      "clientRoles": {
+        "realm-management": ["manage-users"]
+      }
+    },
+    {
       "username": "service-account-elysion-integration-example",
       "enabled": true,
       "serviceAccountClientId": "elysion-integration-example",
