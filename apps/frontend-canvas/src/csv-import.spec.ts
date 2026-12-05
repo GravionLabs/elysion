@@ -33,6 +33,10 @@ const codeOf = (fn: () => unknown) => {
 };
 
 describe('parseCsv', () => {
+  it('keeps a comma inside a line of a one-column file', () => {
+    expect(parseCsv('Idea\nBuy milk, eggs')).toEqual([['Idea'], ['Buy milk, eggs']]);
+  });
+
   it('handles quotes, doubled quotes, line breaks in a field, CRLF and a BOM', () => {
     expect(parseCsv('﻿a,b\r\n"x, y","say ""hi"""\r\n"l1\nl2",z')).toEqual([
       ['a', 'b'],

@@ -32,9 +32,11 @@ export class CsvImportError extends Error {
 export function parseCsv(input: string): string[][] {
   const text = input.replace(/^﻿/, '');
   const firstLine = text.split(/\r\n|\n|\r/, 1)[0] ?? '';
-  const delimiter = [',', ';', '\t'].reduce((best, candidate) =>
+  // A header line without any of them is a one-column file: no delimiter, each whole line is one field.
+  const found = [',', ';', '\t'].reduce((best, candidate) =>
     count(firstLine, candidate) > count(firstLine, best) ? candidate : best,
   );
+  const delimiter = count(firstLine, found) > 0 ? found : null;
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
