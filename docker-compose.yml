@@ -50,7 +50,7 @@ services:
   # local-infra's `valkey`, but it is Elysion's own (a volume of its own, no published port): it needs nothing from the
   # machine and cannot clash with a Valkey on it (ADR 0023). docker-compose.dev.yml publishes it for apps on the host.
   valkey:
-    image: valkey/valkey:9.1.2-alpine
+    image: valkey/valkey:9.2.0-alpine
     restart: unless-stopped
     # A password (#775): anything on the network that can reach Valkey could otherwise publish Yjs updates into any board. The
     # development value is public, like every other one in this file; production sets its own in REDIS_URL (docs/self-hosting.md).
@@ -70,7 +70,7 @@ services:
   # S3-compatible object store for the files of boards, the images (ADR 0007, #702). Elysion's own: a volume of its own, no
   # published port (docker-compose.dev.yml publishes it for apps on the host). Development credentials only.
   rustfs:
-    image: rustfs/rustfs:1.0.1
+    image: rustfs/rustfs:1.0.7
     restart: unless-stopped
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-elysion}

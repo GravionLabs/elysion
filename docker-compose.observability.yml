@@ -5,7 +5,7 @@
 # The ports are published on the loopback interface only: nothing here has a login worth the name.
 services:
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     restart: unless-stopped
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -20,7 +20,7 @@ services:
       - elysion
 
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    image: prom/alertmanager:v0.35.1
     restart: unless-stopped
     volumes:
       - ./infra/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
@@ -31,7 +31,7 @@ services:
 
   # Serves nothing but the metrics file of the backup (infra/backup writes backup.prom next to the backups).
   backup-metrics:
-    image: prom/node-exporter:v1.9.1
+    image: prom/node-exporter:v1.13.1
     restart: unless-stopped
     command:
       - '--collector.disable-defaults'

@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "description": "Open-source Mural alternative (Angular, React/tldraw, NestJS, Yjs, .NET)",
   "license": "MIT",
-  "packageManager": "pnpm@12.3.4+sha512.961aa41fb077da3a04a441d9f8e15ebc0c96da8ef710b2eb67bf9ee7cb0610eabd48f1fd85f51cffe73846785fa0f87c56a3a872a1d893f8446741b5cce45457",
+  "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a",
   "scripts": {
     "build": "pnpm -r --if-present run build && pnpm build:dotnet",
     "build:dotnet": "node apps/business-backend/run-dotnet.mjs build",
@@ -38,13 +38,13 @@
   },
   "devDependencies": {
     "lib0": "^0.2.120",
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "simple-git-hooks": "^2.14.0",
-    "ws": "^8.22.0",
+    "ws": "^8.23.1",
     "yjs": "^13.6.33"
   },
   "simple-git-hooks": {
