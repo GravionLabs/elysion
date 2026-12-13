@@ -13,5 +13,8 @@
       "infra/keycloak/**": "docs/specs/identity.md"
     },
     "specMode": "warn"
+  },
+  "deliver": {
+    "mergeProtected": true
   }
 }
