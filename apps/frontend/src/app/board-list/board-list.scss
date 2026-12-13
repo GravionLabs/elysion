@@ -129,6 +129,8 @@ a.button {
 }
 
 .button {
+  /* A link (`<a class="button">`) is content-box by default and would be 2 px taller than a <button> (#1024). */
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
