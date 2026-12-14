@@ -23,7 +23,6 @@ jobs:
     with:
       project-url: https://github.com/users/GravionLabs/projects/17
       needs: true
-      required-sections: '{"pbi":["Acceptance criteria","Depends on","Verification"],"task":["Files","Done when"]}'
     # only the secrets issues.yml needs, not secrets: inherit (least privilege)
     secrets:
       GH_PAT: ${{ secrets.GH_PAT }}
