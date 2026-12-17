@@ -40,6 +40,7 @@ Also verify that a change runs (build, start, hit the endpoint), not only that i
 - Every service logs JSON with a `requestId` ([ADR 0025](docs/adr/0025-structured-logging-and-log-viewer.md)). Never log a token, a header, a URL with its query or a secret.
 - Keep every Valkey key and channel prefixed with `elysion:`.
 - Pull requests of a PBI or Bug go into `release/next`, not `main` ([ADR 0030](docs/adr/0030-rolling-release-branch.md)).
+- Pull request titles and commits are Conventional Commits: they give the version and the release notes. Before 1.0 use no `!` and no `BREAKING CHANGE:`, it would release 1.0.0 (#973).
 
 ## Workflow
 
@@ -56,7 +57,6 @@ What is specific to this repository; the rest is in the `github-issue`, `github-
 - Write issues in US English.
 - Every issue is on [project 17](https://github.com/users/GravionLabs/projects/17) (`.github/workflows/issues.yml` adds it).
 - Besides the level label, an issue has exactly one area label: `area:frontend`, `area:gateway`, `area:bff`, `area:realtime`, `area:business-backend` or `area:infra`.
-- Required sections (`issues.yml`): PBI `Acceptance criteria`, `Depends on`, `Verification`; Task `Files`, `Done when`.
 - `PR checks` wants an ADR for a change under `governance.adrPaths` of `.agents/config.json` (compose files, `infra/`, Dockerfiles, workflows) and warns when code under `governance.specMap` changes without its spec.
 
 ## Read before
