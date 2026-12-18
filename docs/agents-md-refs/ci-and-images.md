@@ -1,0 +1,16 @@
+# CI, Docker images and pinned actions
+
+## Reproducing a CI job
+
+`.github/workflows/ci.yml` shows the command of every job; run that one locally. The `e2e` job needs a Valkey on port 6379 (CI has a service container); locally `pnpm dev:infra` starts the stack's own on 6380, so set `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380`.
+
+## Docker images
+
+- Build from the repo root (`docker build -f apps/<app>/Dockerfile .`): the Dockerfiles copy `pnpm-workspace.yaml` and the lockfile from there.
+- The Node apps use `pnpm deploy --prod` in a multi-stage build, never a manual copy of `node_modules` (symlinks break across stages). Do the same for a new Node service.
+- Node 26 no longer bundles corepack: the build stage installs it with `npm install --global corepack@<version>` (the one use of npm); install it once the same way locally.
+- After changing `infra/docker`, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack. `container.yml` does both on pull requests that touch them.
+
+## Actions
+
+Pin a new action to a commit SHA with the full version in a trailing comment (`owner/action@<sha> # v1.2.3`). Workflows and actions of GravionLabs/ci are referenced at `@v1`, never `@main`.

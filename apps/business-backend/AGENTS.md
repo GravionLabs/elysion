@@ -30,7 +30,7 @@ dotnet tool run dotnet-ef database update \
   --project src/Elysion.BusinessBackend.Api --startup-project src/Elysion.BusinessBackend.Api
 ```
 
-The connection string is in `appsettings.Development.json` (`ConnectionStrings:Elysion`), pointing at `localhost:5432` (the `postgres` service, port published by `pnpm dev:infra`). On a second dev stack of another worktree (`ELYSION_PORT_OFFSET`), run `eval "$(pnpm --silent dev:env)"` and then `dotnet run --no-launch-profile` without `--urls` (root `AGENTS.md`, "A second stack for another worktree").
+The connection string is in `appsettings.Development.json` (`ConnectionStrings:Elysion`), pointing at `localhost:5432` (the `postgres` service, port published by `pnpm dev:infra`). On a second dev stack of another worktree (`ELYSION_PORT_OFFSET`), run `eval "$(pnpm --silent dev:env)"` and then `dotnet run --no-launch-profile` without `--urls`; before changing how that stack is set up, read [dev-stack.md](../../docs/agents-md-refs/dev-stack.md).
 
 ## Conventions
 

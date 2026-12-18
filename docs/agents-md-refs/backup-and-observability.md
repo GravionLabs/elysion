@@ -1,0 +1,4 @@
+# Backup, alerts and dashboard
+
+- **Backup** (profile `backup`, `infra/backup/`): `docker compose --profile backup up -d backup` dumps `elysion` and `keycloak` and copies the object store's bucket on a schedule; `scripts/restore.sh <run|latest> [--force]` brings it back; `scripts/backup-rehearsal.sh` is the check (the container workflow runs it). Change the scripts only together with a run of the rehearsal on a stack you can lose data in, and keep `shellcheck -x -P SCRIPTDIR` clean.
+- **Alerts and dashboard** (`infra/observability/`, `docker-compose.observability.yml`, `pnpm dev:observability`, [docs/operations.md](../operations.md)): Prometheus rules with `promtool` tests, a Grafana dashboard and a placeholder Alertmanager. A new alert needs a `runbook` annotation, a section in `docs/operations.md` and a case in `alerts.test.yml`; CI checks the rules and the tests.
