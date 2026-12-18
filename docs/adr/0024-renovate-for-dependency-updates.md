@@ -1,6 +1,6 @@
 # ADR 0024: Renovate, not Dependabot, for dependency updates
 
-- Status: Accepted (amended 2026-12-05, #1012: base branch and groups, see the Amendment below)
+- Status: Accepted (amended 2026-12-05, #1012: base branch and groups; amended 2026-12-18, #1044: token, result check, majors grouped; see the Amendments below)
 - Date: 2026-10-08
 - Builds on: [ADR 0002](0002-typescript-version-split.md), [ADR 0021](0021-versioning-and-releases.md), [ADR 0030](0030-rolling-release-branch.md)
 
@@ -48,6 +48,20 @@ a back-merge with a merge commit and the owner's bypass (#917, #1011).
 - One weekly pull request fails as a whole when one update breaks a test: hold that package back in the same pull request (`allowedVersions`)
   or split it out by hand. Between a release merge and the next `release/next` (`github-release cut`) Renovate finds no base branch and skips
   that run.
+
+## Amendment: scoped app token, result check, two grouped pull requests
+
+2026-12-18, #1044 (GravionLabs/ci#358, #365, the preset change GravionLabs/ci#366).
+
+Every run ended with `"result": "repository-changed"` and opened no pull request, while the workflow stayed green: Renovate pushed its
+branch, could not set the commit status `renovate/stability-days` without _Commit statuses: write_, and aborted the repository.
+
+- `renovate.yml` follows the reference in GravionLabs/ci: the app token is scoped to this repository and asks for Contents, Issues, Pull
+  requests, Commit statuses and Workflows write, and Dependabot alerts read (so `vulnerabilityAlerts` sees the alerts). Renovate writes its
+  log to a file, and `GravionLabs/ci/renovate/check-result@v1` fails the run unless the result is `done`. A `log-level` input sits next to
+  `dry-run`.
+- Majors join the preset's group `all major dependencies`, so a run opens at most two grouped pull requests against `release/next`
+  (`all non-major dependencies`, `all major dependencies`), still labelled `major` and merged by a person.
 
 ## Consequences
 
