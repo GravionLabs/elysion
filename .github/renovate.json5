@@ -1,6 +1,6 @@
-// Renovate keeps npm packages, NuGet packages, Dockerfile base images and GitHub Actions current: one grouped pull
-// request a week against release/next (majors apart), gated by CI, merged by a person (no automerge). See
-// docs/adr/0024-renovate-for-dependency-updates.md.
+// Renovate keeps npm packages, NuGet packages, Dockerfile base images and GitHub Actions current: at most two grouped
+// pull requests a week against release/next (all non-major, all major), gated by CI, merged by a person (no
+// automerge). See docs/adr/0024-renovate-for-dependency-updates.md.
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
@@ -78,7 +78,7 @@
       enabled: false,
     },
     {
-      // Majors get their own pull requests, labelled, and a person decides.
+      // Majors come in the preset's group `all major dependencies`, labelled, and a person decides.
       matchUpdateTypes: ['major'],
       addLabels: ['major'],
       automerge: false,
