@@ -2,7 +2,7 @@
   "name": "@elysion/shared-types",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "description": "Types and constants shared by the Elysion services, compiled to plain JS and .d.ts (ADR 0002)",
   "type": "module",
   "exports": {
