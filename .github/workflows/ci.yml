@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
     branches: [main, 'release/**']
 
@@ -183,6 +183,19 @@ jobs:
             echo "::error::a NuGet package has a known vulnerability (see the list above)"
             exit 1
           fi
+
+  # The one check of this workflow a ruleset requires (docs/adr/0030-rolling-release-branch.md): red when a job it needs
+  # failed or was cancelled, green when they passed or were skipped. Every job that runs on a pull request belongs in
+  # `needs` (.github/scripts/ci-aggregate.test.mjs).
+  ci:
+    name: CI
+    needs: [verify, dotnet-coverage, e2e, scan, audit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: A needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
 
   # --- Release ---
   # Every merge to main that passes the checks is a (pre-)release (docs/adr/0021-versioning-and-releases.md): GitVersion
