@@ -5,6 +5,7 @@
 - Issues: #144, #150, #107
 - Pull requests: #145, #153
 - Builds on: [ADR 0002](0002-typescript-version-split.md)
+- Superseded in part by: [ADR 0036](0036-dual-license-mit-or-apache-2-0.md) (item 7: the license is MIT OR Apache-2.0)
 
 ## Context
 
