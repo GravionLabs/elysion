@@ -2,7 +2,7 @@
   "name": "@elysion/node-logging",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "description": "The log line, the request id, the redaction rules and the traces the Node services share (ADR 0025), as pino-http options and an OpenTelemetry setup",
   "type": "module",
   "exports": {

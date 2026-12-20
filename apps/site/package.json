@@ -2,7 +2,7 @@
   "name": "@elysion/site",
   "version": "0.0.1",
   "private": true,
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "description": "The documentation site: docs/ as a website (VitePress), published on GitHub Pages.",
   "type": "module",
   "scripts": {
