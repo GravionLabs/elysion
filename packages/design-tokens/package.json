@@ -2,7 +2,7 @@
   "name": "@elysion/design-tokens",
   "version": "0.0.0",
   "private": true,
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "description": "Elysion design tokens (CSS custom properties), aligned with ariadne",
   "exports": {
     "./tokens.css": "./tokens.css"

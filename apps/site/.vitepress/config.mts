@@ -88,6 +88,6 @@ export default defineConfig({
     search: { provider: 'local' },
     editLink: { pattern: `${REPOSITORY}/edit/main/docs/:path`, text: 'Edit this page on GitHub' },
     outline: [2, 3],
-    footer: { message: 'A pre-release. Released under the MIT license.' },
+    footer: { message: 'A pre-release. Released under the MIT or Apache-2.0 license.' },
   },
 });
