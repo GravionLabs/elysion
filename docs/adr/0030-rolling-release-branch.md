@@ -48,3 +48,13 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
   hotfix into `main` are merged with a merge commit, so GitVersion and the release notes see every Conventional Commit. The rulesets say
   so (`allowed_merge_methods`); the owner keeps the bypass for a back-merge of `main` into `release/next`.
 - Since #869 the rulesets require the aggregate check `pr-checks / PR checks` of the shared `pr-checks.yml` instead of `ready`.
+
+## Amendment (#1050): one aggregate check for `ci.yml`
+
+- The rulesets `main` and `release` had come to require only `pr-checks / PR checks`, so a pull request was merged while `ci.yml` was
+  still running or already red. `ci.yml` now has a job `CI` that needs every job that runs on a pull request and fails when one of them
+  failed or was cancelled; a skipped job counts as passed. `.github/scripts/ci-aggregate.test.mjs` fails when a job is missing from it.
+- Both rulesets are to require `CI` next to `pr-checks / PR checks` (#1053, a settings change after the workflow is merged). This replaces
+  the list of job names in point 3, which changes with every new or renamed job.
+- `ci.yml` also runs on a push to `release/**`, so a commit that reaches the branch without a pull request (a back-merge of `main`) has
+  the check too.
