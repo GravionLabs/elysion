@@ -3,7 +3,7 @@
 Elysion has a versioned API for scripts and integrations at `/public/v1` ([ADR 0033](adr/0033-public-api-tokens-and-webhooks.md)). It is
 not the API the browser uses (`/api`): it has its own route at the edge, without CORS, a rate limit per token (600 requests a minute) and a
 body limit of 1 MiB. This page says how to get a token and make the first call, and what the API has; every route, with its scope, its
-parameters and an example of each answer, is in the [reference](api/reference.md), made from the OpenAPI 3.1 document
+parameters and an example of each answer, is in the [reference](api/reference.mdx), made from the OpenAPI 3.1 document
 [`openapi.v1.json`](api/openapi.v1.json) that the code generates.
 
 ## The first call

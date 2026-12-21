@@ -8,7 +8,7 @@ the events and their payloads, says how delivery and retries work, and shows how
 
 - **For one board:** an owner of the board opens **Share** and the section **Webhooks**, or calls the public API with a token that has
   the scope `webhooks:write`: `POST /public/v1/boards/{id}/webhooks` ([api.md](api.md), the
-  [reference](api/reference.md)).
+  [reference](api/reference.mdx)).
 - **For every board:** an administrator opens **Administration → Webhooks** (`/admin/webhooks`), or calls
   `POST /public/v1/webhooks` with their own Keycloak access token (a personal access token never carries the administrator's role, so
   it gets `403` there). Such a webhook hears about every board of the instance, also boards made later.
