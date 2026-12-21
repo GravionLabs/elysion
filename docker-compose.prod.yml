@@ -19,7 +19,7 @@
 services:
   # The guard: every service with a secret, and Traefik, waits for it, so nothing starts with a development value.
   prod-check:
-    image: alpine:3.23
+    image: alpine:3.24
     command: ['sh', '/check-prod-env.sh']
     environment:
       ELYSION_APP_HOST: ${ELYSION_APP_HOST:?set ELYSION_APP_HOST in .env (the application host name)}
