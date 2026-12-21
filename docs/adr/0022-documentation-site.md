@@ -22,7 +22,7 @@ so the site is documentation only; the demo is `pnpm demo`.
    fails the build**. `pnpm build` at the root builds the site (a few seconds), so CI catches a broken link in any pull request.
 4. **Documents are plain Markdown for both readers:** a word in angle brackets outside code (`<name>`) is a tag to the site's Vue compiler (and to GitHub), so write it in code or as `&lt;name&gt;`.
 5. **The icon** has one source, `apps/frontend/public/icon.svg`, copied to `apps/site/public` (git-ignored) before every build.
-6. **Published on GitHub Pages** at `https://gravionlabs.github.io/elysion/` by `.github/workflows/pages.yml`: pull requests that touch the site or `docs/` build it; only `main` deploys, and only while
+6. **Published on GitHub Pages** at `https://gravionlabs.github.io/elysion/` by `.github/workflows/pages.yml`, which calls the shared `pages.yml` of GravionLabs/ci (amended 2026-12-15, #1031): pull requests that touch the site or `docs/` build it; only a push to `main` deploys (a manual run only builds), and only while
    the repository variable `DEPLOY_PAGES` is `true`, with Pages set to the source "GitHub Actions" (settings that belong to the repository's owner).
 
 ## Consequences
