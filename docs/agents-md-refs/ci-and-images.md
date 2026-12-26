@@ -4,6 +4,10 @@
 
 `ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to both. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
 
+## The check `Stack`
+
+`container.yml` runs on the same pull requests. Its job `changes` compares the changed files with `STACK_PATHS`; the jobs `demo`, `kind` and `upgrade` are skipped when none matches. `Stack` needs all four and is the check a ruleset requires. A file that goes into the images or the demo stack belongs in `STACK_PATHS`.
+
 ## Reproducing a CI job
 
 `.github/workflows/ci.yml` shows the command of every job; run that one locally. The `e2e` job needs a Valkey on port 6379 (CI has a service container); locally `pnpm dev:infra` starts the stack's own on 6380, so set `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380`.
