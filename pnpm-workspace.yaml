@@ -35,6 +35,8 @@ minimumReleaseAgeExclude:
   - dompurify@3.5.1
   # vite 8.3.3: Renovate security update merged into main (#924).
   - vite@8.3.3
+  # The shared Starlight theme of GravionLabs/helix (23.6.2 is the first with the phone header fix, helix#1642): exact version, as the helix packages of the other repositories.
+  - '@gravionlabs/helix-starlight@23.6.2'
 
 # Transitive dependencies with advisories (pnpm audit --prod): the patched release inside the same major, until the
 # packages that pull them in (NestJS, Excalidraw, mermaid, jspdf) update. Remove an entry when audit no longer needs it.
@@ -51,6 +53,8 @@ overrides:
   'body-parser@>=2 <2.4.0': '^2.4.0'
   'cross-spawn@>=7 <7.1.0': '^7.1.0'
   'ws@>=8 <8.23.0': '^8.23.0'
+  # css-select 6 (Astro > svgo, the build of the site) wants domutils 3, which has no patched release; it works with 4.1.
+  'domutils@<4.1.0': '^4.1.0'
 
 # Advisories that audit may not fail on (`pnpm audit --prod --audit-level high` in CI), each with its reason and when it is
 # re-checked (docs/security.md). Never a finding in code that runs in the services or the browser without a note there.

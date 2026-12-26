@@ -139,7 +139,7 @@ A `403` of the business backend that carries the problem `code` `account-deactiv
 
 ## Public API
 
-[ADR 0033](../adr/0033-public-api-tokens-and-webhooks.md), [api.md](../api.md), the [reference](../api/reference.md). Routes under
+[ADR 0033](../adr/0033-public-api-tokens-and-webhooks.md), [api.md](../api.md), the [reference](../api/reference.mdx). Routes under
 `/public/v1` on a Traefik router of their own (`public-api`: no CORS, no `forwardAuth`, a rate limit per client address, 1 MiB bodies;
 [gateway.md](gateway.md)). Their controllers (`src/public-api/`) say `@PublicApi()` and each route `@PublicRoute({ scope, ... })`,
 which sets the scope the guard checks (`@RequireScope`, see "Authentication") and the route's OpenAPI description; the guard accepts
@@ -190,7 +190,7 @@ personal access tokens and integration tokens there only.
   writes it to `docs/api/openapi.v1.json`; `openapi.spec.ts` (part of `pnpm test`, so CI) makes it again and fails when it differs,
   and checks that every route has a scope, examples, problem details for its errors and the rate limit headers. The e2e tests check
   every answer against it (`test/openapi-contract.ts`, Ajv with JSON Schema 2020-12). The documentation site renders it
-  ([reference](../api/reference.md)).
+  ([reference](../api/reference.mdx)).
 - **`/api/access-tokens`** (`AccessTokensController`, a browser route): `GET` (the caller's tokens), `POST { name, scopes, expiresInDays }`
   (`201` with the secret, once; a body of the wrong shape is `400` without a call, the rules are the backend's) and `DELETE :id` (`204`; a
   non-UUID is `404` without a call). `GET /api/admin/access-tokens?query=&page=&pageSize=` and `DELETE /api/admin/access-tokens/:id` pass

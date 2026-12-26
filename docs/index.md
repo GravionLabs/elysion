@@ -1,24 +1,21 @@
 ---
-layout: home
-
-hero:
+title: Elysion
+template: splash
+vpHero:
   name: Elysion
   text: A collaborative whiteboard you can self-host
   tagline: An open-source alternative to Mural. Draw together in realtime, share boards and rooms, run a timer and a dot voting. A pre-release.
-  image:
-    src: /icon.svg
-    alt: The Elysion icon
+hero:
   actions:
-    - theme: brand
-      text: Run it
+    - text: Run it
       link: /self-hosting
-    - theme: alt
-      text: Specifications
+      variant: primary
+    - text: Specifications
       link: /specs/frontend
-    - theme: alt
-      text: View on GitHub
+      variant: secondary
+    - text: View on GitHub
       link: https://github.com/GravionLabs/elysion
-
+      variant: secondary
 features:
   - title: Boards, rooms and templates
     details: A board overview with rooms for teams, sharing with the roles owner, editor and viewer, built-in templates and your own, and PDF, PNG, SVG and .excalidraw export.
@@ -45,8 +42,8 @@ pnpm demo        # then open http://localhost and log in as dev, dev1 or dev2 (t
 
 ## Where to read on
 
-- [User guide](./user-guide): boards and rooms, the canvas, sharing, the timer and the dot voting, with screenshots.
-- [Self-hosting](./self-hosting): the published images, running the demo from them, and what a real deployment needs.
-- [Specifications](./specs/frontend): how each service behaves, as built.
-- [Decisions](./adr/0001-gateway-and-bff): why it is built this way (the ADRs).
-- [Roadmap](./roadmap): what has been built and what is next. Read [what is missing](../README.md#what-is-missing) before relying on it.
+- [User guide](./user-guide.md): boards and rooms, the canvas, sharing, the timer and the dot voting, with screenshots.
+- [Self-hosting](./self-hosting.md): the published images, running the demo from them, and what a real deployment needs.
+- [Specifications](./specs/frontend.md): how each service behaves, as built.
+- [Decisions](./adr/0001-gateway-and-bff.md): why it is built this way (the ADRs).
+- [Roadmap](./roadmap.md): what has been built and what is next. Read [what is missing](../README.md#what-is-missing) before relying on it.

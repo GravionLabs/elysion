@@ -1,4 +1,4 @@
-// Puts the project icon and the public API's OpenAPI document (docs/api/openapi.v1.json, a download on the reference page) where
+// Puts the project icon (the favicon) and the public API's OpenAPI document (docs/api/openapi.v1.json, a download on the reference page) where
 // the site serves them from. The icon has one source, apps/frontend/public/icon.svg (the
 // favicon and the app icon); `apps/site/public` is git-ignored and made again before every build.
 import { cpSync, mkdirSync } from 'node:fs';

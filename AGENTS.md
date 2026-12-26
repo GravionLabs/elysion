@@ -16,7 +16,7 @@ Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, t
 - `apps/bff` — NestJS BFF, TypeScript 6
 - `apps/realtime` — NestJS WebSocket gateway (Yjs sync, presence), TypeScript 6
 - `apps/business-backend` — ASP.NET Core Web API, .NET 10
-- `apps/site` — the documentation site (VitePress, reads `docs/`, ADR 0022); `pnpm --filter @elysion/site build` fails on a dead link
+- `apps/site` — the documentation site (Astro Starlight, reads `docs/`, ADR 0022); `pnpm --filter @elysion/site build` fails on a dead link
 - `apps/e2e` — Playwright browser tests of the running stack, two users on one board (`pnpm test:browser`; not part of `pnpm test`, see its `AGENTS.md`)
 - `packages/shared-types` — cross-app TS types and constants (the WS token contract), compiled to plain JS/d.ts by its `prepare` script (not consumed as raw `.ts`); rebuild with `pnpm --filter @elysion/shared-types build` after editing it
 - `packages/node-logging` — the log line, the request id and the redaction rules the BFF and the realtime service share (ADR 0025), as `pino-http` options; compiled like `shared-types` (`pnpm --filter @elysion/node-logging build` after editing it)
