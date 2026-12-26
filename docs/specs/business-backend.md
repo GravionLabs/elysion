@@ -398,7 +398,7 @@ service, an unreachable service or a timeout; logged without token or URL). "Sav
 state whatever the answer. The restore is not: `POST .../snapshots/{snapshotId}/restore` answers `503` (problem details) before
 anything is kept or restored when the answer is not `Saved` (without a realtime service the restore cannot run anyway), because a
 stale "Before restore" could not bring back the live edits the restore overwrites. After `Saved`, a board with no stored document is
-empty and the restore proceeds with no "Before restore". Not built yet: the restore and "open as new board" (#847).
+empty and the restore proceeds with no "Before restore".
 
 ## Public API and webhooks
 
