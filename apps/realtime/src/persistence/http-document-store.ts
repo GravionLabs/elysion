@@ -4,6 +4,7 @@ import type { InternalTokenSigner } from '../auth/internal-token-signer.js';
 import {
   DocumentRejectedError,
   DocumentStore,
+  type SaveReason,
   type SaveResult,
   type StoredDocument,
 } from './document-store.js';
@@ -35,12 +36,18 @@ export class HttpDocumentStore extends DocumentStore {
     return this.read(response);
   }
 
-  async save(boardId: string, state: Uint8Array, baseVersion: string | null): Promise<SaveResult> {
+  async save(
+    boardId: string,
+    state: Uint8Array,
+    baseVersion: string | null,
+    reason?: SaveReason,
+  ): Promise<SaveResult> {
     const response = await this.request(boardId, {
       method: 'PUT',
       headers: {
         'content-type': 'application/octet-stream',
         ...(baseVersion === null ? { 'if-none-match': '*' } : { 'if-match': `"${baseVersion}"` }),
+        ...(reason === undefined ? {} : { 'x-elysion-save-reason': reason }),
       },
       body: state as BodyInit,
     });

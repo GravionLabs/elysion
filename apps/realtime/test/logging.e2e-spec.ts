@@ -3,7 +3,7 @@ import { currentRequestId, isValidRequestId } from '@elysion/node-logging';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryDocumentStore } from '../src/persistence/in-memory-document-store.js';
-import type { SaveResult, StoredDocument } from '../src/persistence/document-store.js';
+import type { SaveReason, SaveResult, StoredDocument } from '../src/persistence/document-store.js';
 import { SyncClient, startInstance, waitUntil } from './helpers.js';
 import { boardUrl, signWsToken } from './ws-token.js';
 
@@ -26,9 +26,10 @@ class RecordingStore extends InMemoryDocumentStore {
     boardId: string,
     state: Uint8Array,
     baseVersion: string | null,
+    reason?: SaveReason,
   ): Promise<SaveResult> {
     this.calls.push({ call: 'save', requestId: currentRequestId() });
-    return super.save(boardId, state, baseVersion);
+    return super.save(boardId, state, baseVersion, reason);
   }
 }
 

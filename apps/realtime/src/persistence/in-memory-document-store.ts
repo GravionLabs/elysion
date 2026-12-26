@@ -1,4 +1,9 @@
-import { DocumentStore, type SaveResult, type StoredDocument } from './document-store.js';
+import {
+  DocumentStore,
+  type SaveReason,
+  type SaveResult,
+  type StoredDocument,
+} from './document-store.js';
 
 /** Keeps documents in the process; for tests that do not need the business backend. */
 export class InMemoryDocumentStore extends DocumentStore {
@@ -9,7 +14,13 @@ export class InMemoryDocumentStore extends DocumentStore {
     return stored ? { state: stored.state, version: String(stored.version) } : null;
   }
 
-  async save(boardId: string, state: Uint8Array, baseVersion: string | null): Promise<SaveResult> {
+  async save(
+    boardId: string,
+    state: Uint8Array,
+    baseVersion: string | null,
+    // It keeps no versions, so the reason changes nothing here.
+    _reason?: SaveReason,
+  ): Promise<SaveResult> {
     const stored = this.documents.get(boardId);
     if ((stored?.version.toString() ?? null) !== baseVersion) {
       return stored
