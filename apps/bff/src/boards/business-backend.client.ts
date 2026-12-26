@@ -7,6 +7,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GatewayTimeoutException,
   GoneException,
   Inject,
   Injectable,
@@ -176,9 +177,18 @@ const FILE_TIMEOUT_MS = 60_000;
 
 /**
  * A write of elements (#961) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
- * backend gives it 30 seconds. A shorter wait here would answer 502 for a change that still happens, and a script would repeat it.
+ * backend gives it 30 seconds. A shorter wait here would answer 504 for a change that still happens, and a script would repeat it.
  */
 const LIVE_BOARD_TIMEOUT_MS = 35_000;
+
+/** A duplicate and "open as new board" (#1079): the backend copies the files of the board before it answers. */
+const COPY_BOARD_TIMEOUT_MS = 60_000;
+
+/** Deleting a board (#1079): the backend deletes its files before it answers. */
+const DELETE_BOARD_TIMEOUT_MS = 60_000;
+
+/** "Save version" (#1079): the backend first waits up to 5 seconds for the realtime service to save, then stores the version. */
+const SAVE_VERSION_TIMEOUT_MS = 15_000;
 
 /** A file of a board as the business backend streams it: the headers worth passing on, and the bytes. */
 export interface BackendFile {
@@ -200,8 +210,8 @@ const FILE_RESPONSE_HEADERS = [
  * Talks to the business backend's Board API on behalf of the signed-in user: every call carries the user's
  * access token, and the backend decides what that user may do. Its failures become the HTTP errors the BFF
  * answers with: 401, 403 and 404 stay as they are (a board the user has no role on is a 404 there, by design), a
- * rejected name stays 400 (with the backend's message), and anything else, including an unreachable backend,
- * is a 502.
+ * rejected name stays 400 (with the backend's message), a call that ran out of time is a 504 (the backend may
+ * still finish it, #1079), and anything else, including an unreachable backend, is a 502.
  */
 @Injectable()
 export class BusinessBackendClient {
@@ -260,7 +270,13 @@ export class BusinessBackendClient {
   }
 
   duplicateBoard(token: string, id: string): Promise<Board> {
-    return this.request<Board>(token, 'POST', backendPath`/boards/${id}/duplicate`);
+    return this.request<Board>(
+      token,
+      'POST',
+      backendPath`/boards/${id}/duplicate`,
+      undefined,
+      COPY_BOARD_TIMEOUT_MS,
+    );
   }
 
   /** The board's current voting (the open one, else the last closed) as the caller sees it, or `null` when it has none. */
@@ -653,6 +669,7 @@ export class BusinessBackendClient {
       'POST',
       backendPath`/boards/${boardId}/snapshots`,
       name === undefined ? {} : { name },
+      SAVE_VERSION_TIMEOUT_MS,
     );
   }
 
@@ -712,6 +729,8 @@ export class BusinessBackendClient {
       token,
       'POST',
       backendPath`/boards/${boardId}/snapshots/${snapshotId}/copy`,
+      undefined,
+      COPY_BOARD_TIMEOUT_MS,
     );
   }
 
@@ -748,7 +767,7 @@ export class BusinessBackendClient {
     });
     if (response.status === 204) return null;
     if (!response.ok) return this.fail(response);
-    return new Uint8Array(await response.arrayBuffer());
+    return new Uint8Array(await answered(response.arrayBuffer()));
   }
 
   /** The Yjs state of a version (ADR 0032), read whole: the public API decodes it. */
@@ -762,11 +781,17 @@ export class BusinessBackendClient {
       { method: 'GET', headers: this.headers(token), signal: AbortSignal.timeout(FILE_TIMEOUT_MS) },
     );
     if (!response.ok) return this.fail(response);
-    return new Uint8Array(await response.arrayBuffer());
+    return new Uint8Array(await answered(response.arrayBuffer()));
   }
 
   async deleteBoard(token: string, id: string): Promise<void> {
-    await this.request<void>(token, 'DELETE', backendPath`/boards/${id}`);
+    await this.request<void>(
+      token,
+      'DELETE',
+      backendPath`/boards/${id}`,
+      undefined,
+      DELETE_BOARD_TIMEOUT_MS,
+    );
   }
 
   // The administration area (ADR 0027, #656): one method per call, with a fixed path. The only variable parts are ids that passed
@@ -972,7 +997,8 @@ export class BusinessBackendClient {
     }
     try {
       return await fetch(url, init);
-    } catch {
+    } catch (error) {
+      if (isTimeout(error)) throw timedOut();
       throw new BadGatewayException('The business backend is not reachable.');
     }
   }
@@ -996,7 +1022,7 @@ export class BusinessBackendClient {
     });
 
     if (response.ok) {
-      return (response.status === 204 ? undefined : await response.json()) as T;
+      return (response.status === 204 ? undefined : await answered(response.json())) as T;
     }
     return this.fail(response);
   }
@@ -1047,6 +1073,28 @@ export class BusinessBackendClient {
       throw new BadRequestException(await validationMessage(response));
     }
     throw new BadGatewayException(`The business backend answered ${response.status}.`);
+  }
+}
+
+/** Whether a call failed because its `AbortSignal.timeout` ran out, and not because no connection could be made. */
+function isTimeout(error: unknown): boolean {
+  return error instanceof Error && error.name === 'TimeoutError';
+}
+
+/** The answer to a call that ran out of time: the backend may still finish the work, so it is not said to have failed. */
+function timedOut(): GatewayTimeoutException {
+  return new GatewayTimeoutException(
+    'The business backend did not answer in time, so the outcome is not known.',
+  );
+}
+
+/** The body of an answer: the time limit of the call still runs while it is read. */
+async function answered<T>(body: Promise<T>): Promise<T> {
+  try {
+    return await body;
+  } catch (error) {
+    if (isTimeout(error)) throw timedOut();
+    throw error;
   }
 }
 
