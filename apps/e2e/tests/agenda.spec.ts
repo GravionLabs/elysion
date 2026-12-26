@@ -11,6 +11,7 @@ import {
   deleteBoardsNamed,
   elementCount,
   emailOf,
+  glide,
   login,
   openBoard,
   openBoardList,
@@ -177,7 +178,7 @@ test('a frame drawn with the Frame tool of the toolbar can be linked to an item'
   // Clear of the property panel on the left and of the toolbar at the bottom.
   await a.mouse.move(400, 250);
   await a.mouse.down();
-  await a.mouse.move(700, 450, { steps: 5 });
+  await glide(a, { x: 400, y: 250 }, { x: 700, y: 450 }, 5);
   await a.mouse.up();
   await expect
     .poll(async () => (await boardElements(a)).map((element) => element.type))
