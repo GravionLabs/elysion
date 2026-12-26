@@ -72,7 +72,7 @@ describe('OfflineWork', () => {
     doc.transact(() => doc.getMap('elements').set('b', 2), SERVER);
     doc.getMap('elements').set('c', 3);
 
-    expect(states[0]).toEqual({ offline: true, since: 1000, pending: 0, sent: 0 });
+    expect(states[0]).toEqual({ offline: true, since: 1000, pending: 0, stored: false, sent: 0 });
     expect(work.pending).toBe(2);
     expect(states.at(-1)).toMatchObject({ offline: true, pending: 2 });
   });
@@ -160,7 +160,7 @@ describe('OfflineWork', () => {
 
     await work.synced('g1');
 
-    expect(states.at(-1)).toEqual({ offline: false, since: null, pending: 0, sent: 2 });
+    expect(states.at(-1)).toMatchObject({ offline: false, since: null, pending: 0, sent: 2 });
     await vi.waitFor(async () => expect(await databases()).toEqual([]));
     expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
   });
@@ -209,14 +209,51 @@ describe('OfflineWork', () => {
     expect(mine.discarded).not.toHaveBeenCalled();
   });
 
+  it('reports "stored" once the store is loaded, and keeps saying so while it stays attached', async () => {
+    const { work, states } = make();
+    await work.synced('g1');
+
+    work.disconnected();
+    expect(states.at(-1)).toMatchObject({ offline: true, stored: false });
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ offline: true, stored: true }));
+
+    await work.synced('g1');
+    work.disconnected(); // before the store was removed
+    expect(states.at(-1)).toMatchObject({ offline: true, stored: true });
+  });
+
+  it('says "not stored" again once the store was removed after the outage', async () => {
+    const { work, states } = make();
+    await work.synced('g1');
+    work.disconnected();
+    await vi.waitFor(() => expect(states.at(-1)).toMatchObject({ stored: true }));
+    await work.synced('g1');
+    await vi.waitFor(async () => expect(await databases()).toEqual([]));
+
+    work.disconnected();
+
+    expect(states.at(-1)).toMatchObject({ offline: true, stored: false });
+  });
+
+  it('ends the outage in its report when it is destroyed while offline', async () => {
+    const { work, states } = make();
+    await work.synced('g1');
+    work.disconnected();
+
+    work.destroy();
+
+    expect(states.at(-1)).toMatchObject({ offline: false, since: null, pending: 0, sent: 0 });
+  });
+
   it('stores nothing for a canvas that cannot write', async () => {
-    const { doc, work } = make({ canWrite: false });
+    const { doc, work, states } = make({ canWrite: false });
     await work.synced('g1');
     work.disconnected();
     doc.getMap('session').set('x', 1);
     await settle();
 
     expect(await databases()).toEqual([]);
+    expect(states.at(-1)).toMatchObject({ offline: true, stored: false });
   });
 
   it('forgets the stores of a board whose document is out of date', async () => {
@@ -232,7 +269,7 @@ describe('OfflineWork', () => {
     expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
   });
 
-  it('works as before when IndexedDB cannot be used', async () => {
+  it('reports "not stored" when IndexedDB cannot be used', async () => {
     const real = globalThis.indexedDB;
     // @ts-expect-error a browser without it
     delete globalThis.indexedDB;
@@ -244,7 +281,8 @@ describe('OfflineWork', () => {
       doc.getMap('elements').set('a', 1);
       await settle();
 
-      expect(states.at(-1)).toMatchObject({ offline: true, pending: 1 });
+      expect(states.at(-1)).toMatchObject({ offline: true, pending: 1, stored: false });
+      expect(states.every((state) => !state.stored)).toBe(true);
     } finally {
       globalThis.indexedDB = real;
       resetIndexedDbProbe();

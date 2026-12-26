@@ -15,8 +15,8 @@ import type * as Y from 'yjs';
  * state is in (the first sync), which is why nothing is stored before that and why a store is only looked at then.
  *
  * What is stored is the document, i.e. the board's content as this tab saw it, never a token or a credential. A viewer
- * (a read-only canvas) stores nothing. When IndexedDB is not available (a private window, blocked storage) everything
- * here is a no-op and the canvas behaves as it did before.
+ * (a read-only canvas) stores nothing. When IndexedDB is not available (a private window, blocked storage) nothing is
+ * stored either, and the changes live only as long as the tab: {@link OfflineState.stored} says which it is.
  */
 export const OFFLINE_DB_PREFIX = 'elysion-board:';
 
@@ -33,6 +33,8 @@ export interface OfflineState {
   since: number | null;
   /** The changes made on this device during the outage. */
   pending: number;
+  /** Whether the device store is attached and loaded: only then do the changes survive closing the tab. */
+  stored: boolean;
   /** On the first report after the outage: how many changes were pending when the connection came back; else 0. */
   sent: number;
 }
@@ -142,6 +144,7 @@ export class OfflineWork {
   readonly #now: () => number;
   #persistence: IndexeddbPersistence | null = null;
   #name: string | null = null;
+  #stored = false;
   #generation: string | undefined;
   #loaded = false;
   /** Whether what an earlier outage left was looked for by a canvas that may write. */
@@ -226,6 +229,12 @@ export class OfflineWork {
     this.#destroyed = true;
     this.#options.doc.off('update', this.#onUpdate);
     this.#cancelClear();
+    // Whoever listens would otherwise stay in this outage: nothing after this reports the way back.
+    if (this.#since !== null) {
+      this.#since = null;
+      this.#pending = 0;
+      this.#report(0);
+    }
     // The store stays: it is what a closed tab leaves behind. It is only closed here.
     const persistence = this.#persistence;
     this.#persistence = null;
@@ -244,6 +253,7 @@ export class OfflineWork {
       offline: this.#since !== null,
       since: this.#since,
       pending: this.#pending,
+      stored: this.#stored,
       sent,
     });
   }
@@ -275,10 +285,18 @@ export class OfflineWork {
       this.#name = name;
       remember(name);
       await persistence.whenSynced;
+      // Detached or destroyed while it was loading: that store is not the one that keeps anything.
+      if (this.#persistence === persistence) this.#setStored(true);
     } catch {
       this.#persistence = null;
       this.#name = null;
     }
+  }
+
+  /** During an outage a change of where the work is kept is reported at once, not only with the next change. */
+  #setStored(stored: boolean): void {
+    this.#stored = stored;
+    if (this.#since !== null && !this.#destroyed) this.#report(0);
   }
 
   /** Once per tab, by a canvas that may write: the changes an earlier outage left for this generation. */
@@ -320,6 +338,7 @@ export class OfflineWork {
     this.#persistence = null;
     this.#name = null;
     if (!persistence) return;
+    this.#setStored(false);
     try {
       if (remove) await persistence.clearData();
       else await persistence.destroy();

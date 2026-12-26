@@ -54,6 +54,7 @@
   <app-offline-bar
     [since]="outage()?.since ?? null"
     [pending]="outage()?.pending ?? 0"
+    [stored]="outage()?.stored ?? false"
     [backSent]="backSent()"
     (downloadCopy)="downloadCopy()"
   />
