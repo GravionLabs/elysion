@@ -874,11 +874,12 @@ export function CanvasApp({
   }, [userId, readOnly, voting]);
 
   // A canvas that becomes writable after its first sync (the role was read late) does now what a writer does on a sync:
-  // brings back the work kept on the device (#735) and makes the map of the comments.
+  // brings back the work kept on the device (#735) and makes the map of the comments. The map only while the board is
+  // synced: one made during an outage can replace a map others commented on meanwhile; the next sync makes it.
   useEffect(() => {
     if (readOnly || connectionRef.current?.generation === undefined) return;
     void offlineWorkRef.current?.writable();
-    if (docRef.current) ensureComments(docRef.current);
+    if (docRef.current && connectionRef.current.isSynced) ensureComments(docRef.current);
   }, [readOnly]);
 
   // A switch of the theme (the host's attribute, the system, Excalidraw's own toggle) maps the sticky notes of the scene again.

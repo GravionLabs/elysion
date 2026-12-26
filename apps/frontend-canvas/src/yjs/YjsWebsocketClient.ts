@@ -143,6 +143,7 @@ export class YjsWebsocketClient {
   #options: YjsWebsocketClientOptions;
   /** The generation of the document this copy comes from (`''`: it had none): sent on every reconnect, so a rebuilt document is noticed. */
   #generation: string | undefined;
+  #upToDate = false;
 
   constructor(url: string, doc: Y.Doc = new Y.Doc(), options: YjsWebsocketClientOptions = {}) {
     this.#url = url;
@@ -164,6 +165,11 @@ export class YjsWebsocketClient {
   /** The generation of the document this copy comes from (`''`: it has none), known once the server's state has arrived. */
   get generation(): string | undefined {
     return this.#generation;
+  }
+
+  /** Whether the connection is open and the server's state has arrived on it: false during an outage and until the next sync. */
+  get isSynced(): boolean {
+    return this.#upToDate && this.#socket?.readyState === this.#WebSocketImpl.OPEN;
   }
 
   destroy(): void {
@@ -249,6 +255,7 @@ export class YjsWebsocketClient {
       this.#handleMessage(new Uint8Array(event.data as ArrayBuffer)),
     );
     socket.addEventListener('close', (event) => {
+      this.#upToDate = false;
       if (event.code === SERVER_ERROR_CLOSE_CODE) {
         this.#reportFailure('The server could not serve the board.');
       }
@@ -356,6 +363,7 @@ export class YjsWebsocketClient {
       const value = this.doc.getMap<unknown>(META_MAP_KEY).get(GENERATION_KEY);
       this.#generation = typeof value === 'string' ? value : '';
     }
+    this.#upToDate = true;
     this.#options.onSynced?.();
   }
 
