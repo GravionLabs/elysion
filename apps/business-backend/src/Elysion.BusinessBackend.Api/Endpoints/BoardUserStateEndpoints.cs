@@ -1,5 +1,4 @@
 using Elysion.BusinessBackend.Api.Authorization;
-using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Identity;
@@ -27,52 +26,42 @@ public static class BoardUserStateEndpoints
     private static async Task<IResult> Open(
         Guid id,
         IBoardUserStateRepository states,
-        IUnitOfWork unitOfWork,
         ICurrentUser user,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var written = await states.RecordVisitAsync(id,
+        await states.RecordVisitAsync(id,
             user.Id,
             new DateTimeOffset(now.Ticks - now.Ticks % 10, now.Offset), // what Postgres keeps
             BoardUserStateRepositoryDefaults.VisitInterval,
             cancellationToken);
-        if (written)
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
         return TypedResults.NoContent();
     }
 
     private static Task<IResult> Favorite(Guid id,
         IBoardUserStateRepository states,
-        IUnitOfWork unitOfWork,
         ICurrentUser user,
         TimeProvider time,
         CancellationToken cancellationToken) =>
-        SetAsync(id, true, states, unitOfWork, user, time, cancellationToken);
+        SetAsync(id, true, states, user, time, cancellationToken);
 
     private static Task<IResult> Unfavorite(Guid id,
         IBoardUserStateRepository states,
-        IUnitOfWork unitOfWork,
         ICurrentUser user,
         TimeProvider time,
         CancellationToken cancellationToken) =>
-        SetAsync(id, false, states, unitOfWork, user, time, cancellationToken);
+        SetAsync(id, false, states, user, time, cancellationToken);
 
     private static async Task<IResult> SetAsync(
         Guid id,
         bool favorite,
         IBoardUserStateRepository states,
-        IUnitOfWork unitOfWork,
         ICurrentUser user,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
         await states.SetFavoriteAsync(id, user.Id, favorite, time.GetUtcNow(), cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 }
