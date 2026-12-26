@@ -12,8 +12,8 @@ import { type ApiScope, RequireScope } from '../auth/public-api.js';
 import { Problem } from './dto.js';
 import { PROBLEM_CONTENT_TYPE } from './problem-details.js';
 
-/** The errors every public route can answer: no or a refused credential, a missing scope, the rate limit, the backend down. */
-const COMMON_ERRORS = [401, 403, 429, 502] as const;
+/** The errors every public route can answer: no or a refused credential, a missing scope, the rate limit, the backend down or too slow. */
+const COMMON_ERRORS = [401, 403, 429, 502, 504] as const;
 
 const ERROR_TEXT: Record<number, string> = {
   400: 'The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.',
@@ -29,6 +29,7 @@ const ERROR_TEXT: Record<number, string> = {
   429: 'Over the rate limit of the token; `Retry-After` says when to try again.',
   502: 'The business backend failed or is not reachable.',
   503: 'A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.',
+  504: 'The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.',
 };
 
 const RATE_LIMIT_HEADERS = {
@@ -59,7 +60,7 @@ export interface PublicRouteOptions {
   binary?: string;
   /** Response headers of the success besides the rate limit ones (`ETag`, `Location`). */
   headers?: Record<string, { description: string; schema: { type: string } }>;
-  /** The errors this route answers besides 401, 403, 429 and 502. */
+  /** The errors this route answers besides 401, 403, 429, 502 and 504. */
   errors?: number[];
 }
 
