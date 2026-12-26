@@ -5,6 +5,7 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  elementCount,
   emailOf,
   login,
   openBoard,
@@ -58,17 +59,19 @@ test('an editor who leaves a drawn board makes the picture of its card', async (
   await a.mouse.down();
   await glide(a, { x: box.x + 300, y: box.y + 200 }, { x: box.x + 520, y: box.y + 330 }, 6);
   await a.mouse.up();
-  await a.waitForTimeout(500);
+  await expect.poll(() => elementCount(a)).toBe(1);
 
   const stored = a.waitForResponse((r) => isThumbnailPut(r.request()));
+  // Listened for before the board is left: the list may ask for the picture before the upload has answered this test.
+  const path = `/api${new URL(boardUrl).pathname.replace('/board/', '/boards/')}/thumbnail`;
+  const shown = a.waitForResponse(
+    (r) => r.request().method() === 'GET' && new URL(r.url()).pathname === path && r.ok(),
+  );
   await a.getByRole('link', { name: 'Elysion: all boards' }).click();
   expect((await stored).status()).toBe(204);
 
   // The picture is stored in the background while the list loads: the card of the board just left picks it up when the upload
   // is done (#1016), without a reload of the list.
-  const shown = a.waitForResponse(
-    (r) => r.request().method() === 'GET' && /\/api\/boards\/[^/]+\/thumbnail/.test(r.url()),
-  );
   await expect(a.getByRole('navigation', { name: 'Rooms' })).toBeVisible();
   const answer = await shown;
   expect(answer.status()).toBe(200);
@@ -108,7 +111,9 @@ test('a viewer who leaves the board makes no picture', async () => {
 
   await b.getByRole('link', { name: 'Elysion: all boards' }).click();
   await expect(boardCard(b, BOARD)).toBeVisible();
-  await b.waitForTimeout(1500);
+  // An upload is asked for while the board is left, before the list loads: once the list has fetched and shown the card's
+  // picture, one of this viewer would have been seen.
+  await expect(boardCard(b, BOARD).locator('app-board-thumbnail img')).toBeVisible();
 
   expect(puts).toEqual([]);
 });

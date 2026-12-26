@@ -1,8 +1,10 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
+  canvasSynced,
   createBoard,
   deleteBoardsNamed,
+  emailOf,
   login,
   openBoardList,
   openBoardMenu,
@@ -61,6 +63,32 @@ async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<voi
   await page.evaluate((value) => localStorage.setItem('elysion.theme', value), theme);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** Waits until the template cards in view have drawn their pictures (a card out of view draws none yet). */
+async function previewsDrawn(page: Page): Promise<void> {
+  const previews = page.locator('app-template-preview');
+  await expect(previews.first()).toBeAttached();
+  await expect
+    .poll(() =>
+      previews.evaluateAll(async (hosts) => {
+        const drawn = await Promise.all(
+          hosts.map(
+            (host) =>
+              new Promise<boolean>((resolve) => {
+                const observer = new IntersectionObserver(([entry]) => {
+                  observer.disconnect();
+                  const image = host.querySelector('img');
+                  resolve(!entry?.isIntersecting || (!!image?.complete && image.naturalWidth > 0));
+                });
+                observer.observe(host.parentElement ?? host);
+              }),
+          ),
+        );
+        return drawn.every(Boolean);
+      }),
+    )
+    .toBe(true);
 }
 
 const shot = (page: Page, name: string) =>
@@ -137,12 +165,12 @@ for (const theme of THEMES) {
       .click();
     await a.getByRole('textbox', { name: 'Board name' }).fill(BOARD_A);
     await expect(a.getByRole('dialog')).toBeVisible();
-    await a.waitForTimeout(500); // the template previews draw
+    await previewsDrawn(a);
     await shot(a, `new-board-dialog-${theme}`);
     await a.getByRole('button', { name: 'Create' }).click();
     await expect(a).toHaveURL(/\/board\/[0-9a-f-]+$/);
     await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-    await a.waitForTimeout(1500);
+    await canvasSynced(a);
 
     // The board page: the top bar and the menus; the board is empty, canvas drawings are not compared.
     await shot(a, `board-${theme}`);
@@ -151,7 +179,8 @@ for (const theme of THEMES) {
     await a.keyboard.press('Escape');
     await a.getByRole('button', { name: /^Share/ }).click();
     await expect(a.getByRole('dialog')).toBeVisible();
-    await a.waitForTimeout(500);
+    const members = a.getByRole('dialog').getByRole('region', { name: 'Members' });
+    await expect(members.getByText(emailOf(USER_A))).toBeVisible();
     await shot(a, `share-dialog-${theme}`);
     await a.keyboard.press('Escape');
 

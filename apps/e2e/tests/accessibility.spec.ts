@@ -1,8 +1,10 @@
 import { type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
+  canvasSynced,
   createBoard,
   deleteBoardsNamed,
+  elementCount,
   expectAccessible,
   login,
   openBoardList,
@@ -77,7 +79,8 @@ test('the new board dialog and the board page with its menus', async () => {
   await pickTemplate(a, 'Retrospective');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-  await a.waitForTimeout(1500);
+  await canvasSynced(a);
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(0); // the template is on the board
   await expectAccessible(a, 'the board page');
   // The landmarks of the page: the top bar, the canvas as the main region.
   await expect(a.getByRole('banner')).toHaveCount(1);
