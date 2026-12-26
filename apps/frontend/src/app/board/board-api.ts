@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { catchError, map, of } from 'rxjs';
+import { catchError, map, of, throwError } from 'rxjs';
 
 /** A board as the BFF's `/api/boards` returns it. */
 export interface BoardInfo {
@@ -83,8 +83,9 @@ export class BoardApi {
   }
 
   /**
-   * The user's role on a board, or `null`: none (a 404, which is also how a board the user may not see looks), an
-   * id that is not a stored board's, or a failing BFF. A hint for what to show; the backend enforces the rules.
+   * The user's role on a board, or `null`: none (a 404, which is also how a board the user may not see looks) or an
+   * id that is not a stored board's. Any other failure is passed on: the caller must not take it for "no record".
+   * A hint for what to show; the backend enforces the rules.
    */
   myRole(id: string): Observable<BoardRole | null> {
     if (!isStoredBoardId(id)) {
@@ -94,7 +95,11 @@ export class BoardApi {
       .get<{ role: BoardRole }>(`/api/boards/${encodeURIComponent(id)}/membership/me`)
       .pipe(
         map((membership) => membership.role),
-        catchError(() => of(null)),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(null)
+            : throwError(() => error),
+        ),
       );
   }
 

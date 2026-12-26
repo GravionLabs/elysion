@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasApp } from './CanvasApp';
+import { I18nProvider } from './i18n';
 import { Toolbar } from './Toolbar';
 import { STICKY_COLORS, paperColor } from './sticky-note';
 import { seenColor } from './sticky-dark';
@@ -65,6 +66,31 @@ describe('Toolbar image tool', () => {
     expect(image.getAttribute('title')).toBe('Insert image (9)');
     fireEvent.click(image);
     expect(onSelect).toHaveBeenCalledWith('image');
+  });
+});
+
+describe('Toolbar frame tool', () => {
+  it('offers the frame tool with its key, with an icon, and reports it', () => {
+    const onSelect = vi.fn();
+    render(<Toolbar activeTool="selection" onSelect={onSelect} />);
+
+    const frame = screen.getByRole('button', { name: 'Frame' });
+    expect(frame.getAttribute('title')).toBe('Frame (F)');
+    expect(frame.querySelector('svg')).toBeTruthy();
+    fireEvent.click(frame);
+    expect(onSelect).toHaveBeenCalledWith('frame');
+  });
+
+  it('is named in German too', () => {
+    render(
+      <I18nProvider locale="de">
+        <Toolbar activeTool="frame" onSelect={() => {}} />
+      </I18nProvider>,
+    );
+
+    const frame = screen.getByRole('button', { name: 'Rahmen' });
+    expect(frame.getAttribute('title')).toBe('Rahmen (F)');
+    expect(frame.getAttribute('aria-pressed')).toBe('true');
   });
 });
 
@@ -166,6 +192,8 @@ describe('Toolbar inside CanvasApp', () => {
     // Without `handleKeyboardGlobally` Excalidraw listens on its own container.
     await excalidrawReady(container);
     const excalidraw = container.querySelector('.excalidraw') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
+    await waitFor(() => expect(pressed('Frame')).toBe('true'));
     fireEvent.keyDown(excalidraw, { key: 'e', code: 'KeyE' });
     await waitFor(() => expect(pressed('Eraser')).toBe('true'));
     expect(pressed('Rectangle')).toBe('false');
@@ -224,7 +252,7 @@ describe('Toolbar for a viewer (readOnly)', () => {
   it('has no drawing tools, no sticky notes and no undo or redo', () => {
     renderViewer();
 
-    for (const name of ['Rectangle', 'Text', 'Sticky note', 'Undo', 'Redo', 'Eraser']) {
+    for (const name of ['Rectangle', 'Text', 'Sticky note', 'Undo', 'Redo', 'Frame', 'Eraser']) {
       expect(screen.queryByRole('button', { name: new RegExp(name, 'i') })).toBeNull();
     }
   });

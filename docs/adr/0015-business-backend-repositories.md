@@ -109,7 +109,9 @@ authorization queries (#117) would otherwise be repeated in every handler.
 Built in #468. Repositories **stage** changes (`Add`, `Remove`) and `IUnitOfWork` commits, for every aggregate, instead of
 some repository methods saving themselves and others not: one rule is easier to follow than two, and a request
 that changes one aggregate commits once the same way. The one exception stays point 3: the versioned document save
-commits inside `SaveAsync`, because it has to turn a lost write into a `Conflict`.
+commits inside `SaveAsync`, because it has to turn a lost write into a `Conflict`. Since #1086 the writes of
+`IBoardUserStateRepository` commit themselves too: of two requests inserting the same visit or star at once, the loser has to
+recover from the failed insert.
 
 ## Owner decision
 

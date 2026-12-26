@@ -232,7 +232,7 @@ export class TopBar {
       return $localize`:@@topbar.status.connected.hint:Connected to the board server: changes reach everyone at once.`;
     }
     return this.offline() || this.status() === 'disconnected'
-      ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are kept on this device and sent when it is back.`
+      ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are sent when it is back.`
       : $localize`:@@topbar.status.connecting.hint:Connecting to the board server.`;
   });
   protected readonly themeTitle = computed(() =>

@@ -49,6 +49,11 @@
     outline-offset: 1px;
   }
 
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   &.primary {
     color: var(--c-on-primary);
     background: var(--c-primary);

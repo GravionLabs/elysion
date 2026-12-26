@@ -43,7 +43,7 @@ bar means your changes are being sent; if the connection drops, Elysion reconnec
 board), **Templates**, **Export**, **Timer**, **Voting**, then **Share**, the people on the board, **Library**, the theme and your account menu.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
-drawing, text, the **sticky note**, the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
+drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
 (a board holds up to 200); choose it, paste it or drop it on the board. **Several files dropped together** are laid out in a row at the drop point (a paste
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
@@ -75,7 +75,9 @@ by different people are merged without conflicts, even when two people edit the 
 
 If the connection to the board is lost, keep working: the status in the top bar says **Offline**, and after a few seconds a bar tells you that your changes
 are **saved on this device** and sent when the connection is back. If you close or reload the tab in the meantime they are still there: open the board again
-when you are online and they are sent. When the connection is back the bar says how many changes were sent; two people who changed the same thing are merged
+when you are online and they are sent. Where the browser does not let Elysion store anything (some private windows, blocked storage), the bar says instead
+that your changes are **kept only while this tab stays open**: do not close or reload it, or leave the board, before the connection is back. The browser asks
+before the tab is closed while such changes are waiting. When the connection is back the bar says how many changes were sent; two people who changed the same thing are merged
 without a question. After five minutes the bar offers **Download a copy** of the board as a file, if you would rather keep one yourself. The copy on your device
 is removed when you log out; on a shared computer, log out when you are done.
 

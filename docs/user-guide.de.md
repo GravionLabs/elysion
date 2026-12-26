@@ -30,7 +30,7 @@ Die Startseite listet **deine Boards**: die selbst erstellten und die mit dir ge
 
 ## Das Board
 
-Zeichne mit der Werkzeugleiste unten: Formen, Pfeile, Text, Haftnotizen, Bilder. **Bilder** (PNG, JPEG, GIF, WebP oder SVG bis 4 MB) kannst du über das Werkzeug wählen, einfügen oder auf das Board ziehen; mehrere Dateien auf einmal liegen nebeneinander an der Stelle, an der du sie fallen lässt, und sind höchstens halb so hoch wie dein Ausschnitt. Alle Personen auf dem Board sehen Änderungen sofort; ihre Cursor und
+Zeichne mit der Werkzeugleiste unten: Formen, Pfeile, Text, Haftnotizen, Bilder und **Rahmen** (Werkzeug **Rahmen** oder Taste **F**: ziehe ein Rechteck um einen Teil des Boards, für die Agenda und die PDF-Seiten). **Bilder** (PNG, JPEG, GIF, WebP oder SVG bis 4 MB) kannst du über das Werkzeug wählen, einfügen oder auf das Board ziehen; mehrere Dateien auf einmal liegen nebeneinander an der Stelle, an der du sie fallen lässt, und sind höchstens halb so hoch wie dein Ausschnitt. Alle Personen auf dem Board sehen Änderungen sofort; ihre Cursor und
 Avatare erscheinen oben rechts. **Teilen** lädt Personen nach **Name oder E-Mail-Adresse** (die passenden Personen erscheinen in einer Liste) oder mit einem **Einladungslink** (Rolle, Gültigkeit von 1 Stunde bis 30 Tagen, optional eine Höchstzahl an Benutzungen; die Adresse wird nur beim Erstellen angezeigt, **Widerrufen** beendet den Link sofort) ein, **Vorlagen**, **Exportieren** und **Importieren** bringen
 Inhalte hinein und heraus, **Hell/Dunkel** wechselt das Farbschema. Beim **Exportieren** wählst du unter **Optionen** (der Browser merkt sie sich) bei einem **PDF**, ob ein Board mit Rahmen **eine Seite pro Rahmen** ergibt (mit dem Namen des Rahmens als Überschrift) oder das ganze Board auf einer Seite liegt, sowie Seitengröße (Größe des Inhalts, A4, Letter) und Ausrichtung; **Raum exportieren** auf der Seite eines Raums macht aus allen Boards, die du lesen darfst, ein PDF (je Board eine Titelseite, dann seine Seiten); für alle Formate die Farben und den Hintergrund, bei **PNG** den Maßstab.
 Inhalte hinein und heraus, **Hell/Dunkel** wechselt das Farbschema. Beim **Exportieren** wählst du unter **Optionen** (der Browser merkt sie sich) bei einem **PDF**, ob ein Board mit Rahmen **eine Seite pro Rahmen** ergibt (mit dem Namen des Rahmens als Überschrift) oder das ganze Board auf einer Seite liegt, sowie Seitengröße (Größe des Inhalts, A4, Letter) und Ausrichtung; für alle Formate die Farben und den Hintergrund, bei **PNG** den Maßstab.
@@ -40,7 +40,10 @@ Im Teilen-Fenster zeigt **Verlauf** (nur für Besitzer; er wird erst beim Öffne
 
 **Verbindung weg?** Arbeite einfach weiter: Die Statusanzeige oben sagt **Offline**, und nach einigen Sekunden weist eine Leiste darauf hin, dass deine
 Änderungen **auf diesem Gerät gesichert** und gesendet werden, sobald die Verbindung wieder da ist. Auch wenn du den Tab dazwischen schließt oder neu lädst,
-sind sie noch da: Öffne das Board wieder, wenn du online bist, dann werden sie gesendet. Danach sagt die Leiste, wie viele Änderungen gesendet wurden; haben
+sind sie noch da: Öffne das Board wieder, wenn du online bist, dann werden sie gesendet. Lässt der Browser Elysion nichts speichern (manche private Fenster,
+blockierter Speicher), sagt die Leiste stattdessen, dass deine Änderungen **nur erhalten bleiben, solange dieser Tab geöffnet ist**: Schließe ihn nicht, lade ihn
+nicht neu und verlasse das Board nicht, bevor die Verbindung wieder da ist. Solange solche Änderungen warten, fragt der Browser nach, bevor der Tab geschlossen
+wird. Ist die Verbindung wieder da, sagt die Leiste, wie viele Änderungen gesendet wurden; haben
 zwei Personen dasselbe geändert, werden die Änderungen ohne Rückfrage zusammengeführt. Nach fünf Minuten bietet die Leiste **Kopie herunterladen** an, falls du
 lieber selbst eine Datei behalten willst. Die Kopie auf deinem Gerät wird beim Abmelden gelöscht; melde dich auf einem gemeinsam genutzten Rechner ab, wenn du fertig bist.
 

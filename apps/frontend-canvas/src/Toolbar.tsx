@@ -17,6 +17,7 @@ export type ToolbarTool = Extract<
   | 'freedraw'
   | 'text'
   | 'image'
+  | 'frame'
   | 'eraser'
 >;
 
@@ -38,6 +39,7 @@ type ToolLabelKey =
   | 'toolFreedraw'
   | 'toolText'
   | 'toolImage'
+  | 'toolFrame'
   | 'toolEraser';
 
 function Icon({ children }: { children: ReactNode }) {
@@ -165,6 +167,16 @@ const GROUPS: readonly (readonly ToolDefinition[])[] = [
           <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
           <circle cx="9" cy="10" r="1.5" />
           <path d="m4 18 5-5 4 4 3-3 4 4" />
+        </Icon>
+      ),
+    },
+    {
+      tool: 'frame',
+      label: 'toolFrame',
+      shortcut: 'F',
+      icon: (
+        <Icon>
+          <path d="M7 3v18M17 3v18M3 7h18M3 17h18" />
         </Icon>
       ),
     },

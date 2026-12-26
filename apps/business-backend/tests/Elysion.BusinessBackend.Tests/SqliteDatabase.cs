@@ -38,7 +38,7 @@ public sealed class SqliteDatabase : IDisposable
         context.Database.EnsureCreated();
     }
 
-    /// <summary>Interceptors of every context made from now on, for a test that watches the commands.</summary>
+    /// <summary>Interceptors of every context made from now on, for a test that watches the commands or steps in at a commit.</summary>
     public List<IInterceptor> Interceptors { get; } = [];
 
     /// <summary>A new context on the same database, as a new request would have.</summary>

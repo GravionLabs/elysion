@@ -9,7 +9,7 @@
   <app-top-bar
     [boardId]="boardId()"
     [boardName]="boardName()"
-    [canRename]="boardName() !== null"
+    [canRename]="boardName() !== null && !roleUnreadable()"
     [status]="syncStatus()"
     [offline]="outage() !== null"
     [theme]="theme()"
@@ -54,9 +54,24 @@
   <app-offline-bar
     [since]="outage()?.since ?? null"
     [pending]="outage()?.pending ?? 0"
+    [stored]="outage()?.stored ?? false"
     [backSent]="backSent()"
     (downloadCopy)="downloadCopy()"
   />
+  @if (roleUnreadable()) {
+    <div class="board-banner role-unreadable" role="alert">
+      <span i18n="@@board.role.unreadable"
+        >Your role on this board could not be read, so the board cannot be edited.</span
+      >
+      <button type="button" class="banner-button" [disabled]="roleRetrying()" (click)="retryRole()">
+        @if (roleRetrying()) {
+          <ng-container i18n="@@board.role.retrying">Trying again…</ng-container>
+        } @else {
+          <ng-container i18n="@@board.role.retry">Try again</ng-container>
+        }
+      </button>
+    </div>
+  }
   @if (pendingImport(); as file) {
     <div
       class="board-banner confirm"

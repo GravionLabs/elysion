@@ -2,10 +2,17 @@
   @if (showOffline()) {
     <div class="offline-bar">
       <span class="offline-text">
-        <ng-container i18n="@@offline.working"
-          >Working offline. Your changes are saved on this device and sent when the connection is
-          back.</ng-container
-        >
+        @if (stored()) {
+          <ng-container i18n="@@offline.working"
+            >Working offline. Your changes are saved on this device and sent when the connection is
+            back.</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@offline.notStored"
+            >Working offline. Your changes are kept only while this tab stays open and sent when the
+            connection is back.</ng-container
+          >
+        }
         @if (pending() > 0) {
           <span class="offline-count" i18n="@@offline.pending">
             {pending(), plural, =1 {1 change waiting.} other {{{ pending() }} changes waiting.}}
