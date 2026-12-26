@@ -25,7 +25,7 @@ Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, t
 
 ## Checks
 
-**Verify a change with `pnpm format:check && pnpm lint && pnpm test && pnpm build` from the root** (CI runs the same; it includes the .NET build, tests and format check). `pnpm format` and `pnpm format:dotnet` apply the formatting. C# is formatted by `jb cleanupcode`, not `dotnet format`.
+**Verify a change with `pnpm format:check && pnpm lint && pnpm test && pnpm build` from the root** (CI runs the same for a code change; it includes the .NET build, tests and format check). `pnpm format` and `pnpm format:dotnet` apply the formatting. C# is formatted by `jb cleanupcode`, not `dotnet format`.
 
 Also verify that a change runs (build, start, hit the endpoint), not only that it compiles: each app's `AGENTS.md` names its check.
 
@@ -46,11 +46,11 @@ Also verify that a change runs (build, start, hit the endpoint), not only that i
 
 Run `pnpm dev:infra` before working on a backend service locally; `pnpm dev:stack` is the whole stack as containers. Another worktree's stack has its own ports: read the dev stack file below.
 
-**Documentation:** `docs/` is read on GitHub and on the site (`apps/site`, [ADR 0022](docs/adr/0022-documentation-site.md)): keep links relative, write words in angle brackets (`<name>`) in code or as `&lt;name&gt;`, and do not break a link (`pnpm build` checks it).
+**Documentation:** `docs/` is read on GitHub and on the site (`apps/site`, [ADR 0022](docs/adr/0022-documentation-site.md)): keep links relative, write words in angle brackets (`<name>`) in code or as `&lt;name&gt;`, and do not break a link (`pnpm build` and the `Pages` workflow check it).
 
 **Size:** `pnpm test:repo` fails an `AGENTS.md` over 8 000 characters. Move what only some tasks need to `docs/agents-md-refs/` and name it under "Read before".
 
-**Required checks** of a pull request into `release/**`: `pr-checks / PR checks`, `CI` (every job of `ci.yml`) and `Stack` (the stack jobs of `container.yml`, skipped when nothing of the stack changed).
+**Required checks** of a pull request into `release/**`: `pr-checks / PR checks`, `CI` (every job of `ci.yml`; a pull request skips those its files do not need) and `Stack` (the stack jobs of `container.yml`, skipped when nothing of the stack changed).
 
 ## Issue conventions
 

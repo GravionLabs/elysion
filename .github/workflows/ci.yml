@@ -5,6 +5,7 @@ on:
     branches: [main, 'release/**']
   pull_request:
     branches: [main, 'release/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,8 +17,73 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides, and every other
+  # event runs all of them. A job asks `!= 'false'`, so a missing output runs it.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+      dotnet: ${{ steps.filter.outputs.dotnet }}
+      images: ${{ steps.filter.outputs.images }}
+      workflows: ${{ steps.filter.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        # A failed or partial listing leaves the list empty, which runs everything.
+        run: |
+          : > "$RUNNER_TEMP/files"
+          if [ "$EVENT" = pull_request ]; then
+            gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' \
+              > "$RUNNER_TEMP/files" || : > "$RUNNER_TEMP/files"
+          fi
+          node .github/scripts/ci-changes.mjs < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/outputs"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/outputs"
+
+  # The cheap checks that every change gets, a docs-only one too.
+  checks:
+    name: Format and repo checks
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm test:repo
+      - name: actionlint on the changed workflows
+        if: needs.changes.outputs.workflows != ''
+        env:
+          WORKFLOWS: ${{ needs.changes.outputs.workflows }}
+        run: |
+          if [ "$WORKFLOWS" = all ]; then
+            WORKFLOWS=$(ls .github/workflows/*.yml)
+          fi
+          files=()
+          for file in $WORKFLOWS; do
+            # A deleted or renamed-away workflow is in the list too.
+            if [ -f "$file" ]; then files+=("$file"); fi
+          done
+          if [ ${#files[@]} -gt 0 ]; then
+            docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color "${files[@]}"
+          fi
+
   verify:
     name: Format, lint, test, build
+    needs: changes
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -67,6 +133,8 @@ jobs:
 
   dotnet-coverage:
     name: .NET coverage
+    needs: changes
+    if: needs.changes.outputs.dotnet != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -86,6 +154,8 @@ jobs:
 
   e2e:
     name: BFF and realtime e2e, coverage
+    needs: changes
+    if: needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     services:
       # The Valkey of the stack (docker-compose.yml, the same image), which realtime reaches on localhost:6379 by default.
@@ -126,6 +196,8 @@ jobs:
   # an untouched branch means: rebuild, or take the update (Renovate).
   scan:
     name: Scan ${{ matrix.image }}
+    needs: changes
+    if: needs.changes.outputs.images != 'false'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -186,10 +258,10 @@ jobs:
 
   # The one check of this workflow a ruleset requires (docs/adr/0030-rolling-release-branch.md): red when a job it needs
   # failed or was cancelled, green when they passed or were skipped. Every job that runs on a pull request belongs in
-  # `needs` (.github/scripts/ci-aggregate.test.mjs).
+  # `needs` (.github/scripts/ci-aggregate.test.mjs); `changes` too, because its failure leaves the others only skipped.
   ci:
     name: CI
-    needs: [verify, dotnet-coverage, e2e, scan, audit]
+    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -205,7 +277,8 @@ jobs:
 
   version:
     name: Version
-    needs: [verify, dotnet-coverage, e2e, scan, audit]
+    # A skipped job skips this one, so a release needs every check to have run and passed.
+    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
