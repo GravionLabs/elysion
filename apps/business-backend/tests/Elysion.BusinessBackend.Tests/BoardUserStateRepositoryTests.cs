@@ -36,7 +36,7 @@ public class BoardUserStateRepositoryTests
     public async Task A_first_visit_that_lost_the_insert_updates_the_older_row_of_the_winner()
     {
         var later = Earlier + Interval;
-        _database.Interceptor = new BeforeFirstCommit(() => VisitAsync(Earlier));
+        _database.Interceptors.Add(new BeforeFirstCommit(() => VisitAsync(Earlier)));
 
         (await VisitAsync(later)).ShouldBeTrue();
 
@@ -47,7 +47,7 @@ public class BoardUserStateRepositoryTests
     [Test]
     public async Task A_first_visit_that_lost_the_insert_leaves_a_fresh_row_of_the_winner()
     {
-        _database.Interceptor = new BeforeFirstCommit(() => VisitAsync(Earlier));
+        _database.Interceptors.Add(new BeforeFirstCommit(() => VisitAsync(Earlier)));
 
         (await VisitAsync(Earlier + TimeSpan.FromSeconds(1))).ShouldBeFalse();
 

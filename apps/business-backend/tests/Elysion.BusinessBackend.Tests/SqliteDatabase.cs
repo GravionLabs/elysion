@@ -38,8 +38,8 @@ public sealed class SqliteDatabase : IDisposable
         context.Database.EnsureCreated();
     }
 
-    /// <summary>Added to every context made from now on, for a test that steps in at a commit.</summary>
-    public IInterceptor? Interceptor { get; set; }
+    /// <summary>Interceptors of every context made from now on, for a test that watches the commands or steps in at a commit.</summary>
+    public List<IInterceptor> Interceptors { get; } = [];
 
     /// <summary>A new context on the same database, as a new request would have.</summary>
     public ElysionDbContext NewContext()
@@ -48,11 +48,7 @@ public sealed class SqliteDatabase : IDisposable
         _ = _connection is not null
             ? builder.UseSqlite(_connection)
             : builder.UseSqlite($"Data Source={_file};Foreign Keys=True;Pooling=False");
-        if (Interceptor is not null)
-        {
-            builder.AddInterceptors(Interceptor);
-        }
-
+        builder.AddInterceptors(Interceptors);
         return new SqliteElysionDbContext(builder.Options);
     }
 

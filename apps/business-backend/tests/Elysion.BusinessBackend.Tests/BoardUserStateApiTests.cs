@@ -160,7 +160,7 @@ public class BoardUserStateApiTests
             await _client.PutAsync($"/boards/{board.Id}/favorite", null);
         }
 
-        _database.Interceptor = new CommitTogether(2);
+        _database.Interceptors.Add(new CommitTogether(2));
 
         var responses = await Task.WhenAll(Enumerable.Range(0, 2)
             .Select(_ => Task.Run(async () =>
@@ -170,7 +170,7 @@ public class BoardUserStateApiTests
             })));
 
         responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.NoContent, HttpStatusCode.NoContent]);
-        _database.Interceptor = null;
+        _database.Interceptors.Clear();
     }
 
     /// <summary>Lets the first commits of a visit or a star go on only when <paramref name="count"/> of them wait.</summary>
