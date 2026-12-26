@@ -2,6 +2,7 @@ using Elysion.BusinessBackend.Api.Data;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Elysion.BusinessBackend.Tests;
 
@@ -37,6 +38,9 @@ public sealed class SqliteDatabase : IDisposable
         context.Database.EnsureCreated();
     }
 
+    /// <summary>Interceptors of every context made from now on, for a test that watches the commands.</summary>
+    public List<IInterceptor> Interceptors { get; } = [];
+
     /// <summary>A new context on the same database, as a new request would have.</summary>
     public ElysionDbContext NewContext()
     {
@@ -44,6 +48,7 @@ public sealed class SqliteDatabase : IDisposable
         _ = _connection is not null
             ? builder.UseSqlite(_connection)
             : builder.UseSqlite($"Data Source={_file};Foreign Keys=True;Pooling=False");
+        builder.AddInterceptors(Interceptors);
         return new SqliteElysionDbContext(builder.Options);
     }
 

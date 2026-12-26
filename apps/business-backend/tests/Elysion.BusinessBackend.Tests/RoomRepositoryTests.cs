@@ -50,7 +50,7 @@ public class RoomRepositoryTests
 
         var rooms = await new RoomRepository(db).ListVisibleToAsync(ada.Id, CancellationToken.None);
 
-        rooms.Select(r => r.Name).ShouldBe(["Backlog", "Customer X", "Workshops"]);
+        rooms.Select(r => r.Room.Name).ShouldBe(["Backlog", "Customer X", "Workshops"]);
     }
 
     [Test]
@@ -72,6 +72,65 @@ public class RoomRepositoryTests
         (await repository.GetRoleAsync(room.Id, editor.Id, CancellationToken.None)).ShouldBe(BoardRole.Editor);
         (await repository.GetRoleAsync(room.Id, stranger.Id, CancellationToken.None)).ShouldBeNull();
         (await repository.GetRoleAsync(Guid.CreateVersion7(), creator.Id, CancellationToken.None)).ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Lists_each_room_with_the_role_from_the_membership_the_groups_and_the_ownership()
+    {
+        var ada = NewUser("ada");
+        var bea = NewUser("bea");
+        var owned = NewRoom("A owned", ada.Id);
+        var direct = NewRoom("B direct", bea.Id);
+        var viaGroup = NewRoom("C group", bea.Id);
+        var groupHigher = NewRoom("D group higher", bea.Id);
+        var directHigher = NewRoom("E direct higher", bea.Id);
+        var twoGroups = NewRoom("F two groups", bea.Id);
+        var others = NewRoom("G others", bea.Id);
+        var editors = Group.Create(Guid.CreateVersion7(), "Editors", Now);
+        var viewers = Group.Create(Guid.CreateVersion7(), "Viewers", Now);
+        var strangers = Group.Create(Guid.CreateVersion7(), "Strangers", Now);
+        await SeedAsync(ada,
+            bea,
+            owned,
+            direct,
+            viaGroup,
+            groupHigher,
+            directHigher,
+            twoGroups,
+            others,
+            editors,
+            viewers,
+            strangers,
+            GroupMembership.Create(editors.Id, ada.Id, Now),
+            GroupMembership.Create(viewers.Id, ada.Id, Now),
+            GroupMembership.Create(strangers.Id, bea.Id, Now),
+            RoomMembership.Create(owned.Id, ada.Id, BoardRole.Viewer, Now),
+            RoomMembership.Create(direct.Id, ada.Id, BoardRole.Editor, Now),
+            RoomGroupMembership.Create(viaGroup.Id, viewers.Id, BoardRole.Viewer, Now),
+            RoomMembership.Create(groupHigher.Id, ada.Id, BoardRole.Viewer, Now),
+            RoomGroupMembership.Create(groupHigher.Id, editors.Id, BoardRole.Owner, Now),
+            RoomMembership.Create(directHigher.Id, ada.Id, BoardRole.Owner, Now),
+            RoomGroupMembership.Create(directHigher.Id, viewers.Id, BoardRole.Viewer, Now),
+            RoomGroupMembership.Create(twoGroups.Id, viewers.Id, BoardRole.Viewer, Now),
+            RoomGroupMembership.Create(twoGroups.Id, editors.Id, BoardRole.Editor, Now),
+            RoomGroupMembership.Create(others.Id, strangers.Id, BoardRole.Owner, Now));
+        await using var db = _database.NewContext();
+        var repository = new RoomRepository(db);
+
+        var rooms = await repository.ListVisibleToAsync(ada.Id, CancellationToken.None);
+
+        rooms.Select(r => (r.Room.Name, r.Role)).ShouldBe([
+            ("A owned", BoardRole.Owner),
+            ("B direct", BoardRole.Editor),
+            ("C group", BoardRole.Viewer),
+            ("D group higher", BoardRole.Owner),
+            ("E direct higher", BoardRole.Owner),
+            ("F two groups", BoardRole.Editor)
+        ]);
+        foreach (var entry in rooms)
+        {
+            (await repository.GetRoleAsync(entry.Room.Id, ada.Id, CancellationToken.None)).ShouldBe(entry.Role);
+        }
     }
 
     [Test]
