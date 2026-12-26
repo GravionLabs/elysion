@@ -4,6 +4,16 @@
 
 `ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to both. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
 
+Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull request's files which jobs run:
+
+| Output   | Jobs              | True for                                                                                                                 |
+| -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `code`   | `verify`, `e2e`   | any file that is not docs or config (the list is in the script)                                                          |
+| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown)                                                                 |
+| `images` | `scan`            | `apps/**` (not Markdown), `packages/**`, `.trivyignore`, the root `package.json`, `pnpm-workspace.yaml`, `.dockerignore` |
+
+`ci.yml`, `pnpm-lock.yaml` and the script itself set all three, and so do a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
+
 ## The check `Stack`
 
 `container.yml` runs on the same pull requests. Its job `changes` compares the changed files with `STACK_PATHS`; the jobs `demo`, `kind` and `upgrade` are skipped when none matches. `Stack` needs all four and is the check a ruleset requires. A file that goes into the images or the demo stack belongs in `STACK_PATHS`.
