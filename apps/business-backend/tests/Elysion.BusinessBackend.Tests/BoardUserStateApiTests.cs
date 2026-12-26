@@ -2,6 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
+using Elysion.BusinessBackend.Api.Entities;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 using Shouldly;
 
@@ -12,6 +16,7 @@ public class BoardUserStateApiTests
 {
     private ApiFactory _factory = null!;
     private HttpClient _client = null!;
+    private SqliteDatabase? _database;
 
     [SetUp]
     public void SetUp()
@@ -25,6 +30,8 @@ public class BoardUserStateApiTests
     {
         _client.Dispose();
         _factory.Dispose();
+        _database?.Dispose();
+        _database = null;
     }
 
     private async Task<BoardDto> CreateBoardAsync(string name)
@@ -114,5 +121,83 @@ public class BoardUserStateApiTests
         (await ListAsync("/boards?query=retro")).Select(b => b.Name).ShouldBe(["Sprint Retro"]);
         (await ListAsync("/boards?query=%20")).Length.ShouldBe(2);
         (await ListAsync("/boards?query=nothing")).ShouldBeEmpty();
+    }
+
+    [TestCase("POST", "open")]
+    [TestCase("PUT", "favorite")]
+    public async Task Two_first_writes_at_the_same_moment_both_succeed_and_leave_one_row(string method, string action)
+    {
+        await RunTogetherAsync(method, action);
+
+        await using var db = _database!.NewContext();
+        var rows = action == "open" ? await db.BoardVisits.CountAsync() : await db.BoardFavorites.CountAsync();
+        rows.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task Two_removals_of_a_star_at_the_same_moment_both_succeed()
+    {
+        await RunTogetherAsync("DELETE", "favorite", starred: true);
+
+        await using var db = _database!.NewContext();
+        (await db.BoardFavorites.CountAsync()).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Sends the same request twice on a relational database and holds both commits back until both are about to happen,
+    /// so both have looked for the row before either wrote it.
+    /// </summary>
+    private async Task RunTogetherAsync(string method, string action, bool starred = false)
+    {
+        _database = new SqliteDatabase(concurrent: true);
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        _factory = new ApiFactory { Sqlite = _database };
+        _client = _factory.CreateAuthenticatedClient();
+        var board = await CreateBoardAsync("Race");
+        if (starred)
+        {
+            await _client.PutAsync($"/boards/{board.Id}/favorite", null);
+        }
+
+        _database.Interceptor = new CommitTogether(2);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2)
+            .Select(_ => Task.Run(async () =>
+            {
+                using var request = new HttpRequestMessage(new HttpMethod(method), $"/boards/{board.Id}/{action}");
+                return await _client.SendAsync(request);
+            })));
+
+        responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.NoContent, HttpStatusCode.NoContent]);
+        _database.Interceptor = null;
+    }
+
+    /// <summary>Lets the first commits of a visit or a star go on only when <paramref name="count"/> of them wait.</summary>
+    private sealed class CommitTogether(int count) : SaveChangesInterceptor
+    {
+        private readonly TaskCompletionSource _all = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _arrived;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var writesState = eventData.Context!.ChangeTracker.Entries()
+                .Any(e =>
+                    e.Entity is BoardVisit or BoardFavorite && e.State is EntityState.Added or EntityState.Deleted);
+            if (writesState)
+            {
+                if (Interlocked.Increment(ref _arrived) == count)
+                {
+                    _all.SetResult();
+                }
+
+                await _all.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            }
+
+            return result;
+        }
     }
 }

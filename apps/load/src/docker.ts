@@ -7,8 +7,9 @@ const run = promisify(execFile);
 export async function docker(
   args: string[],
   cwd = process.env.COMPOSE_DIR ?? process.cwd(),
+  maxBuffer = 16 * 1024 * 1024,
 ): Promise<string> {
-  const { stdout } = await run('docker', args, { cwd, maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await run('docker', args, { cwd, maxBuffer });
   return stdout;
 }
 
@@ -78,4 +79,24 @@ export function metricValue(text: string, name: string): number {
     total += Number.parseFloat(line.slice(line.lastIndexOf(' ') + 1)) || 0;
   }
   return total;
+}
+
+/** The log of a container since a time (also of one that was killed): the services log to stdout. */
+export async function containerLog(container: string, since: string): Promise<string> {
+  return docker(['logs', '--since', since, container], undefined, 512 * 1024 * 1024);
+}
+
+/**
+ * The `/metrics` text of a business backend container, read over the compose network from a realtime container (the
+ * backend's image has no tool for it and the port is not published).
+ */
+export async function backendMetrics(via: string, backend: string): Promise<string> {
+  return docker([
+    'exec',
+    via,
+    'node',
+    '-e',
+    "fetch('http://'+process.argv[1]+':8080/metrics').then(async r=>{if(!r.ok)throw new Error(r.status);process.stdout.write(await r.text())})",
+    backend,
+  ]);
 }
