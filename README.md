@@ -34,10 +34,10 @@ Known gaps, so nobody finds them by surprise (the [roadmap](docs/roadmap.md) say
 - **The compose stack is a demo:** it runs Keycloak in development mode, wired to `localhost`, with development secrets. Production is the Helm chart with TLS, two host names, a production Keycloak that you run and a realm file from the release ([self-hosting](docs/self-hosting.md#run-it-in-kubernetes)); it has been run on a local kind cluster only.
 - **Security:** [docs/security.md](docs/security.md) has the threat model, the review of the token flows, the internal API and the edge, and the known findings; to report a vulnerability use GitHub's private reporting, see [SECURITY.md](SECURITY.md).
 - **Timer clocks** of two clients may differ by a few seconds (the end is worked out on every client).
-- **Images are PNG, JPEG, GIF or WebP** up to 10 MiB, 200 per board (SVG is refused: it can carry script). They are kept in the object store (RustFS in the stack).
+- **Images are PNG, JPEG, GIF or WebP** up to 4 MiB, 200 per board (an SVG is turned into a PNG: an SVG can carry script, so the object store refuses it). They are kept in the object store (RustFS in the stack).
 - **Backup is a service you start** (`docker compose --profile backup up -d backup`, [self-hosting](docs/self-hosting.md#back-up-and-restore)): nightly dumps of the databases and a copy of the images, on the same host unless you point it elsewhere, and an alert (`BackupTooOld`, [operations](docs/operations.md#backuptooold)) when the last good one is older than 36 hours, if you run the alerting of `docker-compose.observability.yml`.
-- Webhooks report board, member and version events but not comments ([docs/webhooks.md](docs/webhooks.md)); versions can be listed, saved, read and restored, but not renamed or deleted, through the public API ([docs/api.md](docs/api.md)).
-- **Browser tests cover the main paths, not every corner:** `apps/e2e` (Playwright, two browsers on one board, against the container stack in CI) covers sharing, the timer, the dot voting, a viewer's limits, images, rooms, templates, import and export, the drawing tools with connectors and undo, and losing and regaining the connection; there is no visual regression test and the tests run in Chromium, Firefox and WebKit.
+- Versions can be listed, saved, read and restored through the public API, but not renamed, deleted or opened as a new board ([docs/api.md](docs/api.md)).
+- **Browser tests cover the main paths, not every corner:** `apps/e2e` (Playwright, two browsers on one board, against the container stack in CI) covers sharing, the timer, the dot voting, a viewer's limits, images, rooms, templates, import and export, the drawing tools with connectors and undo, and losing and regaining the connection; the tests run in Chromium, Firefox and WebKit. The visual regression test compares screenshots of the main screens in Chromium only, not the drawing on the canvas.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Frontend (Angular + React/Excalidraw)
   PostgreSQL / Valkey (realtime) / Keycloak (identity)
 ```
 
-Decisions are recorded as ADRs: [gateway and BFF](docs/adr/0001-gateway-and-bff.md), [the TypeScript version split](docs/adr/0002-typescript-version-split.md), [the .NET 10 business backend](docs/adr/0003-net10-business-backend.md), [the canvas library](docs/adr/0004-canvas-library.md), [the canvas follows ariadne's design](docs/adr/0005-canvas-follows-ariadne-design.md), [shared local infrastructure](docs/adr/0006-shared-local-infrastructure.md), [RustFS instead of MinIO](docs/adr/0007-rustfs-replaces-minio.md), [repository tooling conventions](docs/adr/0008-repository-tooling-conventions.md), [state in the Angular shell](docs/adr/0009-angular-shell-state.md), [the shell controls the canvas](docs/adr/0010-shell-controls-the-canvas.md), [board document persistence](docs/adr/0011-board-document-persistence.md), [minimal APIs in the business backend](docs/adr/0012-minimal-apis-in-the-business-backend.md) Per-service contracts live in [docs/specs/](docs/specs), [PDF export in the browser](docs/adr/0013-pdf-export.md), [Keycloak as the identity provider](docs/adr/0014-keycloak-identity-provider.md), [repositories in the business backend](docs/adr/0015-business-backend-repositories.md), [the Angular OIDC library](docs/adr/0016-angular-oidc-library.md), [authenticating the internal API](docs/adr/0017-internal-api-authentication.md), [Kubernetes packaging: Helm](docs/adr/0018-kubernetes-packaging.md), [grouping boards](docs/adr/0019-grouping-boards.md), [facilitation state](docs/adr/0020-facilitation-state.md), [versioning and releases](docs/adr/0021-versioning-and-releases.md), [Elysion's own Valkey and one compose file](docs/adr/0023-own-valkey-one-compose-file.md), [the documentation site](docs/adr/0022-documentation-site.md).
+Decisions are recorded as ADRs in [docs/adr/](docs/adr); per-service contracts live in [docs/specs/](docs/specs).
 
 ## Getting started
 
@@ -95,7 +95,7 @@ pnpm format:dotnet  # formats the backend's C# with the JetBrains tools (oxfmt d
 pnpm format:check    # oxfmt (pnpm format fixes)
 ```
 
-The browser tests (`apps/e2e`) need the running stack: `pnpm demo`, then `pnpm test:browser` (see its `AGENTS.md`). To verify a change as a whole, run `pnpm format:check && pnpm lint && pnpm test && pnpm build` (CI runs the same commands). CI (`.github/workflows/ci.yml`) has three jobs: that command chain; the .NET tests with a coverage report; and the BFF and realtime end-to-end tests against a Valkey service container, plus their coverage. Coverage reports are uploaded as workflow artifacts; there is no threshold yet. The .NET parts need the .NET 10 SDK; the realtime end-to-end tests need a Valkey: `pnpm dev:infra` starts the stack's on `localhost:6380`, so run them with `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380 pnpm --filter @elysion/realtime test:e2e` (CI uses a service container on 6379).
+The browser tests (`apps/e2e`) need the running stack: `pnpm demo`, then `pnpm test:browser` (see its `AGENTS.md`). To verify a change as a whole, run `pnpm format:check && pnpm lint && pnpm test && pnpm build` (CI runs the same commands). CI (`.github/workflows/ci.yml`) runs that command chain together with checks of the Helm chart, the shell scripts and the alert rules; the .NET tests with a coverage report; the BFF and realtime end-to-end tests against a Valkey service container, plus their coverage; a vulnerability scan of each of the four images; and a dependency audit. The job `CI` sums them up. The container stack and the browser tests run in `.github/workflows/container.yml`. Coverage reports are uploaded as workflow artifacts; there is no threshold yet. The .NET parts need the .NET 10 SDK; the realtime end-to-end tests need a Valkey: `pnpm dev:infra` starts the stack's on `localhost:6380`, so run them with `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380 pnpm --filter @elysion/realtime test:e2e` (CI uses a service container on 6379).
 
 Each app has a `Dockerfile`; build from the repo root so the workspace files are in context:
 
@@ -123,7 +123,7 @@ Valkey is **Elysion's own**: `docker-compose.yml` defines it with the image and 
 
 - Containers reach Valkey at `valkey:6379`. Apps on the host use `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380`: `pnpm dev:infra` publishes it on **6380** (`VALKEY_PORT`), not 6379, so it cannot clash with a Valkey of `local-infra` on the machine. The realtime service's default is `redis://localhost:6379` (what CI's service container has); `apps/realtime/.env.example` and the VS Code configuration set 6380.
 - Everything Elysion stores in Valkey is still prefixed with `elysion:` (for example `elysion:presence:<board>`).
-- RustFS (reserved, no app uses it yet) is only in `docker-compose.dev.yml`, on 9100 (S3) and 9101 (console), because Portainer from `local-infra` may own 9000. If a port is taken on your machine, copy `.env.example` to `.env` and change it.
+- RustFS (the object store, where the images of boards are kept) is in `docker-compose.yml` without a host port; `docker-compose.dev.yml` publishes it on 9100 (S3) and 9101 (console), because Portainer from `local-infra` may own 9000. If a port is taken on your machine, copy `.env.example` to `.env` and change it.
 
 ## Project layout
 
@@ -166,7 +166,7 @@ In an emergency, skip the hook with `git commit --no-verify`; CI runs the same c
 
 ## Project tracking
 
-Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/7) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). The order in which the open backlog is built is in [docs/roadmap.md](docs/roadmap.md); the board's **Phase** field mirrors it. How issues are written, when they are ready, and how that is enforced is in [AGENTS.md → Issue conventions](AGENTS.md#issue-conventions).
+Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). How issues are written, when they are ready, and how that is enforced is in [AGENTS.md → Issue conventions](AGENTS.md#issue-conventions).
 
 ## Contributing
 
