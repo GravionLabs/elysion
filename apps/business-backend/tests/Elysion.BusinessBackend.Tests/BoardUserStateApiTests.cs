@@ -162,11 +162,12 @@ public class BoardUserStateApiTests
 
         _database.Interceptor = new CommitTogether(2);
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => Task.Run(async () =>
-        {
-            using var request = new HttpRequestMessage(new HttpMethod(method), $"/boards/{board.Id}/{action}");
-            return await _client.SendAsync(request);
-        })));
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2)
+            .Select(_ => Task.Run(async () =>
+            {
+                using var request = new HttpRequestMessage(new HttpMethod(method), $"/boards/{board.Id}/{action}");
+                return await _client.SendAsync(request);
+            })));
 
         responses.Select(r => r.StatusCode).ShouldBe([HttpStatusCode.NoContent, HttpStatusCode.NoContent]);
         _database.Interceptor = null;
@@ -183,8 +184,9 @@ public class BoardUserStateApiTests
             InterceptionResult<int> result,
             CancellationToken cancellationToken = default)
         {
-            var writesState = eventData.Context!.ChangeTracker.Entries().Any(e =>
-                e.Entity is BoardVisit or BoardFavorite && e.State is EntityState.Added or EntityState.Deleted);
+            var writesState = eventData.Context!.ChangeTracker.Entries()
+                .Any(e =>
+                    e.Entity is BoardVisit or BoardFavorite && e.State is EntityState.Added or EntityState.Deleted);
             if (writesState)
             {
                 if (Interlocked.Increment(ref _arrived) == count)
