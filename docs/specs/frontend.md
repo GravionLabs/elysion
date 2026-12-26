@@ -72,6 +72,10 @@ Every card in the list has a **Delete** button (a trash icon with the label "Del
 
 `Board` asks the BFF about a stored board's id (`BoardApi.find`: `found`, `missing` on a 404, `unavailable` when the BFF fails, `room` for ids that cannot be a board's, such as `default`). On `missing` the page shows "Board not found. This board does not exist, or it was deleted." with a link to the list, and **never starts the canvas**: connecting would create a room, and once something is drawn a stored document, for a board that is gone. A stored board's canvas starts when the BFF has answered; a room such as `default` starts at once; if the BFF fails the canvas starts anyway, named by its id. The tab is named "Board not found · Elysion".
 
+### The role on a board
+
+The board page asks the BFF for the user's role (`GET /api/boards/:id/membership/me`) and starts the canvas once it has an answer: a viewer gets a `readonly` canvas and no editing tools. A 404 (no membership) and a room without a board record are treated like an editor; the backend enforces the rules. **Any other failure** (a 5xx, no network) means the role is unknown, and the board is then not editable: the canvas is `readonly`, the top bar hides what changes the board (renaming too), and a bar under it says that the role could not be read, with **Try again**. While the retry runs the button is disabled and the page stays as it is; once it answers `editor` or `owner` the same canvas becomes editable.
+
 ### Renaming a board
 
 The board's title in the top bar is a button when the board is a stored one (a room such as `default` has no name to change and stays plain text). Clicking it turns the title into a field with the name selected; **Enter** or leaving the field saves, **Escape** cancels, and a name that did not change sends nothing. An empty name is refused: Enter keeps the field open with "A board needs a name.", leaving the field with an empty name just cancels. The field takes up to 120 characters, the backend's limit.
