@@ -2,27 +2,11 @@ name: Container
 
 # The release publishes the images (see `release` in ci.yml). A pull request that touches what goes into them, or the
 # demo stack, has to prove that the four images build and that the whole demo stack starts and works.
+# The workflow has no `paths:`: a required check that never reports blocks a pull request for good. The job `changes`
+# decides instead, and the stack jobs are skipped when nothing of the stack changed.
 on:
   pull_request:
     branches: [main, 'release/**']
-    paths:
-      - apps/**
-      - packages/**
-      - docker-compose*.yml
-      - infra/backup/**
-      - scripts/restore.sh
-      - scripts/backup-rehearsal.sh
-      - .env.example
-      - infra/traefik/**
-      - infra/keycloak/**
-      - infra/helm/**
-      - infra/kind/**
-      - scripts/demo-smoke.sh
-      - scripts/dev-stack-config.mjs
-      - scripts/fill-stack.mjs
-      - pnpm-lock.yaml
-      - package.json
-      - .github/workflows/container.yml
   workflow_dispatch:
 
 permissions:
@@ -33,8 +17,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Does the stack change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      stack: ${{ steps.diff.outputs.stack }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2 # the merge commit of the pull request and its first parent, the base
+          persist-credentials: false
+      - name: Compare with the base
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          # Git pathspecs, relative to the root: `**` crosses folders, `*` does not.
+          STACK_PATHS: |
+            apps/**
+            packages/**
+            docker-compose*.yml
+            infra/backup/**
+            scripts/restore.sh
+            scripts/backup-rehearsal.sh
+            .env.example
+            infra/traefik/**
+            infra/keycloak/**
+            infra/helm/**
+            infra/kind/**
+            scripts/demo-smoke.sh
+            scripts/dev-stack-config.mjs
+            scripts/fill-stack.mjs
+            pnpm-lock.yaml
+            package.json
+            .github/workflows/container.yml
+        run: |
+          if [ "$EVENT" != pull_request ]; then echo "stack=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          specs=()
+          while IFS= read -r path; do [ -z "$path" ] || specs+=(":(glob)$path"); done <<< "$STACK_PATHS"
+          changed="$(git diff --name-only --no-renames HEAD^1 HEAD -- "${specs[@]}")"
+          echo "${changed:-nothing of the stack changed}"
+          echo "stack=$([ -n "$changed" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   demo:
     name: Build the images and start the stack
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -82,6 +110,8 @@ jobs:
   # kubectl are on the runner's image.
   kind:
     name: The Helm chart on kind
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -124,6 +154,8 @@ jobs:
   # backed up, switched to the images of this checkout on the same volumes, and everything has to be there (scripts/fill-stack.mjs).
   upgrade:
     name: Upgrade from the last published version
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -172,3 +204,16 @@ jobs:
       - name: Logs of the services
         if: failure()
         run: docker compose logs --no-color --tail=100
+
+  # The one check of this workflow a ruleset requires (docs/adr/0030-rolling-release-branch.md): red when a job it needs
+  # failed or was cancelled, green when they passed or were skipped. It needs `changes` too: when that one fails, the
+  # stack jobs are only skipped, which would count as passed.
+  stack:
+    name: Stack
+    needs: [changes, demo, kind, upgrade]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: A needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

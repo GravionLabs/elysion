@@ -58,3 +58,12 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
   the list of job names in point 3, which changes with every new or renamed job.
 - `ci.yml` also runs on a push to `release/**`, so a commit that reaches the branch without a pull request (a back-merge of `main`) has
   the check too.
+
+## Amendment (#1008): one aggregate check for `container.yml`
+
+- `container.yml` ran only on pull requests that touch its paths, so its jobs could not be required: a check that never reports blocks a
+  pull request for good. #987 was merged with a red stack job. The workflow now runs on every pull request, and its job `changes` decides
+  from the changed files whether the three stack jobs run or are skipped.
+- Its job `Stack` needs all of them and fails when one failed or was cancelled; a skipped job counts as passed. It needs `changes` as well,
+  because a failed `changes` leaves the stack jobs only skipped.
+- The ruleset `release` is to require `Stack` next to `CI` and `pr-checks / PR checks` (a settings change after the workflow is merged).

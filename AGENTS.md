@@ -50,6 +50,8 @@ Run `pnpm dev:infra` before working on a backend service locally; `pnpm dev:stac
 
 **Size:** `pnpm test:repo` fails an `AGENTS.md` over 8 000 characters. Move what only some tasks need to `docs/agents-md-refs/` and name it under "Read before".
 
+**Required checks** of a pull request into `release/**`: `pr-checks / PR checks`, `CI` (every job of `ci.yml`) and `Stack` (the stack jobs of `container.yml`, skipped when nothing of the stack changed).
+
 ## Issue conventions
 
 What is specific to this repository; the rest is in the `github-issue`, `github-milestone` and `planner` skills.
