@@ -119,14 +119,15 @@ public class RoomRepositoryTests
 
         var rooms = await repository.ListVisibleToAsync(ada.Id, CancellationToken.None);
 
-        rooms.Select(r => (r.Room.Name, r.Role)).ShouldBe([
-            ("A owned", BoardRole.Owner),
-            ("B direct", BoardRole.Editor),
-            ("C group", BoardRole.Viewer),
-            ("D group higher", BoardRole.Owner),
-            ("E direct higher", BoardRole.Owner),
-            ("F two groups", BoardRole.Editor)
-        ]);
+        rooms.Select(r => (r.Room.Name, r.Role))
+            .ShouldBe([
+                ("A owned", BoardRole.Owner),
+                ("B direct", BoardRole.Editor),
+                ("C group", BoardRole.Viewer),
+                ("D group higher", BoardRole.Owner),
+                ("E direct higher", BoardRole.Owner),
+                ("F two groups", BoardRole.Editor)
+            ]);
         foreach (var entry in rooms)
         {
             (await repository.GetRoleAsync(entry.Room.Id, ada.Id, CancellationToken.None)).ShouldBe(entry.Role);
