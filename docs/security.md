@@ -270,7 +270,7 @@ file watcher, which the built bundle does not run and no service loads. It is lo
 
 ## Scanning in CI
 
-Three checks run on every pull request and on `main` (the `ci.yml` jobs `scan` and `audit`, and `codeql.yml`; a release waits for the first two):
+Three checks run on pull requests and on `main` (the `ci.yml` jobs `scan` and `audit`, and `codeql.yml`; a release waits for the first two). The image scan of a pull request runs only when it changes what goes into the images (`.github/scripts/ci-changes.mjs`):
 
 - **Image scan:** each of the four images is built as a release would publish it and scanned by Trivy. A CRITICAL vulnerability that has a fix fails the check; HIGH ones are listed in the log. The allowlist is `.trivyignore` (empty; an entry needs a reason and a date above it). Base images change without a commit of ours: a red scan on an untouched branch means rebuild or take the update. Reproduce: `docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --severity CRITICAL --ignore-unfixed <image>`.
 - **Dependency audits:** `pnpm audit --prod --audit-level high` (the allowlist is `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`, see "Accepted advisories") and `dotnet list package --vulnerable --include-transitive` (any hit fails).
