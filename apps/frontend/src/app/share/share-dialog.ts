@@ -1,3 +1,4 @@
+import type { ElementRef } from '@angular/core';
 import {
   Component,
   DestroyRef,
@@ -12,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Observable } from 'rxjs';
+import { keepFocusInside } from '../shared/focus-trap';
 import { describeError } from './error-message';
 import { ShareHistory } from './history';
 import { InviteLinks } from './invite-links';
@@ -90,6 +92,7 @@ export class ShareDialog {
   #searchNo = 0;
 
   private readonly personField = viewChild(Typeahead);
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
 
   constructor() {
     // The button that opened the dialog gets the focus back when it is gone (WCAG 2.4.3).
@@ -274,6 +277,12 @@ export class ShareDialog {
 
   protected close(): void {
     this.closed.emit();
+  }
+
+  // On the document: a control that was disabled or removed leaves the focus on the page.
+  @HostListener('document:keydown', ['$event'])
+  protected trapFocus(event: KeyboardEvent): void {
+    keepFocusInside(event, this.panel().nativeElement);
   }
 
   @HostListener('document:keydown.escape')

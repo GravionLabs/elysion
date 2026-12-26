@@ -79,6 +79,18 @@ describe('AdminDialog', () => {
     fixture.nativeElement.remove();
   });
 
+  it('brings the focus back in when it has fallen to the page', async () => {
+    const fixture = await setup();
+    (document.activeElement as HTMLElement).blur();
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
+    );
+
+    expect(document.activeElement).toBe(el(fixture).querySelector('.close'));
+    fixture.nativeElement.remove();
+  });
+
   it('keeps Tab inside: from the last control to the first and back', async () => {
     const fixture = await setup();
     const close = el(fixture).querySelector('.close') as HTMLElement;

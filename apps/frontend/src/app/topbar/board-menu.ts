@@ -61,6 +61,12 @@ export class BoardMenu {
     }
   }
 
+  /** The menu closes and takes its Import button with it: the focus goes to the menu's button, where a dialog of the import gives it back to. */
+  protected pickImport(): void {
+    this.open.set(false);
+    this.trigger()?.nativeElement.focus();
+  }
+
   protected pickLibrary(): void {
     this.open.set(false);
     this.libraryToggle.emit();
