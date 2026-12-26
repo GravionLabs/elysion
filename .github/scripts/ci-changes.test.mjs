@@ -62,6 +62,16 @@ describe('classify', () => {
     assert.equal(classify(['Directory.Build.props']).dotnet, true);
   });
 
+  it('counts the dotfiles of an app or a package', () => {
+    for (const file of [
+      'apps/business-backend/.dockerignore',
+      'apps/business-backend/.editorconfig',
+    ]) {
+      assert.deepEqual(jobsFor([file]), ALL, file);
+    }
+    assert.equal(classify(['packages/shared-types/.gitignore']).images, true);
+  });
+
   it('runs everything for ci.yml, the lockfile and the classifier itself', () => {
     for (const file of [
       '.github/workflows/ci.yml',

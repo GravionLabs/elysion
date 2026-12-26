@@ -2,7 +2,7 @@
 // (the old name of a rename too), and appends the output to $GITHUB_OUTPUT. A job is skipped only when this is sure:
 // anything unknown (another event, an empty, failed or cut-off file list) runs everything.
 import { readFileSync } from 'node:fs';
-import { matchesGlob } from 'node:path';
+import { basename, matchesGlob } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // The files that no job behind `code`, `dotnet` or `images` reads.
@@ -18,16 +18,13 @@ const DOCS_AND_CONFIG = [
 const CODE_IN_DOCS = ['docs/api/openapi.v1.json'];
 // A change of these can change what any job does.
 const RUN_ALL = ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs', 'pnpm-lock.yaml'];
-const DOTNET = ['apps/business-backend/**', '**/Directory.*'];
+// Directories are matched by prefix: the `**` of matchesGlob does not match a name that starts with a dot.
+const isDotnet = (file) =>
+  file.startsWith('apps/business-backend/') || basename(file).startsWith('Directory.');
 // The root files besides the lockfile are what the Dockerfiles copy or what shapes their build context.
-const IMAGES = [
-  'apps/**',
-  'packages/**',
-  'package.json',
-  'pnpm-workspace.yaml',
-  '.dockerignore',
-  '.trivyignore',
-];
+const IMAGE_FILES = ['package.json', 'pnpm-workspace.yaml', '.dockerignore', '.trivyignore'];
+const isImage = (file) =>
+  file.startsWith('apps/') || file.startsWith('packages/') || IMAGE_FILES.includes(file);
 
 // The API lists at most 3000 files of a pull request.
 const LIMIT = 3000;
@@ -50,8 +47,8 @@ export function classify(files, event = 'pull_request') {
   );
   return {
     code: relevant.length > 0,
-    dotnet: relevant.some((file) => matches(file, DOTNET)),
-    images: relevant.some((file) => matches(file, IMAGES)),
+    dotnet: relevant.some(isDotnet),
+    images: relevant.some(isImage),
     workflows,
   };
 }
