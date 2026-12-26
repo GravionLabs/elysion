@@ -59,6 +59,17 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
 - `ci.yml` also runs on a push to `release/**`, so a commit that reaches the branch without a pull request (a back-merge of `main`) has
   the check too.
 
+## Amendment (#1051): a pull request runs only the jobs its files need
+
+- A pull request that changed only documents or configuration ran the build, the tests, the coverage and the four scans. `ci.yml` now has a
+  job `changes` (`.github/scripts/ci-changes.mjs`) that skips `verify` and `e2e` without code, `dotnet-coverage` without a change of the
+  backend and `scan` without a change of the images. `CI` counts a skipped job as passed and needs `changes`, so its failure is red.
+- A new job, `Format and repo checks`, and `Dependency audit` run on every change.
+- The filter fails open: a push, a manual run, an empty or failed file list, `ci.yml`, the lockfile and the script itself run everything.
+  A push to `main` or a release branch therefore still runs every job, and a release waits for all of them.
+- A dead link of a docs-only pull request is now found by the `Pages` workflow, which is not a required check, and after the merge by the
+  push to `release/next`.
+
 ## Amendment (#1008): one aggregate check for `container.yml`
 
 - `container.yml` ran only on pull requests that touch its paths, so its jobs could not be required: a check that never reports blocks a
