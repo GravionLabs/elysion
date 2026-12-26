@@ -53,6 +53,8 @@ overrides:
   'body-parser@>=2 <2.4.0': '^2.4.0'
   'cross-spawn@>=7 <7.1.0': '^7.1.0'
   'ws@>=8 <8.23.0': '^8.23.0'
+  # css-select 6 (Astro > svgo, the build of the site) wants domutils 3, which has no patched release; it works with 4.1.
+  'domutils@<4.1.0': '^4.1.0'
 
 # Advisories that audit may not fail on (`pnpm audit --prod --audit-level high` in CI), each with its reason and when it is
 # re-checked (docs/security.md). Never a finding in code that runs in the services or the browser without a note there.
