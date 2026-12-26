@@ -105,6 +105,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -268,6 +283,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -443,6 +473,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -587,6 +632,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -822,6 +882,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -945,6 +1020,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -1098,6 +1188,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -1271,6 +1376,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -1501,6 +1621,21 @@
                   "type": "about:blank",
                   "title": "Service Unavailable",
                   "status": 503
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -1746,6 +1881,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1888,6 +2038,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -2070,6 +2235,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -2278,6 +2458,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -2494,6 +2689,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2642,6 +2852,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -2802,6 +3027,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2940,6 +3180,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -3122,6 +3377,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -3330,6 +3600,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -3546,6 +3831,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3694,6 +3994,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -3879,6 +4194,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -4107,6 +4437,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4309,6 +4654,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4492,6 +4852,21 @@
                   "type": "about:blank",
                   "title": "Service Unavailable",
                   "status": 503
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -4682,6 +5057,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -4909,6 +5299,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5065,6 +5470,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -5272,6 +5692,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5405,6 +5840,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -5578,6 +6028,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -5780,6 +6245,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5963,6 +6443,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6125,6 +6620,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -6326,6 +6836,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6472,6 +6997,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -6669,6 +7209,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6792,6 +7347,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -6955,6 +7525,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }
@@ -7147,6 +7732,21 @@
                 }
               }
             }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7317,6 +7917,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
                 }
               }
             }

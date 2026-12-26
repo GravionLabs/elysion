@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import {
   DocumentStore,
+  type SaveReason,
   type SaveResult,
   type StoredDocument,
 } from '../persistence/document-store.js';
@@ -58,7 +59,7 @@ class ScriptedStore extends DocumentStore {
     this.loads.push(boardId);
     return this.loadResult();
   }
-  async save(boardId: string, state: Uint8Array, baseVersion: string | null) {
+  async save(boardId: string, state: Uint8Array, baseVersion: string | null, _reason?: SaveReason) {
     this.saves.push({ boardId, state, baseVersion });
     return this.saveResult();
   }

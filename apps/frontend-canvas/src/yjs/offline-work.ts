@@ -147,6 +147,8 @@ export class OfflineWork {
   #stored = false;
   #generation: string | undefined;
   #loaded = false;
+  /** Whether what an earlier outage left was looked for by a canvas that may write. */
+  #restored = false;
   #since: number | null = null;
   #pending = 0;
   #clearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -180,8 +182,9 @@ export class OfflineWork {
   }
 
   /**
-   * The server's state is in (after every connect). On the first one the stored changes of an earlier outage are applied
-   * and stores of other generations are thrown away; after an outage the report goes back to online.
+   * The server's state is in (after every connect). On the first one stores of other generations are thrown away, and the
+   * stored changes of an earlier outage are applied as soon as the canvas may write; after an outage the report goes back
+   * to online.
    */
   async synced(generation: string): Promise<void> {
     if (this.#destroyed) return;
@@ -194,8 +197,25 @@ export class OfflineWork {
     this.#pending = 0;
     if (wasOffline) this.#report(sent);
 
-    if (first) await this.#restore(generation);
+    if (first) await this.#discardOthers(storeName(this.#options.boardId, generation));
+    await this.#restore();
     if (this.#persistence) this.#scheduleClear();
+  }
+
+  /**
+   * The canvas may write now. A first sync that was read-only (the role was not known yet) restored nothing, so that is
+   * made up for here; during an outage the mirroring starts as well, which a read-only canvas had not done.
+   */
+  async writable(): Promise<void> {
+    if (this.#destroyed || !this.#loaded) return;
+    if (this.offline) {
+      await this.#attach(); // opening the store applies what it holds
+      this.#restored ||= this.#persistence !== null;
+      return;
+    }
+    await this.#restore();
+    // The connection may have broken while the store was being opened: then it stays.
+    if (this.#persistence && !this.offline) this.#scheduleClear();
   }
 
   /** The document of this tab is out of date (rebuilt on the server): nothing stored for the board may be used. */
@@ -240,10 +260,15 @@ export class OfflineWork {
 
   /** Starts mirroring the document into the store of the current generation. */
   async #attach(): Promise<void> {
-    if (this.#persistence || this.#connecting || !this.#options.canWrite()) return;
     const generation = this.#generation;
     if (generation === undefined) return;
-    this.#connecting = this.#open(storeName(this.#options.boardId, generation));
+    await this.#connect(storeName(this.#options.boardId, generation));
+  }
+
+  /** Opens a store, unless one is open or being opened, or the canvas may not write. */
+  async #connect(name: string): Promise<void> {
+    if (this.#persistence || this.#connecting || !this.#options.canWrite()) return;
+    this.#connecting = this.#open(name);
     try {
       await this.#connecting;
     } finally {
@@ -274,12 +299,14 @@ export class OfflineWork {
     if (this.#since !== null && !this.#destroyed) this.#report(0);
   }
 
-  /** On the first sync of a tab: the changes an earlier outage left for this generation, and the stores of other ones. */
-  async #restore(generation: string): Promise<void> {
+  /** Once per tab, by a canvas that may write: the changes an earlier outage left for this generation. */
+  async #restore(): Promise<void> {
+    const generation = this.#generation;
+    if (this.#restored || generation === undefined || !this.#options.canWrite()) return;
+    this.#restored = true;
     const mine = storeName(this.#options.boardId, generation);
-    await this.#discardOthers(mine);
-    if (!this.#options.canWrite() || !readIndex().includes(mine)) return;
-    await this.#open(mine); // applying what is stored sends it to the server like any other change
+    if (!readIndex().includes(mine)) return;
+    await this.#connect(mine); // applying what is stored sends it to the server like any other change
   }
 
   /** Deletes the stores of this board whose generation is not the current one (`keep`), and says so when there were any. */

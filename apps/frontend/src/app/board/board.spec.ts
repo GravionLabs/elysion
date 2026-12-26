@@ -1547,6 +1547,82 @@ describe('Board', () => {
       expect(bar().querySelector('.share-button')).toBeNull();
     });
 
+    describe('a role that cannot be read', () => {
+      const membership = `/api/boards/${uuid}/membership/me`;
+      const banner = () =>
+        fixture.nativeElement.querySelector('.role-unreadable') as HTMLElement | null;
+      const retry = () => banner()!.querySelector('button') as HTMLButtonElement;
+      const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      const fail = async () => {
+        http.expectOne(membership).flush(null, { status: 502, statusText: 'Bad Gateway' });
+        await settle();
+      };
+      const open = async () => {
+        fixture.componentRef.setInput('boardId', uuid);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        http
+          .expectOne(`/api/boards/${uuid}`)
+          .flush({ id: uuid, name: 'Retro', createdAt: '', path: '' });
+        await fail();
+      };
+
+      it('leaves the board not editable and says so, until a retry answers', async () => {
+        await open();
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(banner()!.getAttribute('role')).toBe('alert');
+        expect(banner()!.textContent).toContain('could not be read');
+        expect(bar().querySelector('.title-button')).toBeNull();
+        const started = canvas();
+
+        retry().click();
+        await settle();
+
+        // While it is asked again the board stays as it is, and a second press asks nothing more.
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(retry().disabled).toBe(true);
+        component.retryRole();
+        http.expectOne(membership).flush({ boardId: uuid, role: 'editor' });
+        await settle();
+
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(banner()).toBeNull();
+        expect(bar().querySelector('.title-button')).toBeTruthy();
+      });
+
+      it('can be retried again after a retry that fails too', async () => {
+        await open();
+
+        retry().click();
+        await fail();
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(retry().disabled).toBe(false);
+        retry().click();
+        http.expectOne(membership).flush({ boardId: uuid, role: 'viewer' });
+        await settle();
+
+        expect(banner()).toBeNull();
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+      });
+
+      it('is forgotten when another board is shown', async () => {
+        await open();
+
+        fixture.componentRef.setInput('boardId', 'default');
+        await settle();
+
+        expect(banner()).toBeNull();
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+      });
+    });
+
     it('asks nothing for a room that is no stored board', async () => {
       fixture.componentRef.setInput('boardId', 'default');
       fixture.detectChanges();

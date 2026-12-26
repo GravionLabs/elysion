@@ -24,18 +24,19 @@ function make(overrides: { boardId?: string; canWrite?: boolean; doc?: Y.Doc } =
   const doc = overrides.doc ?? new Y.Doc();
   const states: OfflineState[] = [];
   const discarded = vi.fn();
+  const access = { canWrite: overrides.canWrite ?? true };
   const work = new OfflineWork({
     doc,
     boardId: overrides.boardId ?? 'b1',
     serverOrigin: () => SERVER,
-    canWrite: () => overrides.canWrite ?? true,
+    canWrite: () => access.canWrite,
     onChange: (state) => states.push(state),
     onDiscarded: discarded,
     clearDelayMs: 10,
     now: () => 1000,
   });
   open.push(work);
-  return { doc, work, states, discarded };
+  return { doc, work, states, discarded, access };
 }
 
 describe('OfflineWork', () => {
@@ -91,6 +92,44 @@ describe('OfflineWork', () => {
 
     expect(second.doc.getMap('elements').get('sticky')).toBe('Hello');
     expect(second.discarded).not.toHaveBeenCalled();
+  });
+
+  /** What a closed tab leaves behind: one change made during an outage. */
+  async function leaveWork(): Promise<void> {
+    const first = make();
+    await first.work.synced('g1');
+    first.work.disconnected();
+    first.doc.getMap('elements').set('sticky', 'Hello');
+    await vi.waitFor(async () => expect(await databases()).toEqual([storeName('b1', 'g1')]));
+    await settle();
+    first.work.destroy();
+  }
+
+  it('restores after a read-only first sync once the canvas may write, then removes the store', async () => {
+    await leaveWork();
+    const { doc, work, access } = make({ canWrite: false });
+    await work.synced('g1');
+    expect(doc.getMap('elements').get('sticky')).toBeUndefined();
+
+    access.canWrite = true;
+    await work.writable();
+
+    expect(doc.getMap('elements').get('sticky')).toBe('Hello');
+    await vi.waitFor(async () => expect(await databases()).toEqual([]));
+  });
+
+  it('keeps the restored store when the canvas may write only during an outage', async () => {
+    await leaveWork();
+    const { doc, work, access } = make({ canWrite: false });
+    await work.synced('g1');
+    work.disconnected();
+
+    access.canWrite = true;
+    await work.writable();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    expect(doc.getMap('elements').get('sticky')).toBe('Hello');
+    expect(await databases()).toEqual([storeName('b1', 'g1')]);
   });
 
   it('applies the restored changes as changes of this device, so the sync client sends them', async () => {

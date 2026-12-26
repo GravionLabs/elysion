@@ -61,7 +61,8 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Lists** come in pages: `?limit=` (1 to 200, default 50) and `?cursor=`, the `next` of the page before (`null` on the last page). A
   cursor is opaque; one that was not handed out is `400`.
 - **Errors** are problem details (RFC 9457, `application/problem+json`): `{"type":"about:blank","title":"Not Found","status":404}`, with a
-  `detail` where there is more to say and `code: "account-deactivated"` when the token's owner was deactivated.
+  `detail` where there is more to say and `code: "account-deactivated"` when the token's owner was deactivated. A `504` means that no answer came in time: the change may
+  still be made, so read before you repeat it.
 - **Rate limit:** 600 requests a minute per token (`PUBLIC_API_RATE_LIMIT_PER_MINUTE`). Every answer says how many are left
   (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` in seconds, `RateLimit-Policy`); over the limit the answer is `429` with
   `Retry-After`. The edge also limits each client address (1200 a minute) against floods.

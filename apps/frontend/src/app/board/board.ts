@@ -15,14 +15,14 @@ import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, exhaustMap, firstValueFrom, of, startWith, switchMap } from 'rxjs';
 import type { Theme } from '../theme/theme.service';
 import { ThemeService } from '../theme/theme.service';
 import type { SyncStatus } from '../topbar/top-bar';
 import { TopBar } from '../topbar/top-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
-import type { BoardLookup, BoardRole } from './board-api';
+import type { BoardLookup } from './board-api';
 import { BoardApi, isStoredBoardId } from './board-api';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
@@ -64,6 +64,10 @@ const PENDING: BoardLookup | { status: 'pending' } = { status: 'pending' };
 
 /** The role is being asked for. */
 const ROLE_PENDING = 'pending';
+/** The role could not be read. */
+const ROLE_FAILED = 'failed';
+/** It is being asked for again after a failure; until the answer the page stays as after the failure. */
+const ROLE_RETRYING = 'retrying';
 
 /** The board page: the top bar and the canvas element below it. */
 /** The longest the router waits for the picture of the card to be drawn when the board is left (#729). */
@@ -177,29 +181,57 @@ export class Board {
     });
   }
 
-  /** The user's role on this board, as the BFF says; `pending` until it answers. */
+  /** The user pressed "Try again" after the role could not be read. */
+  readonly #roleRetry = new Subject<void>();
+
+  /**
+   * The user's role on this board, as the BFF says; `pending` until it answers, `failed` when it could not say.
+   * A retry while one is under way is ignored.
+   */
   readonly #roleLookup = toSignal(
     toObservable(this.boardId).pipe(
       switchMap((id) =>
-        this.#api
-          .myRole(id)
-          .pipe(startWith(ROLE_PENDING as BoardRole | typeof ROLE_PENDING | null)),
+        this.#roleRetry.pipe(
+          startWith(undefined),
+          exhaustMap((_, attempt) =>
+            this.#api.myRole(id).pipe(
+              catchError(() => of(ROLE_FAILED)),
+              startWith(attempt === 0 ? ROLE_PENDING : ROLE_RETRYING),
+            ),
+          ),
+        ),
       ),
     ),
     { initialValue: ROLE_PENDING },
   );
 
-  /** The user's role, or `null` while it loads and for a room without a board record. */
+  /** The user's role, or `null` while it loads, when it could not be read and for a room without a board record. */
   readonly role = computed(() => {
     const role = this.#roleLookup();
-    return role === ROLE_PENDING ? null : role;
+    return role === ROLE_PENDING || role === ROLE_FAILED || role === ROLE_RETRYING ? null : role;
   });
+
+  /** The role could not be read (also while it is being asked for again): the board is not editable. */
+  readonly roleUnreadable = computed(() => {
+    const role = this.#roleLookup();
+    return role === ROLE_FAILED || role === ROLE_RETRYING;
+  });
+
+  /** The role is being asked for again. */
+  readonly roleRetrying = computed(() => this.#roleLookup() === ROLE_RETRYING);
+
+  retryRole(): void {
+    this.#roleRetry.next();
+  }
 
   /** An owner may share the board. */
   readonly canShare = computed(() => this.role() === 'owner');
 
-  /** A viewer sees the board but cannot change it: the canvas is read-only and the top bar hides what changes it. */
-  readonly readOnly = computed(() => this.role() === 'viewer');
+  /**
+   * A viewer sees the board but cannot change it, and neither does anybody whose role could not be read (they may be a
+   * viewer): the canvas is read-only and the top bar hides what changes it.
+   */
+  readonly readOnly = computed(() => this.role() === 'viewer' || this.roleUnreadable());
 
   /** Whether the Share dialog is open. */
   readonly shareOpen = signal(false);
