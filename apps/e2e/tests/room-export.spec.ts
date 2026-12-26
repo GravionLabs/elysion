@@ -11,6 +11,7 @@ import {
   deleteRoomsNamed,
   elementCount,
   login,
+  openBoard,
   openBoardList,
   roomLinks,
   usablePage,
@@ -54,7 +55,9 @@ test.beforeAll(async ({ browser }) => {
     .getByRole('button', { name: 'Replace' })
     .click();
   await expect.poll(() => elementCount(a)).toBe(4);
-  await a.waitForTimeout(1500); // the board is saved a moment after the last change
+  // The server has the import once the board, opened again, shows it.
+  await openBoard(a, a.url());
+  await expect.poll(() => elementCount(a)).toBe(4);
   await openBoardList(a, roomPath);
   await createBoard(a, EMPTY);
   await openBoardList(a, roomPath);
@@ -92,6 +95,9 @@ test('the progress can be canceled: nothing is downloaded', async () => {
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   await expect(dialog).toHaveCount(0);
-  await a.waitForTimeout(3000);
-  expect(downloads).toBe(0);
+  // A second export runs to its download. The canceled one started earlier: had it gone on, its download would be here too.
+  const second = a.waitForEvent('download', { timeout: 90_000 });
+  await a.getByRole('button', { name: 'Export room' }).click();
+  await second;
+  expect(downloads).toBe(1);
 });

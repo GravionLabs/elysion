@@ -14,6 +14,8 @@ import {
   login,
   openBoard,
   openBoardList,
+  pan,
+  view,
   openBoardMenu,
 } from './helpers.js';
 
@@ -56,22 +58,6 @@ test.afterAll(async () => {
   await b?.context().close();
 });
 
-/** Where the dots of the grid are: the same for two windows of one size that show the same part of the board. */
-const view = (page: Page) =>
-  page.locator('.elysion-canvas').evaluate((root) => {
-    const style = getComputedStyle(root);
-    return ['--grid-spacing', '--grid-offset-x', '--grid-offset-y']
-      .map((name) => style.getPropertyValue(name).trim())
-      .join(' ');
-  });
-
-/** Pans the canvas of a page the way a person does, with the wheel over the board. */
-async function pan(page: Page, deltaY: number): Promise<void> {
-  await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, deltaY);
-  await page.waitForTimeout(400);
-}
-
 /** Opens the agenda panel from the canvas menu (Facilitation, Agenda). */
 async function openAgenda(page: Page) {
   await page.getByRole('button', { name: 'Canvas menu' }).click();
@@ -109,7 +95,7 @@ test('a board whose file carries an agenda, shared with a second person', async 
 });
 
 test('A starts an item: B sees the timer and is moved to its frame, without following', async () => {
-  await pan(b, 600);
+  await pan(b, 613);
   const before = await view(b);
 
   await a.getByRole('button', { name: 'Start Warm-up' }).click();

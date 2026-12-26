@@ -1,5 +1,13 @@
 import { type Page, expect, test } from '@playwright/test';
-import { USER_A, USER_B, emailOf, login, openBoard, pickTemplate } from './helpers.js';
+import {
+  USER_A,
+  USER_B,
+  elementCount,
+  emailOf,
+  login,
+  openBoard,
+  pickTemplate,
+} from './helpers.js';
 
 /**
  * Two people on one board, in two browsers: what the shell and the realtime service do together. The tests of the
@@ -51,9 +59,12 @@ test('a board made from a template can be shared with a second person', async ()
   await expect(a).toHaveURL(/\/board\/[0-9a-f-]+$/);
   boardUrl = a.url();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-  await a.waitForTimeout(3000); // the template is applied by this browser
+  // The template is applied by this browser.
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(0);
+  const applied = await elementCount(a);
   // Opened again, the board shows all of the template at 100 %: the view B gets too (#954).
   await openBoard(a, boardUrl);
+  await expect.poll(() => elementCount(a)).toBe(applied);
 
   await a.mouse.dblclick(FIRST_NOTE.x, FIRST_NOTE.y);
   await a.keyboard.type(NOTE_TEXT);

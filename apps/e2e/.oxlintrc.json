@@ -3,5 +3,16 @@
   "extends": ["../../.oxlintrc.json"],
   "plugins": ["typescript", "unicorn", "oxc", "node"],
   "env": { "node": true, "browser": true, "es2022": true },
-  "ignorePatterns": ["playwright-report", "test-results"]
+  "ignorePatterns": ["playwright-report", "test-results"],
+  "rules": {
+    // A fixed sleep is too short on a slow runner and wasted time on a fast one (#1108): wait for a condition. Where time
+    // itself is under test, disable the rule for that line and say why.
+    "no-restricted-properties": [
+      "error",
+      {
+        "property": "waitForTimeout",
+        "message": "Wait for a condition, not for a time (apps/e2e/AGENTS.md)."
+      }
+    ]
+  }
 }

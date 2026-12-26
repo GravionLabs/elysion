@@ -25,6 +25,33 @@ export function failOnCspViolation(page: Page): void {
   });
 }
 
+/**
+ * Marks a canvas element once it has its board from the server (its `synced` event): the board's elements are in the scene and
+ * the view it opens with is set. An init script, so that no event is missed.
+ */
+function markSyncedCanvases(): void {
+  window.addEventListener(
+    'synced',
+    (event) => {
+      if (event.target instanceof HTMLElement) event.target.dataset.e2eSynced = '';
+    },
+    true,
+  );
+}
+
+/** Waits until the browser has painted what the page holds now. */
+export async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+}
+
+/** Waits until the board on the page has its content from the server and has drawn it (a page of `login`). */
+export async function canvasSynced(page: Page): Promise<void> {
+  await expect(page.locator('elysion-canvas[data-e2e-synced]')).toBeAttached();
+  await nextFrames(page);
+}
+
 /** Logs a demo user in through Keycloak (the password is the username) in a browser context of its own. */
 export async function login(
   browser: Browser,
@@ -32,6 +59,7 @@ export async function login(
   options?: BrowserContextOptions,
 ): Promise<Page> {
   const context = await browser.newContext(options);
+  await context.addInitScript(markSyncedCanvases);
   const page = await context.newPage();
   failOnCspViolation(page);
   await page.goto('/');
@@ -106,6 +134,7 @@ export async function loginThroughMicrosoft(
   options?: BrowserContextOptions,
 ): Promise<Page> {
   const context = await browser.newContext(options);
+  await context.addInitScript(markSyncedCanvases);
   const page = await context.newPage();
   failOnCspViolation(page);
   await page.goto('/');
@@ -128,12 +157,31 @@ export async function knownPerson(browser: Browser, user: string): Promise<void>
   await page.context().close();
 }
 
-/** Opens a board and waits until the realtime connection is up. */
+/** Opens a board and waits until the realtime connection is up and the board is there. */
 export async function openBoard(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await expect(page.getByText('Connected', { exact: true })).toBeVisible();
-  // The canvas draws its first frame and the view settles.
-  await page.waitForTimeout(1500);
+  await canvasSynced(page);
+}
+
+/** Where the dots of the grid are: the same for two windows of one size that show the same part of the board. */
+export const view = (page: Page) =>
+  page.locator('.elysion-canvas').evaluate((root) => {
+    const style = getComputedStyle(root);
+    return ['--grid-spacing', '--grid-offset-x', '--grid-offset-y']
+      .map((name) => style.getPropertyValue(name).trim())
+      .join(' ');
+  });
+
+/**
+ * Pans the canvas of a page the way a person does, with the wheel over the board, and waits until the view has moved. The dots
+ * repeat every grid step (20 px at 100 %), so `deltaY` must not be a multiple of it: the view would read the same.
+ */
+export async function pan(page: Page, deltaY: number): Promise<void> {
+  const before = await view(page);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, deltaY);
+  await expect.poll(() => view(page)).not.toBe(before);
 }
 
 /** The board list, with its first load done. */
