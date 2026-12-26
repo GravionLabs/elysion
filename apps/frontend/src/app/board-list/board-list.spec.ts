@@ -179,6 +179,16 @@ describe('BoardList', () => {
     expect(cards[0].textContent).toContain('Oct 5, 2026');
   });
 
+  it('jumps to the search with /', async () => {
+    await respondWith([board('b1', 'Retro')]);
+    document.body.appendChild(el());
+
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+
+    expect(document.activeElement).toBe(el().querySelector('#board-search'));
+    el().remove();
+  });
+
   describe('a board card', () => {
     beforeEach(async () => {
       await respondWith([

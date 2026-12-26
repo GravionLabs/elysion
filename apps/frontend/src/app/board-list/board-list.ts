@@ -437,9 +437,20 @@ export class BoardList {
     }
   }
 
-  /** `/` jumps to the search, unless the user is typing somewhere. */
+  // One listener for the document: Angular keeps only the last `@HostListener` of a class for the same event.
   @HostListener('document:keydown', ['$event'])
-  protected focusSearchOnSlash(event: KeyboardEvent): void {
+  protected onDocumentKeydown(event: KeyboardEvent): void {
+    // On the document, not on the dialog: after a create that failed the focus is on the page.
+    const dialog = this.createDialog()?.nativeElement;
+    if (dialog) {
+      this.#keepCreateDialogKeys(event, dialog);
+    } else {
+      this.#focusSearchOnSlash(event);
+    }
+  }
+
+  /** `/` jumps to the search, unless the user is typing somewhere. */
+  #focusSearchOnSlash(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
     const typing =
       target instanceof HTMLInputElement ||
@@ -572,13 +583,7 @@ export class BoardList {
     }
   }
 
-  // On the document, not on the dialog: after a create that failed the focus is on the page.
-  @HostListener('document:keydown', ['$event'])
-  protected keepCreateDialogKeys(event: KeyboardEvent): void {
-    const dialog = this.createDialog()?.nativeElement;
-    if (!dialog) {
-      return;
-    }
+  #keepCreateDialogKeys(event: KeyboardEvent, dialog: HTMLElement): void {
     if (event.key === 'Escape') {
       this.cancelCreate();
     } else {
