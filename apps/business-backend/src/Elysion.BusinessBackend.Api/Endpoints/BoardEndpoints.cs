@@ -1,3 +1,4 @@
+using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
@@ -250,6 +251,7 @@ public static class BoardEndpoints
         IFileStore files,
         IUnitOfWork unitOfWork,
         IWebhookEvents webhooks,
+        IAuditLog audit,
         CancellationToken cancellationToken)
     {
         var board = await boards.FindForUpdateAsync(id, cancellationToken);
@@ -259,6 +261,7 @@ public static class BoardEndpoints
         }
 
         boards.Remove(board);
+        audit.Record(AuditActions.BoardDeleted, AuditActions.Board, id, new { name = board.Name });
         // The canvas content goes with the board (ADR 0011).
         await documents.RemoveAsync(id.ToString(), cancellationToken);
         // The board's own endpoints still hear this one; the worker removes them after it (WebhookEndpoint).

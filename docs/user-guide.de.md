@@ -76,7 +76,7 @@ Wer die Instanz administriert (die Rolle `elysion-admin` beim Identitätsanbiete
 - **Übergeben:** Für eine deaktivierte Person, der Boards oder Räume gehören, gibt **Übergeben** alle an jemand anderen, der damit ihr Eigentümer wird; die
   Person, die gegangen ist, behält nichts, und du bekommst auch keine Rolle.
 - **Audit:** wer Zugriff gegeben oder genommen hat, neueste zuerst, mit der Person, die es getan hat. Ein Klick auf ein Board, einen Raum, eine
-  Gruppe oder eine Person in einer Zeile filtert danach; dazu lässt sich ein Zeitraum wählen. Ein Eintrag enthält IDs, Rollen und Zahlen, nie den
+  Gruppe oder eine Person in einer Zeile filtert danach; dazu lässt sich ein Zeitraum wählen. Ein Eintrag enthält IDs, Namen, Rollen und Zahlen, nie den
   Inhalt eines Boards. Einträge werden ein Jahr aufbewahrt (`AUDIT_RETENTION_DAYS`).
 
 Alle anderen sehen unter dieser Adresse „Du bist kein Administrator“.
