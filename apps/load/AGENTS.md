@@ -2,7 +2,7 @@
 
 A Node runner (`ws`, `yjs`, `y-protocols`, TypeScript 6) that plays many people on many boards against a **running stack with two
 realtime replicas** and reports how long an update takes to reach the others, what the services cost, and whether anything was lost.
-Not part of `pnpm test`; the results and the limits that follow from them are in [docs/performance.md](../../docs/performance.md).
+The load run is not part of `pnpm test` (the unit tests of the report's parsing are, `pnpm --filter @elysion/load test`); the results and the limits that follow from them are in [docs/performance.md](../../docs/performance.md).
 
 ```sh
 pnpm dev:load                                   # the stack with two realtime replicas and no rate limit (docker-compose.load.yml)
@@ -23,6 +23,12 @@ pnpm test:load -- --scenario path/to/my.json    # your own
   both replicas serve reads): **a client's last write (`c<i>`.`n`) must be in the document, and the four reads must be equal.** It deletes
   the boards, writes a Markdown report to `reports/` (git-ignored; the numbers of `docs/performance.md` are copied from the runs by hand)
   and exits 1 when `maxP95Ms` is exceeded or a write is lost.
+- **Why a save failed** (`src/diagnostics.ts`, sections after "Containers"): _Failed saves_ (time, replica, board, reason: `timeout`,
+  the status of the backend or the error, from the realtime replicas' `docker logs` since the start of the run), _Event-loop lag_
+  (the largest per replica, sampled with the other figures every 10 s; a second scraper of `/metrics`, such as the observability
+  stack's Prometheus, takes a part of it away, because reading the gauge resets it), _Slow propagation samples_ (above `slowMs` of
+  the scenario, default 1000; the 100 slowest with their times) and _Business backend: document save requests_ (count, mean and
+  histogram bounds by status, read from the backend's `/metrics` through a realtime container).
 - It needs `docker` on the PATH and runs it in `COMPOSE_DIR` (default: the current directory, so run it from the repository root, or set it).
   `APP` (default `http://localhost`), `KEYCLOAK` (default `http://localhost:8081`) and `COMPOSE_PROJECT` (default `elysion`) say which stack.
 - The weekly run is `.github/workflows/load.yml` (the smoke scenario; also on demand with any scenario).
