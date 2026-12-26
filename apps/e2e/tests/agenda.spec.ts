@@ -6,6 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import {
   USER_A,
   USER_B,
+  boardElements,
   createBoard,
   deleteBoardsNamed,
   elementCount,
@@ -21,7 +22,7 @@ import {
  * items, each linked to a frame far from the other; "Start" on the first runs the shared timer and moves B to its frame, "Next"
  * moves both on, and B sees the current item in its own agenda panel. Then the board is saved as a template and a board made
  * from it has the agenda as a plan, and a PDF can start with the agenda. The view is read from the grid dots, as in
- * presenting.spec.ts.
+ * presenting.spec.ts. Last, a frame drawn with the toolbar's Frame tool (#1104) is linked to an item on a board of its own.
  */
 test.describe.configure({ mode: 'serial' });
 
@@ -33,6 +34,7 @@ const FIXTURE = join(
 );
 const BOARD = 'E2E agenda';
 const FROM_TEMPLATE = 'E2E agenda from template';
+const DRAWN = 'E2E agenda drawn frame';
 const TEMPLATE = 'E2E agenda template';
 
 let a: Page;
@@ -48,6 +50,7 @@ test.afterAll(async () => {
     await openBoardList(a);
     await deleteBoardsNamed(a, BOARD);
     await deleteBoardsNamed(a, FROM_TEMPLATE);
+    await deleteBoardsNamed(a, DRAWN);
   }
   await a?.context().close();
   await b?.context().close();
@@ -177,4 +180,30 @@ test('the agenda comes with the template into a new board, as a plan with nothin
   await expect(templates.getByRole('menuitem', { name: new RegExp(`^${TEMPLATE}`) })).toHaveCount(
     0,
   );
+});
+
+test('a frame drawn with the Frame tool of the toolbar can be linked to an item', async () => {
+  await openBoardList(a);
+  await createBoard(a, DRAWN);
+  const tool = a.getByRole('button', { name: 'Frame', exact: true });
+  await tool.click();
+  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  // Clear of the property panel on the left and of the toolbar at the bottom.
+  await a.mouse.move(400, 250);
+  await a.mouse.down();
+  await a.mouse.move(700, 450, { steps: 5 });
+  await a.mouse.up();
+  await expect
+    .poll(async () => (await boardElements(a)).map((element) => element.type))
+    .toEqual(['frame']);
+
+  // Pick the frame by its border, whether or not drawing it left it selected.
+  await a.getByRole('button', { name: 'Selection', exact: true }).click();
+  await a.mouse.click(400, 350);
+
+  const panel = await openAgenda(a);
+  await panel.getByRole('textbox', { name: 'New item' }).fill('Drawn');
+  await panel.getByRole('button', { name: 'Add', exact: true }).click();
+  await panel.getByRole('button', { name: 'Link Drawn to the selected frame' }).click();
+  await expect(panel.getByRole('button', { name: 'Unlink the frame from Drawn' })).toBeVisible();
 });

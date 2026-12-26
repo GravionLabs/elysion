@@ -370,6 +370,7 @@ Not translated on purpose: text stored in the board (a new note's text "Note", t
 Excalidraw's own top tool island is hidden (`.shapes-section`, in `styles/toolbar.css`) and replaced by `Toolbar.tsx`, a bottom-centered floating pill styled after ariadne's toolbox (surface background, 1px border, `--radius-l`, `--shadow-2`, 34px icon buttons, dividers between groups, `--c-primary-soft` for the active tool, wrapping on narrow viewports). Excalidraw's DOM classes are not public API, so the island is hidden rather than restyled; its keyboard shortcuts keep working.
 
 - Clicking a button calls `excalidrawAPI.setActiveTool({ type })`.
+- The **Frame** tool (`F`, after the image tool) is Excalidraw's own frame tool: what it draws is what the agenda links and the PDF export pages.
 - The active button is derived from `appState.activeTool.type` in `onChange`, so shortcuts and any other tool change stay in sync.
 - The pill is a `role="toolbar"` with `aria-label`, `aria-pressed` and `title="<name> (<shortcut>)"` per button and a `:focus-visible` outline.
 - Excalidraw handles shortcuts only while its own container has focus (`handleKeyboardGlobally` is off); the toolbar does not change that.
