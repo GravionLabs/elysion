@@ -209,7 +209,8 @@ public class AuditApiTests
 
         entries.Count.ShouldBe(3); // the move into the room it is in already is none
         entries.ShouldAllBe(e => e.Action == AuditActions.BoardMoved && e.SubjectType == "board"
-            && e.SubjectId == _board.Id && e.Actor!.DisplayName == "owner");
+                                                                     && e.SubjectId == _board.Id &&
+                                                                     e.Actor!.DisplayName == "owner");
         var rooms = entries.Reverse()
             .Select(e => e.Details!.Value)
             .Select(d => (d.GetProperty("fromRoomId").GetString(), d.GetProperty("fromRoomName").GetString(),
