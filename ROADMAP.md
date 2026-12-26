@@ -1,45 +1,42 @@
 # Roadmap
 
-Order of work and release assignment for the open issues. Written 2026-10-31 with the move to the rolling release branch
-([ADR 0030](docs/adr/0030-rolling-release-branch.md)). Last release `v0.1.0-beta.216`. Work runs on `release/next`; the release pull request
-into `main` is the human review point, and each release has a GitHub milestone `M<nnn> <name>`. `/deliver --milestone M016` delivers
-the PBIs below in this order.
+Order of work for the open issues. Updated 2026-12-26. Work runs on `release/next` ([ADR 0030](docs/adr/0030-rolling-release-branch.md));
+the release pull request into `main` is the human review point, and each release has a GitHub milestone `M<nnn> <name>`. The last
+pre-release on that day was `v0.5.0-beta.120`.
 
-What was built so far, phase by phase, is in [docs/roadmap.md](docs/roadmap.md).
+What was built so far is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Where we are
 
-| Epic / Feature                                    | State                     | Note                                     |
-| ------------------------------------------------- | ------------------------- | ---------------------------------------- |
-| #842 Workshops and integrations                   | open: Features #843, #844 | milestone M016                           |
-| #843 Running a workshop                           | open: #845–#849           | starts with the snapshot decision (#845) |
-| #844 Integrations: a public REST API and webhooks | open: #850–#853           | starts with the API decision (#850)      |
+The work is Epic #939, Elysion 1.0. Epic #842 (workshops and integrations, milestone M016) is done.
 
-## 0.5.0 — Workshops and integrations
+| Feature                        | State on 2026-12-26                                 |
+| ------------------------------ | --------------------------------------------------- |
+| #940 Dependencies up to date   | done                                                |
+| #941 A more polished interface | done                                                |
+| #942 Collaboration for 1.0     | open; its PBIs in milestone M017 are done           |
+| #943 Ready to operate 1.0      | open: the release (#973); checks moved to after 1.0 |
 
-Milestone `M016 Workshops and integrations` (named `0.5.0` until 2026-11-12); it becomes `M016 Workshops and integrations (0.5.0)` when
-the release is tagged. `release/next` is cut from `main` at `3add5dc`.
+## M017 — Elysion 1.0
 
-| Order | Issue | Title                                                                  | Depends on / decision |
-| ----- | ----- | ---------------------------------------------------------------------- | --------------------- |
-| 1     | #871  | move to GravionLabs/skills                                             | — (supersedes #824)   |
-| 2     | #845  | decide how board snapshots are stored and restored                     | decision, ADR first   |
-| 2     | #848  | follow a person and present to the board                               | —                     |
-| 2     | #850  | decide the public API, its access tokens and webhooks                  | decision, ADR first   |
-| 3     | #846  | named and automatic snapshots of a board with a history panel          | #845                  |
-| 3     | #849  | a workshop agenda that runs the timer and moves everybody to the frame | #848                  |
-| 3     | #851  | personal access tokens with scopes                                     | #850                  |
-| 4     | #847  | restore a snapshot or open it as a new board                           | #846                  |
-| 4     | #852  | public REST API v1 with an OpenAPI description                         | #851, #846            |
-| 5     | #853  | signed webhooks for board and membership events                        | #852                  |
-| 6     | #889  | the Aspire dashboard replaces VictoriaLogs as the dev log viewer       | — (replaces #867)     |
-| 7     | #890  | one dev stack per worktree with its own name and ports                 | #889                  |
+| Order | Issue | Title                         | Depends on / decision                     |
+| ----- | ----- | ----------------------------- | ----------------------------------------- |
+| 1     | #973  | chore(release): release 1.0.0 | the owner merges the release pull request |
 
-The same order number means the PBIs do not depend on each other. Feature #843 closes with #845–#849, Feature #844 with #850–#853, and
-Epic #842 with both. #889 and #890 are developer tooling without a parent feature; the owner decided against an Aspire
-AppHost (#867, closed) and for the standalone Aspire dashboard ([ADR 0034](docs/adr/0034-aspire-dashboard-as-the-dev-log-viewer.md)).
+## M018 — After 1.0
+
+Moved out of 1.0, without an order among them:
+
+| Issue | Title                                                    | Needs              |
+| ----- | -------------------------------------------------------- | ------------------ |
+| #959  | the canvas and facilitation on touch devices and tablets | a tablet           |
+| #965  | decide the compatibility promise of 1.0                  | a decision, ADR    |
+| #967  | the Helm chart on a managed cluster                      | a cloud account    |
+| #970  | a screen reader pass                                     | NVDA and VoiceOver |
+| #908  | decide whether MiniStack emulates AWS                    | a decision         |
+| #1065 | diagrams from Cartouche on a board                       | a decision         |
 
 ## Later
 
-- **Checks by hand that CI cannot do:** a real Entra tenant, the Helm chart on a managed cluster, the weekly load workflow
-  ([docs/roadmap.md](docs/roadmap.md#what-is-next)).
+- Open bugs and PBIs without a milestone, and the decision on email notifications (#964), are on the
+  [project board](https://github.com/users/GravionLabs/projects/17).

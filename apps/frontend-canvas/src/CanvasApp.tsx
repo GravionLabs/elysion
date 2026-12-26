@@ -452,6 +452,9 @@ export function CanvasApp({
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  // The connection and the offline store of the current document, for what runs outside the effect that makes them.
+  const connectionRef = useRef<YjsWebsocketClient | null>(null);
+  const offlineWorkRef = useRef<OfflineWork | null>(null);
   // The same API as a state: the library hook below has to run again when the canvas is there.
   const [excalidrawApi, setExcalidrawApi] = useState<ExcalidrawImperativeAPI | null>(null);
   // The user's library (library-store.ts): loaded when the canvas is there, and the library the user chose on the library site
@@ -714,6 +717,7 @@ export function CanvasApp({
       onChange: (state) => offlineCallback.current?.(state),
       onDiscarded: () => noticeCallback.current?.(tRef.current.offlineDiscarded),
     });
+    offlineWorkRef.current = offlineWork;
     const client = new YjsWebsocketClient(url.toString(), doc, {
       onSynced: () => {
         void offlineWork.synced(connection.client?.generation ?? '');
@@ -793,6 +797,7 @@ export function CanvasApp({
     });
 
     connection.client = client;
+    connectionRef.current = client;
 
     const presence = new PresenceSync(
       client.awareness,
@@ -850,6 +855,8 @@ export function CanvasApp({
       presence.destroy();
       presenceRef.current = null;
       client.destroy();
+      connectionRef.current = null;
+      offlineWorkRef.current = null;
       offlineWork.destroy();
       binding.destroy();
       bindingRef.current = null;
@@ -865,6 +872,15 @@ export function CanvasApp({
     allVotedRef.current?.check();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, readOnly, voting]);
+
+  // A canvas that becomes writable after its first sync (the role was read late) does now what a writer does on a sync:
+  // brings back the work kept on the device (#735) and makes the map of the comments. The map only while the board is
+  // synced: one made during an outage can replace a map others commented on meanwhile; the next sync makes it.
+  useEffect(() => {
+    if (readOnly || connectionRef.current?.generation === undefined) return;
+    void offlineWorkRef.current?.writable();
+    if (docRef.current && connectionRef.current.isSynced) ensureComments(docRef.current);
+  }, [readOnly]);
 
   // A switch of the theme (the host's attribute, the system, Excalidraw's own toggle) maps the sticky notes of the scene again.
   useEffect(() => {

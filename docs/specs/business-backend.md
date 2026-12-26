@@ -334,7 +334,7 @@ Following a link adds the person's own membership with the link's role, or raise
 
 ## What a person keeps about a board
 
-Search, last opened and favorites (#730, [ADR 0019](../adr/0019-grouping-boards.md) option E). Two tables keyed by board and user, both cascading with the board: `BoardVisits` (`LastOpenedAt`) and `BoardFavorites` (`CreatedAt`). `POST /boards/{id}/open` (read role) records a visit and answers `204`; it writes at most once every five minutes per board and person (`BoardUserStateRepositoryDefaults.VisitInterval`), so reopening a board costs no write. `PUT` and `DELETE /boards/{id}/favorite` (read role, idempotent, `204`) set and remove the star. Nobody else sees either: they say nothing the board itself holds, so a viewer may have them. `GET /boards` and `GET /boards/{id}` carry `lastOpenedAt` and `isFavorite` for the caller. `GET /boards?query=` keeps the boards whose name contains the text, ignoring case (a blank value is no search).
+Search, last opened and favorites (#730, [ADR 0019](../adr/0019-grouping-boards.md) option E). Two tables keyed by board and user, both cascading with the board: `BoardVisits` (`LastOpenedAt`) and `BoardFavorites` (`CreatedAt`). `POST /boards/{id}/open` (read role) records a visit and answers `204`; it writes at most once every five minutes per board and person (`BoardUserStateRepositoryDefaults.VisitInterval`), so reopening a board costs no write. `PUT` and `DELETE /boards/{id}/favorite` (read role, idempotent, `204`) set and remove the star. Two requests that write the same first visit or star at the same moment (two tabs) both succeed and leave one row. Nobody else sees either: they say nothing the board itself holds, so a viewer may have them. `GET /boards` and `GET /boards/{id}` carry `lastOpenedAt` and `isFavorite` for the caller. `GET /boards?query=` keeps the boards whose name contains the text, ignoring case (a blank value is no search).
 
 ## Dot voting
 
@@ -398,7 +398,7 @@ service, an unreachable service or a timeout; logged without token or URL). "Sav
 state whatever the answer. The restore is not: `POST .../snapshots/{snapshotId}/restore` answers `503` (problem details) before
 anything is kept or restored when the answer is not `Saved` (without a realtime service the restore cannot run anyway), because a
 stale "Before restore" could not bring back the live edits the restore overwrites. After `Saved`, a board with no stored document is
-empty and the restore proceeds with no "Before restore". Not built yet: the restore and "open as new board" (#847).
+empty and the restore proceeds with no "Before restore".
 
 ## Public API and webhooks
 

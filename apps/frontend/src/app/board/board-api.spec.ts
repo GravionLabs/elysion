@@ -124,21 +124,27 @@ describe('BoardApi', () => {
       expect(await result).toBe('viewer');
     });
 
-    it("is null without a role (404), when the BFF fails, and for an id that is no stored board's", async () => {
+    it("is null without a role (404) and for an id that is no stored board's", async () => {
       const none = firstValueFrom(api.myRole(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 404, statusText: 'Not Found' });
       expect(await none).toBeNull();
 
+      expect(await firstValueFrom(api.myRole('default'))).toBeNull();
+      http.expectNone('/api/boards/default/membership/me');
+    });
+
+    it('fails when the BFF does, or cannot be reached', async () => {
       const failing = firstValueFrom(api.myRole(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 502, statusText: 'Bad Gateway' });
-      expect(await failing).toBeNull();
+      await expect(failing).rejects.toMatchObject({ status: 502 });
 
-      expect(await firstValueFrom(api.myRole('default'))).toBeNull();
-      http.expectNone('/api/boards/default/membership/me');
+      const offline = firstValueFrom(api.myRole(id));
+      http.expectOne(`/api/boards/${id}/membership/me`).error(new ProgressEvent('error'));
+      await expect(offline).rejects.toMatchObject({ status: 0 });
     });
   });
 

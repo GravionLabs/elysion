@@ -328,7 +328,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       if (room.clients.size > 0) {
         return;
       }
-      const result = await this.store.save(room.boardId, rebuilt, state.version);
+      const result = await this.store.save(room.boardId, rebuilt, state.version, 'compaction');
       if (!result.saved) {
         return; // another instance saved first; the next idle unload tries again
       }
