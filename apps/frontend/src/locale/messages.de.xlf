@@ -3511,6 +3511,15 @@
         <target>Du arbeitest offline. Deine Änderungen werden auf diesem Gerät gesichert und gesendet, sobald die Verbindung wieder da ist.</target>
       </segment>
     </unit>
+    <unit id="offline.notStored">
+      <notes>
+        <note category="location">src/app/board/offline-bar.html:12,14</note>
+      </notes>
+      <segment>
+        <source>Working offline. Your changes are kept only while this tab stays open and sent when the connection is back.</source>
+        <target>Du arbeitest offline. Deine Änderungen bleiben nur erhalten, solange dieser Tab geöffnet ist, und werden gesendet, sobald die Verbindung wieder da ist.</target>
+      </segment>
+    </unit>
     <unit id="offline.pending">
       <notes>
         <note category="location">src/app/board/offline-bar.html:11,14</note>
@@ -5616,8 +5625,8 @@
         <note category="location">src/app/topbar/top-bar.ts:216</note>
       </notes>
       <segment>
-        <source>No connection. Your changes are kept on this device and sent when it is back.</source>
-        <target>Keine Verbindung. Deine Änderungen bleiben auf diesem Gerät und werden gesendet, sobald sie wieder da ist.</target>
+        <source>No connection. Your changes are sent when it is back.</source>
+        <target>Keine Verbindung. Deine Änderungen werden gesendet, sobald sie wieder da ist.</target>
       </segment>
     </unit>
     <unit id="topbar.status.connecting.hint">

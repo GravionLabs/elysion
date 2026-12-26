@@ -144,7 +144,7 @@ export class Board {
   readonly syncStatus = signal<SyncStatus>('connecting');
 
   /** The outage the board is in (#735), from the element's `offline` event; `null` while connected or before the board was loaded. */
-  readonly outage = signal<{ since: number; pending: number } | null>(null);
+  readonly outage = signal<{ since: number; pending: number; stored: boolean } | null>(null);
 
   /** After an outage: how many changes were sent when the connection came back; shown for a few seconds. */
   readonly backSent = signal<number | null>(null);
@@ -487,6 +487,15 @@ export class Board {
     void this.#saveThumbnail();
   }
 
+  /** Closing the tab would lose changes that are neither sent nor stored on this device (#1083): the browser asks first. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    const outage = this.outage();
+    if (!outage || outage.stored || outage.pending === 0) return;
+    event.preventDefault();
+    event.returnValue = true; // browsers that do not look at preventDefault()
+  }
+
   @HostListener('document:visibilitychange')
   protected onVisibilityChange(): void {
     if (document.visibilityState === 'hidden') {
@@ -514,7 +523,8 @@ export class Board {
     this.#backTimer = null;
     if (state.offline && state.since !== null) {
       this.backSent.set(null);
-      this.outage.set({ since: state.since, pending: state.pending });
+      const { since, pending, stored } = state;
+      this.outage.set({ since, pending, stored });
       return;
     }
     const outage = this.outage();

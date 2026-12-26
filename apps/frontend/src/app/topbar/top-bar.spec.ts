@@ -72,7 +72,7 @@ describe('TopBar', () => {
 
     const chip = el().querySelector('[role="status"]') as HTMLElement;
     expect(chip.textContent).toContain('Offline');
-    expect(chip.title).toContain('kept on this device');
+    expect(chip.title).toContain('sent when it is back');
 
     fixture.componentRef.setInput('status', 'connected');
     await fixture.whenStable();
