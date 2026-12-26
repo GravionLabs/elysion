@@ -1,3 +1,4 @@
+using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
@@ -111,6 +112,7 @@ public static class RoomEndpoints
         IRoomRepository rooms,
         IBoardRepository boards,
         IUnitOfWork unitOfWork,
+        IAuditLog audit,
         CancellationToken cancellationToken)
     {
         var room = await rooms.FindForUpdateAsync(id, cancellationToken);
@@ -119,12 +121,17 @@ public static class RoomEndpoints
             return TypedResults.NotFound();
         }
 
-        foreach (var board in await boards.ListInRoomForUpdateAsync(id, cancellationToken))
+        var leaving = await boards.ListInRoomForUpdateAsync(id, cancellationToken);
+        foreach (var board in leaving)
         {
             board.RoomId = null;
         }
 
         rooms.Remove(room);
+        audit.Record(AuditActions.RoomDeleted,
+            AuditActions.Room,
+            id,
+            new { name = room.Name, boards = leaving.Count });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }
@@ -141,6 +148,7 @@ public static class RoomEndpoints
         IRoomRepository rooms,
         IUnitOfWork unitOfWork,
         ICurrentUser user,
+        IAuditLog audit,
         CancellationToken cancellationToken)
     {
         if (request is null)
@@ -172,7 +180,23 @@ public static class RoomEndpoints
             return TypedResults.NotFound();
         }
 
-        board.RoomId = request.RoomId;
+        if (board.RoomId != request.RoomId)
+        {
+            var from = board.RoomId is { } fromId ? await rooms.FindAsync(fromId, cancellationToken) : null;
+            var to = request.RoomId is { } toId ? await rooms.FindAsync(toId, cancellationToken) : null;
+            audit.Record(AuditActions.BoardMoved,
+                AuditActions.Board,
+                id,
+                new
+                {
+                    fromRoomId = board.RoomId,
+                    fromRoomName = from?.Name,
+                    toRoomId = request.RoomId,
+                    toRoomName = to?.Name,
+                });
+            board.RoomId = request.RoomId;
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(BoardDto.From(board));
     }

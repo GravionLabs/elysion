@@ -26,7 +26,7 @@ public sealed class AuditEntry
 
     public Guid? SubjectId { get; init; }
 
-    /// <summary>A small JSON object: ids, roles, names of groups and counts. Never a token, an email address or what is on a board.</summary>
+    /// <summary>A small JSON object: ids, roles, names of groups, rooms and boards, and counts. Never a token, an email address or what is on a board.</summary>
     public string? Details { get; init; }
 
     /// <summary>The request id of the structured logs (ADR 0025), so a log line and an entry find each other.</summary>

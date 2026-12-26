@@ -15,9 +15,9 @@
         <note category="location">src/app/admin/admin-audit.html:3,7</note>
       </notes>
       <segment>
-        <source> Who gave or took away access, newest first. An entry holds ids, roles and counts, never what is on a board.
+        <source> Who gave or took away access, newest first. An entry holds ids, names, roles and counts, never what is on a board.
 </source>
-        <target> Wer Zugriff gegeben oder genommen hat, neueste zuerst. Ein Eintrag enthält IDs, Rollen und Zahlen, nie den Inhalt eines Boards. </target>
+        <target> Wer Zugriff gegeben oder genommen hat, neueste zuerst. Ein Eintrag enthält IDs, Namen, Rollen und Zahlen, nie den Inhalt eines Boards. </target>
       </segment>
     </unit>
     <unit id="admin.audit.from">
@@ -1814,6 +1814,51 @@
       <segment>
         <source><ph id="0" equiv="actor" disp="actor"/> took a group out of the room</source>
         <target><ph id="0" equiv="actor" disp="actor"/> hat eine Gruppe aus dem Raum genommen</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.movedBetween">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:51</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> moved the board from the room <ph id="1" equiv="from" disp="from"/> to the room <ph id="2" equiv="to" disp="to"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board aus dem Raum <ph id="1" equiv="from" disp="from"/> in den Raum <ph id="2" equiv="to" disp="to"/> verschoben</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.movedIn">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:54</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> moved the board into the room <ph id="1" equiv="to" disp="to"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board in den Raum <ph id="1" equiv="to" disp="to"/> verschoben</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.movedOut">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:55</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> took the board out of the room <ph id="1" equiv="from" disp="from"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board aus dem Raum <ph id="1" equiv="from" disp="from"/> genommen</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.deleted">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:58</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> deleted the board <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/> gelöscht</target>
+      </segment>
+    </unit>
+    <unit id="audit.room.deleted">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:60</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> deleted the room <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/>; boards that left it: <ph id="2" equiv="boards" disp="text(entry, &apos;boards&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat den Raum <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/> gelöscht; Boards, die ihn verlassen haben: <ph id="2" equiv="boards" disp="text(entry, &apos;boards&apos;)"/></target>
       </segment>
     </unit>
     <unit id="audit.group.created">

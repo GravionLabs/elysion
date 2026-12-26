@@ -5,7 +5,7 @@ export interface AuditPerson {
 }
 
 /**
- * One line of the audit log (#669), as the BFF returns it. `details` is a small object (ids, roles, counts, group names): never a
+ * One line of the audit log (#669), as the BFF returns it. `details` is a small object (ids, roles, counts, names of groups, rooms and boards): never a
  * token, an email address or content.
  */
 export interface AuditEntry {
@@ -44,6 +44,20 @@ export function describeAuditEntry(entry: AuditEntry): string {
       return $localize`:@@audit.room.groupSet:${actor}:actor: gave the group ${text(entry, 'groupName')}:group: the role ${role}:role:`;
     case 'room.group_role_removed':
       return $localize`:@@audit.room.groupRemoved:${actor}:actor: took a group out of the room`;
+    case 'board.moved': {
+      const from = text(entry, 'fromRoomName');
+      const to = text(entry, 'toRoomName');
+      if (from && to) {
+        return $localize`:@@audit.board.movedBetween:${actor}:actor: moved the board from the room ${from}:from: to the room ${to}:to:`;
+      }
+      return to
+        ? $localize`:@@audit.board.movedIn:${actor}:actor: moved the board into the room ${to}:to:`
+        : $localize`:@@audit.board.movedOut:${actor}:actor: took the board out of the room ${from}:from:`;
+    }
+    case 'board.deleted':
+      return $localize`:@@audit.board.deleted:${actor}:actor: deleted the board ${text(entry, 'name')}:name:`;
+    case 'room.deleted':
+      return $localize`:@@audit.room.deleted:${actor}:actor: deleted the room ${text(entry, 'name')}:name:; boards that left it: ${text(entry, 'boards')}:boards:`;
     case 'group.created':
       return $localize`:@@audit.group.created:${actor}:actor: created the group ${text(entry, 'name')}:name:`;
     case 'group.renamed':

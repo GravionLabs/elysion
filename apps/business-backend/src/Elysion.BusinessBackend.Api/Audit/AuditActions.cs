@@ -15,6 +15,18 @@ public static class AuditActions
     public const string RoomGroupRoleSet = "room.group_role_set";
     public const string RoomGroupRoleRemoved = "room.group_role_removed";
 
+    /// <summary>
+    /// A board was put into a room, moved to another one or taken out; subject: the board; details: <c>fromRoomId</c>,
+    /// <c>fromRoomName</c>, <c>toRoomId</c>, <c>toRoomName</c> (null when it was or is in no room).
+    /// </summary>
+    public const string BoardMoved = "board.moved";
+
+    /// <summary>A board was deleted; subject: the board; details: <c>name</c>.</summary>
+    public const string BoardDeleted = "board.deleted";
+
+    /// <summary>A room was deleted, its boards left it; subject: the room; details: <c>name</c>, <c>boards</c> (how many left).</summary>
+    public const string RoomDeleted = "room.deleted";
+
     public const string GroupCreated = "group.created";
     public const string GroupRenamed = "group.renamed";
     public const string GroupLinked = "group.linked";

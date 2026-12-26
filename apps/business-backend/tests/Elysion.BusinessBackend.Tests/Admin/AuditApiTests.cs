@@ -189,6 +189,69 @@ public class AuditApiTests
         (await editor.GetAsync($"/rooms/{_room.Id}/history")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    // ------------------------------------------------------------ boards and rooms that move or go
+
+    [Test]
+    public async Task Moving_a_board_is_an_entry_with_the_room_it_left_and_the_one_it_entered()
+    {
+        using var owner = As("owner");
+        var other = (await (await owner.PostAsync("/rooms", Json(new { name = "Other" })))
+            .Content.ReadFromJsonAsync<RoomDto>())!;
+        var steps = new Guid?[] { _room.Id, other.Id, other.Id, null };
+        for (var i = 0; i < steps.Length; i++)
+        {
+            _time.Now = Start.AddMinutes(i);
+            (await owner.PutAsync($"/boards/{_board.Id}/room", Json(new { roomId = steps[i] })))
+                .StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var entries = await History($"/boards/{_board.Id}/history");
+
+        entries.Count.ShouldBe(3); // the move into the room it is in already is none
+        entries.ShouldAllBe(e => e.Action == AuditActions.BoardMoved && e.SubjectType == "board"
+            && e.SubjectId == _board.Id && e.Actor!.DisplayName == "owner");
+        var rooms = entries.Reverse()
+            .Select(e => e.Details!.Value)
+            .Select(d => (d.GetProperty("fromRoomId").GetString(), d.GetProperty("fromRoomName").GetString(),
+                d.GetProperty("toRoomId").GetString(), d.GetProperty("toRoomName").GetString()));
+        rooms.ShouldBe([
+            (null, null, _room.Id.ToString(), "Team"),
+            (_room.Id.ToString(), "Team", other.Id.ToString(), "Other"),
+            (other.Id.ToString(), "Other", null, null)
+        ]);
+    }
+
+    [Test]
+    public async Task Deleting_a_board_is_an_entry_that_outlives_it()
+    {
+        using var owner = As("owner");
+        (await owner.DeleteAsync($"/boards/{_board.Id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var entry = (await Audit($"?subject={_board.Id}")).Items.Single();
+
+        entry.Action.ShouldBe(AuditActions.BoardDeleted);
+        entry.SubjectType.ShouldBe("board");
+        entry.Actor!.DisplayName.ShouldBe("owner");
+        entry.Details!.Value.GetProperty("name").GetString().ShouldBe("Retro");
+    }
+
+    [Test]
+    public async Task Deleting_a_room_is_an_entry_with_the_number_of_boards_that_left_it()
+    {
+        using var owner = As("owner");
+        await owner.PutAsync($"/boards/{_board.Id}/room", Json(new { roomId = _room.Id }));
+        _time.Now = Start.AddMinutes(1);
+        (await owner.DeleteAsync($"/rooms/{_room.Id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var entry = (await Audit($"?subject={_room.Id}")).Items.Single();
+
+        entry.Action.ShouldBe(AuditActions.RoomDeleted);
+        entry.SubjectType.ShouldBe("room");
+        entry.Actor!.DisplayName.ShouldBe("owner");
+        entry.Details!.Value.GetProperty("name").GetString().ShouldBe("Team");
+        entry.Details!.Value.GetProperty("boards").GetInt32().ShouldBe(1);
+    }
+
     [Test]
     public async Task A_refused_change_leaves_no_entry()
     {
