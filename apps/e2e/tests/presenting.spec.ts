@@ -2,6 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
   USER_B,
+  canvasSynced,
   createBoard,
   deleteBoardsNamed,
   elementCount,
@@ -64,6 +65,8 @@ const menuItem = async (page: Page, name: string) => {
 };
 
 test('a board shared with a second person, who is on it', async () => {
+  // Before A's app loads, so that the canvas's timers run on Playwright's clock (the next test moves it).
+  await a.clock.install();
   await openBoardList(a);
   const url = await createBoard(a, BOARD);
   await a.getByRole('button', { name: /^Share/ }).click();
@@ -96,10 +99,10 @@ test('B follows A by a click on the avatar, and stops with Esc', async () => {
 });
 
 test('A presents, B follows without asking, steps out and comes back', async () => {
-  // Time itself is under test here: 1.5 s after it opened a board, a canvas removes a presentation that no other tab of its
-  // person keeps alive, also one this tab has just started. Nothing on the page says that the check has run.
-  // oxlint-disable-next-line no-restricted-properties -- see above
-  await a.waitForTimeout(1500);
+  // 1.5 s after its first sync, a canvas removes a presentation of its person that no other tab of them keeps alive, also
+  // one this tab has started in that time. A presents after that check: the sync starts the timer, the clock runs it.
+  await canvasSynced(a);
+  await a.clock.runFor(1500);
   await menuItem(a, 'Start presenting');
   await expect(a.getByRole('status').filter({ hasText: 'You are presenting' })).toBeVisible();
   await expect(b.getByRole('status').filter({ hasText: 'Following' })).toHaveText(
