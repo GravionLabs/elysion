@@ -27,6 +27,8 @@ describe('the built site', () => {
   const html = (page: string) => readFileSync(join(out, page), 'utf8');
 
   beforeAll(async () => {
+    // `public/` is git-ignored: a fresh checkout has neither the icon nor the OpenAPI document the pages link to.
+    await promisify(execFile)(process.execPath, [join(site, 'scripts/prepare.mjs')]);
     await promisify(execFile)(process.execPath, [astro, 'build', '--outDir', out], {
       cwd: site,
       env: { ...process.env, SITE_BASE: '/elysion/' },
