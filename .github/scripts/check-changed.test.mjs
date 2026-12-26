@@ -250,6 +250,36 @@ describe('the gate pnpm check:changed', () => {
     assert.match(ran, /--filter one --filter two --if-present run lint$/m);
   });
 
+  it('builds the site for a deleted file, as git reports it', posixOnly, () => {
+    const { write, git, gate } = repository('deleted');
+    write('apps/site/package.json', JSON.stringify({ name: '@elysion/site' }));
+    write('infra/gone.sh', 'true\n');
+    git('add', '-A');
+    git('commit', '-qm', 'site');
+    git('rm', '-q', 'infra/gone.sh');
+
+    const { ran } = gate(['--base=HEAD']);
+
+    assert.match(ran, /--filter @elysion\/site --if-present run build$/m);
+    assert.doesNotMatch(ran, /--filter one/);
+  });
+
+  it('compares with DELIVER_BASE, else with main, and takes no unknown argument', posixOnly, () => {
+    const { write, git, gate } = repository('default-base');
+    git('switch', '-qc', 'work');
+    write('apps/one/a.ts', 'export const a = 1;\n');
+    git('commit', '-qam', 'change');
+
+    assert.match(gate([]).out, /1 changed file\(s\) against main$/m);
+    assert.match(
+      gate(['--no-cache'], { DELIVER_BASE: 'work' }).out,
+      /0 changed file\(s\) against work$/m,
+    );
+    const unknown = gate(['--bsae=main']);
+    assert.equal(unknown.status, 2);
+    assert.equal(unknown.ran, '');
+  });
+
   it('runs everything when the base is missing', posixOnly, () => {
     const { gate } = repository('no-base');
 
