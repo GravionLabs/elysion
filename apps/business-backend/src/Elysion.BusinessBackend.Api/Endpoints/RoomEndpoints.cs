@@ -50,15 +50,7 @@ public static class RoomEndpoints
         CancellationToken cancellationToken)
     {
         var all = await rooms.ListVisibleToAsync(user.Id, cancellationToken);
-        var dtos = new List<RoomDto>(all.Count);
-        foreach (var room in all)
-        {
-            // Visible means the caller has a role; the fallback only keeps the compiler honest.
-            var role = await rooms.GetRoleAsync(room.Id, user.Id, cancellationToken) ?? BoardRole.Viewer;
-            dtos.Add(RoomDto.From(room, role));
-        }
-
-        return TypedResults.Ok<IReadOnlyList<RoomDto>>(dtos);
+        return TypedResults.Ok<IReadOnlyList<RoomDto>>(all.Select(r => RoomDto.From(r.Room, r.Role)).ToList());
     }
 
     private static async Task<Results<Created<RoomDto>, ValidationProblem>> Create(

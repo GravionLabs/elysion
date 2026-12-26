@@ -2,14 +2,21 @@ using Elysion.BusinessBackend.Api.Entities;
 
 namespace Elysion.BusinessBackend.Api.Data.Repositories;
 
+/// <summary>A room and the role one user has in it. The room is a copy that is not tracked.</summary>
+public sealed record RoomWithRole(Room Room, BoardRole Role);
+
 /// <summary>
 /// Rooms. Reads return detached copies unless the name says otherwise; <see cref="Add"/> and <see cref="Remove"/>
 /// only stage a change, <see cref="IUnitOfWork.SaveChangesAsync"/> commits it.
 /// </summary>
 public interface IRoomRepository
 {
-    /// <summary>The rooms a user owns or is a member of, by name; a room of other people is not in the list.</summary>
-    Task<IReadOnlyList<Room>> ListVisibleToAsync(Guid userId, CancellationToken cancellationToken);
+    /// <summary>
+    /// The rooms a user owns or is a member of, directly or through a group, by name, each with the user's role
+    /// in it (as <see cref="GetRoleAsync"/> answers it); a room of other people is not in the list. The number of
+    /// queries does not grow with the number of rooms.
+    /// </summary>
+    Task<IReadOnlyList<RoomWithRole>> ListVisibleToAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// The user's role in a room, or null when they have none (not a member, or no such room). The room's creator
