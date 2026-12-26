@@ -37,7 +37,7 @@
         class="menu-button import-button"
         title="Import an .excalidraw file or a PDF into this board"
         i18n-title="@@topbar.import-title"
-        (click)="importInput.click(); open.set(false)"
+        (click)="importInput.click(); pickImport()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 15V3m0 0L8 7m4-4 4 4M5 20h14" />

@@ -2,8 +2,10 @@
 <div class="backdrop" (click)="close()">
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- only stops a click inside from reaching the backdrop -->
   <div
+    #panel
     class="dialog"
     role="dialog"
+    tabindex="-1"
     aria-modal="true"
     aria-labelledby="share-title"
     (click)="$event.stopPropagation()"

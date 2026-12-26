@@ -172,6 +172,13 @@ test('the menus and dialogs work with the keyboard and give the focus back', asy
   await expect(dialog).toBeVisible();
   // The focus is inside the dialog, and Escape closes it and returns the focus to the button.
   await expect(dialog.locator(':focus')).toHaveCount(1);
+  // Tab and Shift+Tab stay inside (#1087): more presses than the dialog has controls, both ways round.
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let press = 0; press < 30; press++) {
+      await a.keyboard.press(key);
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+    }
+  }
   await a.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(share).toBeFocused();

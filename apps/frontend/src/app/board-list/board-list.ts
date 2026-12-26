@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
-import type { ElementRef } from '@angular/core';
 import {
   Component,
+  ElementRef,
   HostListener,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -15,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
+import { keepFocusInside } from '../shared/focus-trap';
 import { SessionService } from '../auth/session.service';
 import { UserMenu } from '../topbar/user-menu';
 import { ThemeService } from '../theme/theme.service';
@@ -137,6 +140,8 @@ export interface MoveOption {
 export class BoardList {
   protected readonly session = inject(SessionService);
   readonly #api = inject(BoardApi);
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly #injector = inject(Injector);
   readonly #roomApi = inject(RoomApi);
   readonly #templateApi = inject(TemplateApi);
   readonly #router = inject(Router);
@@ -326,6 +331,7 @@ export class BoardList {
   protected readonly moveMenuFor = signal<string | null>(null);
   protected readonly draggingId = signal<string | null>(null);
 
+  private readonly createDialog = viewChild<ElementRef<HTMLElement>>('createDialog');
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
   private readonly renameInput = viewChild<ElementRef<HTMLInputElement>>('renameInput');
 
@@ -549,10 +555,34 @@ export class BoardList {
   protected cancelCreate(): void {
     if (this.createState() !== 'saving') {
       this.createState.set('closed');
-      // The button that opened the dialog gets the focus back (WCAG 2.4.3).
-      if (this.#createOpener instanceof HTMLElement && this.#createOpener.isConnected) {
-        this.#createOpener.focus();
-      }
+      // The button that opened the dialog gets the focus back (WCAG 2.4.3), once the page is drawn again: the template buttons
+      // of the empty page are disabled while the dialog is open, and "Create your first board" is taken away and comes back.
+      afterNextRender(
+        () => {
+          const opener = this.#createOpener;
+          const target =
+            opener instanceof HTMLElement && opener.isConnected
+              ? opener
+              : (this.#host.nativeElement.querySelector<HTMLElement>('.create-first') ??
+                this.#host.nativeElement.querySelector<HTMLElement>('.new-board'));
+          target?.focus();
+        },
+        { injector: this.#injector },
+      );
+    }
+  }
+
+  // On the document, not on the dialog: after a create that failed the focus is on the page.
+  @HostListener('document:keydown', ['$event'])
+  protected keepCreateDialogKeys(event: KeyboardEvent): void {
+    const dialog = this.createDialog()?.nativeElement;
+    if (!dialog) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      this.cancelCreate();
+    } else {
+      keepFocusInside(event, dialog);
     }
   }
 

@@ -364,6 +364,30 @@ describe('BoardList', () => {
     expect(el().querySelector('[role="alert"]')).toBeNull();
   });
 
+  describe('the focus after the New board dialog is closed', () => {
+    const closeFrom = async (selector: string) => {
+      await respondWith([]);
+      http.match((r) => r.url.endsWith('/templates')).forEach((r) => r.flush(TEMPLATES));
+      await fixture.whenStable();
+      document.body.appendChild(el());
+      (el().querySelector(selector) as HTMLElement).focus();
+      await click(selector);
+      http.match((r) => r.url.endsWith('/templates')).forEach((r) => r.flush(TEMPLATES));
+      await click('.create [type="button"]');
+    };
+
+    afterEach(() => el().remove());
+
+    it.each(['.new-board', '.create-first', '.empty-template'])(
+      'goes back to what opened it: %s',
+      async (selector) => {
+        await closeFrom(selector);
+
+        expect(document.activeElement).toBe(el().querySelector(selector));
+      },
+    );
+  });
+
   describe('creating a board', () => {
     beforeEach(async () => {
       await respondWith([board('b1', 'Retro')]);
@@ -403,6 +427,31 @@ describe('BoardList', () => {
 
       (el().querySelector('.backdrop') as HTMLElement).click();
       await fixture.whenStable();
+      expect(el().querySelector('form')).toBeNull();
+    });
+
+    it('keeps Tab and Shift+Tab inside the dialog', async () => {
+      document.body.appendChild(el());
+      const input = el().querySelector('#board-name') as HTMLElement;
+      const blank = radios()[0];
+      const tab = (shiftKey = false) =>
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+        );
+
+      // The templates are one stop, the last one: the chosen tile.
+      blank.focus();
+      tab();
+      expect(document.activeElement).toBe(input);
+      tab(true);
+      expect(document.activeElement).toBe(blank);
+      el().remove();
+    });
+
+    it('closes with Escape also when the focus has fallen to the page', async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
       expect(el().querySelector('form')).toBeNull();
     });
 

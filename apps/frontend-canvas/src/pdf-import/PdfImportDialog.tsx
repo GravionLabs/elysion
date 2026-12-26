@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import { keepFocusInside } from '../focus-trap';
 import { useI18n } from '../i18n';
 import { insertPdfPages } from './insert-pdf';
 import { DEFAULT_WIDTH, MAX_PDF_PAGES, WIDTH_CHOICES } from './pdf-pages';
@@ -129,15 +130,44 @@ export default function PdfImportDialog({ file, api, onDone }: Props) {
     abort.current.abort();
     onDone(0);
   };
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
+
+  // The focus goes into the dialog and back to where it was when the dialog is gone (WCAG 2.4.3).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [opener] = useState(() => document.activeElement);
+  useEffect(() => {
+    dialogRef.current?.focus();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [opener]);
+
+  // On the document: a button that is disabled by the import leaves the focus on the page. In the capture phase, so that the
+  // key does nothing on the board behind the dialog.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelRef.current();
+      } else if (dialogRef.current) {
+        keepFocusInside(event, dialogRef.current);
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
 
   return (
     <div className="elysion-pdf-backdrop" role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="elysion-pdf-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="elysion-pdf-title"
-        onKeyDown={(event) => event.key === 'Escape' && cancel()}
       >
         <h2 id="elysion-pdf-title">{t.pdfTitle(file.name)}</h2>
         {pdf === null ? (
