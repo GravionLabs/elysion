@@ -112,7 +112,7 @@ describe('the selection of check:changed', () => {
     'scripts/check-changed.mjs',
     'scripts/check-changed-rules.mjs',
     '.github/scripts/check-changed.test.mjs',
-    'apps/new-service/src/main.ts',
+    'apps/unknown-app/src/main.ts',
     'tools/thing.py',
   ]) {
     it(`runs everything for ${path}`, () => {
