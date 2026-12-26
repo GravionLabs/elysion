@@ -16,6 +16,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
+  // A test that passed only on its retry fails the run in CI (#1108): the retry is there for its trace, not to hide it.
+  failOnFlakyTests: !!process.env.CI,
   // In CI the run stops after 5 failed tests: a broken base made every pull request wait 30+ minutes for red
   // (the tests run to the end, each failure twice up to its timeout). Locally there is no limit.
   maxFailures: process.env.CI ? 5 : undefined,

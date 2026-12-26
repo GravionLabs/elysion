@@ -156,8 +156,14 @@ test('a viewer cannot drop an image', async () => {
   await openBoard(b, boardUrl);
 
   await send(b, 'drop', [file('nope.png', 'image/png', makePng(50, 50))]);
-  await b.waitForTimeout(1500);
+  // A drops a picture after B did. Once it has been read, uploaded and synced to B, a picture of B's own drop (which would
+  // only have to be read) would be on B's board as well.
+  const before = new Set((await images(a)).map((element) => element.id));
+  await send(a, 'drop', [file('after.png', 'image/png', makePng(50, 50))]);
+  await expect.poll(async () => (await images(a)).length).toBe(5);
+  const added = (await images(a)).find((element) => !before.has(element.id))!;
+  await expect.poll(async () => (await images(b)).map((element) => element.id)).toContain(added.id);
 
-  expect((await images(b)).length).toBe(4);
-  expect((await images(a)).length).toBe(4);
+  expect((await images(b)).length).toBe(5);
+  expect((await images(a)).length).toBe(5);
 });

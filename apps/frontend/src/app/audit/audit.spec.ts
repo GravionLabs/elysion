@@ -28,6 +28,27 @@ describe('describeAuditEntry', () => {
       'Ada gave the group Staff the role Editor',
     ],
     ['room.group_role_removed', { groupId: 'g' }, 'Ada took a group out of the room'],
+    [
+      'board.moved',
+      { fromRoomName: 'Team', toRoomName: 'Ops' },
+      'Ada moved the board from the room Team to the room Ops',
+    ],
+    [
+      'board.moved',
+      { fromRoomName: null, toRoomName: 'Ops' },
+      'Ada moved the board into the room Ops',
+    ],
+    [
+      'board.moved',
+      { fromRoomName: 'Team', toRoomName: null },
+      'Ada took the board out of the room Team',
+    ],
+    ['board.deleted', { name: 'Retro' }, 'Ada deleted the board Retro'],
+    [
+      'room.deleted',
+      { name: 'Team', boards: 0 },
+      'Ada deleted the room Team; boards that left it: 0',
+    ],
     ['group.created', { name: 'Staff' }, 'Ada created the group Staff'],
     ['group.renamed', { from: 'A', to: 'B' }, 'Ada renamed the group from A to B'],
     ['group.linked', { externalId: 'x' }, 'Ada linked the group to the identity provider'],
@@ -55,7 +76,11 @@ describe('describeAuditEntry', () => {
   });
 
   it('names an unknown person and an unknown action', () => {
-    const lost = { ...entry('member.added', { role: 'Viewer' }), actor: null, target: null };
+    const lost = {
+      ...entry('member.added', { role: 'Viewer' }),
+      actor: null,
+      target: null,
+    };
     expect(describeAuditEntry(lost)).toBe('Somebody gave a person the role Viewer');
     expect(describeAuditEntry(entry('something.new'))).toBe('Ada: something.new');
   });

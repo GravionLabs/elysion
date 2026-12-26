@@ -134,7 +134,7 @@ People who administer the instance (they have the role `elysion-admin` at the id
 - **Hand over:** for a deactivated person who owns boards or rooms, **Hand over** gives all of them to somebody else, who becomes their owner; the person who left
   keeps nothing, and you get no role either.
 - **Audit:** who gave or took away access, newest first, with the person who did it. Click a board, room, group or person in a row to
-  filter by it, or choose a time span. An entry holds ids, roles and counts, never what is on a board. Entries are kept for a year
+  filter by it, or choose a time span. An entry holds ids, names, roles and counts, never what is on a board. Entries are kept for a year
   (`AUDIT_RETENTION_DAYS`).
 
 Everybody else who types the address sees "You are not an administrator".

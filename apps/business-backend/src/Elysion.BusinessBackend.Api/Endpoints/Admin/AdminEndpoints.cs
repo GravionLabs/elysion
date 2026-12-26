@@ -461,7 +461,7 @@ public static class AdminEndpoints
 
     /// <summary>
     /// The audit log of the instance (#669), newest first: <c>subject</c> (what it is about), <c>actor</c> (who did it), <c>from</c>
-    /// (inclusive) and <c>to</c> (exclusive) as dates or date-times. Only ids, roles and counts are in an entry, never content.
+    /// (inclusive) and <c>to</c> (exclusive) as dates or date-times. Only ids, names, roles and counts are in an entry, never content.
     /// </summary>
     private static async Task<Ok<PagedResult<AuditEntryDto>>> ListAudit(Guid? subject,
         Guid? actor,

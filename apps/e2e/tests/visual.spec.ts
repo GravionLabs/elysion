@@ -1,8 +1,11 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
+  canvasSynced,
   createBoard,
   deleteBoardsNamed,
+  elementCount,
+  emailOf,
   login,
   openBoard,
   openBoardList,
@@ -101,6 +104,32 @@ async function openAgenda(page: Page, menu = 'Canvas menu'): Promise<Locator> {
   return panel;
 }
 
+/** Waits until the template cards in view have drawn their pictures (a card out of view draws none yet). */
+async function previewsDrawn(page: Page): Promise<void> {
+  const previews = page.locator('app-template-preview');
+  await expect(previews.first()).toBeAttached();
+  await expect
+    .poll(() =>
+      previews.evaluateAll(async (hosts) => {
+        const drawn = await Promise.all(
+          hosts.map(
+            (host) =>
+              new Promise<boolean>((resolve) => {
+                const observer = new IntersectionObserver(([entry]) => {
+                  observer.disconnect();
+                  const image = host.querySelector('img');
+                  resolve(!entry?.isIntersecting || (!!image?.complete && image.naturalWidth > 0));
+                });
+                observer.observe(host.parentElement ?? host);
+              }),
+          ),
+        );
+        return drawn.every(Boolean);
+      }),
+    )
+    .toBe(true);
+}
+
 const shot = (page: Page, name: string) =>
   expect(page).toHaveScreenshot(`${name}.png`, {
     animations: 'disabled',
@@ -177,12 +206,12 @@ for (const theme of THEMES) {
       .click();
     await a.getByRole('textbox', { name: 'Board name' }).fill(BOARD_A);
     await expect(a.getByRole('dialog')).toBeVisible();
-    await a.waitForTimeout(500); // the template previews draw
+    await previewsDrawn(a);
     await shot(a, `new-board-dialog-${theme}`);
     await a.getByRole('button', { name: 'Create' }).click();
     await expect(a).toHaveURL(/\/board\/[0-9a-f-]+$/);
     await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-    await a.waitForTimeout(1500);
+    await canvasSynced(a);
 
     // The board page: the top bar and the menus; the board is empty, canvas drawings are not compared.
     await shot(a, `board-${theme}`);
@@ -191,7 +220,8 @@ for (const theme of THEMES) {
     await a.keyboard.press('Escape');
     await a.getByRole('button', { name: /^Share/ }).click();
     await expect(a.getByRole('dialog')).toBeVisible();
-    await a.waitForTimeout(500);
+    const members = a.getByRole('dialog').getByRole('region', { name: 'Members' });
+    await expect(members.getByText(emailOf(USER_A))).toBeVisible();
     await shot(a, `share-dialog-${theme}`);
     await a.keyboard.press('Escape');
 
@@ -232,7 +262,8 @@ test('a board with a comment thread, an agenda and an ended voting, and one with
     .click();
   await expect(a.getByRole('button', { name: 'Delete room' })).toBeVisible();
   workshopUrl = await createBoard(a, BOARD_WORKSHOP, 'Retrospective');
-  await a.waitForTimeout(3000); // the template is applied by this browser
+  // The template is applied by this browser.
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(0);
   await openBoard(a, workshopUrl);
   await a.mouse.dblclick(FIRST_NOTE.x, FIRST_NOTE.y);
   await a.keyboard.type(NOTE_TEXT);
@@ -319,8 +350,11 @@ for (const theme of THEMES) {
     const history = a.getByRole('complementary', { name: 'History' });
     await expect(history.getByText('Before the break')).toBeVisible();
     await expect(history.getByText('Loading', { exact: false })).toHaveCount(0);
-    await a.waitForTimeout(1000); // the preview picture is drawn
-    // The time and the size differ from run to run: "<time> · by dev1 · 0 elements · <size>".
+    // The preview has arrived: its picture, or the text that says there is none.
+    await expect(
+      history.locator('.elysion-history__preview').locator('img, span:not(:empty)'),
+    ).toBeVisible();
+    // The time and the size differ from run to run: "<time> · by dev1 · <size>".
     await history.locator('.elysion-history__meta').evaluateAll((lines) => {
       for (const line of lines) {
         const parts = (line.textContent ?? '').split(' · ');
@@ -371,7 +405,7 @@ test('the agenda panel in German', async ({ browser }) => {
     await german.emulateMedia({ reducedMotion: 'reduce' });
     await german.goto(workshopUrl);
     await expect(german.getByText('Verbunden', { exact: true })).toBeVisible();
-    await german.waitForTimeout(1500);
+    await canvasSynced(german);
     await partShot(await openAgenda(german, 'Canvas-Menü'), 'agenda-panel-german');
   } finally {
     await german.context().close();

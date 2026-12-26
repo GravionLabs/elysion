@@ -66,6 +66,44 @@ async function outage(during: () => Promise<void>) {
   await expect(b.getByText('Connected', { exact: true })).toBeVisible({ timeout: 90_000 });
 }
 
+/** Lets the 5 second token of a connection run out. */
+async function outliveToken(page: Page) {
+  // Time itself is under test: the token runs out by the server's clock. Nothing on the page shows it, and Playwright's
+  // clock only moves the browser's.
+  // oxlint-disable-next-line no-restricted-properties -- time itself is under test (see above)
+  await page.waitForTimeout(8_000);
+}
+
+/**
+ * Whether the store on the device holds the element. A read runs after the writes asked for before it, so what was written
+ * before this call is committed when it answers.
+ */
+const storedOnDevice = (page: Page, id: string) =>
+  page.evaluate(async (elementId) => {
+    for (const { name } of await indexedDB.databases()) {
+      if (!name?.startsWith('elysion-board:')) continue;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        if (!db.objectStoreNames.contains('updates')) continue;
+        const updates = await new Promise<Uint8Array[]>((resolve, reject) => {
+          const request = db.transaction('updates').objectStore('updates').getAll();
+          request.onsuccess = () => resolve(request.result as Uint8Array[]);
+          request.onerror = () => reject(request.error);
+        });
+        if (updates.some((update) => new TextDecoder().decode(update).includes(elementId))) {
+          return true;
+        }
+      } finally {
+        db.close();
+      }
+    }
+    return false;
+  }, id);
+
 test.beforeAll(async ({ browser }) => {
   // A WS token that lives for 5 seconds (the BFF is the only one that reads it).
   await compose(['up', '-d', '--no-deps', 'bff'], { WS_TOKEN_TTL_SECONDS: '5' });
@@ -111,13 +149,13 @@ test('what one person draws during an outage reaches the other when the service 
 
 test('a token that has run out ends neither an open connection nor a reconnect', async () => {
   // The token of this connection is past its 5 seconds: the connection stays up and keeps carrying changes.
-  await a.waitForTimeout(8_000);
+  await outliveToken(a);
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
   await drawRectangle(a, 720, 150);
   await bothSee(4);
 
   await outage(async () => {
-    await a.waitForTimeout(8_000); // longer than a token lives
+    await outliveToken(a);
   });
 
   await bothSee(4);
@@ -187,9 +225,11 @@ test('both people change the same text during an outage and have the same text w
 
 test('a tab that is reloaded during an outage keeps what was drawn, and sends it when the service is back (#735)', async () => {
   await outage(async () => {
+    const before = new Set((await boardElements(a)).map((element) => element.id));
     await drawRectangle(a, 620, 450);
     expect(await elementCount(a)).toBe(7);
-    await a.waitForTimeout(1500); // the change is written to the device
+    const drawn = (await boardElements(a)).find((element) => !before.has(element.id))!;
+    await expect.poll(() => storedOnDevice(a, drawn.id)).toBe(true); // the change is written to the device
     await a.reload(); // the service is still down: the page comes up without the board
   });
 
