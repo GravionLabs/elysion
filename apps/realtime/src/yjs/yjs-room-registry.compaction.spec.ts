@@ -96,6 +96,17 @@ describe('compaction of an idle board (ADR 0026)', () => {
     );
   });
 
+  it('saves the rebuilt document with the reason compaction, and every other save without one', async () => {
+    const save = vi.spyOn(store, 'save');
+    const a = instance(bus, store);
+    await drawAndLeave(a);
+    expect(save.mock.calls.map((call) => call[3])).toEqual([undefined]);
+
+    await settle(2_000);
+
+    expect(save.mock.calls.map((call) => call[3])).toEqual([undefined, 'compaction']);
+  });
+
   it('serves the rebuilt document to the next client, and it saves nothing by itself', async () => {
     const a = instance(bus, store);
     await drawAndLeave(a);
