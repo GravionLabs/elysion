@@ -75,7 +75,9 @@ by different people are merged without conflicts, even when two people edit the 
 
 If the connection to the board is lost, keep working: the status in the top bar says **Offline**, and after a few seconds a bar tells you that your changes
 are **saved on this device** and sent when the connection is back. If you close or reload the tab in the meantime they are still there: open the board again
-when you are online and they are sent. When the connection is back the bar says how many changes were sent; two people who changed the same thing are merged
+when you are online and they are sent. Where the browser does not let Elysion store anything (some private windows, blocked storage), the bar says instead
+that your changes are **kept only while this tab stays open**: do not close or reload it, or leave the board, before the connection is back. The browser asks
+before the tab is closed while such changes are waiting. When the connection is back the bar says how many changes were sent; two people who changed the same thing are merged
 without a question. After five minutes the bar offers **Download a copy** of the board as a file, if you would rather keep one yourself. The copy on your device
 is removed when you log out; on a shared computer, log out when you are done.
 

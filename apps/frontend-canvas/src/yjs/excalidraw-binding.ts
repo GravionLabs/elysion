@@ -10,6 +10,7 @@ import type {
 import type * as Y from 'yjs';
 import { sceneToStored, storedToScene, recolor, wouldRecolor } from '../sticky-dark.js';
 import { type FileReference, type FileStore, blobToDataUrl, dataUrlToBlob } from './files.js';
+import { en } from '../i18n';
 
 const ELEMENTS_MAP_KEY = 'elements';
 const FILES_MAP_KEY = 'files';
@@ -24,8 +25,13 @@ export interface BindingOptions {
   onLimit?: () => void;
   /** Where the bytes of images live; read at every use, so a store the host sets later is used. Without one, images stay local. */
   fileStore?: () => FileStore | undefined;
-  /** A file could not be stored or loaded. */
+  /**
+   * A file could not be stored or loaded. The message is the person's to read: the one of the store's refused `put`, else
+   * one of {@link BindingOptions.messages}.
+   */
   onError?: (error: Error) => void;
+  /** Words for the errors the binding makes itself, read at every use; English when not given. */
+  messages?: () => { imageNotStored: string; imageNotLoaded: string };
 }
 
 /**
@@ -316,7 +322,11 @@ export class ExcalidrawYjsBinding {
       // The others never get this image, so it must not stay on the author's board either: take the element away
       // (the deletion syncs like any other) and say why.
       this.#removeImage(file.id);
-      this.#options.onError?.(asError(error, 'The image could not be stored.'));
+      this.#options.onError?.(
+        error instanceof Error
+          ? error
+          : new Error(this.#messages().imageNotStored, { cause: error }),
+      );
       return;
     }
     if (!this.#destroyed) {
@@ -324,6 +334,15 @@ export class ExcalidrawYjsBinding {
         this.#files.set(file.id, { mimeType: file.mimeType, created: file.created });
       });
     }
+  }
+
+  #messages(): { imageNotStored: string; imageNotLoaded: string } {
+    return (
+      this.#options.messages?.() ?? {
+        imageNotStored: en.errorImageNotStored,
+        imageNotLoaded: en.errorImageNotLoaded,
+      }
+    );
   }
 
   #removeImage(fileId: string): void {
@@ -375,7 +394,8 @@ export class ExcalidrawYjsBinding {
         },
       ]);
     } catch (error) {
-      this.#options.onError?.(asError(error, 'An image could not be loaded.'));
+      // A failed load has no words for a person (the host's HTTP error, the reader's), so the binding's own are said.
+      this.#options.onError?.(new Error(this.#messages().imageNotLoaded, { cause: error }));
     }
   }
 }
@@ -393,8 +413,4 @@ function shownFileIds(elements: readonly OrderedExcalidrawElement[]): Set<string
 
 function isImageOf(element: OrderedExcalidrawElement, fileId: string): boolean {
   return element.type === 'image' && element.fileId === fileId;
-}
-
-function asError(error: unknown, fallback: string): Error {
-  return error instanceof Error ? error : new Error(fallback);
 }

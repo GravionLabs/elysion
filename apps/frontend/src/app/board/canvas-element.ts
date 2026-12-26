@@ -91,6 +91,8 @@ export interface OfflineState {
   since: number | null;
   /** The changes made on this device during the outage. */
   pending: number;
+  /** Whether the canvas keeps them on the device, so that they survive closing the tab. */
+  stored: boolean;
   /** In the report that ends an outage: how many changes were pending when the connection came back. */
   sent: number;
 }

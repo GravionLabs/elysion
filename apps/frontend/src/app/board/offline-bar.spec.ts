@@ -30,11 +30,19 @@ describe('OfflineBar', () => {
   });
 
   it('after 10 seconds says that the work is kept on this device, with the number of changes waiting', async () => {
-    await set({ since: Date.now() - 11_000, pending: 3 });
+    await set({ since: Date.now() - 11_000, pending: 3, stored: true });
 
     expect(text()).toContain('Working offline. Your changes are saved on this device');
     expect(text()).toContain('3 changes waiting.');
     expect(el().querySelector('button')).toBeNull();
+  });
+
+  it('says that the work lasts only as long as the tab when it is not stored on the device', async () => {
+    await set({ since: Date.now() - 11_000, pending: 3, stored: false });
+
+    expect(text()).toContain('Your changes are kept only while this tab stays open');
+    expect(text()).not.toContain('saved on this device');
+    expect(text()).toContain('3 changes waiting.');
   });
 
   it('counts one change in the singular and says nothing of the count when there is none', async () => {

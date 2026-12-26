@@ -157,6 +157,42 @@ describe('Board', () => {
       expect(fixture.nativeElement.querySelector('.status').textContent).toContain('Connected');
     });
 
+    /** Whether the browser would ask before the tab is closed. */
+    const asks = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it('asks before the tab is closed only while changes are unsent and not stored on the device', async () => {
+      const since = Date.now() - 20_000;
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 0, stored: false, sent: 0 });
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 1, stored: false, sent: 0 });
+      expect(asks()).toBe(true);
+
+      offline({ offline: true, since, pending: 1, stored: true, sent: 0 });
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 2, stored: false, sent: 0 });
+      offline({ offline: false, since: null, pending: 0, stored: false, sent: 2 });
+      expect(asks()).toBe(false);
+    });
+
+    it('says whether the changes are stored on the device, as the canvas reports it', async () => {
+      const since = Date.now() - 20_000;
+      offline({ offline: true, since, pending: 1, stored: false, sent: 0 });
+      await fixture.whenStable();
+      expect(text()).toContain('kept only while this tab stays open');
+
+      offline({ offline: true, since, pending: 1, stored: true, sent: 0 });
+      await fixture.whenStable();
+      expect(text()).toContain('saved on this device');
+    });
+
     it('says nothing when the connection was back after a blink with nothing to send', async () => {
       offline({ offline: true, since: Date.now() - 1000, pending: 0, sent: 0 });
       offline({ offline: false, since: null, pending: 0, sent: 0 });

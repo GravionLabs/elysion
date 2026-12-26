@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { CanvasError } from '../canvas-error';
 
 /**
  * The shared timer of a board (ADR 0020, option A): a plain object under the key `timer` of the document's map
@@ -84,15 +85,15 @@ export function hasEnded(state: TimerState, now: number): boolean {
   return state.pausedAt === null && remaining(state, now) === 0;
 }
 
-function checkMs(ms: number, what: string): void {
+function checkMs(ms: number, what: 'errorTimerDuration' | 'errorTimerExtension'): void {
   if (!isFiniteNumber(ms) || ms <= 0 || ms > MAX_TIMER_MS) {
-    throw new RangeError(`${what} must be a number of milliseconds between 1 and ${MAX_TIMER_MS}.`);
+    throw new CanvasError((t) => t[what](MAX_TIMER_MS));
   }
 }
 
 /** The state of a timer that starts at `now`. */
 export function started(durationMs: number, startedBy: TimerStarter, now: number): TimerState {
-  checkMs(durationMs, 'A timer');
+  checkMs(durationMs, 'errorTimerDuration');
   return { durationMs, startedAt: now, pausedAt: null, remainingAtPauseMs: null, startedBy };
 }
 
@@ -116,7 +117,7 @@ export function resumed(state: TimerState, now: number): TimerState {
 
 /** `ms` more time than is left now (also for a timer that has just ended, which then runs `ms` more). */
 export function extended(state: TimerState, ms: number, now: number): TimerState {
-  checkMs(ms, 'An extension');
+  checkMs(ms, 'errorTimerExtension');
   if (state.pausedAt !== null) {
     return {
       ...state,
@@ -173,7 +174,7 @@ export function resumeTimer(doc: Y.Doc, now: number = Date.now()): TimerState | 
 
 /** Adds time to the timer; `null` when there is none. */
 export function extendTimer(doc: Y.Doc, ms: number, now: number = Date.now()): TimerState | null {
-  checkMs(ms, 'An extension');
+  checkMs(ms, 'errorTimerExtension');
   return write(doc, (current) => (current ? extended(current, ms, now) : null));
 }
 

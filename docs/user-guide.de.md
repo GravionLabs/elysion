@@ -40,7 +40,10 @@ Im Teilen-Fenster zeigt **Verlauf** (nur für Besitzer; er wird erst beim Öffne
 
 **Verbindung weg?** Arbeite einfach weiter: Die Statusanzeige oben sagt **Offline**, und nach einigen Sekunden weist eine Leiste darauf hin, dass deine
 Änderungen **auf diesem Gerät gesichert** und gesendet werden, sobald die Verbindung wieder da ist. Auch wenn du den Tab dazwischen schließt oder neu lädst,
-sind sie noch da: Öffne das Board wieder, wenn du online bist, dann werden sie gesendet. Danach sagt die Leiste, wie viele Änderungen gesendet wurden; haben
+sind sie noch da: Öffne das Board wieder, wenn du online bist, dann werden sie gesendet. Lässt der Browser Elysion nichts speichern (manche private Fenster,
+blockierter Speicher), sagt die Leiste stattdessen, dass deine Änderungen **nur erhalten bleiben, solange dieser Tab geöffnet ist**: Schließe ihn nicht, lade ihn
+nicht neu und verlasse das Board nicht, bevor die Verbindung wieder da ist. Solange solche Änderungen warten, fragt der Browser nach, bevor der Tab geschlossen
+wird. Ist die Verbindung wieder da, sagt die Leiste, wie viele Änderungen gesendet wurden; haben
 zwei Personen dasselbe geändert, werden die Änderungen ohne Rückfrage zusammengeführt. Nach fünf Minuten bietet die Leiste **Kopie herunterladen** an, falls du
 lieber selbst eine Datei behalten willst. Die Kopie auf deinem Gerät wird beim Abmelden gelöscht; melde dich auf einem gemeinsam genutzten Rechner ab, wenn du fertig bist.
 

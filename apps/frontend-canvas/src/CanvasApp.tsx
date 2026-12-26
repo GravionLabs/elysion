@@ -31,6 +31,7 @@ import {
 } from './connector';
 import { NO_SELECTION, trackSelection, type SelectionOrder } from './selection-order';
 import { Minimap } from './Minimap';
+import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
 import { SceneStore } from './scene-store';
@@ -685,13 +686,20 @@ export function CanvasApp({
         setVoting(snapshot);
         votingCallback.current?.(snapshot.view);
       },
-      messages: () => ({ notReady: tRef.current.errorNotReady }),
+      messages: () => ({
+        notReady: tRef.current.errorNotReady,
+        votesPerPerson: tRef.current.errorVotesPerPerson,
+      }),
     });
     votingControllerRef.current = votingSync;
     const sceneUnsubscribe = sceneStoreRef.current.subscribe(() => votingSync.check());
     const binding = new ExcalidrawYjsBinding(doc, {
       fileStore: () => fileStoreRef.current,
       onError: (error) => fileErrorCallback.current?.(error),
+      messages: () => ({
+        imageNotStored: tRef.current.errorImageNotStored,
+        imageNotLoaded: tRef.current.errorImageNotLoaded,
+      }),
       maxElements: () => maxElementsRef.current,
       onLimit: () => noticeCallback.current?.(tRef.current.boardFull),
     });
@@ -912,7 +920,7 @@ export function CanvasApp({
       run(doc);
       return Promise.resolve();
     } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      return Promise.reject(localized(error, tRef.current));
     }
   };
 
@@ -1510,7 +1518,9 @@ export function CanvasApp({
               exportThumbnail: () => exportThumbnail(api),
               importFile: async (file) => {
                 if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
-                const count = await importFile(api, file);
+                const count = await importFile(api, file).catch((error: unknown) => {
+                  throw localized(error, tRef.current);
+                });
                 // A file that carries an agenda (a template, #849) brings it as a plan to start from; one without leaves it.
                 const plan = agendaFromFile(await file.text());
                 const doc = docRef.current;
@@ -1538,7 +1548,9 @@ export function CanvasApp({
               insertFile: (file) =>
                 readOnlyRef.current
                   ? Promise.reject(new Error(tRef.current.errorReadOnly))
-                  : insertFile(api, file),
+                  : insertFile(api, file).catch((error: unknown) => {
+                      throw localized(error, tRef.current);
+                    }),
               startTimer: (durationMs) =>
                 timerCommand((doc) =>
                   startTimer(doc, durationMs, {
