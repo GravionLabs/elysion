@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
 import { CanvasApp } from './CanvasApp';
+import { MAX_TIMER_MS } from './facilitation/timer';
+import { de } from './i18n';
 import { STICKY_COLORS, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
 
@@ -148,6 +150,18 @@ describe('CanvasApp', () => {
     expect(await controls.importFile(file)).toBe(2);
     const again = JSON.parse(await ((await controls.exportBoard('excalidraw')) as Blob).text());
     expect(again.elements.map((e: { id: string }) => e.id).sort()).toEqual([...ids].sort());
+  });
+
+  it('refuses what a person asks for in the words of the interface (#1088)', async () => {
+    const onControls = vi.fn();
+    render(<CanvasApp boardId="test-board" locale="de" onControls={onControls} />);
+    await screen.findByTestId('toolbar-rectangle');
+    const controls = onControls.mock.calls[0][0];
+    const noBoard = new Blob(['not a board']);
+
+    await expect(controls.importFile(noBoard)).rejects.toThrow(de.errorNotExcalidraw);
+    await expect(controls.insertFile(noBoard)).rejects.toThrow(de.errorNotExcalidraw);
+    await expect(controls.startTimer(0)).rejects.toThrow(de.errorTimerDuration(MAX_TIMER_MS));
   });
 
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {
