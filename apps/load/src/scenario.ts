@@ -21,6 +21,8 @@ export interface Scenario {
   events: ScenarioEvent[];
   /** The run fails when the p95 of the propagation latency is above this. */
   maxP95Ms?: number;
+  /** A propagation sample above this is listed in the report with its time. Default 1000. */
+  slowMs?: number;
   /** The run fails when a client's last write is missing from the final document. Default true. */
   requireNoLoss?: boolean;
 }
