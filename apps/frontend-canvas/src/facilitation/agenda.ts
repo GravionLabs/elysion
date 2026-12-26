@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { CanvasError } from '../canvas-error';
 import { MAX_TIMER_MS, SESSION_MAP_KEY, type TimerStarter, startTimer, stopTimer } from './timer';
 
 /**
@@ -147,10 +148,10 @@ export function addItem(
   durationMin: number = DEFAULT_AGENDA_MINUTES,
 ): AgendaItem[] {
   if (items.length >= MAX_AGENDA_ITEMS) {
-    throw new RangeError(`An agenda holds at most ${MAX_AGENDA_ITEMS} items.`);
+    throw new CanvasError((t) => t.errorAgendaFull(MAX_AGENDA_ITEMS));
   }
   const clean = cleanTitle(title);
-  if (clean === '') throw new RangeError('An agenda item needs a title.');
+  if (clean === '') throw new CanvasError((t) => t.errorAgendaTitle);
   return [
     ...items,
     {
@@ -174,7 +175,7 @@ const update = (
 /** The item with another title; an empty title is refused. */
 export function renameItem(items: readonly AgendaItem[], id: string, title: string): AgendaItem[] {
   const clean = cleanTitle(title);
-  if (clean === '') throw new RangeError('An agenda item needs a title.');
+  if (clean === '') throw new CanvasError((t) => t.errorAgendaTitle);
   return update(items, id, (item) => ({ ...item, title: clean }));
 }
 

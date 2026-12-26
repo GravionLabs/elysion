@@ -224,6 +224,17 @@ export const en = {
   errorBusy: 'Another import is still open.',
   errorNotReady: 'The canvas is not ready yet.',
   errorNotOnBoard: 'That element is not on the board.',
+  errorNotExcalidraw: 'This is not an Excalidraw file.',
+  errorAgendaFull: (max: number) => `An agenda holds at most ${max} items.`,
+  errorAgendaTitle: 'An agenda item needs a title.',
+  errorTimerDuration: (max: number) =>
+    `A timer must be a number of milliseconds between 1 and ${max}.`,
+  errorTimerExtension: (max: number) =>
+    `An extension must be a number of milliseconds between 1 and ${max}.`,
+  errorVotesPerPerson: (max: number) =>
+    `The votes per person must be a whole number between 1 and ${max}.`,
+  errorImageNotStored: 'The image could not be stored.',
+  errorImageNotLoaded: 'An image could not be loaded.',
   libraryNotAllowed: 'Only libraries from libraries.excalidraw.com can be added.',
   libraryFailed: 'The library could not be added.',
   imageTypeNotSupported: (name: string) =>
@@ -338,6 +349,17 @@ export const de: Messages = {
   errorBusy: 'Ein anderer Import ist noch offen.',
   errorNotReady: 'Der Canvas ist noch nicht bereit.',
   errorNotOnBoard: 'Dieses Element befindet sich nicht auf dem Board.',
+  errorNotExcalidraw: 'Dies ist keine Excalidraw-Datei.',
+  errorAgendaFull: (max: number) => `Eine Agenda fasst höchstens ${max} Punkte.`,
+  errorAgendaTitle: 'Ein Punkt der Agenda braucht einen Titel.',
+  errorTimerDuration: (max: number) =>
+    `Ein Timer muss eine Anzahl Millisekunden zwischen 1 und ${max} haben.`,
+  errorTimerExtension: (max: number) =>
+    `Eine Verlängerung muss eine Anzahl Millisekunden zwischen 1 und ${max} sein.`,
+  errorVotesPerPerson: (max: number) =>
+    `Die Stimmen pro Person müssen eine ganze Zahl zwischen 1 und ${max} sein.`,
+  errorImageNotStored: 'Das Bild konnte nicht gespeichert werden.',
+  errorImageNotLoaded: 'Ein Bild konnte nicht geladen werden.',
   libraryNotAllowed: 'Es können nur Bibliotheken von libraries.excalidraw.com hinzugefügt werden.',
   libraryFailed: 'Die Bibliothek konnte nicht hinzugefügt werden.',
   imageTypeNotSupported: (name: string) =>

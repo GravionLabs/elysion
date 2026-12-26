@@ -8,6 +8,7 @@ import type {
 import * as Y from 'yjs';
 import { describe, expect, it, vi } from 'vitest';
 import { ExcalidrawYjsBinding } from './excalidraw-binding.js';
+import { en } from '../i18n';
 import { sceneToStored, storedToScene } from '../sticky-dark.js';
 import { STICKY_COLORS, borderColor, createStickyNote, paperColor } from '../sticky-note.js';
 import type { FileStore } from './files.js';
@@ -439,6 +440,51 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
     expect(onError.mock.calls[0][0].message).toBe('A file is at most 10485760 bytes.');
     expect(elements().find((e) => e.id === element.id)?.isDeleted).toBe(true);
     expect(doc.getMap('files').has(FILE_ID)).toBe(false);
+  });
+
+  const words = () => ({ imageNotStored: 'nicht gespeichert', imageNotLoaded: 'nicht geladen' });
+
+  it.each([
+    ['its own words', words, 'nicht gespeichert'],
+    ['English without words', undefined, en.errorImageNotStored],
+  ])('reports an upload that fails without an Error in %s', async (_, messages, expected) => {
+    const store: FileStore = { put: vi.fn(() => Promise.reject({ status: 500 })), get: vi.fn() };
+    const onError = vi.fn();
+    const binding = new ExcalidrawYjsBinding(new Y.Doc(), {
+      fileStore: () => store,
+      onError,
+      messages,
+    });
+    const element = image();
+    const { api } = createMockApi([element]);
+    binding.attach(api);
+
+    binding.onLocalChange([element], { [FILE_ID]: fileData() });
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(onError.mock.calls[0][0].message).toBe(expected);
+  });
+
+  it.each([
+    ['its own words', words, 'nicht geladen'],
+    ['English without words', undefined, en.errorImageNotLoaded],
+  ])('reports a download that fails in %s', async (_, messages, expected) => {
+    const doc = new Y.Doc();
+    const store: FileStore = {
+      put: vi.fn(),
+      get: vi.fn(() => Promise.reject(new Error('Http failure response: 500'))),
+    };
+    const onError = vi.fn();
+    const element = image();
+    doc.getMap('elements').set(element.id, element);
+    doc.getMap('files').set(FILE_ID, { mimeType: 'image/png', created: 1 });
+    const binding = new ExcalidrawYjsBinding(doc, { fileStore: () => store, onError, messages });
+    const { api } = createMockApi([]);
+
+    binding.attach(api);
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(onError.mock.calls[0][0].message).toBe(expected);
   });
 
   it('settles at once when nothing is being fetched or uploaded', async () => {
