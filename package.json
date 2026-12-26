@@ -10,6 +10,7 @@
     "build:dotnet": "node apps/business-backend/run-dotnet.mjs build",
     "test": "pnpm -r --if-present run test && pnpm test:dotnet && pnpm test:repo",
     "test:dotnet": "node apps/business-backend/run-dotnet.mjs test",
+    "check:changed": "node scripts/check-changed.mjs",
     "test:repo": "node --test \".github/scripts/*.test.mjs\"",
     "lint": "pnpm -r --if-present run lint && pnpm lint:dotnet",
     "lint:dotnet": "node apps/business-backend/run-dotnet.mjs lint",

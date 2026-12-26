@@ -25,7 +25,7 @@ Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, t
 
 ## Checks
 
-**Verify a change with `pnpm format:check && pnpm lint && pnpm test && pnpm build` from the root** (CI runs the same for a code change; it includes the .NET build, tests and format check). `pnpm format` and `pnpm format:dotnet` apply the formatting. C# is formatted by `jb cleanupcode`, not `dotnet format`.
+**The gate is `pnpm check:changed`** from the root (`[--base=<ref>]`, `gate` in `.agents/config.json`): the format check, `test:repo` and the `checks` of the config, then lint, tests and build of what the change against the base reaches, .NET included only when it is reached; it says what it leaves out and why. A new read across apps, or of a file outside them, goes into `scripts/check-changed-rules.mjs`. CI (for a code change), and by hand `pnpm format:check && pnpm lint && pnpm test && pnpm build`, check everything. `pnpm format` and `pnpm format:dotnet` apply the formatting. C# is formatted by `jb cleanupcode`, not `dotnet format`.
 
 Also verify that a change runs (build, start, hit the endpoint), not only that it compiles: each app's `AGENTS.md` names its check.
 
