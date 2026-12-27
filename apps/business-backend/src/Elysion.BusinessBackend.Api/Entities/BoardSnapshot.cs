@@ -40,6 +40,12 @@ public class BoardSnapshot
     /// <summary>Live elements in the snapshot, when the realtime service told (<c>X-Elysion-Element-Count</c>).</summary>
     public int? ElementCount { get; set; }
 
+    /// <summary>
+    /// The files the live image elements of the version use (ADR 0039), as the realtime service worked them out. Null means
+    /// unknown, which is not the same as an empty list: the version may show any file.
+    /// </summary>
+    public List<string>? FileIds { get; set; }
+
     public Board? Board { get; set; }
 
     /// <summary>Trims the name; null when nothing is left, false when it is too long.</summary>

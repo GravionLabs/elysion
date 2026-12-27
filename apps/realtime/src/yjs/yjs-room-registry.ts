@@ -16,6 +16,7 @@ import {
   type StoredDocument,
 } from '../persistence/document-store.js';
 import { FileReferenceReporter } from '../persistence/file-reference-reporter.js';
+import { SnapshotSource } from '../persistence/snapshot-source.js';
 import {
   type CommentsSummary,
   MAX_EVENTS_PER_REPORT,
@@ -36,7 +37,7 @@ import {
 } from './write-elements.js';
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
-import { fileReferences } from './file-references.js';
+import { fileReferences, storedFileReferences } from './file-references.js';
 import { readGeneration } from './generation.js';
 
 export interface PersistenceOptions {
@@ -141,11 +142,6 @@ interface SaveState {
   connection?: ConnectionContext;
   /** The comments as of the last save that was reported (or the load), to find what the next save changed (#963). */
   comments?: CommentsSummary;
-  /**
-   * The list of files the backend is known to hold (ADR 0039), and the stored version it stands for: the reported one,
-   * or a later save of this instance with the same list.
-   */
-  reportedFiles?: { version: string; list: string };
 }
 
 export interface YjsRoom {
@@ -213,6 +209,10 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   private readonly catchingUp = new Map<string, Promise<boolean>>();
   /** The file reports under way, per board, one after the other. */
   private readonly fileReports = new Map<string, Promise<void>>();
+  /** The lists of kept versions being worked out, per board. */
+  private readonly versionLists = new Map<string, Promise<void>>();
+  /** Set when the service stops: no further version is read, its list stays unknown. */
+  private stopping = false;
 
   constructor(
     private readonly presence: PresenceRelay,
@@ -222,6 +222,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     @Optional() private readonly metrics?: SaveMetrics,
     @Optional() private readonly commentEvents?: CommentEventReporter,
     @Optional() private readonly fileReferenceReporter?: FileReferenceReporter,
+    @Optional() private readonly snapshotSource?: SnapshotSource,
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -497,10 +498,11 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.stopping = true;
     await Promise.allSettled(
       [...this.rooms.values()].map((room) => this.save(room, { relayed: true })),
     );
-    await this.fileReportsSettled();
+    await this.reportsSent();
     for (const state of this.saves.values()) {
       if (state.timer) clearTimeout(state.timer);
       if (state.evictionTimer) clearTimeout(state.evictionTimer);
@@ -526,15 +528,22 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     this.rooms.set(boardId, room);
     this.followRelay(room);
     // Once per load, also without a change: a board that is full, or a copy, gets its first report this way (ADR 0039).
-    const state = this.saves.get(boardId);
-    if (stored && state) {
-      this.queueFileReport(boardId, state, this.filesOf(room), stored.version, null);
+    if (stored) {
+      this.queueFileReport(boardId, this.filesOf(room), stored.version);
     }
     return room;
   }
 
-  /** Resolves once the file reports that were queued are done, whether they succeeded or not. */
+  /**
+   * Resolves once the file reports that were queued and the lists of versions they asked for are done, whether they
+   * succeeded or not.
+   */
   async fileReportsSettled(): Promise<void> {
+    await this.reportsSent();
+    await Promise.all(this.versionLists.values());
+  }
+
+  private async reportsSent(): Promise<void> {
     await Promise.all(this.fileReports.values());
   }
 
@@ -544,28 +553,15 @@ export class YjsRoomRegistry implements OnModuleDestroy {
 
   /**
    * Tells the backend which files the stored document of `version` uses (ADR 0039). Beside the save, which it neither
-   * delays nor fails. Skipped when the list is the same and the save was based on the version the backend's list
-   * stands for. After a failure the next save differs from that, so it reports again.
+   * delays nor fails. Sent also when the list is the same as before: the answer names the kept versions whose lists are
+   * still unknown, and every save can have added one.
    */
-  private queueFileReport(
-    boardId: string,
-    state: SaveState,
-    fileIds: string[] | null,
-    version: string,
-    baseVersion: string | null,
-  ): void {
+  private queueFileReport(boardId: string, fileIds: string[] | null, version: string): void {
     const reporter = this.fileReferenceReporter;
     if (!reporter || !fileIds) return;
-    const list = fileIds.join(',');
     const send = async () => {
-      const last = state.reportedFiles;
-      if (last && last.version === baseVersion && last.list === list) {
-        state.reportedFiles = { version, list };
-        return;
-      }
       try {
-        await reporter.report(boardId, Number(version), fileIds);
-        state.reportedFiles = { version, list };
+        this.workOutVersionLists(boardId, await reporter.report(boardId, Number(version), fileIds));
       } catch (error) {
         this.logger.warn(`Reporting the files of board ${boardId} failed: ${String(error)}`);
       }
@@ -576,6 +572,43 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         if (this.fileReports.get(boardId) === queued) this.fileReports.delete(boardId);
       });
     this.fileReports.set(boardId, queued);
+  }
+
+  /**
+   * Starts working out the lists of the named versions, beside the reports, which it does not delay. While one run is
+   * under way for the board nothing is added: a later report names what is still unknown.
+   */
+  private workOutVersionLists(boardId: string, snapshotIds: readonly string[]): void {
+    const reporter = this.fileReferenceReporter;
+    const source = this.snapshotSource;
+    if (!reporter || !source || snapshotIds.length === 0 || this.versionLists.has(boardId)) return;
+    const run = async () => {
+      // One after the other: a version is a whole document.
+      for (const snapshotId of snapshotIds) {
+        if (this.stopping) return;
+        try {
+          const state = await source.read(boardId, snapshotId);
+          if (!state) {
+            this.logger.warn(
+              `The stored document of version ${snapshotId} of board ${boardId} is missing, it refers to no file`,
+            );
+          }
+          await reporter.reportSnapshot(
+            boardId,
+            snapshotId,
+            state ? storedFileReferences(state) : [],
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Listing the files of version ${snapshotId} of board ${boardId} failed: ${String(error)}`,
+          );
+        }
+      }
+    };
+    this.versionLists.set(
+      boardId,
+      run().finally(() => this.versionLists.delete(boardId)),
+    );
   }
 
   /**
@@ -934,7 +967,6 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         const encoded = Y.encodeStateAsUpdate(room.doc);
         // Read with the state that is saved: the room may change while the save is under way.
         const files = this.filesOf(room);
-        const baseVersion = state.version;
         const result = await this.store.save(room.boardId, encoded, state.version);
         if (result.saved) {
           endTimer?.();
@@ -944,7 +976,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           state.relayedStored = relayed;
           state.failures = 0;
           state.lost = false;
-          this.queueFileReport(room.boardId, state, files, result.version, baseVersion);
+          this.queueFileReport(room.boardId, files, result.version);
           await this.reportComments(room, state);
           return true;
         }

@@ -223,7 +223,7 @@ public class BoardFilesApiTests
         var board = await CreateBoardAsync();
         await FillAsync(board.Id);
 
-        (await ReportAsync(board.Id, 1)).ShouldBe(HttpStatusCode.NoContent);
+        (await ReportAsync(board.Id, 1)).ShouldBe(HttpStatusCode.OK);
 
         (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.NoContent);
         _factory.Files.Keys.Count.ShouldBe(ApiFactory.MaxFilesPerBoard + 1); // nothing is deleted
@@ -305,7 +305,7 @@ public class BoardFilesApiTests
         await FillAsync(board.Id);
         await ReportAsync(board.Id, 5);
 
-        (await ReportAsync(board.Id, version, 0, 1, 2)).ShouldBe(HttpStatusCode.NoContent);
+        (await ReportAsync(board.Id, version, 0, 1, 2)).ShouldBe(HttpStatusCode.OK);
 
         (await RowsAsync(board.Id)).Values.ShouldAllBe(since => since != null);
         (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.NoContent);
