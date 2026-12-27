@@ -121,6 +121,27 @@ describe('elysion-canvas custom element', () => {
     document.body.removeChild(el);
   });
 
+  it('has a clockOffsetMs property, 0 by default, also when it was set before the element was upgraded', () => {
+    const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+      clockOffsetMs?: number;
+    };
+    expect(el.clockOffsetMs).toBe(0);
+    Object.defineProperty(el, 'clockOffsetMs', {
+      value: 1500,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+
+    document.body.appendChild(el);
+
+    expect(Object.getOwnPropertyDescriptor(el, 'clockOffsetMs')).toBeUndefined();
+    expect(el.clockOffsetMs).toBe(1500);
+    el.clockOffsetMs = Number.NaN;
+    expect(el.clockOffsetMs).toBe(0);
+    document.body.removeChild(el);
+  });
+
   it('has a fileStore property, also when it was set before the element was upgraded', () => {
     const store = { put: vi.fn(async () => undefined), get: vi.fn(async () => new Blob()) };
     const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {

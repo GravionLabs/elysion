@@ -57,6 +57,16 @@ describe('WsTokenService', () => {
     expect(response.expiresAt).toBe('2026-10-05T12:00:30.000Z');
   });
 
+  it('gives the time of the server in milliseconds, taken when the answer is made', async () => {
+    const at = new Date(NOW.getTime() + 123);
+    expect((await serviceWith().issue(claims, at)).serverTime).toBe(at.getTime());
+
+    const before = Date.now();
+    const { serverTime } = await serviceWith().issue(claims);
+    expect(serverTime).toBeGreaterThanOrEqual(before);
+    expect(serverTime).toBeLessThanOrEqual(Date.now());
+  });
+
   it('can be verified with the shared secret, and only with it', async () => {
     const { token } = await serviceWith().issue(claims);
 

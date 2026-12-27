@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { catchError, map, of, throwError } from 'rxjs';
+import { catchError, defer, map, of, tap, throwError } from 'rxjs';
+import { ServerClock } from './server-clock';
 
 /** A board as the BFF's `/api/boards` returns it. */
 export interface BoardInfo {
@@ -51,11 +52,14 @@ export interface RealtimeToken {
   token: string;
   /** When it expires, ISO 8601: it lives for about a minute, so one is fetched for every connection. */
   expiresAt: string;
+  /** The server's time in epoch milliseconds when it answered; missing from an older BFF. */
+  serverTime?: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class BoardApi {
   readonly #http = inject(HttpClient);
+  readonly #serverClock = inject(ServerClock);
 
   /** What is known about this id: the board, that there is none, or that it is not a board id at all. */
   find(id: string): Observable<BoardLookup> {
@@ -108,7 +112,12 @@ export class BoardApi {
    * user who has a role on the board: no role is a 403 (`HttpErrorResponse`), which callers must not retry.
    */
   realtimeToken(boardId: string): Observable<RealtimeToken> {
-    return this.#http.post<RealtimeToken>('/api/realtime/token', { boardId });
+    return defer(() => {
+      const sentAt = Date.now();
+      return this.#http
+        .post<RealtimeToken>('/api/realtime/token', { boardId })
+        .pipe(tap(({ serverTime }) => this.#serverClock.measure(serverTime, sentAt, Date.now())));
+    });
   }
 
   /** All boards, newest first. Fails when the BFF does: the list page has an error state for that. */

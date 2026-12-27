@@ -98,10 +98,17 @@ describe('POST /api/realtime/token (e2e, against a fake business backend)', () =
     upstream.roles.set(BOARD, 'Editor');
     const authorization = await bearer({ subject: 'kc-sub-9' });
 
+    const before = Date.now();
     const response = await post({ boardId: BOARD }, authorization);
 
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ token: expect.any(String), expiresAt: expect.any(String) });
+    expect(response.body).toEqual({
+      token: expect.any(String),
+      expiresAt: expect.any(String),
+      serverTime: expect.any(Number),
+    });
+    expect(response.body.serverTime).toBeGreaterThanOrEqual(before);
+    expect(response.body.serverTime).toBeLessThanOrEqual(Date.now());
     expect(decodeJwt(response.body.token)).toMatchObject({
       sub: 'kc-sub-9',
       boardId: BOARD,

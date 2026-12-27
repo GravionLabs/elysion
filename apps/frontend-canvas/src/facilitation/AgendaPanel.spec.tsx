@@ -58,6 +58,19 @@ const titles = () =>
     .map((box) => (box as HTMLInputElement).value);
 
 describe('AgendaPanel', () => {
+  it('counts the time spent on the server clock and shows the planned end on this one', () => {
+    // Started two minutes ago on the server's clock, which is 30 s ahead of this device's.
+    setup({ clockOffsetMs: 30_000 }, startItem(plan(), 'a', T0 + 30_000 - 2 * MIN));
+
+    expect(screen.getByText(formatSpent(2 * MIN), { exact: false })).toBeTruthy();
+    // 3 minutes of the current item and 20 of the next one.
+    const end = new Date(T0 + 23 * MIN).toLocaleTimeString('en', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    expect(screen.getByText(`Total: 25 min · Planned end: ${end}`)).toBeTruthy();
+  });
+
   it('adds an item with its minutes, and the total and the planned end follow', () => {
     setup({}, []);
     expect(screen.getByText(/No items yet/)).toBeTruthy();

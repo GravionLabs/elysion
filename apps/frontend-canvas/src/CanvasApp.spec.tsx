@@ -164,6 +164,61 @@ describe('CanvasApp', () => {
     await expect(controls.startTimer(0)).rejects.toThrow(de.errorTimerDuration(MAX_TIMER_MS));
   });
 
+  it('counts the timer and the agenda on the local clock plus the difference to the server (clockOffsetMs)', async () => {
+    const onControls = vi.fn();
+    const onTimerChange = vi.fn();
+    const app = (clockOffsetMs: number) => (
+      <CanvasApp
+        boardId="test-board"
+        onControls={onControls}
+        onTimerChange={onTimerChange}
+        clockOffsetMs={clockOffsetMs}
+      />
+    );
+    const view = render(app(30_000));
+    await screen.findByTestId('toolbar-rectangle');
+    const controls = onControls.mock.calls[0][0];
+    const last = () => onTimerChange.mock.lastCall![0];
+    /** `value` is a time of a clock that is `offset` ahead of this one, taken just now. */
+    const expectNow = (value: number, offset: number) => {
+      expect(Math.abs(value - (Date.now() + offset))).toBeLessThan(5000);
+    };
+
+    await act(() => controls.startTimer(10 * 60_000));
+    expectNow(last().startedAt, 30_000);
+
+    view.rerender(app(-60_000)); // a new difference reaches the controls handed out before
+    await act(() => controls.pauseTimer());
+    expectNow(last().pausedAt, -60_000);
+    // Started 90 s "later" on this clock than it is now: that much more is left.
+    expect(Math.abs(last().remainingAtPauseMs - (10 * 60_000 + 90_000))).toBeLessThan(5000);
+
+    view.rerender(app(120_000));
+    const left = last().remainingAtPauseMs as number;
+    await act(() => controls.resumeTimer());
+    expectNow(last().startedAt + last().durationMs - left, 120_000);
+
+    view.rerender(app(180_000));
+    await act(() => controls.extendTimer(60_000));
+    // A minute on was spent by the change of the difference, one was added.
+    expectNow(last().startedAt + last().durationMs - left, 180_000);
+
+    const item = { id: 'i1', title: 'Intro', durationMin: 5, frameId: null };
+    const second = { id: 'i2', title: 'Ideas', durationMin: 20, frameId: null };
+    const board = { type: 'excalidraw', elements: [], elysionAgenda: [item, second] };
+    await act(() => controls.importFile(new Blob([JSON.stringify(board)])));
+    fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
+    const panel = await screen.findByRole('complementary', { name: 'Agenda' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Start Intro' }));
+    await waitFor(() => expect(last().durationMs).toBe(5 * 60_000));
+    expectNow(last().startedAt, 180_000);
+
+    view.rerender(app(240_000));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(last().durationMs).toBe(20 * 60_000));
+    expectNow(last().startedAt, 240_000);
+  });
+
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {
     const onControls = vi.fn();
     render(<CanvasApp boardId="test-board" onControls={onControls} />);

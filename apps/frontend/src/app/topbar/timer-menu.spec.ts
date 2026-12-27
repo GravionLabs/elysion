@@ -39,7 +39,12 @@ describe('TimerMenu', () => {
     fixture.detectChanges();
   };
   const set = (
-    inputs: Partial<{ timer: TimerState | null; canControl: boolean; userId: string | null }>,
+    inputs: Partial<{
+      timer: TimerState | null;
+      canControl: boolean;
+      userId: string | null;
+      clockOffsetMs: number;
+    }>,
   ) => {
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
@@ -71,6 +76,43 @@ describe('TimerMenu', () => {
   afterEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+  });
+
+  describe('a device whose clock differs from the server', () => {
+    it('shows the time left on the server clock, also when the difference arrives later', () => {
+      set({ timer: running(5 * MIN) });
+      expect(clock()).toBe('05:00');
+
+      set({ clockOffsetMs: 30_000 });
+      expect(clock()).toBe('04:30');
+      advance(1000);
+      expect(clock()).toBe('04:29');
+    });
+
+    it('chimes and clears at the end on the server clock', () => {
+      set({ timer: running(MIN), canControl: true, userId: ADA.id, clockOffsetMs: -30_000 });
+
+      advance(MIN);
+      expect(clock()).toBe('00:30');
+      expect(play).not.toHaveBeenCalled();
+
+      advance(30_000);
+      expect(clock()).toBe('00:00');
+      expect(play).toHaveBeenCalledTimes(1);
+      advance(END_DISPLAY_MS);
+      expect(events.stop).toBe(1);
+    });
+
+    it('chimes once when a new difference moves the clock back and over the end again', () => {
+      set({ timer: running(MIN) });
+      advance(MIN);
+      expect(play).toHaveBeenCalledTimes(1);
+
+      set({ clockOffsetMs: -500 });
+      set({ clockOffsetMs: 0 });
+
+      expect(play).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('without a timer', () => {

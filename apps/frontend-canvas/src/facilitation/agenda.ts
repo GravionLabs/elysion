@@ -12,7 +12,7 @@ import { MAX_TIMER_MS, SESSION_MAP_KEY, type TimerStarter, startTimer, stopTimer
  * The list is written as a whole (last writer wins): two editors who change it in the same second may lose one change. That
  * is accepted for a list that one facilitator runs; a list of Yjs maps could be introduced later under another key.
  *
- * Time: like the timer, an item's time is measured with the clock of the client that started it (`startedAt`); the time
+ * Time: like the timer, an item's time is measured on the server's time as the clients know it (`timer.ts`); the time
  * spent is the wall time an item was current, summed over every time it was (a paused timer does not stop it).
  */
 export const AGENDA_KEY = 'agenda';

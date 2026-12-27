@@ -25,6 +25,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
 import type { BoardLookup, BoardRole } from './board-api';
 import { BoardApi, isStoredBoardId } from './board-api';
+import { ServerClock } from './server-clock';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
 import { VotingApi } from './voting-api';
@@ -116,6 +117,9 @@ export class Board {
 
   /** Passed to <elysion-canvas> as the `yjs-server-url` attribute; omitted (element uses its own same-origin default) when not set. */
   readonly yjsServerUrl = input<string>();
+
+  /** How far this device's clock is from the server's, for the canvas and the timer in the top bar. */
+  protected readonly clockOffsetMs = inject(ServerClock).offsetMs;
 
   /** The app-wide theme, passed to <elysion-canvas> as its `theme` attribute. */
   readonly theme = this.#themeService.theme;

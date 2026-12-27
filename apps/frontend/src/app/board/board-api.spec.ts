@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import type { BoardInfo } from './board-api';
 import { BoardApi } from './board-api';
+import { ServerClock } from './server-clock';
 
 const id = '0197a8d2-1c3e-7a10-8000-000000000001';
 const board: BoardInfo = {
@@ -158,6 +159,17 @@ describe('BoardApi', () => {
       request.flush({ token: 'abc', expiresAt: '2026-10-05T12:01:00Z' });
 
       expect(await result).toEqual({ token: 'abc', expiresAt: '2026-10-05T12:01:00Z' });
+    });
+
+    it('works out from the answer how far this clock is from the server one', async () => {
+      const result = firstValueFrom(api.realtimeToken(id));
+      http
+        .expectOne('/api/realtime/token')
+        .flush({ token: 'abc', expiresAt: 'x', serverTime: Date.now() + 30_000 });
+      await result;
+
+      const offset = TestBed.inject(ServerClock).offsetMs();
+      expect(Math.abs(offset - 30_000)).toBeLessThan(1000);
     });
 
     it('does not hide a refusal: a 403 means no role on the board', async () => {

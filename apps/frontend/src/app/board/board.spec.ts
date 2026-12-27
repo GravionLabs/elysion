@@ -1064,6 +1064,43 @@ describe('Board', () => {
   });
 
   describe('the shared timer', () => {
+    it('counts it on the server clock, from the token answer, and gives the canvas the difference', async () => {
+      const element = () =>
+        fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement & {
+          tokenProvider: () => Promise<string | null>;
+          clockOffsetMs?: number;
+        };
+      expect(element().clockOffsetMs).toBe(0);
+
+      const token = element().tokenProvider();
+      http.expectOne('/api/realtime/token').flush({
+        token: 't',
+        expiresAt: 'x',
+        serverTime: Date.now() + 30_000,
+      });
+      await token;
+      element().dispatchEvent(
+        new CustomEvent('timer', {
+          detail: {
+            state: {
+              durationMs: 5 * 60_000,
+              startedAt: Date.now() + 30_000,
+              pausedAt: null,
+              remainingAtPauseMs: null,
+              startedBy: { id: 'u', name: 'Ada' },
+            },
+          },
+        }),
+      );
+      fixture.detectChanges();
+
+      expect(Math.abs((element().clockOffsetMs ?? 0) - 30_000)).toBeLessThan(1000);
+      // Uncorrected it would show 05:30.
+      expect(
+        fixture.nativeElement.querySelector('[role="timer"] .clock')?.textContent?.trim(),
+      ).toMatch(/^(05:00|04:59)$/);
+    });
+
     type TimerCanvas = HTMLElement & {
       startTimer?: ReturnType<typeof vi.fn>;
       pauseTimer?: ReturnType<typeof vi.fn>;
