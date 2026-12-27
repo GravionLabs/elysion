@@ -260,6 +260,7 @@ export interface BoardElement {
   height: number;
   backgroundColor: string;
   text?: string;
+  fileId?: string | null;
   points?: [number, number][];
   startBinding?: { elementId: string } | null;
   endBinding?: { elementId: string } | null;
@@ -396,4 +397,53 @@ export async function openBoardMenu(page: Page): Promise<void> {
   if ((await button.getAttribute('aria-expanded')) !== 'true') {
     await button.click();
   }
+}
+
+export interface Sent {
+  name: string;
+  type: string;
+  base64: string;
+}
+
+export const sentFile = (name: string, type: string, bytes: Buffer | string): Sent => ({
+  name,
+  type,
+  base64: Buffer.from(bytes).toString('base64'),
+});
+
+/** Sends a `drop` (at a point of the page) or a `paste` carrying the files, as a browser does. */
+export async function sendFiles(
+  page: Page,
+  kind: 'drop' | 'paste',
+  files: Sent[],
+  at = { x: 640, y: 400 },
+) {
+  await page.evaluate(
+    ({ kind: eventKind, files: sent, at: point }) => {
+      const transfer = new DataTransfer();
+      for (const item of sent) {
+        const bytes = Uint8Array.from(atob(item.base64), (c) => c.charCodeAt(0));
+        transfer.items.add(new File([bytes], item.name, { type: item.type }));
+      }
+      if (eventKind === 'drop') {
+        const target = document.elementFromPoint(point.x, point.y) ?? document.body;
+        target.dispatchEvent(
+          new DragEvent('drop', {
+            dataTransfer: transfer,
+            clientX: point.x,
+            clientY: point.y,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      } else {
+        const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+        // Firefox's constructor copies only the strings of `clipboardData`, not the files (#968): the event gets the
+        // transfer itself, as a real paste has it in every browser.
+        Object.defineProperty(paste, 'clipboardData', { value: transfer });
+        (document.activeElement ?? document.body).dispatchEvent(paste);
+      }
+    },
+    { kind, files, at },
+  );
 }

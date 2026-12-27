@@ -108,6 +108,10 @@ before the tab is closed while such changes are waiting. When the connection is 
 without a question. After five minutes the bar offers **Download a copy** of the board as a file, if you would rather keep one yourself. The copy on your device
 is removed when you log out; on a shared computer, log out when you are done.
 
+An image you add while the connection is down stays on your board and is uploaded when the connection is back; until then the others see a placeholder
+in its place. The same happens when the upload fails for the moment while you are connected: Elysion says so and tries again. **An image that is still
+waiting is lost if you reload or close the tab before it is uploaded**, also where your other changes are saved on this device.
+
 ### Light and dark
 
 ![The dark theme](images/16-dark.png)

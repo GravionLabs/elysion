@@ -6,7 +6,7 @@ import type {
   ExcalidrawImperativeAPI,
 } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExcalidrawYjsBinding } from './excalidraw-binding.js';
 import { en } from '../i18n';
 import { sceneToStored, storedToScene } from '../sticky-dark.js';
@@ -442,7 +442,11 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
     expect(doc.getMap('files').has(FILE_ID)).toBe(false);
   });
 
-  const words = () => ({ imageNotStored: 'nicht gespeichert', imageNotLoaded: 'nicht geladen' });
+  const words = () => ({
+    imageNotStored: 'nicht gespeichert',
+    imageNotLoaded: 'nicht geladen',
+    imageWaiting: 'wartet',
+  });
 
   it.each([
     ['its own words', words, 'nicht gespeichert'],
@@ -485,6 +489,198 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
 
     await vi.waitFor(() => expect(onError).toHaveBeenCalled());
     expect(onError.mock.calls[0][0].message).toBe(expected);
+  });
+
+  describe('an upload that fails for the moment (#1078)', () => {
+    const later = () =>
+      Object.assign(new Error('The image could not be saved.'), { retryable: true });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    /** A binding with one image on its scene whose uploads fail for the moment until `put` is told otherwise. */
+    function inserted({ connected = true } = {}) {
+      const doc = new Y.Doc();
+      const put = vi.fn<FileStore['put']>(() => Promise.reject(later()));
+      const onError = vi.fn<(error: Error) => void>();
+      const state = { connected };
+      const binding = new ExcalidrawYjsBinding(doc, {
+        fileStore: () => ({ put, get: vi.fn() }),
+        onError,
+        isConnected: () => state.connected,
+      });
+      const element = image();
+      const scene = createMockApi([element]);
+      binding.attach(scene.api);
+      const change = () => binding.onLocalChange(scene.elements(), { [FILE_ID]: fileData() });
+      const remove = () => {
+        scene.api.updateScene({
+          elements: [{ ...element, isDeleted: true, version: element.version + 1 }],
+        });
+        change();
+      };
+      change();
+      return { doc, put, onError, state, binding, element, change, remove, ...scene };
+    }
+
+    const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+    it('keeps the element and tries again with a growing delay, up to 30 s', async () => {
+      const { put, elements, doc, element } = inserted();
+      await wait(0);
+
+      expect(elements().find((e) => e.id === element.id)?.isDeleted).toBe(false);
+      expect(doc.getMap('elements').has(element.id)).toBe(true);
+      let tries = 1;
+      for (const delay of [2_000, 4_000, 8_000, 16_000, 30_000, 30_000]) {
+        await wait(delay - 1);
+        expect(put).toHaveBeenCalledTimes(tries);
+        await wait(1);
+        expect(put).toHaveBeenCalledTimes(++tries);
+      }
+    });
+
+    it('shares the file once a later try stores it, and stops trying', async () => {
+      const { put, doc } = inserted();
+      await wait(0);
+      put.mockResolvedValue(undefined);
+
+      await wait(2_000);
+      await wait(60_000);
+
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(put.mock.calls[1][0].size).toBeGreaterThan(0);
+      expect(doc.getMap('files').get(FILE_ID)).toEqual({
+        mimeType: 'image/png',
+        created: 1700000000000,
+      });
+    });
+
+    it('starts no other attempt when the scene changes', async () => {
+      const { put, change } = inserted();
+      change();
+      await wait(0);
+      change();
+      change();
+      await wait(1_999);
+
+      expect(put).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the person once per image while the board is connected', async () => {
+      const { onError, binding } = inserted();
+      await wait(2_000);
+      binding.synced();
+      await wait(10_000);
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError.mock.calls[0][0].message).toBe(en.errorImageWaiting);
+    });
+
+    it('says nothing during an outage', async () => {
+      const { onError, put } = inserted({ connected: false });
+      await wait(20_000);
+
+      expect(put.mock.calls.length).toBeGreaterThan(1);
+      expect(onError).not.toHaveBeenCalled();
+      expect(console.warn).toHaveBeenCalled();
+    });
+
+    it('tries at once when the board is synced again, and starts the delays over', async () => {
+      const { put, binding } = inserted({ connected: false });
+      await wait(2_000 + 4_000 + 8_000);
+      expect(put).toHaveBeenCalledTimes(4);
+
+      binding.synced();
+      await wait(0);
+      expect(put).toHaveBeenCalledTimes(5);
+      await wait(2_000);
+      expect(put).toHaveBeenCalledTimes(6);
+    });
+
+    it('tries again at once when the board was synced during the attempt that failed', async () => {
+      const { put, binding } = inserted({ connected: false });
+      await wait(0);
+      let fail: (error: Error) => void = () => undefined;
+      put.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+      await wait(2_000);
+      binding.synced();
+      expect(put).toHaveBeenCalledTimes(2);
+
+      fail(later());
+      await wait(0);
+
+      expect(put).toHaveBeenCalledTimes(3);
+    });
+
+    it('takes the image off the board when a later try is refused', async () => {
+      const { put, onError, elements, element, doc } = inserted({ connected: false });
+      await wait(0);
+      put.mockRejectedValue(new Error('The image is too large.'));
+
+      await wait(2_000);
+      await wait(60_000);
+
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(elements().find((e) => e.id === element.id)?.isDeleted).toBe(true);
+      expect(onError.mock.calls.map(([error]) => error.message)).toEqual([
+        'The image is too large.',
+      ]);
+      expect(doc.getMap('files').size).toBe(0);
+    });
+
+    it('uploads nothing more when the image is deleted while it waits', async () => {
+      const { put, remove, binding } = inserted();
+      await wait(0);
+
+      remove();
+      binding.synced();
+      await wait(60_000);
+
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('uploads nothing more when the image was deleted during the attempt that failed', async () => {
+      const { put, remove, onError } = inserted();
+      remove();
+      await wait(60_000);
+
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('stops the attempts when the board is closed, also one that fails afterwards', async () => {
+      const waiting = inserted();
+      await wait(0);
+      const running = inserted();
+
+      waiting.binding.destroy();
+      running.binding.destroy();
+      await wait(60_000);
+
+      expect(waiting.put).toHaveBeenCalledTimes(1);
+      expect(running.put).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not hold back what waits for running uploads, also while it is tried again', async () => {
+      const { put, binding } = inserted();
+      await wait(0);
+      expect(binding.pending).toBe(0);
+      put.mockImplementation(() => new Promise(() => undefined));
+
+      await wait(2_000);
+
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(binding.pending).toBe(0);
+    });
   });
 
   it('settles at once when nothing is being fetched or uploaded', async () => {

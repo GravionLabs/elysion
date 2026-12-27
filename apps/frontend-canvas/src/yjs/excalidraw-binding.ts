@@ -9,7 +9,13 @@ import type {
 } from '@excalidraw/excalidraw/types';
 import type * as Y from 'yjs';
 import { sceneToStored, storedToScene, recolor, wouldRecolor } from '../sticky-dark.js';
-import { type FileReference, type FileStore, blobToDataUrl, dataUrlToBlob } from './files.js';
+import {
+  type FileReference,
+  type FileStore,
+  blobToDataUrl,
+  dataUrlToBlob,
+  isRetryable,
+} from './files.js';
 import { en } from '../i18n';
 
 const ELEMENTS_MAP_KEY = 'elements';
@@ -17,6 +23,23 @@ const FILES_MAP_KEY = 'files';
 
 /** The most live elements a board holds (ADR 0026): about 7.5 MB of document. A product limit, not a security one. */
 export const MAX_ELEMENTS = 20_000;
+
+/** The wait before the next try of an upload that failed for the moment: it doubles with every one in a row. */
+export const UPLOAD_RETRY_MS = 2_000;
+export const MAX_UPLOAD_RETRY_MS = 30_000;
+
+interface BindingMessages {
+  imageNotStored: string;
+  imageNotLoaded: string;
+  imageWaiting: string;
+}
+
+/** An image whose upload failed for the moment: its bytes, and the timer of the next try. */
+interface WaitingUpload {
+  file: BinaryFileData;
+  delayMs: number;
+  timer: ReturnType<typeof setTimeout>;
+}
 
 export interface BindingOptions {
   /** The most live elements the board holds, read at every use; {@link MAX_ELEMENTS} when not given. */
@@ -27,11 +50,14 @@ export interface BindingOptions {
   fileStore?: () => FileStore | undefined;
   /**
    * A file could not be stored or loaded. The message is the person's to read: the one of the store's refused `put`, else
-   * one of {@link BindingOptions.messages}.
+   * one of {@link BindingOptions.messages}. An upload that failed for the moment is reported once per image, and only
+   * while {@link BindingOptions.isConnected}.
    */
   onError?: (error: Error) => void;
   /** Words for the errors the binding makes itself, read at every use; English when not given. */
-  messages?: () => { imageNotStored: string; imageNotLoaded: string };
+  messages?: () => BindingMessages;
+  /** Whether the board is synced with the server; during an outage a waiting image is not reported. True when not given. */
+  isConnected?: () => boolean;
 }
 
 /**
@@ -78,6 +104,16 @@ export class ExcalidrawYjsBinding {
   /** Ids being uploaded or fetched right now, so that a burst of changes does not start the same transfer twice. */
   readonly #uploading = new Set<string>();
   readonly #fetching = new Set<string>();
+  /**
+   * An image whose file is not stored is in one of these states: uploading (`#uploading`), waiting for its next try
+   * (`#waiting`), or removed. `#retrying` are the uploads of images that were waiting: nobody waits for those.
+   */
+  readonly #waiting = new Map<string, WaitingUpload>();
+  readonly #retrying = new Set<string>();
+  /** Ids the person was told about that they are not stored yet. */
+  readonly #toldWaiting = new Set<string>();
+  /** How often the board was synced: an upload that was under way at a sync and fails is tried again at once. */
+  #syncs = 0;
   /** Ids the limit refused: whatever the scene does with them later (their deletion) is not written either. */
   readonly #refused = new Set<string>();
   #destroyed = false;
@@ -133,6 +169,7 @@ export class ExcalidrawYjsBinding {
 
   destroy(): void {
     this.#destroyed = true;
+    for (const id of this.#waiting.keys()) this.#stopWaiting(id);
     this.#elements.unobserve(this.#handleRemoteChange);
     this.#files.unobserve(this.#loadMissingFiles);
     this.#api = null;
@@ -199,9 +236,18 @@ export class ExcalidrawYjsBinding {
     }
   }
 
-  /** How many files are being fetched or uploaded right now. */
+  /** The board is synced with the server (again): the images that wait are uploaded at once. */
+  synced(): void {
+    this.#syncs += 1;
+    for (const [id, { file }] of Array.from(this.#waiting)) {
+      this.#stopWaiting(id);
+      this.#retry(file, 0);
+    }
+  }
+
+  /** How many files are being fetched or uploaded right now; an image that waits, also while it is tried again, is not one. */
   get pending(): number {
-    return this.#fetching.size + this.#uploading.size;
+    return this.#fetching.size + this.#uploading.size - this.#retrying.size;
   }
 
   /**
@@ -301,46 +347,103 @@ export class ExcalidrawYjsBinding {
     elements: readonly OrderedExcalidrawElement[],
     files: BinaryFiles | undefined,
   ): void {
+    const shown = shownFileIds(elements);
+    // A waiting image that was deleted is not uploaded any more. Should it come back (undo), it starts over.
+    for (const id of this.#waiting.keys()) {
+      if (!shown.has(id)) this.#stopWaiting(id);
+    }
     const store = this.#options.fileStore?.();
     if (!store || !files) {
       return;
     }
-    for (const id of shownFileIds(elements)) {
+    for (const id of shown) {
       const file = files[id];
-      if (!file || this.#files.has(id) || this.#uploading.has(id)) {
+      if (!file || this.#files.has(id) || this.#uploading.has(id) || this.#waiting.has(id)) {
         continue;
       }
-      this.#uploading.add(id);
-      void this.#upload(store, file).finally(() => this.#uploading.delete(id));
+      void this.#upload(store, file, 0);
     }
   }
 
-  async #upload(store: FileStore, file: BinaryFileData): Promise<void> {
+  /** The next try of a waiting image, if it still needs one. `delayMs` is the wait that led to it. */
+  #retry(file: BinaryFileData, delayMs: number): void {
+    const store = this.#options.fileStore?.();
+    // Without a store the image is left to the next change of the scene, which starts it over.
+    if (!store || this.#files.has(file.id) || this.#uploading.has(file.id)) return;
+    if (!this.#shows(file.id)) return;
+    this.#retrying.add(file.id);
+    void this.#upload(store, file, delayMs);
+  }
+
+  #stopWaiting(id: string): void {
+    clearTimeout(this.#waiting.get(id)?.timer);
+    this.#waiting.delete(id);
+  }
+
+  /** Whether an image of the scene still shows the file; true while there is no scene to ask. */
+  #shows(fileId: string): boolean {
+    const api = this.#api;
+    return !api || shownFileIds(api.getSceneElementsIncludingDeleted()).has(fileId);
+  }
+
+  async #upload(store: FileStore, file: BinaryFileData, lastDelayMs: number): Promise<void> {
+    const syncs = this.#syncs;
+    this.#uploading.add(file.id);
     try {
       await store.put(dataUrlToBlob(file.dataURL), file.id);
+      if (!this.#destroyed) {
+        this.#doc.transact(() => {
+          this.#files.set(file.id, { mimeType: file.mimeType, created: file.created });
+        });
+      }
     } catch (error) {
-      // The others never get this image, so it must not stay on the author's board either: take the element away
-      // (the deletion syncs like any other) and say why.
-      this.#removeImage(file.id);
-      this.#options.onError?.(
-        error instanceof Error
-          ? error
-          : new Error(this.#messages().imageNotStored, { cause: error }),
-      );
-      return;
-    }
-    if (!this.#destroyed) {
-      this.#doc.transact(() => {
-        this.#files.set(file.id, { mimeType: file.mimeType, created: file.created });
-      });
+      if (isRetryable(error)) {
+        this.#wait(file, syncs === this.#syncs ? lastDelayMs : undefined);
+      } else {
+        // The others never get this image, so it must not stay on the author's board either: take the element away
+        // (the deletion syncs like any other) and say why.
+        this.#removeImage(file.id);
+        this.#options.onError?.(
+          error instanceof Error
+            ? error
+            : new Error(this.#messages().imageNotStored, { cause: error }),
+        );
+      }
+    } finally {
+      this.#uploading.delete(file.id);
+      this.#retrying.delete(file.id);
     }
   }
 
-  #messages(): { imageNotStored: string; imageNotLoaded: string } {
+  /**
+   * Keeps an image whose upload failed for the moment and sets the timer of its next try. `lastDelayMs` is the wait before
+   * the try that failed (0: the first one); `undefined` when the board was synced during it, so the next one is at once.
+   */
+  #wait(file: BinaryFileData, lastDelayMs: number | undefined): void {
+    // No error object: it may hold the request's address and headers.
+    console.warn(`The image ${file.id} is not stored yet.`);
+    if (this.#destroyed || !this.#shows(file.id)) return;
+    const delayMs =
+      lastDelayMs === undefined
+        ? 0
+        : Math.min(lastDelayMs * 2 || UPLOAD_RETRY_MS, MAX_UPLOAD_RETRY_MS);
+    const timer = setTimeout(() => {
+      this.#waiting.delete(file.id);
+      this.#retry(file, delayMs);
+    }, delayMs);
+    this.#waiting.set(file.id, { file, delayMs, timer });
+    if (!this.#toldWaiting.has(file.id) && (this.#options.isConnected?.() ?? true)) {
+      this.#toldWaiting.add(file.id);
+      this.#options.onError?.(new Error(this.#messages().imageWaiting));
+    }
+  }
+
+  #messages(): BindingMessages {
     return (
       this.#options.messages?.() ?? {
         imageNotStored: en.errorImageNotStored,
         imageNotLoaded: en.errorImageNotLoaded,
+        imageWaiting: en.errorImageWaiting,
       }
     );
   }

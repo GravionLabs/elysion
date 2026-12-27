@@ -699,7 +699,10 @@ export function CanvasApp({
       messages: () => ({
         imageNotStored: tRef.current.errorImageNotStored,
         imageNotLoaded: tRef.current.errorImageNotLoaded,
+        imageWaiting: tRef.current.errorImageWaiting,
       }),
+      // The browser may know before the socket does that the network is gone.
+      isConnected: () => navigator.onLine && (connectionRef.current?.isSynced ?? false),
       maxElements: () => maxElementsRef.current,
       onLimit: () => noticeCallback.current?.(tRef.current.boardFull),
     });
@@ -729,6 +732,7 @@ export function CanvasApp({
     const client = new YjsWebsocketClient(url.toString(), doc, {
       onSynced: () => {
         void offlineWork.synced(connection.client?.generation ?? '');
+        binding.synced();
         syncedCallback.current?.();
         // Before following starts, so that a follower's view of the target is not overwritten.
         if (!openFitted.current && apiRef.current) {
