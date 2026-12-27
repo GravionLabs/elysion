@@ -50,18 +50,22 @@ async function bothSee(expected: number) {
   await expect.poll(() => elementCount(b), { timeout: 60_000 }).toBe(expected);
 }
 
-/** Stops the realtime service, lets `during` run while it is down, and starts it again. */
-async function outage(during: () => Promise<void>) {
+/**
+ * Stops the realtime service, lets `during` run while it is down, and starts it again. `whenStarted` is for what has to
+ * be looked for from then on: each tab waits its own random delay before its next attempt (up to 30 s, #1101), so one
+ * of them can be back long before the other.
+ */
+async function outage(during: () => Promise<void>, whenStarted?: () => Promise<void>) {
   await compose(['stop', 'realtime']);
   try {
-    // "Offline" between two attempts and "Connecting…" during one: since the realtime service shuts down gracefully
-    // (SIGTERM saves the rooms) an attempt takes about a second to fail, so the bar mostly says "Connecting…".
+    // "Offline", or "Connecting…" before the first attempt has failed.
     await expect(a.getByText('Connected', { exact: true })).toHaveCount(0, { timeout: 30_000 });
     await expect(a.getByText(/^\s*(Offline|Connecting…)\s*$/)).toBeVisible();
     await during();
   } finally {
     await compose(['start', 'realtime']);
   }
+  await whenStarted?.();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible({ timeout: 90_000 });
   await expect(b.getByText('Connected', { exact: true })).toBeVisible({ timeout: 90_000 });
 }
@@ -187,24 +191,25 @@ test('both people change the same text during an outage and have the same text w
   await a.keyboard.press('Escape');
   await bothSee(6);
 
-  await outage(async () => {
-    await expect(b.getByText('Connected', { exact: true })).toHaveCount(0, { timeout: 30_000 });
-    await editText(a, 450, 485, 'Changed by A');
-    await editText(b, 450, 485, 'Changed by B');
-    expect(await texts(a)).toEqual(['Changed by A']);
-    expect(await texts(b)).toEqual(['Changed by B']);
+  await outage(
+    async () => {
+      await expect(b.getByText('Connected', { exact: true })).toHaveCount(0, { timeout: 30_000 });
+      await editText(a, 450, 485, 'Changed by A');
+      await editText(b, 450, 485, 'Changed by B');
+      expect(await texts(a)).toEqual(['Changed by A']);
+      expect(await texts(b)).toEqual(['Changed by B']);
 
-    // After 10 seconds the bar says that the work is kept on the device, with what is waiting to be sent.
-    await expect(
-      a.getByText(/Working offline\. Your changes are saved on this device/),
-    ).toBeVisible({
-      timeout: 30_000,
-    });
-    await expect(a.getByText(/changes? waiting/)).toBeVisible();
-    await expectAccessible(a, 'the offline bar');
-  });
-
-  await expect(a.getByText(/^\s*Back online/)).toBeVisible({ timeout: 30_000 });
+      // After 10 seconds the bar says that the work is kept on the device, with what is waiting to be sent.
+      await expect(
+        a.getByText(/Working offline\. Your changes are saved on this device/),
+      ).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(a.getByText(/changes? waiting/)).toBeVisible();
+      await expectAccessible(a, 'the offline bar');
+    },
+    () => expect(a.getByText(/^\s*Back online/)).toBeVisible({ timeout: 90_000 }),
+  );
   let seen = '';
   await expect
     .poll(
