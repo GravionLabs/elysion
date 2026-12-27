@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { inflateSync } from 'node:zlib';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
@@ -18,6 +19,14 @@ async function switchThemeWithShortcut(container: HTMLElement) {
     altKey: true,
     shiftKey: true,
   });
+}
+
+/** What the pages of a PDF of jsPDF draw, its compressed streams unpacked: enough to find a line of text. */
+async function pdfText(blob: Blob): Promise<string> {
+  const raw = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+  return [...raw.matchAll(/\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .map(([, stream]) => inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'))
+    .join('\n');
 }
 
 describe('CanvasApp', () => {
@@ -198,11 +207,13 @@ describe('CanvasApp', () => {
     await act(() => controls.resumeTimer());
     expectNow(last().startedAt + last().durationMs - left, 120_000);
 
-    view.rerender(app(180_000));
+    // The timer has ended on the corrected clock only (it runs on the local one): exactly the added minute is left there.
+    const ended = 120_000 + left + 5 * 60_000;
+    view.rerender(app(ended));
     await act(() => controls.extendTimer(60_000));
-    // A minute on was spent by the change of the difference, one was added.
-    expectNow(last().startedAt + last().durationMs - left, 180_000);
+    expectNow(last().startedAt + last().durationMs - 60_000, ended);
 
+    view.rerender(app(180_000));
     const item = { id: 'i1', title: 'Intro', durationMin: 5, frameId: null };
     const second = { id: 'i2', title: 'Ideas', durationMin: 20, frameId: null };
     const board = { type: 'excalidraw', elements: [], elysionAgenda: [item, second] };
@@ -214,6 +225,8 @@ describe('CanvasApp', () => {
     expectNow(last().startedAt, 180_000);
 
     view.rerender(app(240_000));
+    // The panel counts on the same clock: a minute more of difference is a minute spent.
+    expect(within(panel).getByText(/^1:0\d spent$/)).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(last().durationMs).toBe(20 * 60_000));
     expectNow(last().startedAt, 240_000);
@@ -605,6 +618,34 @@ describe('the canvas menu', () => {
         { id: 'i1', title: 'Intro', durationMin: 5, frameId },
         { id: 'i2', title: 'Ideas', durationMin: 20, frameId: null },
       ]);
+    });
+
+    it('writes the time spent on the corrected clock on the agenda page of the PDF', async () => {
+      // svg2pdf.js asks every SVG element for its box, which jsdom does not have.
+      const prototype = SVGElement.prototype as unknown as { getBBox?: () => object };
+      const getBBox = prototype.getBBox;
+      prototype.getBBox = () => ({ x: 0, y: 0, width: 50, height: 20 });
+      onTestFinished(() => {
+        if (getBBox) prototype.getBBox = getBBox;
+        else delete prototype.getBBox;
+      });
+      const onControls = vi.fn();
+      const app = (clockOffsetMs: number) => (
+        <CanvasApp boardId="test-board" onControls={onControls} clockOffsetMs={clockOffsetMs} />
+      );
+      const { container, rerender } = render(app(60 * 60_000));
+      await excalidrawReady(container);
+      const controls = onControls.mock.calls[0][0];
+      await act(() => controls.importFile(template().file));
+      fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
+      const panel = await screen.findByRole('complementary', { name: 'Agenda' });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Start Intro' }));
+
+      rerender(app(63 * 60_000)); // three minutes later on the server's clock
+      const text = await pdfText((await controls.exportBoard('pdf', { agenda: true })) as Blob);
+
+      expect(text).toContain('Planned 5 min, spent 3 min');
+      expect(text).toContain('Total: planned 25 min, spent 3 min');
     });
 
     it('links the selected frame', async () => {
