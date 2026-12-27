@@ -103,6 +103,8 @@ export class FakeBusinessBackend {
   readonly roles = new Map<string, string>();
   /** Answer every `membership/me` call with this status instead (an outage, a rejected token). */
   membershipStatus: number | null = null;
+  /** The caller's user id in `membership/me`; `null` answers without one, as an older backend does. */
+  membershipUserId: string | null = null;
   /** The member list per board id, served by the member routes; a board with no entry has no members (404). */
   readonly members = new Map<
     string,
@@ -576,7 +578,8 @@ export class FakeBusinessBackend {
     if (membership) {
       if (this.membershipStatus !== null) return send(this.membershipStatus);
       const role = this.roles.get(membership[1]);
-      return role ? send(200, { boardId: membership[1], role }) : send(404);
+      const userId = this.membershipUserId ?? undefined;
+      return role ? send(200, { boardId: membership[1], role, userId }) : send(404);
     }
     if (req.url === '/boards/sample' && req.method === 'POST') {
       const chunks: Buffer[] = [];

@@ -305,6 +305,8 @@ The button shows how many threads are open (not yet resolved), without opening t
    Open threads are listed first, resolved ones after them.
 4. **Delete** removes one of your own messages; the owner of the board can delete any. A thread goes with its last message.
 
+**Threads that mention you** carry an **@** mark in the list. When there is one, the button **Mentions me** appears above the threads, with the number of open threads that mention you. Press it to see only the threads that mention you, open and resolved; press it again to see all. It is off each time you open the comments, and it turns off by itself when you open a thread from its marker that it would hide.
+
 **Viewers can comment** (it is the one thing they can do on a board). The comments belong to the board and are saved with it; they do not appear in a PNG, an SVG or an `.excalidraw` export, and **Ctrl+Z** does not undo them.
 To put them in a PDF, choose **Comments in a PDF** in the Export menu: they are added as text pages at the end, the open threads first. The option is off by default.
 Note that who wrote a message is a rule of the interface: it keeps people from deleting each other's messages, but anybody with access to the board's data could write as someone else.

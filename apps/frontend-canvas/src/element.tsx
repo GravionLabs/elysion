@@ -31,6 +31,7 @@ const OBSERVED_ATTRIBUTES = [
   'user-name',
   'user-id',
   'user-color',
+  'member-id',
   'readonly',
   'images-enabled',
   'max-elements',
@@ -402,6 +403,7 @@ class ElysionCanvasElement extends HTMLElement {
         userName={this.getAttribute('user-name') ?? undefined}
         userId={this.getAttribute('user-id') ?? undefined}
         userColor={this.getAttribute('user-color') ?? undefined}
+        memberId={this.getAttribute('member-id') ?? undefined}
         boardId={this.getAttribute('board-id') ?? undefined}
         yjsServerUrl={this.getAttribute('yjs-server-url') ?? undefined}
         theme={parseTheme(this.getAttribute('theme'))}

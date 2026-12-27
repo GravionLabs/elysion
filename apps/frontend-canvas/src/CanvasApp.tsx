@@ -129,6 +129,7 @@ import {
   ensureComments,
   knownNames,
   type MentionNames,
+  mentionsPerson,
   observeComments,
   readThreads,
   setResolved,
@@ -334,6 +335,11 @@ export interface CanvasAppProps {
   userName?: string;
   /** Who this user is (the identity provider's id): what the timer remembers about who started it. A per-tab id when unset. */
   userId?: string;
+  /**
+   * Who this user is to the host's people list (the business backend's user id), which a mention picked from it stores
+   * (#1120). Without one only mentions of `userId` count as mentions of this user.
+   */
+  memberId?: string;
   /** The color of this user's cursor, `#rrggbb`; one picked from the palette when unset or not valid. */
   userColor?: string;
 }
@@ -393,6 +399,7 @@ export function CanvasApp({
   userName,
   userId,
   userColor,
+  memberId,
 }: CanvasAppProps) {
   const { t } = createI18n(locale);
   // Read by the callbacks the canvas hands to the host once, which must speak the current language.
@@ -567,6 +574,10 @@ export function CanvasApp({
   const [pendingAnchor, setPendingAnchor] = useState<CommentAnchor | null>(null);
   const [activeThread, setActiveThread] = useState<string | null>(null);
   const [directory, setDirectory] = useState<readonly Person[]>([]);
+  // The filter on the threads that mention the person (#1120): off when the panel opens, not stored. `openedThread` is the
+  // thread a marker opened (or a new comment), which the filter never hides.
+  const [mentionsOnly, setMentionsOnly] = useState(false);
+  const [openedThread, setOpenedThread] = useState<string | null>(null);
   // Who this tab is, made once: a re-render must not make a new collaborator.
   const identityRef = useRef(createSessionIdentity());
   const identity = withHostIdentity(identityRef.current, userName, userColor, userId);
@@ -994,6 +1005,7 @@ export function CanvasApp({
     const anchor = pendingAnchor;
     if (!anchor) throw new Error(tRef.current.errorNotReady);
     const id = addThread(commentDoc(), anchor, text, commentAuthor(), Date.now(), names);
+    setOpenedThread(id);
     setPendingAnchor(null);
     setActiveThread(id);
   };
@@ -1017,6 +1029,8 @@ export function CanvasApp({
   const openComments = (threadId: string | null) => {
     setHistoryOpen(false); // the panels sit on the right edge
     setAgendaOpen(false);
+    if (!commentsOpen) setMentionsOnly(false);
+    setOpenedThread(threadId);
     setCommentsOpen(true);
     setActiveThread(threadId);
     setPlacing(threadId === null);
@@ -1162,6 +1176,13 @@ export function CanvasApp({
       panTo(thread.anchor);
     }
   };
+  // The filter turns off when it would hide the thread that was opened.
+  useEffect(() => {
+    if (!mentionsOnly || !openedThread) return;
+    const thread = threads.find((candidate) => candidate.id === openedThread);
+    const ids = [userId ?? identityNow.current.id, ...(memberId ? [memberId] : [])];
+    if (thread && !mentionsPerson(thread, ids)) setMentionsOnly(false);
+  }, [mentionsOnly, openedThread, threads, userId, memberId]);
   // Escape leaves the tool.
   useEffect(() => {
     if (!placing) return;
@@ -1756,6 +1777,12 @@ export function CanvasApp({
           <CommentPanel
             threads={threads}
             me={commentAuthor()}
+            memberId={memberId}
+            mentionsOnly={mentionsOnly}
+            onMentionsOnly={(on) => {
+              setOpenedThread(null); // narrowing the list is the person's choice, also over the thread they opened
+              setMentionsOnly(on);
+            }}
             moderate={canModerate}
             pending={pendingAnchor}
             activeId={activeThread}

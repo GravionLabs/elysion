@@ -17,6 +17,7 @@ import {
   mentionsIn,
   observeComments,
   parseThread,
+  mentionsPerson,
   readThreads,
   renderText,
   setResolved,
@@ -317,5 +318,25 @@ describe('rules of the interface', () => {
   it('checks a text', () => {
     expect(checkText(' ok ')).toBe('ok');
     expect(() => checkText('')).toThrow(CommentError);
+  });
+});
+
+describe('mentionsPerson (#1120)', () => {
+  it('finds a mention in any message of a thread, by any of the ids', () => {
+    const doc = new Y.Doc();
+    const id = addThread(doc, { x: 0, y: 0 }, 'No mention', { id: 'u-bob', name: 'Bob' }, 1);
+    addReply(doc, id, 'Ask @{m-ann}', { id: 'u-bob', name: 'Bob' }, 2);
+    const [thread] = readThreads(doc);
+
+    expect(mentionsPerson(thread, ['u-ann', 'm-ann'])).toBe(true);
+    expect(mentionsPerson(thread, ['u-ann'])).toBe(false);
+    expect(mentionsPerson(thread, [])).toBe(false);
+  });
+
+  it('does not count writing a message as a mention of the author', () => {
+    const doc = new Y.Doc();
+    addThread(doc, { x: 0, y: 0 }, 'Mine', { id: 'u-ann', name: 'Ann' }, 1);
+
+    expect(mentionsPerson(readThreads(doc)[0], ['u-ann'])).toBe(false);
   });
 });

@@ -76,7 +76,7 @@ In tests the verifier is replaced by one that trusts a locally generated key pai
 
 ## Role of the caller
 
-`GET /api/boards/:id/membership/me` → `{ boardId, role }` with `role` `owner`, `editor` or `viewer` (`BoardsController.membership`, from the backend's `membership/me`, lower-cased like the WS token's role); `404` without a role, like every board route. The shell uses it to decide what to show (Share for owners, a read-only canvas for viewers); it is a hint for the interface, the backend and the realtime service enforce the rules.
+`GET /api/boards/:id/membership/me` → `{ boardId, role, userId }` with `role` `owner`, `editor` or `viewer` (`BoardsController.membership`, from the backend's `membership/me`, lower-cased like the WS token's role) and `userId`, the caller's user id in the business backend (left out when the backend does not say it), which the shell gives the canvas so it knows mentions of the caller (#1120); `404` without a role, like every board route. The shell uses it to decide what to show (Share for owners, a read-only canvas for viewers); it is a hint for the interface, the backend and the realtime service enforce the rules.
 
 ## Board members
 

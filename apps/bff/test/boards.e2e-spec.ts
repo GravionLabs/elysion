@@ -219,6 +219,19 @@ describe('Boards (e2e, against a fake business backend)', () => {
       expect(upstream.authorizations.at(-1)).toBe(authorization);
     });
 
+    it("answers the caller's user id of the business backend with the role", async () => {
+      upstream.roles.set(BOARD, 'Editor');
+      upstream.membershipUserId = '0197a8d2-1c3e-7a10-8000-0000000000aa';
+
+      const { body } = await api().get(`/api/boards/${BOARD}/membership/me`).expect(200);
+
+      expect(body).toEqual({
+        boardId: BOARD,
+        role: 'editor',
+        userId: '0197a8d2-1c3e-7a10-8000-0000000000aa',
+      });
+    });
+
     it('is 404 without a role, as for every board route', async () => {
       await api().get(`/api/boards/${BOARD}/membership/me`).expect(404);
     });

@@ -557,13 +557,21 @@ export class BusinessBackendClient {
    * answers 404 for both, so that board ids cannot be probed).
    */
   async getMyRole(token: string, boardId: string): Promise<BoardRole | null> {
+    return (await this.getMyMembership(token, boardId))?.role ?? null;
+  }
+
+  /** Like {@link getMyRole}, with the caller's user id in the backend; a backend that does not say it leaves it out. */
+  async getMyMembership(
+    token: string,
+    boardId: string,
+  ): Promise<{ role: BoardRole; userId?: string } | null> {
     try {
-      const membership = await this.request<{ role: string }>(
+      const { role, userId } = await this.request<{ role: string; userId?: string }>(
         token,
         'GET',
         backendPath`/boards/${boardId}/membership/me`,
       );
-      return toBoardRole(membership.role);
+      return { role: toBoardRole(role), ...(userId ? { userId } : {}) };
     } catch (error) {
       if (error instanceof NotFoundException) {
         return null;

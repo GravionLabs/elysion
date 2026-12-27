@@ -342,6 +342,8 @@ Der Knopf zeigt, wie viele Threads offen (noch nicht erledigt) sind, ohne dass d
    (**Wieder öffnen** holt ihn zurück). Offene Threads stehen zuerst, erledigte danach.
 4. **Löschen** entfernt eine eigene Nachricht; der Eigentümer des Boards kann jede löschen. Mit der letzten Nachricht verschwindet der Thread.
 
+**Threads, die dich erwähnen,** tragen in der Liste die Markierung **@**. Gibt es einen, erscheint über den Threads der Knopf **Erwähnt mich** mit der Zahl der offenen Threads, die dich erwähnen. Ein Klick zeigt nur die Threads, die dich erwähnen, offene und erledigte; ein weiterer zeigt wieder alle. Der Filter ist bei jedem Öffnen der Kommentare aus und schaltet sich selbst ab, wenn du über seine Markierung einen Thread öffnest, den er verbergen würde.
+
 **Betrachter können kommentieren** (das Einzige, was sie auf einem Board tun können). Die Kommentare gehören zum Board und werden mit ihm gespeichert; in PNG, SVG und `.excalidraw` erscheinen sie nicht, und **Strg+Z** macht sie nicht rückgängig.
 Für ein PDF wählst du im Exportmenü **Kommentare in einem PDF**: Sie kommen als Textseiten ans Ende, die offenen zuerst. Die Option ist standardmäßig aus.
 Wer eine Nachricht geschrieben hat, ist eine Regel der Oberfläche: Sie verhindert, dass man fremde Nachrichten löscht, wer aber an die Daten des Boards kommt, könnte auch als jemand anderes schreiben.

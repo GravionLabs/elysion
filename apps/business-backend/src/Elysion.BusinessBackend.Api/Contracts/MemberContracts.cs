@@ -4,6 +4,12 @@ namespace Elysion.BusinessBackend.Api.Contracts;
 public sealed record MembershipDto(Guid BoardId, string Role);
 
 /// <summary>
+/// The answer of <c>GET /boards/{id}/membership/me</c>: the caller's role and their own user id here (the <c>UserId</c> of
+/// <see cref="MemberDto"/>), which a comment's mention stores (#1120).
+/// </summary>
+public sealed record MyMembershipDto(Guid BoardId, string Role, Guid UserId);
+
+/// <summary>
 /// A member of a board: who, how they are shown, and their role (<c>Owner</c>, <c>Editor</c>, <c>Viewer</c>). A person an administrator
 /// deactivated (#668) stays in the list with <c>IsDeactivated</c>.
 /// </summary>

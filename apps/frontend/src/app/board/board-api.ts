@@ -27,6 +27,12 @@ export interface BoardInfo {
 /** What the user may do on a board: the shell shows Share to owners and a read-only canvas to viewers. */
 export type BoardRole = 'owner' | 'editor' | 'viewer';
 
+/** What the user is on a board: their role, and who they are to the business backend. */
+export interface Membership {
+  role: BoardRole;
+  userId: string | null;
+}
+
 /** The longest name the business backend accepts. */
 export const MAX_BOARD_NAME_LENGTH = 120;
 
@@ -87,18 +93,21 @@ export class BoardApi {
   }
 
   /**
-   * The user's role on a board, or `null`: none (a 404, which is also how a board the user may not see looks) or an
+   * The user's role on a board and their user id in the business backend (`null` from a BFF that does not say it, #1120),
+   * or `null`: none (a 404, which is also how a board the user may not see looks) or an
    * id that is not a stored board's. Any other failure is passed on: the caller must not take it for "no record".
    * A hint for what to show; the backend enforces the rules.
    */
-  myRole(id: string): Observable<BoardRole | null> {
+  myMembership(id: string): Observable<Membership | null> {
     if (!isStoredBoardId(id)) {
       return of(null);
     }
     return this.#http
-      .get<{ role: BoardRole }>(`/api/boards/${encodeURIComponent(id)}/membership/me`)
+      .get<{ role: BoardRole; userId?: string }>(
+        `/api/boards/${encodeURIComponent(id)}/membership/me`,
+      )
       .pipe(
-        map((membership) => membership.role),
+        map(({ role, userId }) => ({ role, userId: userId ?? null })),
         catchError((error: unknown) =>
           error instanceof HttpErrorResponse && error.status === 404
             ? of(null)
