@@ -7,7 +7,7 @@
 # `pnpm kind:up` needs `DEV_BIND=0.0.0.0` (infra/kind/README.md).
 #
 # Every host port is a variable with today's port as the default: a second stack of another worktree (`ELYSION_STACK` and
-# `ELYSION_PORT_OFFSET` in its .env, #890) gets all of them moved by scripts/dev-stack-config.mjs; see AGENTS.md (Workflow).
+# `ELYSION_PORT_OFFSET` in its .env, #890) gets all of them moved by scripts/dev-stack-config.mjs; see docs/agents-md-refs/dev-stack.md.
 services:
   traefik:
     # The dashboard and the API are routed only here: on the entry point `dashboard` (:8080 inside the container), which has no
