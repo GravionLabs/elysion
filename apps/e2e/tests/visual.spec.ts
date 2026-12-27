@@ -4,15 +4,19 @@ import {
   canvasSynced,
   createBoard,
   deleteBoardsNamed,
+  elementCount,
   emailOf,
   login,
+  openBoard,
   openBoardList,
   openBoardMenu,
 } from './helpers.js';
 
 /**
  * Visual regression (#969): screenshot comparisons of the board list (empty and filled), the New board dialog, a board with the
- * top bar and its menus, and the share dialog, in the light and the dark theme. The baselines are in `visual.spec.ts-snapshots/`;
+ * top bar and its menus, and the share dialog, in the light and the dark theme; and of the facilitation UI (#1109): the top bar
+ * with a running timer, the results of a voting, the agenda panel, the comments panel with a thread and the History panel, light
+ * and dark, and the agenda panel in German. The baselines are in `visual.spec.ts-snapshots/`;
  * update them with `pnpm test:visual:update` and look at the changed images in review.
  *
  * Fixed data: a room of its own (so the list holds only what this test makes), boards with fixed names, an empty canvas (the
@@ -21,6 +25,9 @@ import {
  * on the stack is fixed or masked too: the counts of the sidebar and the avatar color (derived from the Keycloak user id) are
  * masked, the hint about the sample board (#960) is dismissed, and the person keeps at least one board outside the room (the
  * sample board, or one this spec makes), so the empty room shows "No boards in this room yet", not the first-run "No boards yet".
+ * The facilitation screenshots are of the part alone (the top bar, the panel, the dialog). The timer is started by a page whose
+ * clock stands still, so it shows its full length; the planned end of the agenda, the times of the comments and the time and
+ * size of a version are replaced by fixed texts (a mask would be as wide as the text it hides); the preview picture of a version is masked.
  */
 test.describe.configure({ mode: 'serial' });
 // The baselines are Chromium's; Firefox and WebKit render text differently (#968).
@@ -30,9 +37,16 @@ const ROOM = 'E2E visual room';
 const BOARD_A = 'E2E visual board';
 const BOARD_B = 'E2E visual second board';
 const BOARD_OUTSIDE = 'E2E visual board outside the room';
+const BOARD_WORKSHOP = 'E2E visual workshop';
+const BOARD_HISTORY = 'E2E visual history';
+const NOTE_TEXT = 'Pairing made the release smooth';
+/** The first note of the Retrospective template in a 1280x800 window (`collaboration.spec.ts`). */
+const FIRST_NOTE = { x: 360, y: 345 };
 const THEMES = ['light', 'dark'] as const;
 
 let a: Page;
+let workshopUrl: string;
+let historyUrl: string;
 
 /**
  * What changes from run to run on every screen: the counts of the sidebar (the other specs' boards) and the color of the
@@ -63,6 +77,31 @@ async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<voi
   await page.evaluate((value) => localStorage.setItem('elysion.theme', value), theme);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+/** A screenshot of one part of the page (a panel, a dialog, the top bar). */
+const partShot = (part: Locator, name: string, mask: Locator[] = []) =>
+  expect(part).toHaveScreenshot(`${name}.png`, {
+    animations: 'disabled',
+    caret: 'hide',
+    mask,
+    maxDiffPixelRatio: 0.002,
+  });
+
+/** Opens the agenda panel from the canvas menu (Facilitation, Agenda), in the language of the page. */
+async function openAgenda(page: Page, menu = 'Canvas menu'): Promise<Locator> {
+  await page.getByRole('button', { name: menu }).click();
+  await page.getByRole('menuitem', { name: /Agenda/ }).click();
+  const panel = page.getByRole('complementary', { name: 'Agenda' });
+  await expect(panel.getByRole('listitem')).toHaveCount(2);
+  // "Planned end" counts from now: "Total: 20 min · Planned end: <time>".
+  await panel.locator('.elysion-agenda__total').evaluate((total) => {
+    total.textContent = (total.textContent ?? '').replace(/\d{1,2}:\d{2}(\s[AP]M)?/, '10:00');
+  });
+  // The focus moves into the panel; take it out, so that no focus ring is part of the picture.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+  return panel;
 }
 
 /** Waits until the template cards in view have drawn their pictures (a card out of view draws none yet). */
@@ -134,6 +173,8 @@ test.afterAll(async () => {
       await room.click();
       await deleteBoardsNamed(a, BOARD_A);
       await deleteBoardsNamed(a, BOARD_B);
+      await deleteBoardsNamed(a, BOARD_WORKSHOP);
+      await deleteBoardsNamed(a, BOARD_HISTORY);
       await a.getByRole('button', { name: 'Delete room' }).click();
       await a.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
     }
@@ -212,3 +253,161 @@ for (const theme of THEMES) {
     await deleteBoardsNamed(a, BOARD_B);
   });
 }
+
+test('a board with a comment thread, an agenda and an ended voting, and one with a version', async () => {
+  await openBoardList(a);
+  await a
+    .getByRole('navigation', { name: 'Rooms' })
+    .getByRole('link', { name: new RegExp(ROOM) })
+    .click();
+  await expect(a.getByRole('button', { name: 'Delete room' })).toBeVisible();
+  workshopUrl = await createBoard(a, BOARD_WORKSHOP, 'Retrospective');
+  // The template is applied by this browser.
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(0);
+  await openBoard(a, workshopUrl);
+  await a.mouse.dblclick(FIRST_NOTE.x, FIRST_NOTE.y);
+  await a.keyboard.type(NOTE_TEXT);
+  await a.keyboard.press('Escape');
+  await a.mouse.click(1255, 300);
+
+  await a.getByTestId('elysion-tool-comments').click();
+  await expect(a.getByText('Click an element or a point')).toBeVisible();
+  await a.mouse.click(900, 200);
+  const comments = a.getByRole('complementary', { name: 'Comments' });
+  await comments.getByPlaceholder(/^Write a comment/).fill('Is this the right order?');
+  await comments.getByRole('button', { name: 'Comment', exact: true }).click();
+  await comments.getByPlaceholder('Reply…').fill('Yes, the oldest first.');
+  await comments.getByRole('button', { name: 'Reply', exact: true }).click();
+  await expect(comments.getByText('Yes, the oldest first.')).toBeVisible();
+
+  await openBoard(a, workshopUrl);
+  await a.getByRole('button', { name: 'Canvas menu' }).click();
+  await a.getByRole('menuitem', { name: /Agenda/ }).click();
+  const agenda = a.getByRole('complementary', { name: 'Agenda' });
+  for (const [index, item] of ['Warm-up', 'Collect ideas'].entries()) {
+    await agenda.getByRole('textbox', { name: 'New item' }).fill(item);
+    await agenda.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(agenda.getByRole('listitem')).toHaveCount(index + 1);
+  }
+
+  await openBoard(a, workshopUrl);
+  await a.getByRole('button', { name: /^Voting/ }).click();
+  await a.getByRole('textbox', { name: 'Name' }).fill('Next steps');
+  await a.getByRole('button', { name: '3', exact: true }).click();
+  await expect(a.getByRole('textbox', { name: 'Votes per person' })).toHaveValue('3');
+  await a.getByRole('textbox', { name: 'Votes per person' }).fill('1');
+  await expect(a.getByRole('textbox', { name: 'Votes per person' })).toHaveValue('1');
+  await a.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(a.getByRole('button', { name: /^Voting/ })).toContainText('1 left');
+  await a.mouse.click(FIRST_NOTE.x, FIRST_NOTE.y);
+  // One person on the board: their last vote ends the voting.
+  await expect(a.getByRole('dialog', { name: /^Results/ })).toContainText('1 vote in total.');
+
+  await openBoardList(a);
+  await a
+    .getByRole('navigation', { name: 'Rooms' })
+    .getByRole('link', { name: new RegExp(ROOM) })
+    .click();
+  await expect(a.getByRole('button', { name: 'Delete room' })).toBeVisible();
+  historyUrl = await createBoard(a, BOARD_HISTORY);
+  await a.keyboard.press('Alt+h');
+  const history = a.getByRole('complementary', { name: 'History' });
+  await history.getByRole('button', { name: 'Save version' }).click();
+  await history.getByRole('textbox', { name: 'Version name (optional)' }).fill('Before the break');
+  await a.keyboard.press('Enter');
+  await expect(history.getByText('Before the break')).toBeVisible();
+  await openBoardList(a);
+});
+
+for (const theme of THEMES) {
+  test(`the voting result, the comments, the agenda and the history, ${theme}`, async () => {
+    await openBoard(a, workshopUrl);
+    await setTheme(a, theme);
+    await expect(a.getByText('Connected', { exact: true })).toBeVisible();
+
+    await a.getByRole('button', { name: /^Results/ }).click();
+    const results = a.getByRole('dialog', { name: /^Results/ });
+    await expect(results).toContainText(NOTE_TEXT);
+    await a.mouse.move(0, 0);
+    await partShot(results, `voting-results-${theme}`);
+    await results.getByRole('button', { name: 'Close the results' }).click();
+
+    await a.getByTestId('elysion-tool-comments').click();
+    const comments = a.getByRole('complementary', { name: 'Comments' });
+    await expect(comments.getByText('Yes, the oldest first.')).toBeVisible();
+    await comments.locator('time').evaluateAll((times) => {
+      for (const time of times) time.textContent = 'Jan 1, 2026, 10:00 AM';
+    });
+    await a.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await a.mouse.move(0, 0);
+    await partShot(comments, `comments-panel-${theme}`);
+
+    await openBoard(a, workshopUrl);
+    await partShot(await openAgenda(a), `agenda-panel-${theme}`);
+
+    await openBoard(a, historyUrl);
+    await a.keyboard.press('Alt+h');
+    const history = a.getByRole('complementary', { name: 'History' });
+    await expect(history.getByText('Before the break')).toBeVisible();
+    await expect(history.getByText('Loading', { exact: false })).toHaveCount(0);
+    // The preview has arrived: its picture, or the text that says there is none.
+    await expect(
+      history.locator('.elysion-history__preview').locator('img, span:not(:empty)'),
+    ).toBeVisible();
+    // The time and the size differ from run to run: "<time> · by dev1 · <size>".
+    await history.locator('.elysion-history__meta').evaluateAll((lines) => {
+      for (const line of lines) {
+        const parts = (line.textContent ?? '').split(' · ');
+        parts[0] = '10:00 AM';
+        parts[parts.length - 1] = '1 KB';
+        line.textContent = parts.join(' · ');
+      }
+    });
+    await a.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await a.mouse.move(0, 0);
+    await partShot(history, `history-panel-${theme}`, [
+      history.locator('.elysion-history__preview'),
+    ]);
+    await openBoardList(a);
+  });
+}
+
+test('the top bar with a running timer, light and dark', async ({ browser }) => {
+  // A page of its own with a clock that stands still: the timer it starts shows its full length for as long as it runs.
+  const timed = await login(browser, USER_A);
+  try {
+    await timed.clock.setFixedTime(new Date());
+    await timed.emulateMedia({ reducedMotion: 'reduce' });
+    await openBoard(timed, workshopUrl);
+    await timed.getByRole('button', { name: /^Timer/ }).click();
+    await timed.getByRole('button', { name: 'Start', exact: true }).click();
+    const bar = timed.locator('app-top-bar');
+    for (const theme of THEMES) {
+      await setTheme(timed, theme);
+      await expect(timed.getByText('Connected', { exact: true })).toBeVisible();
+      await expect(bar).toContainText('05:00');
+      await timed.mouse.move(0, 0);
+      await partShot(bar, `timer-${theme}`, counts(timed));
+    }
+    await timed.getByRole('button', { name: 'Stop the timer' }).click();
+    await expect(timed.getByRole('button', { name: 'Stop the timer' })).toHaveCount(0);
+  } finally {
+    await timed.context().close();
+  }
+});
+
+test('the agenda panel in German', async ({ browser }) => {
+  const german = await login(browser, USER_A, {
+    locale: 'de-DE',
+    extraHTTPHeaders: { 'Accept-Language': 'de-DE,de;q=0.9,en;q=0.5' },
+  });
+  try {
+    await german.emulateMedia({ reducedMotion: 'reduce' });
+    await german.goto(workshopUrl);
+    await expect(german.getByText('Verbunden', { exact: true })).toBeVisible();
+    await canvasSynced(german);
+    await partShot(await openAgenda(german, 'Canvas-Menü'), 'agenda-panel-german');
+  } finally {
+    await german.context().close();
+  }
+});
