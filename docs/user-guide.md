@@ -16,7 +16,7 @@ Somebody can send you a link that lets you into a board or a room (see [Sharing 
 in, the page offers **Sign in** and **Create an account**. Sign in if you have an account. If you have none, **Create an account** asks for
 your first name, last name, e-mail address and a password of at least 8 characters; then sign in with the new account and you land on the
 board or room of the link. There is no other way to register: without a valid link nobody can create an account. An address that has an
-account already is refused ("sign in instead"). A link that has expired, was revoked or has been used as often as it allows says so: ask for a new one.
+account already is refused (sign in with it instead). A link that has expired, was revoked or has been used as often as it allows says so: ask for a new one.
 Where the operator has not switched sign-up on (for example where everybody signs in with a company account), the form says so.
 
 ## Language

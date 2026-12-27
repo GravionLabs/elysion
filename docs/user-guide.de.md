@@ -17,7 +17,7 @@ Jemand kann dir einen Link schicken, der dich in ein Board oder einen Raum läss
 du nicht angemeldet bist, bietet die Seite **Anmelden** und **Konto anlegen** an. Hast du ein Konto, melde dich an. Hast du keines, fragt
 **Konto anlegen** nach Vorname, Nachname, E-Mail-Adresse und einem Passwort mit mindestens 8 Zeichen; danach meldest du dich mit dem neuen Konto
 an und landest auf dem Board oder im Raum des Links. Einen anderen Weg zur Registrierung gibt es nicht: Ohne gültigen Link kann niemand ein Konto
-anlegen. Eine Adresse, die schon ein Konto hat, wird abgelehnt („melde dich stattdessen an“). Ein abgelaufener, widerrufener oder ausgeschöpfter Link
+anlegen. Eine Adresse, die schon ein Konto hat, wird abgelehnt (melde dich stattdessen damit an). Ein abgelaufener, widerrufener oder ausgeschöpfter Link
 sagt das: Bitte um einen neuen. Wo der Betreiber die Registrierung nicht eingeschaltet hat (etwa wenn sich alle mit einem Firmenkonto anmelden),
 sagt das Formular das.
 
