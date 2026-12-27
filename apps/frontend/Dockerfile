@@ -1,4 +1,4 @@
-FROM node:26-alpine AS base
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 
 FROM base AS build
 # Node 25 and later ship without corepack; it is installed for the build only and reads pnpm from `packageManager`.
@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile --filter @elysion/frontend... --filter @elysi
 RUN pnpm --filter @elysion/frontend build
 
 # The unprivileged variant: user nginx (uid 101), port 8080, pid and temp files in /tmp.
-FROM nginxinc/nginx-unprivileged:alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS runtime
 # The upstream image lags behind Alpine's security fixes (brotli-libs, curl): take the patched packages, then drop root again.
 USER root
 RUN apk upgrade --no-cache
