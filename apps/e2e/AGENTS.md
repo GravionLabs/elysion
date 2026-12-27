@@ -29,5 +29,5 @@ pnpm test:browser                           # all three browsers; --project=fire
 ## Read before
 
 - Before adding a spec, or looking for the spec that covers a feature, read [e2e-suites.md](../../docs/agents-md-refs/e2e-suites.md).
-- Before running or changing a spec that signs in as anyone but `dev1`/`dev2`, or that needs a realm client or stops a container (`sso`, `admin`, `access-tokens`, `sign-up`, `deactivation`, `reconnect`), or when one of them fails on your stack, read [e2e-stack-requirements.md](../../docs/agents-md-refs/e2e-stack-requirements.md).
+- Before running or changing a spec that signs in as anyone but `dev1`/`dev2`, or that needs a realm client or stops a container (`sso`, `admin`, `access-tokens`, `sign-up`, `deactivation`, `reconnect`, `save-failing`), or when one of them fails on your stack, read [e2e-stack-requirements.md](../../docs/agents-md-refs/e2e-stack-requirements.md).
 - Before writing or changing a test (mouse drags, clipboard, pixels, accessibility checks) or fixing a failure that shows in one browser only, read [e2e-browsers.md](../../docs/agents-md-refs/e2e-browsers.md).
