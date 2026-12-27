@@ -25,6 +25,8 @@ Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, t
 
 ## Checks
 
+Before a commit, run the tests of what you changed and format and lint of the changed files. Leave the gate and the full run to the checks of the pull request. Run it here only when the change is about these checks themselves or a person asks for it, once and never two at the same time. When a check of the pull request fails, run that test or step here before you push the fix.
+
 **The gate is `pnpm check:changed`** from the root (`[--base=<ref>]`, `gate` in `.agents/config.json`): the format check, `test:repo` and the `checks` of the config, then lint, tests and build of what the change against the base reaches, .NET included only when it is reached; it says what it leaves out and why. A new read across apps, or of a file outside them, goes into `scripts/check-changed-rules.mjs`. CI (for a code change), and by hand `pnpm format:check && pnpm lint && pnpm test && pnpm build`, check everything. `pnpm format` and `pnpm format:dotnet` apply the formatting. C# is formatted by `jb cleanupcode`, not `dotnet format`.
 
 Also verify that a change runs (build, start, hit the endpoint), not only that it compiles: each app's `AGENTS.md` names its check.
