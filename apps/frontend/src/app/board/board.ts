@@ -38,6 +38,7 @@ import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from './canvas-element-loader';
+import { SaveStateBar, type SaveStateNotice } from './save-state-bar';
 import { SessionService } from '../auth/session.service';
 import { LanguageService } from '../shared/language';
 import { PresenceStore } from './presence-store';
@@ -86,7 +87,7 @@ const ROLE_RETRYING = 'retrying';
 const LEAVE_WAIT_MS = 1000;
 
 @Component({
-  imports: [AppBrand, OfflineBar, RouterLink, ShareDialog, TopBar],
+  imports: [AppBrand, OfflineBar, SaveStateBar, RouterLink, ShareDialog, TopBar],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [PresenceStore],
   selector: 'app-board',
@@ -168,6 +169,13 @@ export class Board {
   /** After an outage: how many changes were sent when the connection came back; shown for a few seconds. */
   readonly backSent = signal<number | null>(null);
   #backTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Whether the board's save keeps failing (#1119), from the element's `savestate` event; another board starts without. */
+  readonly saveState = linkedSignal<string, SaveStateNotice>({
+    source: this.boardId,
+    computation: () => null,
+  });
+  #restoredTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** What the BFF says about the board id; `pending` until it answers. */
   readonly #lookup = toSignal(
@@ -597,6 +605,10 @@ export class Board {
   onSyncStatus(event: Event): void {
     const { status } = (event as CustomEvent<{ status: SyncStatus }>).detail;
     this.syncStatus.set(status);
+    if (status !== 'connected') {
+      // The offline bar speaks for an outage. The canvas takes its save state back then, which is not a save that worked.
+      this.#setSaveState(null);
+    }
     if (status === 'connected' && this.status() === 'error') {
       // The canvas reports connection failures as `error` and keeps retrying: once it is connected again it is fine.
       this.status.set('ready');
@@ -622,6 +634,23 @@ export class Board {
       this.backSent.set(state.sent);
       this.#backTimer = setTimeout(() => this.backSent.set(null), 6000);
     }
+  }
+
+  /** The canvas reports that the board's save began to fail, or works again (#1091). */
+  onSaveState(event: Event): void {
+    const { failing } = (event as CustomEvent<{ failing: boolean }>).detail;
+    if (failing) {
+      this.#setSaveState('failing');
+    } else if (this.saveState() === 'failing') {
+      this.#setSaveState('restored');
+      this.#restoredTimer = setTimeout(() => this.saveState.set(null), 6000);
+    }
+  }
+
+  #setSaveState(state: SaveStateNotice): void {
+    if (this.#restoredTimer !== null) clearTimeout(this.#restoredTimer);
+    this.#restoredTimer = null;
+    this.saveState.set(state);
   }
 
   /** "Download a copy" in the offline bar: the board as an .excalidraw file, like the Export menu makes it. */

@@ -59,6 +59,7 @@
     [backSent]="backSent()"
     (downloadCopy)="downloadCopy()"
   />
+  <app-save-state-bar [state]="saveState()" />
   @if (roleUnreadable()) {
     <div class="board-banner role-unreadable" role="alert">
       <span i18n="@@board.role.unreadable"
@@ -208,6 +209,7 @@
       (fileerror)="onFileError($event)"
       (status)="onSyncStatus($event)"
       (offline)="onOffline($event)"
+      (savestate)="onSaveState($event)"
       (themechange)="onCanvasThemeChange($event)"
       (librarychange)="onLibraryChange($event)"
       (selectioncount)="onSelectionCount($event)"

@@ -3661,6 +3661,24 @@
         <target>Wieder online.</target>
       </segment>
     </unit>
+    <unit id="saveState.failing">
+      <notes>
+        <note category="location">src/app/board/save-state-bar.html:6,8</note>
+      </notes>
+      <segment>
+        <source>Changes to this board are not being stored at the moment.</source>
+        <target>Änderungen an diesem Board werden momentan nicht gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="saveState.restored">
+      <notes>
+        <note category="location">src/app/board/save-state-bar.html:12,15</note>
+      </notes>
+      <segment>
+        <source>Changes to this board are stored again.</source>
+        <target>Änderungen an diesem Board werden wieder gespeichert.</target>
+      </segment>
+    </unit>
     <unit id="board.voting.invalid">
       <notes>
         <note category="location">src/app/board/voting-api.ts:10</note>
