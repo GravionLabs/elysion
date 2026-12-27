@@ -40,6 +40,57 @@
         "businessBackend": { "$ref": "#/definitions/resources" }
       }
     },
+    "extraEnv": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "$ref": "#/definitions/envList" },
+        "bff": { "$ref": "#/definitions/envList" },
+        "realtime": { "$ref": "#/definitions/envList" },
+        "businessBackend": { "$ref": "#/definitions/envList" }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": { "name": { "type": "string" } }
+      }
+    },
+    "podAnnotations": { "$ref": "#/definitions/stringMap" },
+    "nodeSelector": { "$ref": "#/definitions/stringMap" },
+    "tolerations": { "$ref": "#/definitions/objectList" },
+    "affinity": { "type": "object" },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "$ref": "#/definitions/component" },
+        "bff": { "$ref": "#/definitions/component" },
+        "realtime": { "$ref": "#/definitions/component" },
+        "businessBackend": { "$ref": "#/definitions/component" }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "level": { "type": "string" }, "format": { "type": "string" } }
+    },
+    "otlp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "endpoint": { "type": "string" }, "logs": { "type": "boolean" } }
+    },
+    "realtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roomEvictAfterMs": { "$ref": "#/definitions/optionalMilliseconds" },
+        "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" }
+      }
+    },
     "oidc": {
       "type": "object",
       "additionalProperties": false,
@@ -226,6 +277,26 @@
     }
   },
   "definitions": {
+    "envList": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string" } }
+      }
+    },
+    "objectList": { "type": "array", "items": { "type": "object" } },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "podAnnotations": { "$ref": "#/definitions/stringMap" },
+        "nodeSelector": { "$ref": "#/definitions/stringMap" },
+        "tolerations": { "$ref": "#/definitions/objectList" },
+        "affinity": { "type": "object" }
+      }
+    },
+    "optionalMilliseconds": { "type": ["integer", "string"], "pattern": "^[0-9]*$" },
     "image": {
       "type": "object",
       "additionalProperties": false,
