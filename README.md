@@ -166,7 +166,7 @@ In an emergency, skip the hook with `git commit --no-verify`; CI runs the same c
 
 ## Project tracking
 
-Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). How issues are written, when they are ready, and how that is enforced is in [AGENTS.md → Issue conventions](AGENTS.md#issue-conventions).
+Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). How issues are written here is in [docs/agents-md-refs/issues.md](docs/agents-md-refs/issues.md); what the pull request checks enforce is in [AGENTS.md → Issue conventions](AGENTS.md#issue-conventions).
 
 ## Contributing
 
