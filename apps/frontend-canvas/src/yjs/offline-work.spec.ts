@@ -343,6 +343,29 @@ describe('OfflineWork', () => {
       expect(failing).toEqual([true]);
     });
 
+    it('mirrors for a canvas that was told before its first sync, with no store on the device yet', async () => {
+      const { work } = make();
+
+      work.saveFailing(true);
+      await work.synced('g1');
+      await pause();
+
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+    });
+
+    it('mirrors once a read-only canvas may write while the save fails', async () => {
+      const { work, access } = make({ canWrite: false });
+      work.saveFailing(true);
+      await work.synced('g1');
+      expect(await databases()).toEqual([]);
+
+      access.canWrite = true;
+      await work.writable();
+      await pause();
+
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+    });
+
     it('brings the changes of a closed tab back and keeps them through the sync until the save works', async () => {
       const first = make();
       await first.work.synced('g1');
