@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 
 const workflow = parse(readFileSync(new URL('../workflows/ci.yml', import.meta.url), 'utf8'));
@@ -41,6 +42,43 @@ describe('the aggregate job CI of ci.yml', () => {
   // A release branch has its release pull request into main: a push run would run everything twice for the same commit.
   it('runs on a push to main only', () => {
     assert.deepEqual(workflow.on.push, { branches: ['main'] });
+  });
+});
+
+// A merge into release/next is a push to the release pull request. Cancelling its run at every merge lets no run end; GitHub
+// keeps one running and one waiting run per group, the newest (#1180).
+describe('the concurrency of ci.yml and container.yml', () => {
+  const repository = 'GravionLabs/elysion';
+
+  /** Evaluates `cancel-in-progress` for an event; the operators of the expressions used here mean the same in JavaScript. */
+  const cancels = ({ concurrency }, event, headRef = '', headRepository = repository) => {
+    const [, expression] = /^\$\{\{(.*)\}\}$/s.exec(String(concurrency['cancel-in-progress']));
+    const github = {
+      event_name: event,
+      head_ref: headRef,
+      repository,
+      event: { pull_request: { head: { repo: { full_name: headRepository } } } },
+    };
+    return runInNewContext(expression, { github });
+  };
+
+  for (const [file, prefix] of [
+    ['ci.yml', 'ci'],
+    ['container.yml', 'container'],
+  ]) {
+    const parsed = parse(readFileSync(new URL(`../workflows/${file}`, import.meta.url), 'utf8'));
+
+    it(`${file} lets the run of the release pull request end, and cancels that of every other`, () => {
+      assert.equal(parsed.concurrency.group, `${prefix}-\${{ github.ref }}`);
+      assert.equal(cancels(parsed, 'pull_request', 'release/next'), false);
+      assert.equal(cancels(parsed, 'pull_request', 'agent/1-x'), true);
+      assert.equal(cancels(parsed, 'pull_request', 'release/next', 'someone/elysion'), true);
+    });
+  }
+
+  it('ci.yml cancels no push to main and no run by hand', () => {
+    assert.equal(cancels(workflow, 'push'), false);
+    assert.equal(cancels(workflow, 'workflow_dispatch'), false);
   });
 });
 
@@ -224,7 +262,7 @@ describe('container.yml', () => {
       return calls().slice(1);
     };
 
-    it('is for the release pull request of this repository, not for a run a newer merge cancelled', () => {
+    it('is for the release pull request of this repository, not for a cancelled run', () => {
       assert.deepEqual(report.needs.toSorted(), ['stack', ...stack.needs].toSorted());
       assert.deepEqual(report.permissions, { issues: 'write' });
       for (const condition of [

@@ -14,6 +14,10 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 
 A pull request into `main` sets all three whatever files changed, and so do `ci.yml`, the script itself, a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
 
+## Concurrency
+
+A newer push to a pull request cancels the older run of `ci.yml` and of `container.yml`. **Not for the release pull request** (`release/next` of this repository, #1180): its running run of each workflow goes on to its end and one more waits, the newest, which covers the commits in between because it runs every job. So the result for the newest commit can take one whole run longer, about 35 minutes for `container.yml`. A push to `main` is not cancelled either.
+
 ## The check `Stack`
 
 `container.yml` runs on the same pull requests, and the same script decides in its job `changes`. **The source of an app or a package builds no image and starts no stack** (#1167). `Stack` needs all these jobs and is the check a ruleset requires; it reports also when all of them are skipped.
@@ -24,7 +28,7 @@ A pull request into `main` sets all three whatever files changed, and so do `ci.
 | `kind`    | `kind`                    | `infra/helm`, `infra/kind`                                                                                                                                                                             |
 | `browser` | `demo`, shortened         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                            |
 
-- **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge cancels the older run. A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
+- **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge does not cancel its running run (see below). A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
 - For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
 - A new file that goes into an image besides the source, or that a job of `container.yml` reads, belongs in the lists of the script; a folder a Dockerfile copies belongs in `NODE_IMAGES` (a test compares them).
 
