@@ -8,7 +8,7 @@ import { AppConfigService } from '../config/config.module.js';
 export const LOG_STREAM = Symbol('LOG_STREAM');
 
 /** Health checks and metrics run every few seconds: their request line is `debug`. */
-const QUIET_PATHS = ['/health', '/metrics'];
+const QUIET_PATHS = ['/health', '/health/ready', '/metrics'];
 
 /**
  * Logging for the BFF (ADR 0025, docs/specs/bff.md "Logging"): `nestjs-pino` with the options all Node services share,

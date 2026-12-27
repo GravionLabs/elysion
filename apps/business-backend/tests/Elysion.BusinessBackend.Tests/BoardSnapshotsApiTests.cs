@@ -858,6 +858,8 @@ public class BoardSnapshotsApiTests
     {
         public Task EnsureReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+        public Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken) =>
             throw new HttpRequestException("The store is down.");
 

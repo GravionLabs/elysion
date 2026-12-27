@@ -354,9 +354,12 @@ spec:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
@@ -490,9 +493,12 @@ spec:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 90
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
@@ -590,7 +596,8 @@ spec:
             httpGet: { path: /, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5
@@ -707,9 +714,12 @@ spec:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:

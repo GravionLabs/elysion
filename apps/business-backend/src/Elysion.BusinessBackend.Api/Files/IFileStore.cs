@@ -9,6 +9,12 @@ public interface IFileStore
     /// <summary>Checks that the store answers and creates the bucket when it is missing. Throws when it cannot.</summary>
     Task EnsureReadyAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The cheapest question that shows the store can be used: the bucket answers a list. Changes nothing; throws when it
+    /// cannot. Readiness asks it (#1092).
+    /// </summary>
+    Task CheckAsync(CancellationToken cancellationToken);
+
     /// <summary>Stores (or replaces) the object; <paramref name="content"/> is read to its end.</summary>
     Task PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken);
 
