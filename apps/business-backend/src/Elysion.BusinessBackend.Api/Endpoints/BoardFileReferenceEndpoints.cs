@@ -10,8 +10,9 @@ namespace Elysion.BusinessBackend.Api.Endpoints;
 
 /// <summary>
 /// The realtime service reports here which files the live image elements of a board and of its kept versions use
-/// (ADR 0039): the backend cannot decode a document. A report of the board changes what the limit of files counts and its
-/// answer asks for the versions whose list is unknown; nothing deletes a file. Internal only (the service token).
+/// (ADR 0039): the backend cannot decode a document. A report of the board changes what the limit of files counts and which
+/// files <see cref="BoardFileCleanupService"/> removes later; its answer asks for the versions whose list is unknown and
+/// names the entries of the <c>files</c> map that may go. Internal only (the service token).
 /// </summary>
 public static class BoardFileReferenceEndpoints
 {
@@ -62,9 +63,13 @@ public static class BoardFileReferenceEndpoints
             [.. fileIds.OfType<string>()],
             stored,
             time.GetUtcNow(),
-            cancellationToken);
+            cancellationToken,
+            request.ListedFileIds is { } listed ? [.. listed.OfType<string>()] : null);
         var unknown = await snapshots.IdsWithoutFileListAsync(boardId, cancellationToken);
-        return TypedResults.Ok(new FileReferencesResponse(Pick(unknown, request.Version)));
+        var expired = await files.FindExpiredAsync(boardId,
+            time.GetUtcNow() - BoardFileCleanupService.UnusedRetention,
+            cancellationToken);
+        return TypedResults.Ok(new FileReferencesResponse(Pick(unknown, request.Version), expired.Listed));
     }
 
     private const int VersionsPerAnswer = 5;

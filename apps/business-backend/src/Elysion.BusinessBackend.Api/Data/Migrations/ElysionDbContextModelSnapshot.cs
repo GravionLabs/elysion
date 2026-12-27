@@ -202,6 +202,7 @@ namespace Elysion.BusinessBackend.Api.Data.Migrations
                         .HasColumnType("character varying(64)");
 
                     b.Property<DateTimeOffset?>("UnusedSince")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("BoardId", "FileId");
@@ -213,6 +214,9 @@ namespace Elysion.BusinessBackend.Api.Data.Migrations
                 {
                     b.Property<Guid>("BoardId")
                         .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<string>>("ListedFileIds")
+                        .HasColumnType("text[]");
 
                     b.Property<long>("Version")
                         .IsConcurrencyToken()

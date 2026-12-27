@@ -1,7 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WebSocket } from 'ws';
 import * as Y from 'yjs';
-import type { FileReferenceReporter } from '../persistence/file-reference-reporter.js';
+import type {
+  FileReferenceReporter,
+  FileReportAnswer,
+} from '../persistence/file-reference-reporter.js';
 import { InMemoryDocumentStore } from '../persistence/in-memory-document-store.js';
 import { InMemorySnapshotSource } from '../persistence/snapshot-source.js';
 import { inertDocumentRelay } from '../testing/fake-document-relay.js';
@@ -28,6 +32,13 @@ const presence = {
 const image = (doc: Y.Doc, id: string, fileId: string, isDeleted = false) =>
   doc.getMap('elements').set(id, { type: 'image', fileId, isDeleted });
 
+const answerOf = (
+  snapshotsWithoutFileList: string[] = [],
+  removableFileIds: string[] = [],
+): FileReportAnswer => ({ snapshotsWithoutFileList, removableFileIds });
+
+const entry = { mimeType: 'image/png', created: 1 };
+
 describe('YjsRoomRegistry file reports (ADR 0039)', () => {
   let store: InMemoryDocumentStore;
   let report: ReturnType<typeof vi.fn>;
@@ -43,7 +54,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     store = new InMemoryDocumentStore();
-    report = vi.fn().mockResolvedValue([]);
+    report = vi.fn().mockResolvedValue(answerOf());
     reportSnapshot = vi.fn().mockResolvedValue(undefined);
     versions = new InMemorySnapshotSource();
     registry = new YjsRoomRegistry(
@@ -67,8 +78,8 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     await saved();
 
     expect(report.mock.calls).toEqual([
-      ['b', 1, ['file-aaaa']],
-      ['b', 2, []],
+      ['b', 1, ['file-aaaa'], []],
+      ['b', 2, [], []],
     ]);
   });
 
@@ -80,8 +91,8 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     await saved();
 
     expect(report.mock.calls).toEqual([
-      ['b', 1, ['file-aaaa']],
-      ['b', 2, ['file-aaaa']],
+      ['b', 1, ['file-aaaa'], []],
+      ['b', 2, ['file-aaaa'], []],
     ]);
   });
 
@@ -96,7 +107,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     room.doc.getMap('elements').set('x', 1);
     await saved();
 
-    expect(report).toHaveBeenLastCalledWith('b', 3, ['file-aaaa']);
+    expect(report).toHaveBeenLastCalledWith('b', 3, ['file-aaaa'], []);
     expect(report).toHaveBeenCalledTimes(2);
   });
 
@@ -105,7 +116,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     room.doc.getMap('elements').set('x', 1);
     await saved();
 
-    expect(report.mock.calls).toEqual([['b', 1, []]]);
+    expect(report.mock.calls).toEqual([['b', 1, [], []]]);
   });
 
   it('reports a stored board once when it is loaded, without a change', async () => {
@@ -116,7 +127,35 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     await registry.getOrLoad('b');
     await registry.getOrLoad('b');
     await registry.fileReportsSettled();
-    expect(report.mock.calls).toEqual([['b', 1, ['file-aaaa']]]);
+    expect(report.mock.calls).toEqual([['b', 1, ['file-aaaa'], []]]);
+  });
+
+  it('reports the version a compaction saved, with the lists of the document', async () => {
+    registry = new YjsRoomRegistry(
+      presence,
+      store,
+      inertDocumentRelay(),
+      { ...OPTIONS, compactAboveBytes: 1_000 },
+      undefined,
+      undefined,
+      { report, reportSnapshot } as unknown as FileReferenceReporter,
+      versions,
+    );
+    const room = await registry.getOrLoad('b');
+    image(room.doc, 'e', 'file-aaaa');
+    room.doc.getMap('files').set('file-aaaa', entry);
+    room.doc.getMap('files').set('file-bbbb', entry);
+    for (let i = 0; i < 1_000; i++) room.doc.getMap('elements').set(`x${i % 2}`, i);
+    await saved();
+    await registry.release(room);
+    await vi.advanceTimersByTimeAsync(OPTIONS.evictAfterMs + 1);
+    await registry.fileReportsSettled();
+
+    expect(store.documents.get('b')?.version).toBe(2);
+    expect(report.mock.calls).toEqual([
+      ['b', 1, ['file-aaaa'], ['file-aaaa', 'file-bbbb']],
+      ['b', 2, ['file-aaaa'], ['file-aaaa', 'file-bbbb']],
+    ]);
   });
 
   it('keeps the save when a report fails, and reports again with the next save', async () => {
@@ -130,15 +169,17 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     await saved();
 
     expect(report.mock.calls).toEqual([
-      ['b', 1, ['file-aaaa']],
-      ['b', 2, ['file-aaaa']],
+      ['b', 1, ['file-aaaa'], []],
+      ['b', 2, ['file-aaaa'], []],
     ]);
     expect(store.documents.get('b')?.version).toBe(2);
   });
 
   it('does not hold up a requested save while the report is under way', async () => {
     let answer: () => void = () => undefined;
-    report.mockReturnValue(new Promise<string[]>((resolve) => (answer = () => resolve([]))));
+    report.mockReturnValue(
+      new Promise<FileReportAnswer>((resolve) => (answer = () => resolve(answerOf()))),
+    );
     const room = await registry.getOrLoad('b');
     image(room.doc, 'e', 'file-aaaa');
 
@@ -156,7 +197,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
 
   /** Loads a stored board whose report the backend answers with `ids`, and waits for the lists. */
   const listed = async (...ids: string[]) => {
-    report.mockResolvedValueOnce(ids);
+    report.mockResolvedValueOnce(answerOf(ids));
     await store.save(
       'b',
       stateOf((doc) => doc.getMap('elements').set('x', 1)),
@@ -181,7 +222,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
       'without',
       stateOf((doc) => doc.getMap('elements').set('x', 1)),
     );
-    report.mockResolvedValueOnce(['with', 'without']);
+    report.mockResolvedValueOnce(answerOf(['with', 'without']));
     const room = await registry.getOrLoad('b');
     room.doc.getMap('elements').set('x', 1);
     await saved();
@@ -219,7 +260,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
 
   it('goes on when a list cannot be stored, and the save stays', async () => {
     reportSnapshot.mockRejectedValueOnce(new Error('the backend is away'));
-    report.mockResolvedValueOnce(['first', 'second']);
+    report.mockResolvedValueOnce(answerOf(['first', 'second']));
     const room = await registry.getOrLoad('b');
     room.doc.getMap('elements').set('x', 1);
     await saved();
@@ -231,7 +272,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
   it('keeps reporting while versions are read, and reads them one run at a time', async () => {
     let answer: () => void = () => undefined;
     reportSnapshot.mockReturnValueOnce(new Promise<void>((resolve) => (answer = resolve)));
-    report.mockResolvedValue(['first', 'second']);
+    report.mockResolvedValue(answerOf(['first', 'second']));
     const room = await registry.getOrLoad('b');
     for (const value of [1, 2]) {
       room.doc.getMap('elements').set('x', value);
@@ -248,7 +289,7 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
   it('reads no further version once the service stops', async () => {
     let answer: () => void = () => undefined;
     reportSnapshot.mockReturnValueOnce(new Promise<void>((resolve) => (answer = resolve)));
-    report.mockResolvedValueOnce(['first', 'second']);
+    report.mockResolvedValueOnce(answerOf(['first', 'second']));
     const room = await registry.getOrLoad('b');
     room.doc.getMap('elements').set('x', 1);
     await vi.advanceTimersByTimeAsync(OPTIONS.saveDebounceMs + 1);
@@ -258,5 +299,89 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     await registry.fileReportsSettled();
 
     expect(reportSnapshot.mock.calls.map((call) => call[1])).toEqual(['first']);
+  });
+
+  const storedWith = async (build: (doc: Y.Doc) => void) => store.save('b', stateOf(build), null);
+
+  const storedEntries = () => {
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, store.documents.get('b')!.state);
+    return [...doc.getMap('files').keys()].sort();
+  };
+
+  it('reports the ids of the files map beside those the canvas uses', async () => {
+    const room = await registry.getOrLoad('b');
+    image(room.doc, 'e', 'file-aaaa');
+    room.doc.getMap('files').set('file-bbbb', entry);
+    room.doc.getMap('files').set('file-aaaa', entry);
+    await saved();
+
+    expect(report.mock.calls).toEqual([['b', 1, ['file-aaaa'], ['file-aaaa', 'file-bbbb']]]);
+  });
+
+  it('removes the entries the answer names, tells the clients, saves and reports without them', async () => {
+    await storedWith((doc) => {
+      doc.getMap('files').set('file-aaaa', entry);
+      doc.getMap('files').set('file-bbbb', entry);
+    });
+    let answer: () => void = () => undefined;
+    report.mockReturnValueOnce(
+      new Promise<FileReportAnswer>(
+        (resolve) => (answer = () => resolve(answerOf([], ['file-aaaa']))),
+      ),
+    );
+    const send = vi.fn();
+
+    const room = await registry.getOrLoad('b');
+    room.clients.add({ readyState: 1, OPEN: 1, send } as unknown as WebSocket);
+    answer();
+    await registry.fileReportsSettled();
+    expect([...room.doc.getMap('files').keys()]).toEqual(['file-bbbb']);
+    expect(send).toHaveBeenCalledTimes(1);
+    await saved();
+
+    expect(storedEntries()).toEqual(['file-bbbb']);
+    expect(report).toHaveBeenLastCalledWith('b', 2, [], ['file-bbbb']);
+  });
+
+  it('keeps the entry of a file that a live element uses when the answer arrives', async () => {
+    await storedWith((doc) => doc.getMap('files').set('file-aaaa', entry));
+    let answer: () => void = () => undefined;
+    report.mockReturnValueOnce(
+      new Promise<FileReportAnswer>(
+        (resolve) => (answer = () => resolve(answerOf([], ['file-aaaa']))),
+      ),
+    );
+    const room = await registry.getOrLoad('b');
+    image(room.doc, 'e', 'file-aaaa');
+
+    answer();
+    await registry.fileReportsSettled();
+
+    expect([...room.doc.getMap('files').keys()]).toEqual(['file-aaaa']);
+  });
+
+  it('does not count a deleted image as a use', async () => {
+    await storedWith((doc) => {
+      image(doc, 'e', 'file-aaaa', true);
+      doc.getMap('files').set('file-aaaa', entry);
+    });
+    report.mockResolvedValueOnce(answerOf([], ['file-aaaa']));
+
+    const room = await registry.getOrLoad('b');
+    await registry.fileReportsSettled();
+
+    expect([...room.doc.getMap('files').keys()]).toEqual([]);
+  });
+
+  it('changes nothing when the named entry is not there', async () => {
+    await storedWith((doc) => doc.getMap('elements').set('x', 1));
+    report.mockResolvedValueOnce(answerOf([], ['file-aaaa']));
+
+    await registry.getOrLoad('b');
+    await registry.fileReportsSettled();
+    await saved();
+
+    expect(store.documents.get('b')?.version).toBe(1);
   });
 });

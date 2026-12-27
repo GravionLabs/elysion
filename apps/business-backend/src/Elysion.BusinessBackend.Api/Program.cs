@@ -65,6 +65,9 @@ builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<
 builder.Services.AddScoped<IBoardRepository, BoardRepository>();
 builder.Services.AddScoped<IBoardDocumentRepository, BoardDocumentRepository>();
 builder.Services.AddScoped<IBoardFileRepository, BoardFileRepository>();
+// Files that no board or version uses are removed every night (ADR 0039).
+builder.Services.AddSingleton<BoardFileCleanupService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<BoardFileCleanupService>());
 builder.Services.AddScoped<IBoardUserStateRepository, BoardUserStateRepository>();
 builder.Services.AddScoped<IBoardSnapshotRepository, BoardSnapshotRepository>();
 // Versions of a board (ADR 0032): made on request and on realtime saves, expired every night.

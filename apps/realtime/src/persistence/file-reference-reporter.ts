@@ -3,17 +3,33 @@ import type { InternalTokenSigner } from '../auth/internal-token-signer.js';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+/** What the backend answers to a report of a board's files. */
+export interface FileReportAnswer {
+  /** The kept versions whose list of files the backend asks for. */
+  snapshotsWithoutFileList: string[];
+  /** Entries of the `files` map whose file the backend wants to delete. */
+  removableFileIds: string[];
+}
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+
 /**
  * Tells the business backend which files a board's canvas uses, so its limit of files counts those, and which files its
  * kept versions use (ADR 0039).
  */
 export abstract class FileReferenceReporter {
   /**
-   * `version` is the version of the stored document the ids were read from. Resolves with the ids of the board's kept
-   * versions whose list of files the backend asks for. Throws when the backend did not take the report; the next save
-   * reports again.
+   * `version` is the version of the stored document the ids were read from: `fileIds` those the canvas uses,
+   * `listedFileIds` those of its `files` map. Throws when the backend did not take the report; the next save reports
+   * again.
    */
-  abstract report(boardId: string, version: number, fileIds: readonly string[]): Promise<string[]>;
+  abstract report(
+    boardId: string,
+    version: number,
+    fileIds: readonly string[],
+    listedFileIds: readonly string[],
+  ): Promise<FileReportAnswer>;
 
   /** Stores the list of a kept version; a version that was deleted meanwhile is ignored. Throws otherwise. */
   abstract reportSnapshot(
@@ -35,22 +51,28 @@ export class HttpFileReferenceReporter extends FileReferenceReporter {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
-  async report(boardId: string, version: number, fileIds: readonly string[]): Promise<string[]> {
+  async report(
+    boardId: string,
+    version: number,
+    fileIds: readonly string[],
+    listedFileIds: readonly string[],
+  ): Promise<FileReportAnswer> {
     const response = await this.put(`${encodeURIComponent(boardId)}/file-references`, {
       version,
       fileIds,
+      listedFileIds,
     });
     // 204: a backend from before it asked for the lists of versions (during an update).
-    if (response.status === 204) return [];
+    if (response.status === 204) return { snapshotsWithoutFileList: [], removableFileIds: [] };
     if (response.status !== 200) {
       throw new Error(`The file report was answered with ${response.status}, expected 200`);
     }
-    const { snapshotsWithoutFileList } = (await response.json()) as {
-      snapshotsWithoutFileList?: unknown;
+    const answer = (await response.json()) as Record<string, unknown>;
+    // A backend from before it removed files names none to remove.
+    return {
+      snapshotsWithoutFileList: strings(answer.snapshotsWithoutFileList),
+      removableFileIds: strings(answer.removableFileIds),
     };
-    return Array.isArray(snapshotsWithoutFileList)
-      ? snapshotsWithoutFileList.filter((id) => typeof id === 'string')
-      : [];
   }
 
   async reportSnapshot(

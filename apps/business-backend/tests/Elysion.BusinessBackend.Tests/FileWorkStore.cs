@@ -21,7 +21,8 @@ namespace Elysion.BusinessBackend.Tests;
 public sealed class FileWorkStore(
     IFileStore inner,
     Func<IServiceProvider, Task> beforeFileWork,
-    IServiceProvider services)
+    IServiceProvider services,
+    Func<string, Task>? beforeDelete = null)
     : IFileStore
 {
     /// <summary>
@@ -58,6 +59,15 @@ public sealed class FileWorkStore(
     public static WebApplicationFactory<Program> Failing(ApiFactory factory) =>
         With(factory, _ => throw new HttpRequestException("The store is down."), served: null);
 
+    /// <summary>A server on the factory's data that runs <paramref name="beforeDelete"/> before it deletes one object.</summary>
+    public static WebApplicationFactory<Program> BeforeDelete(ApiFactory factory, Func<string, Task> beforeDelete) =>
+        factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IFileStore>();
+            services.AddSingleton<IFileStore>(provider =>
+                new FileWorkStore(factory.Files, _ => Task.CompletedTask, provider, beforeDelete));
+        }));
+
     private static WebApplicationFactory<Program> With(ApiFactory factory,
         Func<IServiceProvider, Task> beforeFileWork,
         TaskCompletionSource? served) =>
@@ -91,8 +101,16 @@ public sealed class FileWorkStore(
     public Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
         inner.ListAsync(prefix, cancellationToken);
 
-    public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
-        inner.DeleteAsync(key, cancellationToken);
+    public async Task DeleteAsync(string key, CancellationToken cancellationToken)
+    {
+        if (beforeDelete is not null)
+        {
+            await beforeDelete(key);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        await inner.DeleteAsync(key, cancellationToken);
+    }
 
     public async Task DeletePrefixAsync(string prefix, CancellationToken cancellationToken)
     {

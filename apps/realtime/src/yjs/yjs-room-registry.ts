@@ -38,7 +38,7 @@ import {
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
 import { saveStateMessage } from './messages.js';
-import { fileReferences, storedFileReferences } from './file-references.js';
+import { FILES_KEY, fileReferences, listedFiles, storedFileReferences } from './file-references.js';
 import { readGeneration } from './generation.js';
 
 export interface PersistenceOptions {
@@ -114,8 +114,17 @@ const RESTORE_ORIGIN = 'snapshot-restore';
 /** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
 const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
 
+/** The origin of the removal of `files` entries (ADR 0039): sent, relayed and saved like an edit. */
+const FILE_CLEANUP_ORIGIN = 'file-cleanup';
+
 /** After this many failed saves in a row the clients of the board are told that saving fails (#1091). */
 const FAILURES_BEFORE_CLIENTS_ARE_TOLD = 3;
+
+/** The file ids of a document: those its canvas uses and those its `files` map lists. */
+interface BoardFiles {
+  readonly used: string[];
+  readonly listed: string[];
+}
 
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
@@ -472,6 +481,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         return false;
       }
       const rebuilt = rebuildDocument(room.doc);
+      const files = this.filesOf(room);
       if (rebuilt === null || rebuilt.byteLength * 2 > current.byteLength) {
         return false;
       }
@@ -496,6 +506,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         .catch((error: unknown) =>
           this.logger.warn(`Document reset failed for board ${room.boardId}: ${String(error)}`),
         );
+      // The backend removes unused files only while the last report is of the stored version (ADR 0039).
+      this.queueFileReport(room.boardId, files, result.version);
       return true;
     } catch (error) {
       this.logger.warn(`Rebuilding board ${room.boardId} failed: ${String(error)}`);
@@ -553,8 +565,10 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     await Promise.all(this.fileReports.values());
   }
 
-  private filesOf(room: YjsRoom): string[] | null {
-    return this.fileReferenceReporter ? fileReferences(room.doc) : null;
+  private filesOf(room: YjsRoom): BoardFiles | null {
+    return this.fileReferenceReporter
+      ? { used: fileReferences(room.doc), listed: listedFiles(room.doc) }
+      : null;
   }
 
   /**
@@ -562,12 +576,14 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * delays nor fails. Sent also when the list is the same as before: the answer names the kept versions whose lists are
    * still unknown, and every save can have added one.
    */
-  private queueFileReport(boardId: string, fileIds: string[] | null, version: string): void {
+  private queueFileReport(boardId: string, files: BoardFiles | null, version: string): void {
     const reporter = this.fileReferenceReporter;
-    if (!reporter || !fileIds) return;
+    if (!reporter || !files) return;
     const send = async () => {
       try {
-        this.workOutVersionLists(boardId, await reporter.report(boardId, Number(version), fileIds));
+        const answer = await reporter.report(boardId, Number(version), files.used, files.listed);
+        this.removeFileEntries(boardId, answer.removableFileIds);
+        this.workOutVersionLists(boardId, answer.snapshotsWithoutFileList);
       } catch (error) {
         this.logger.warn(`Reporting the files of board ${boardId} failed: ${String(error)}`);
       }
@@ -578,6 +594,23 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         if (this.fileReports.get(boardId) === queued) this.fileReports.delete(boardId);
       });
     this.fileReports.set(boardId, queued);
+  }
+
+  /**
+   * Removes the entries of the `files` map that the backend wants to delete the files of (ADR 0039), except those a live
+   * element uses now. Only in a loaded room: the next load is told again. The removal is saved like an edit, and the
+   * report after that save no longer lists the entries, which lets the backend delete the files.
+   */
+  private removeFileEntries(boardId: string, fileIds: readonly string[]): void {
+    const room = this.rooms.get(boardId);
+    if (!room || fileIds.length === 0) return;
+    const used = new Set(fileReferences(room.doc));
+    const entries = room.doc.getMap<unknown>(FILES_KEY);
+    const gone = fileIds.filter((id) => entries.has(id) && !used.has(id));
+    if (gone.length === 0) return;
+    room.doc.transact(() => {
+      for (const id of gone) entries.delete(id);
+    }, FILE_CLEANUP_ORIGIN);
   }
 
   /**

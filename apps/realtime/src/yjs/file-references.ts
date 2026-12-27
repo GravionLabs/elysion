@@ -1,13 +1,14 @@
 import * as Y from 'yjs';
 
 const ELEMENTS_KEY = 'elements';
+export const FILES_KEY = 'files';
 
 /** The backend's `FileTypes.IsValidFileId`: no other id can name a stored file. */
 const FILE_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
 /**
  * The files a document's canvas uses (ADR 0039): the `fileId` of every `image` element that is not deleted, sorted and
- * without repeats. The `files` map is no help: an entry is never removed from it.
+ * without repeats. The `files` map is no help: an entry stays in it long after the last element is gone.
  */
 export function fileReferences(doc: Y.Doc): string[] {
   const used = new Set<string>();
@@ -18,6 +19,11 @@ export function fileReferences(doc: Y.Doc): string[] {
     if (isDeleted !== true && typeof fileId === 'string' && FILE_ID.test(fileId)) used.add(fileId);
   }
   return [...used].sort();
+}
+
+/** The ids the document's `files` map lists, sorted. */
+export function listedFiles(doc: Y.Doc): string[] {
+  return [...doc.getMap<unknown>(FILES_KEY).keys()].filter((id) => FILE_ID.test(id)).sort();
 }
 
 /**
