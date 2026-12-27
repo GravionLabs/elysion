@@ -20,7 +20,7 @@ incident tool there.
 
 **With your own Prometheus:** scrape the jobs of [`prometheus.yml`](../infra/observability/prometheus.yml) (`traefik:8082`, `bff:3000`, `realtime:3000`,
 `business-backend:8080`, all on the compose network, none routed at the edge), load `alerts.yml`, and import `dashboard.json` into Grafana (it asks for the
-data source). In Kubernetes the same ports are the Services of the chart; nothing in the chart scrapes them for you. The dashboard needs the job names above.
+data source). The dashboard needs the job names above. In Kubernetes the chart does this: [In Kubernetes](#in-kubernetes).
 
 The **backup** metric comes from a file the backup service writes (`backup.prom` next to the backups). The overlay serves it with `node-exporter`'s textfile
 collector alone; with your own Prometheus, point a textfile collector at the backup directory. Without the backup service the metric does not exist and
@@ -28,6 +28,35 @@ collector alone; with your own Prometheus, point a textfile collector at the bac
 
 The thresholds are starting values. Change them to what your load looks like, and keep `alerts.test.yml` in step (`docker run --rm --entrypoint promtool -v
 $PWD/infra/observability:/w -w /w prom/prometheus:v3.5.0 test rules alerts.test.yml`).
+
+## In Kubernetes
+
+With the Prometheus Operator (for example `kube-prometheus-stack`) the [Helm chart](../infra/helm/elysion/README.md#monitoring) renders what scrapes, alerts and shows,
+each off by default:
+
+```yaml
+monitoring:
+  serviceMonitor:
+    enabled: true
+    labels: { release: kube-prometheus-stack } # what your operator selects by
+  prometheusRule:
+    enabled: true
+    labels: { release: kube-prometheus-stack }
+  grafanaDashboard:
+    enabled: true # a ConfigMap with the label `grafana_dashboard: "1"` (`label`, `labelValue`)
+```
+
+The rules are those of `alerts.yml` and the dashboard is `dashboard.json`; what differs from the compose stack:
+
+- With the rules or the dashboard on, the `ServiceMonitor` names its jobs `bff`, `realtime` and `business-backend` (`jobLabel`) instead of the Services
+  (`<release>-bff`). Turning either on therefore changes the `job` label of series you already scrape. A scrape configuration of your own needs these job names.
+- `ServiceDown` looks only at the release's namespace. A target that no longer exists (a component scaled to zero) has no `up` series and does not fire it.
+- The chart does not scrape Traefik. If your Prometheus does, set `monitoring.prometheusRule.traefikJob` to that job's name: `ServiceDown` then includes it and
+  `CertificateExpiresSoon` is rendered. The dashboard's "Services up" shows Traefik only under the job name `traefik`.
+- `BackupTooOld` is left out: the chart runs no backup. Set `monitoring.prometheusRule.backup: true` if your Prometheus scrapes `backup.prom` of yours.
+- The other rules do not filter by namespace: with two installations under one Prometheus they sum both. An operator that enforces a namespace label on rules
+  (`enforcedNamespaceLabel`) keeps them apart, and then also limits the two Traefik rules to the release's namespace.
+- Grafana's sidecar has to watch the release's namespace (`sidecar.dashboards.searchNamespace` in its chart).
 
 ## Health and readiness
 
