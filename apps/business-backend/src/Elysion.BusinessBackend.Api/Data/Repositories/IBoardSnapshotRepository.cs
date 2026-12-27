@@ -37,6 +37,9 @@ public interface IBoardSnapshotRepository
     /// <summary>The ids of all snapshots of a board, for finding objects without a row.</summary>
     Task<IReadOnlySet<Guid>> IdsAsync(Guid boardId, CancellationToken cancellationToken);
 
+    /// <summary>The ids of the board's snapshots whose list of files is unknown, in a stable order.</summary>
+    Task<IReadOnlyList<Guid>> IdsWithoutFileListAsync(Guid boardId, CancellationToken cancellationToken);
+
     void Add(BoardSnapshot snapshot);
 
     void Remove(BoardSnapshot snapshot);

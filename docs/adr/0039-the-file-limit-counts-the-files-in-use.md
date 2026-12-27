@@ -25,6 +25,10 @@ a stored board was loaded, so a full board or a copy gets its first report witho
 changes nothing. A failed report does not fail the save; the next save reports again. The backend keeps per file whether the
 last report named it and since when it is unused; a board without a report counts its stored objects.
 
+**Kept versions** (#1160). A version's row holds the files its live image elements use, or null while that is unknown. The
+answer to a report names up to five unknown versions of the board; the realtime service reads them and stores their lists
+through an internal route. So a report is sent after every save, also when nothing about the files changed.
+
 **The grace period.** A file that is unused is not removed at once: an undo, a paste or a version restored may bring it back,
 and a report may lag behind an upload. `UnusedSince` records since when it has been unused. How long the grace period is, is
 set with part 3.

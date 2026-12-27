@@ -919,4 +919,127 @@ public class BoardSnapshotsApiTests
         public const string SaveReason = Api.Endpoints.BoardDocumentEndpoints.SaveReasonHeader;
         public const string ElementCount = Api.Endpoints.BoardDocumentEndpoints.ElementCountHeader;
     }
+
+    private async Task<IReadOnlyList<Guid>> ReportFilesAsync(long version)
+    {
+        using var realtime = _factory.CreateInternalClient();
+        var response = await realtime.PutAsJsonAsync($"/internal/boards/{_board.Id}/file-references",
+            new { version, fileIds = Array.Empty<string>() });
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return (await response.Content.ReadFromJsonAsync<FileReferencesResponse>())!.SnapshotsWithoutFileList;
+    }
+
+    private async Task<HttpStatusCode> StoreFilesAsync(Guid snapshotId, params string?[] fileIds)
+    {
+        using var realtime = _factory.CreateInternalClient();
+        var response = await realtime.PutAsJsonAsync(
+            $"/internal/boards/{_board.Id}/snapshots/{snapshotId}/file-references",
+            new { fileIds });
+        return response.StatusCode;
+    }
+
+    private Task<List<string>?> FilesOfAsync(Guid snapshotId) =>
+        Query(db => db.BoardSnapshots.Where(s => s.Id == snapshotId).Select(s => s.FileIds).SingleAsync());
+
+    private async Task<Guid[]> AddVersionsAsync(int count)
+    {
+        var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
+        await InDb(db =>
+        {
+            db.AddRange(ids.Select(id => new BoardSnapshot
+            {
+                Id = id,
+                BoardId = _board.Id,
+                Kind = SnapshotKind.Auto,
+                CreatedAt = Start
+            }));
+            return Task.CompletedTask;
+        });
+        return ids;
+    }
+
+    [Test]
+    public async Task A_report_names_the_versions_whose_list_of_files_is_unknown_until_it_is_stored()
+    {
+        (await SaveDocumentAsync([1])).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var withImages = (await SaveVersionAsync()).Id;
+        var without = (await SaveVersionAsync()).Id;
+        (await FilesOfAsync(withImages)).ShouldBeNull();
+        (await ReportFilesAsync(1)).ShouldBe([withImages, without], ignoreOrder: true);
+
+        (await StoreFilesAsync(withImages, "file-aaaa", "file-bbbb", "file-aaaa")).ShouldBe(HttpStatusCode.NoContent);
+        (await StoreFilesAsync(without)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await FilesOfAsync(withImages)).ShouldBe(["file-aaaa", "file-bbbb"]);
+        (await FilesOfAsync(without)).ShouldNotBeNull().ShouldBeEmpty();
+        (await ReportFilesAsync(2)).ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task A_report_names_at_most_five_versions_and_in_turn_all_of_them()
+    {
+        var ids = await AddVersionsAsync(12);
+
+        var named = new HashSet<Guid>();
+        for (var version = 1; version <= ids.Length; version++)
+        {
+            var answer = await ReportFilesAsync(version);
+            answer.Distinct().Count().ShouldBe(5);
+            named.UnionWith(answer);
+        }
+
+        named.ShouldBe(ids, ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task A_list_that_is_known_stays()
+    {
+        var id = (await AddVersionsAsync(1))[0];
+        await StoreFilesAsync(id, "file-aaaa");
+
+        (await StoreFilesAsync(id)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await FilesOfAsync(id)).ShouldBe(["file-aaaa"]);
+    }
+
+    [Test]
+    public async Task The_list_of_a_deleted_version_or_of_another_boards_one_is_404()
+    {
+        (await SaveDocumentAsync([1])).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var id = (await SaveVersionAsync()).Id;
+        using var owner = As("owner");
+        (await owner.DeleteAsync(Url($"/{id}"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await StoreFilesAsync(id, "file-aaaa")).ShouldBe(HttpStatusCode.NotFound);
+
+        var other = (await AddVersionsAsync(1))[0];
+        using var realtime = _factory.CreateInternalClient();
+        (await realtime.PutAsJsonAsync($"/internal/boards/{Guid.NewGuid()}/snapshots/{other}/file-references",
+            new { fileIds = Array.Empty<string>() })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task A_bad_list_is_400_and_the_version_stays_unknown()
+    {
+        var id = (await AddVersionsAsync(1))[0];
+
+        (await StoreFilesAsync(id, "file-aaaa", null)).ShouldBe(HttpStatusCode.BadRequest);
+        using var realtime = _factory.CreateInternalClient();
+        (await realtime.PutAsJsonAsync($"/internal/boards/{_board.Id}/snapshots/{id}/file-references", new { }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (await FilesOfAsync(id)).ShouldBeNull();
+    }
+
+    [Test]
+    public async Task The_list_of_a_version_needs_the_realtime_services_token()
+    {
+        var id = (await AddVersionsAsync(1))[0];
+        using var owner = As("owner");
+
+        (await owner.PutAsJsonAsync($"/internal/boards/{_board.Id}/snapshots/{id}/file-references",
+            new { fileIds = Array.Empty<string>() })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        (await FilesOfAsync(id)).ShouldBeNull();
+    }
 }

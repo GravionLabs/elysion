@@ -24,15 +24,15 @@ describe('fileReferences (ADR 0039)', () => {
     expect(fileReferences(doc)).toEqual(['file-aaaa', 'file-bbbb']);
   });
 
-  it('is empty, not null, for a board whose images are all gone', () => {
+  it('is empty for a board whose images are all gone', () => {
     expect(fileReferences(docWith(image('file-gone', { isDeleted: true })))).toEqual([]);
     const doc = docWith();
     doc.getMap('files').set('file-aaaa', {});
     expect(fileReferences(doc)).toEqual([]);
   });
 
-  it('is null for a board that never had a file', () => {
-    expect(fileReferences(docWith({ type: 'rectangle' }, 'junk', null))).toBeNull();
+  it('is empty for a board that never had a file', () => {
+    expect(fileReferences(docWith({ type: 'rectangle' }, 'junk', null))).toEqual([]);
   });
 
   it('leaves out what cannot name a stored file', () => {
