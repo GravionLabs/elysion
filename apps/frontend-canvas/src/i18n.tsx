@@ -184,6 +184,8 @@ export const en = {
   restoredNotice: (by: string, time: string) => `${by} restored the version of ${time}`,
   // Comments (#733)
   toolComments: 'Comments',
+  toolCommentsOpen: (count: number) =>
+    `Comments, ${count === 1 ? '1 open thread' : `${count} open threads`}`,
   toolCommentsTitle: 'Comments: click an element or a point to comment on it',
   commentsPanel: 'Comments',
   commentsClose: 'Close the comments',
@@ -465,6 +467,8 @@ export const de: Messages = {
     `${by} hat die Version vom ${time} wiederhergestellt`,
   // Comments (#733)
   toolComments: 'Kommentare',
+  toolCommentsOpen: (count: number) =>
+    `Kommentare, ${count === 1 ? '1 offener Thread' : `${count} offene Threads`}`,
   toolCommentsTitle: 'Kommentare: Klicke auf ein Element oder eine Stelle, um zu kommentieren',
   commentsPanel: 'Kommentare',
   commentsClose: 'Kommentare schließen',
