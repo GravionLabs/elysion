@@ -48,6 +48,12 @@ monitoring:
   serviceMonitor:
     enabled: true
     labels: { release: kube-prometheus-stack }
+  # The alerts and the dashboard (docs/operations.md, "In Kubernetes").
+  prometheusRule:
+    enabled: true
+    labels: { release: kube-prometheus-stack }
+  grafanaDashboard:
+    enabled: true
 
 edge:
   host: elysion.example

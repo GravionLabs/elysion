@@ -9,6 +9,10 @@ metadata:
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
+  {{- if or .Values.monitoring.prometheusRule.enabled .Values.monitoring.grafanaDashboard.enabled }}
+  # The rules and the dashboard select the jobs of the compose stack (bff, ...), not the Service names (<release>-bff).
+  jobLabel: app.kubernetes.io/component
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/instance: {{ .Release.Name }}

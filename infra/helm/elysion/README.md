@@ -34,6 +34,8 @@ helm lint infra/helm/elysion -f infra/helm/elysion/values-kind.yaml
 | `autoscaling.realtime.*` | An HPA for the realtime service on CPU (`cpuTarget`) and, with the Prometheus adapter, connections per pod (`connectionsTarget`). |
 | `networkPolicy.*` | Ingress NetworkPolicies per component (`traefikNamespace`, `monitoringNamespace`). |
 | `monitoring.serviceMonitor.*` | A Prometheus Operator `ServiceMonitor` for the BFF, the realtime service and the business backend. |
+| `monitoring.prometheusRule.*` | The alert rules as a `PrometheusRule` ([Monitoring](#monitoring)). |
+| `monitoring.grafanaDashboard.*` | The dashboard as a ConfigMap for Grafana's sidecar ([Monitoring](#monitoring)). |
 
 Everything else (resources, rate limit, entry points, TLS secret) has a default in `values.yaml`. [`values-production.example.yaml`](values-production.example.yaml)
 puts the settings of a real cluster together (two replicas, the job, the autoscaler, the policies, a TLS Secret, the redirect and HSTS; every host is a `*.example` placeholder).
@@ -52,6 +54,20 @@ puts the settings of a real cluster together (two replicas, the job, the autosca
 - **Your Traefik's logs and traces:** an invitation link carries its secret in the path (`/invite/<token>`, `/api/invitations/<token>/accept`). The chart
   renders those two routes without tracing (`observability.tracing: false`, Traefik 3.1 or later); configure the access log of your Traefik to drop
   `RequestPath` and the query (`accessLog.fields.names`), as the compose stack's does (`docs/security.md`, #972).
+
+## Monitoring
+
+All three objects are off by default and need the CRDs of the Prometheus Operator (the dashboard needs a Grafana with the dashboard sidecar).
+
+- **`PrometheusRule`** (`monitoring.prometheusRule.enabled`): the rules of [`infra/observability/alerts.yml`](../../observability/alerts.yml). `labels` is what your
+  operator selects rules by. `ServiceDown` looks at the three services of the release's namespace. `traefikJob` (the job under which you scrape your Traefik) adds
+  Traefik to it and renders `CertificateExpiresSoon`; `backup: true` renders `BackupTooOld`. Both are left out by default, since the chart runs neither.
+- **Dashboard** (`monitoring.grafanaDashboard.enabled`): [`dashboard.json`](../../observability/dashboard.json) in the ConfigMap `<release>-dashboard`, with the label
+  `label: labelValue` (default `grafana_dashboard: "1"`) by which the sidecar finds it.
+- With either on, the `ServiceMonitor` names its jobs `bff`, `realtime` and `business-backend`, which the rules and the dashboard select.
+
+`files/observability/` holds copies of the two files (a chart reads only its own files): after a change in `infra/observability`, copy it there; a test fails when they
+differ. [Operations](../../../docs/operations.md#in-kubernetes) says more.
 
 ## The Secret
 
