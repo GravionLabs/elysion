@@ -79,7 +79,8 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
                 response.ContentLength,
                 response.ETag);
         }
-        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
+        // A missing bucket is a 404 too, but says nothing about the object: callers must not take it for a missing one.
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound && e.ErrorCode != "NoSuchBucket")
         {
             return null;
         }
