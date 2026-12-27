@@ -215,6 +215,8 @@ export interface ToolbarProps {
   onComments?: () => void;
   /** The comments panel is open: the button is pressed. */
   commentsOpen?: boolean;
+  /** How many comment threads are unresolved: the button shows the number and names it, nothing for none. */
+  openThreads?: number;
   /** Zoom out, in, back to 100% and fit to content; shown together with `zoomPercent`. */
   onZoom?: (action: ZoomAction) => void;
   /** The current zoom in percent, shown on the reset button. */
@@ -316,6 +318,7 @@ export function Toolbar({
   onConnect,
   onComments,
   commentsOpen = false,
+  openThreads = 0,
   onZoom,
   zoomPercent,
   onHelp,
@@ -457,14 +460,23 @@ export function Toolbar({
           <div className="elysion-toolbar__divider" />
           <button
             type="button"
-            className={commentsOpen ? 'elysion-icon-button active' : 'elysion-icon-button'}
-            aria-label={t.toolComments}
+            className={`elysion-icon-button elysion-comments-button${commentsOpen ? ' active' : ''}`}
+            aria-label={openThreads > 0 ? t.toolCommentsOpen(openThreads) : t.toolComments}
             aria-pressed={commentsOpen}
             title={`${t.toolCommentsTitle} (C)`}
             data-testid="elysion-tool-comments"
             onClick={onComments}
           >
             {COMMENT_ICON}
+            {openThreads > 0 && (
+              <span
+                className="elysion-comments-button__count"
+                data-testid="elysion-comments-count"
+                aria-hidden="true"
+              >
+                {openThreads}
+              </span>
+            )}
           </button>
         </div>
       )}

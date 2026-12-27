@@ -14,4 +14,5 @@
 {{- /* Optional: a Secret without the key leaves sign-up off (the BFF answers 503) instead of stopping the pod. */}}
 {{- $env = append $env (dict "name" "KEYCLOAK_CLIENT_SECRET" "valueFrom" (dict "secretKeyRef" (dict "name" .Values.secrets.existingSecret "key" "KEYCLOAK_CLIENT_SECRET" "optional" true))) }}
 {{- end -}}
+{{- $env = concat $env (include "elysion.observabilityEnv" . | fromYamlArray) }}
 {{ include "elysion.component" (dict "root" . "name" "bff" "image" "bff" "port" 3000 "probe" "/health" "readiness" "/health/ready" "env" $env "runAsUser" 1000 "startupSeconds" 30) }}

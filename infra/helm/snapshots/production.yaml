@@ -349,6 +349,14 @@ spec:
                 secretKeyRef:
                   key: WS_TOKEN_SECRET
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
@@ -488,6 +496,14 @@ spec:
                 secretKeyRef:
                   key: S3_SECRET_KEY
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
@@ -709,6 +725,14 @@ spec:
                 secretKeyRef:
                   key: INTERNAL_API_SECRET
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
@@ -1158,6 +1182,14 @@ spec:
               value: https://s3.example
             - name: S3_BUCKET
               value: elysion-files
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           resources:
             requests: { cpu: 100m, memory: 160Mi }
             limits: { memory: 512Mi }

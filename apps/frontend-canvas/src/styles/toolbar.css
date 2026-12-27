@@ -116,6 +116,28 @@
   background: var(--c-primary-soft);
 }
 
+/* The number of unresolved comment threads, on the corner of the Comments button: out of the flow, so the toolbar keeps its size. */
+.elysion-comments-button {
+  position: relative;
+}
+.elysion-comments-button__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  box-sizing: border-box;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-l);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* The sticky-note button opens a row of ariadne's node colors above the pill. */
 .elysion-sticky {
   position: relative;

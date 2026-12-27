@@ -1,6 +1,9 @@
+import * as encoding from 'lib0/encoding';
+import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import { WebSocket as NodeWebSocketClient } from 'ws';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MESSAGE_SYNC } from './protocol.js';
 import { startTestYjsServer, waitUntil, type TestYjsServer } from './test-yjs-server.js';
 import { YjsWebsocketClient } from './YjsWebsocketClient.js';
 
@@ -163,6 +166,7 @@ describe('YjsWebsocketClient', () => {
       let calls = 0;
       const callTimes: number[] = [];
       const errors: Error[] = [];
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0.5); // no jitter between the gaps
       const client = new YjsWebsocketClient(`${server.url}?board=b1`, new Y.Doc(), {
         WebSocketImpl,
         reconnectDelayMs: 40,
@@ -184,6 +188,7 @@ describe('YjsWebsocketClient', () => {
       expect(errors).toHaveLength(1);
       expect(errors[0].message).toContain('token');
       client.destroy();
+      random.mockRestore();
     });
 
     it('does not connect after it was destroyed while waiting for the token', async () => {
@@ -515,6 +520,195 @@ describe('YjsWebsocketClient', () => {
 
       expect(events).toEqual(['full', 'too-large']);
       client.destroy();
+    });
+  });
+
+  describe('the delay between attempts', () => {
+    /** A socket that does nothing by itself: the test says when it syncs and when it closes. */
+    class FakeSocket extends EventTarget {
+      static readonly OPEN = 1;
+      static opened: FakeSocket[] = [];
+      binaryType = 'blob';
+      readyState = 0;
+
+      constructor() {
+        super();
+        FakeSocket.opened.push(this);
+      }
+
+      send(): void {}
+
+      close(code = 1006): void {
+        this.readyState = 3;
+        this.dispatchEvent(Object.assign(new Event('close'), { code }));
+      }
+
+      sync(): void {
+        this.readyState = FakeSocket.OPEN;
+        this.dispatchEvent(new Event('open'));
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, MESSAGE_SYNC);
+        syncProtocol.writeSyncStep2(encoder, new Y.Doc());
+        const data = new Uint8Array(encoding.toUint8Array(encoder)).buffer;
+        this.dispatchEvent(Object.assign(new Event('message'), { data }));
+      }
+    }
+
+    const fake = FakeSocket as unknown as typeof WebSocket;
+    const attempts = () => FakeSocket.opened.length;
+    const socket = () => FakeSocket.opened.at(-1)!;
+    let client: YjsWebsocketClient;
+
+    function start(options: ConstructorParameters<typeof YjsWebsocketClient>[2] = {}) {
+      client = new YjsWebsocketClient('ws://x/yjs', new Y.Doc(), {
+        WebSocketImpl: fake,
+        ...options,
+      });
+    }
+
+    /** Fails the socket that is open and expects the next attempt after exactly `delayMs`. */
+    async function failAndExpect(delayMs: number) {
+      const before = attempts();
+      socket().close();
+      await vi.advanceTimersByTimeAsync(delayMs - 1);
+      expect(attempts()).toBe(before);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts()).toBe(before + 1);
+    }
+
+    function setVisibility(state: DocumentVisibilityState) {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    const signals = [
+      ['the online event', () => window.dispatchEvent(new Event('online'))],
+      ['a tab that becomes visible', () => setVisibility('visible')],
+    ] as const;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(Math, 'random').mockReturnValue(1); // the longest wait
+      FakeSocket.opened = [];
+    });
+
+    afterEach(() => {
+      client.destroy();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('doubles with every socket failure in a row, up to 30 s', async () => {
+      start();
+      for (const delay of [1000, 2000, 4000, 8000, 16_000, 30_000, 30_000]) {
+        await failAndExpect(delay);
+      }
+      expect(attempts()).toBe(8);
+    });
+
+    it('waits a random part, at least half of it', async () => {
+      vi.mocked(Math.random).mockReturnValue(0);
+      start();
+      await failAndExpect(500);
+      await failAndExpect(1000);
+      vi.mocked(Math.random).mockReturnValue(0.5);
+      await failAndExpect(3000);
+      expect(attempts()).toBe(4);
+    });
+
+    it('starts over after a connection that synced, not after one that only opened', async () => {
+      start();
+      await failAndExpect(1000);
+      socket().readyState = FakeSocket.OPEN;
+      socket().dispatchEvent(new Event('open'));
+      await failAndExpect(2000);
+      socket().sync();
+      await failAndExpect(1000);
+      expect(attempts()).toBe(4);
+    });
+
+    it('counts failed token requests and failed sockets together', async () => {
+      let calls = 0;
+      start({
+        tokenProvider: async () => {
+          if (++calls === 1) throw new Error('the BFF is down');
+          return 'token';
+        },
+      });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(attempts()).toBe(1);
+      await failAndExpect(2000);
+    });
+
+    describe.each(signals)('%s', (_, signal) => {
+      it('starts the waiting attempt at once, and only once', async () => {
+        start();
+        await failAndExpect(1000);
+        socket().close();
+
+        signal();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(attempts()).toBe(3);
+
+        socket().sync();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(attempts()).toBe(3); // the timer that was waiting is gone
+      });
+
+      it('lets the next attempt follow at once when one is under way and fails', async () => {
+        start();
+        signal();
+        expect(attempts()).toBe(1); // no second one next to it
+
+        socket().close();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(attempts()).toBe(2);
+        await failAndExpect(2000); // only that one
+      });
+
+      it('leaves a synced connection alone, also for its next drop', async () => {
+        start();
+        socket().sync();
+        signal();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(attempts()).toBe(1);
+        await failAndExpect(1000);
+      });
+
+      it('does not connect again after a stale copy (4409)', async () => {
+        start();
+        socket().close(4409);
+        signal();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(attempts()).toBe(1);
+      });
+
+      it('does not ask again after the host wanted no connection', async () => {
+        const tokenProvider = vi.fn(async () => null);
+        start({ tokenProvider });
+        await vi.advanceTimersByTimeAsync(0);
+        signal();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(tokenProvider).toHaveBeenCalledTimes(1);
+        expect(attempts()).toBe(0);
+      });
+
+      it('does nothing once the client is destroyed', async () => {
+        start();
+        socket().close();
+        client.destroy();
+        signal();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(attempts()).toBe(1);
+      });
+    });
+
+    it('does not start an attempt for a tab that becomes hidden', async () => {
+      start();
+      socket().close();
+      setVisibility('hidden');
+      await vi.advanceTimersByTimeAsync(999);
+      expect(attempts()).toBe(1);
     });
   });
 });
