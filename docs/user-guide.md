@@ -95,7 +95,7 @@ and the note **Following &lt;name&gt; — Esc to stop**. Press **Esc**, or pan o
 
 **Present** (owners and editors) takes everybody along. **Start presenting** in its menu makes everybody on the board follow your view, viewers
 too. Anybody can step out with **Esc**, pan or zoom; a note **&lt;name&gt; is presenting** with **Follow presenter** brings them back. You end it
-with **Stop presenting** (an owner can end anybody's presentation, and can start one while somebody else presents). **Bring everyone to me**
+with **Stop presenting** (an owner can end anybody's presentation, and then start their own). **Bring everyone to me**
 moves everybody's view to yours once, without following.
 
 ### When the connection is lost

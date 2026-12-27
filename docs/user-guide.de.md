@@ -112,7 +112,7 @@ aufzuhören.
 **Präsentieren** (Eigentümer und Bearbeiter) nimmt alle mit. **Präsentation starten** in seinem Menü lässt alle auf dem Board deiner Ansicht
 folgen, auch Betrachter. Jede Person kann mit **Esc**, Verschieben oder Zoomen aussteigen; der Hinweis **&lt;Name&gt; präsentiert** mit
 **Präsentation folgen** holt sie zurück. Du beendest mit **Präsentation beenden** (ein Eigentümer kann die Präsentation jeder Person beenden und
-eine starten, während jemand anderes präsentiert). **Alle zu mir holen** setzt die Ansicht aller einmal auf deine, ohne dass sie folgen.
+danach eine eigene starten). **Alle zu mir holen** setzt die Ansicht aller einmal auf deine, ohne dass sie folgen.
 
 ### Wenn die Verbindung weg ist
 
