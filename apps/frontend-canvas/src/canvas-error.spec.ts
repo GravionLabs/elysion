@@ -22,6 +22,7 @@ const ERROR_TEXTS = [
   'errorVotesPerPerson',
   'errorImageNotStored',
   'errorImageNotLoaded',
+  'errorImageWaiting',
   'pdfNeedsImages',
   'pdfEncrypted',
   'pdfTooLarge',
