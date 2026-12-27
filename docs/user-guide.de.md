@@ -50,6 +50,7 @@ lieber selbst eine Datei behalten willst. Die Kopie auf deinem Gerät wird beim 
 ## Kommentare
 
 Der Knopf **Kommentare** in der Werkzeugleiste (oder die Taste **C**, wenn nicht zwei Elemente zum Verbinden ausgewählt sind) öffnet die Kommentare rechts.
+Der Knopf zeigt, wie viele Threads offen (noch nicht erledigt) sind, ohne dass du die Kommentare öffnen musst; die Zahl ändert sich, wenn jemand auf dem Board einen Thread beginnt, erledigt oder wieder öffnet.
 
 1. Klicke ein **Element** oder eine leere Stelle des Boards: Der Kommentar hängt daran. Ein Kommentar an einem Element wandert mit; ein Kommentar an einer Stelle bleibt dort.
 2. Schreibe den Kommentar (bis zu 2.000 Zeichen) und drücke **Kommentieren**; Strg+Enter sendet ebenfalls. Mit **@** erwähnst du jemanden: Die Liste bietet die Mitglieder des Boards an

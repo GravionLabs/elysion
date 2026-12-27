@@ -1775,6 +1775,7 @@ export function CanvasApp({
           onConnect={canConnect && !readOnly ? connectSelection : undefined}
           onComments={toggleComments}
           commentsOpen={commentsOpen}
+          openThreads={countThreads(threads).unresolved}
           onZoom={onZoom}
           zoomPercent={zoomPercent}
           onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
