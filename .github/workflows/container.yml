@@ -1,9 +1,12 @@
 name: Container
 
-# The release publishes the images (see `release` in ci.yml). A pull request that touches what goes into them, or the
-# demo stack, has to prove that the four images build and that the whole demo stack starts and works.
+# The release publishes the images (see `release` in ci.yml). A pull request that changes what they are made of besides the
+# source of the apps (a Dockerfile, a dependency), or the demo stack, has to prove that the four images build and that the
+# whole demo stack starts and works. The source of an app builds nothing here (#1167): everything runs for a pull request
+# into `main`, so for the release pull request after every merge into `release/next`, and a red run there opens an issue.
+# By hand for a branch: `gh workflow run container.yml --ref <branch>`.
 # The workflow has no `paths:`: a required check that never reports blocks a pull request for good. The job `changes`
-# decides instead, and the stack jobs are skipped when nothing of the stack changed.
+# decides instead (.github/scripts/ci-changes.mjs), and the jobs it does not name are skipped.
 on:
   pull_request:
     branches: [main, 'release/**']
@@ -18,11 +21,13 @@ concurrency:
 
 jobs:
   changes:
-    name: Does the stack change
+    name: Changes of the stack
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       stack: ${{ steps.diff.outputs.stack }}
+      kind: ${{ steps.diff.outputs.kind }}
+      browser: ${{ steps.diff.outputs.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -32,39 +37,23 @@ jobs:
         id: diff
         env:
           EVENT: ${{ github.event_name }}
-          # Git pathspecs, relative to the root: `**` crosses folders, `*` does not.
-          STACK_PATHS: |
-            apps/**
-            packages/**
-            docker-compose*.yml
-            infra/backup/**
-            scripts/restore.sh
-            scripts/backup-rehearsal.sh
-            .env.example
-            infra/traefik/**
-            infra/keycloak/**
-            infra/helm/**
-            infra/kind/**
-            scripts/demo-smoke.sh
-            scripts/dev-stack-config.mjs
-            scripts/fill-stack.mjs
-            pnpm-lock.yaml
-            package.json
-            .github/workflows/container.yml
+          BASE: ${{ github.base_ref }}
+        # An empty list, also of a failed `git diff`, runs everything.
         run: |
-          if [ "$EVENT" != pull_request ]; then echo "stack=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          specs=()
-          while IFS= read -r path; do [ -z "$path" ] || specs+=(":(glob)$path"); done <<< "$STACK_PATHS"
-          changed="$(git diff --name-only --no-renames HEAD^1 HEAD -- "${specs[@]}")"
-          echo "${changed:-nothing of the stack changed}"
-          echo "stack=$([ -n "$changed" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files" || : > "$RUNNER_TEMP/files"
+          node .github/scripts/ci-changes.mjs < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/outputs"
+          tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/outputs"
 
+  # A pull request that changes only browser tests (`browser`) starts the stack for these tests in Chromium alone; the backup
+  # rehearsal and the other browsers belong to the whole run.
   demo:
     name: Build the images and start the stack
     needs: changes
-    if: needs.changes.outputs.stack == 'true'
+    if: needs.changes.outputs.stack == 'true' || needs.changes.outputs.browser != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      WHOLE_STACK: ${{ needs.changes.outputs.stack }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -82,17 +71,31 @@ jobs:
       # The backup is only worth something if a restore brings the data back: two boards (one with an image) are made, backed
       # up, destroyed together with the databases and the bucket's files, restored and checked (scripts/backup-rehearsal.sh).
       - name: Backup and restore rehearsal
+        if: env.WHOLE_STACK == 'true'
         run: bash scripts/backup-rehearsal.sh
       - name: The backup of the rehearsal
-        if: failure()
+        if: failure() && env.WHOLE_STACK == 'true'
         run: docker compose --profile backup run --rm --no-deps --entrypoint sh backup -c 'ls -la /backups; cat /backups/last-success' || true
       # Two browsers on one board: sharing, the shared timer, the dot voting, a viewer's limits (apps/e2e).
       - name: Install the browser tests
         run: |
           pnpm install --frozen-lockfile --filter @elysion/e2e...
-          pnpm --filter @elysion/e2e exec playwright install --with-deps chromium firefox webkit
+          browsers=(chromium)
+          if [ "$WHOLE_STACK" = true ]; then browsers+=(firefox webkit); fi
+          pnpm --filter @elysion/e2e exec playwright install --with-deps "${browsers[@]}"
       - name: Browser tests
-        run: pnpm test:browser
+        env:
+          BROWSER_TESTS: ${{ needs.changes.outputs.browser }}
+        run: |
+          args=()
+          if [ "$WHOLE_STACK" != true ]; then
+            args+=(--project=chromium)
+            if [ "$BROWSER_TESTS" != all ]; then
+              read -ra specs <<< "$BROWSER_TESTS"
+              args+=("${specs[@]}")
+            fi
+          fi
+          pnpm test:browser "${args[@]}"
       - name: Report of the browser tests
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -111,7 +114,7 @@ jobs:
   kind:
     name: The Helm chart on kind
     needs: changes
-    if: needs.changes.outputs.stack == 'true'
+    if: needs.changes.outputs.kind == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -150,7 +153,7 @@ jobs:
           kubectl -n elysion logs --all-containers --prefix --tail=60 -l app.kubernetes.io/instance=elysion || true
           kubectl -n elysion get jobs
 
-  # Every pull request is an upgrade from the last published pre-release (ADR 0021): that version's stack is filled with data,
+  # A change of the stack is an upgrade from the last published pre-release (ADR 0021): that version's stack is filled with data,
   # backed up, switched to the images of this checkout on the same volumes, and everything has to be there (scripts/fill-stack.mjs).
   upgrade:
     name: Upgrade from the last published version
@@ -217,3 +220,54 @@ jobs:
       - name: A needed job failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
+
+  # Most faults of the stack are found on `release/next` and not on the pull request that brought them (#1167), and a red
+  # check of the release pull request is easy to miss: a red run opens a Bug, or comments on the open one, and a green run
+  # closes it. A run that a newer merge has cancelled says nothing (`!cancelled()`); a job that ran into its timeout does.
+  report:
+    name: Issue for a red release/next
+    needs: [changes, demo, kind, upgrade, stack]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main' &&
+      github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, comment on or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.stack.result }}
+          JOBS: ${{ toJSON(needs) }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: '[Bug] fix: the stack is red on release/next'
+        run: |
+          # Only an issue this workflow has opened: anybody can open one with the same title.
+          issue="$(gh issue list --app github-actions --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')"
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue comment "$issue" --body "Green again at $COMMIT: $RUN_URL"
+              gh issue close "$issue"
+            fi
+            exit 0
+          fi
+          red="$(jq -r 'del(.stack) | to_entries | map(select(.value.result | IN("failure", "cancelled")) | "`\(.key)`") | join(", ")' <<< "$JOBS")"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "Still red at $COMMIT ($red): $RUN_URL"
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --label bug --label area:infra --body "## Steps to reproduce
+
+          \`container.yml\` failed for \`release/next\` at $COMMIT: $RUN_URL
+
+          Red jobs: $red
+
+          ## Expected vs actual
+
+          The images build, the stack starts and its tests pass. One of the merges since the last green run broke that: a pull request that changes only the source of an app does not run these jobs (docs/agents-md-refs/ci-and-images.md).
+
+          The next green run closes this issue."

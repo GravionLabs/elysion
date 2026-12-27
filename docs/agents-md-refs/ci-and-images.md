@@ -6,17 +6,27 @@
 
 Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull request's files which jobs run:
 
-| Output   | Jobs              | True for                                                                                                                 |
-| -------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `code`   | `verify`, `e2e`   | any file that is not docs or config (the list is in the script)                                                          |
-| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown)                                                                 |
-| `images` | `scan`            | `apps/**` (not Markdown), `packages/**`, `.trivyignore`, the root `package.json`, `pnpm-workspace.yaml`, `.dockerignore` |
+| Output   | Jobs              | True for                                                                    |
+| -------- | ----------------- | --------------------------------------------------------------------------- |
+| `code`   | `verify`, `e2e`   | any file that is not docs or config (the list is in the script)             |
+| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml`  |
+| `images` | `scan`            | a list of the images whose Dockerfile or dependencies changed; `[]` is none |
 
-`ci.yml`, `pnpm-lock.yaml` and the script itself set all three, and so do a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
+`ci.yml` and the script itself set all three, and so do a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
 
 ## The check `Stack`
 
-`container.yml` runs on the same pull requests. Its job `changes` compares the changed files with `STACK_PATHS`; the jobs `demo`, `kind` and `upgrade` are skipped when none matches. `Stack` needs all four and is the check a ruleset requires. A file that goes into the images or the demo stack belongs in `STACK_PATHS`.
+`container.yml` runs on the same pull requests, and the same script decides in its job `changes`. **The source of an app or a package builds no image and starts no stack** (#1167). `Stack` needs all these jobs and is the check a ruleset requires; it reports also when all of them are skipped.
+
+| Output    | Jobs                      | Set for                                                                                                                                                                                                |
+| --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stack`   | `demo`, `kind`, `upgrade` | what an image is made of besides the source (Dockerfile, dependencies, nginx configuration), a migration, a compose file, `infra/{backup,traefik,keycloak}`, the scripts the jobs run, `container.yml` |
+| `kind`    | `kind`                    | `infra/helm`, `infra/kind`                                                                                                                                                                             |
+| `browser` | `demo`, shortened         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                            |
+
+- **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge cancels the older run. A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
+- For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
+- A new file that goes into an image besides the source, or that a job of `container.yml` reads, belongs in the lists of the script; a folder a Dockerfile copies belongs in `NODE_IMAGES` (a test compares them).
 
 ## Reproducing a CI job
 
@@ -28,7 +38,7 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 - Every base image is `tag@sha256:<digest>`, never a floating tag alone, with the digest of the multi-platform index (`docker buildx imagetools inspect <image>:<tag>`), not of one platform. Renovate moves it; `.github/scripts/base-image-pins.test.mjs` checks the form.
 - The Node apps use `pnpm deploy --prod` in a multi-stage build, never a manual copy of `node_modules` (symlinks break across stages). Do the same for a new Node service.
 - Node 26 no longer bundles corepack: the build stage installs it with `npm install --global corepack@<version>` (the one use of npm); install it once the same way locally.
-- After changing `infra/docker`, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack. `container.yml` does both on pull requests that touch them.
+- After changing `infra/docker`, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack. `container.yml` does both on pull requests that touch them, but not for a change of an app's source.
 
 ## Actions
 

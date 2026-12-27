@@ -1,7 +1,8 @@
-// Which jobs of ci.yml a change needs (#1051). The job `changes` pipes the pull request's files in, one path per line
-// (the old name of a rename too), and appends the output to $GITHUB_OUTPUT. A job is skipped only when this is sure:
-// anything unknown (another event, an empty, failed or cut-off file list) runs everything.
-import { readFileSync } from 'node:fs';
+// Which jobs of ci.yml (#1051) and container.yml (#1167) a change needs. The job `changes` of each workflow pipes the pull
+// request's files in, one path per line (the old name of a rename too), and appends the output to $GITHUB_OUTPUT. The source
+// of an app builds no image: the whole stack runs for the release pull request, after every merge into `release/next`.
+// An unknown change (another event, an empty, failed or cut-off file list) runs everything.
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, matchesGlob } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -16,47 +17,125 @@ const DOCS_AND_CONFIG = [
 ];
 // Below docs/, but read by a test of the BFF (apps/bff/src/public-api/openapi.spec.ts).
 const CODE_IN_DOCS = ['docs/api/openapi.v1.json'];
-// A change of these can change what any job does.
-const RUN_ALL = ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs', 'pnpm-lock.yaml'];
+// A change of these can change what any job of ci.yml does.
+const RUN_ALL = ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs'];
+const LOCKFILE = 'pnpm-lock.yaml';
 // Directories are matched by prefix: the `**` of matchesGlob does not match a name that starts with a dot.
 const isDotnet = (file) =>
   file.startsWith('apps/business-backend/') || basename(file).startsWith('Directory.');
-// The root files besides the lockfile are what the Dockerfiles copy or what shapes their build context.
-const IMAGE_FILES = ['package.json', 'pnpm-workspace.yaml', '.dockerignore', '.trivyignore'];
-const isImage = (file) =>
-  file.startsWith('apps/') || file.startsWith('packages/') || IMAGE_FILES.includes(file);
+
+// What an image is made of besides the source of its app: the Dockerfile (it pins the base images), what shapes the build
+// context, and the dependencies.
+const NODE_IMAGE_FILES = [LOCKFILE, 'package.json', 'pnpm-workspace.yaml', '.dockerignore'];
+/** The images of the Node apps, each with the folders its Dockerfile copies. */
+export const NODE_IMAGES = {
+  frontend: ['apps/frontend', 'apps/frontend-canvas', 'packages/design-tokens'],
+  bff: ['apps/bff', 'packages/shared-types', 'packages/node-logging'],
+  realtime: ['apps/realtime', 'packages/shared-types', 'packages/node-logging'],
+};
+const BACKEND_IMAGE_FILES = [
+  'apps/business-backend/{Dockerfile,.dockerignore,global.json,[Nn]u[Gg]et.config,*.slnx,Directory.*}',
+  'apps/business-backend/src/**/{*.csproj,Directory.*}',
+];
+const IMAGES = [...Object.keys(NODE_IMAGES), 'business-backend'];
+
+const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
+
+/** Whether `file` is one of those the image `name` is made of, besides the source of its app. */
+const shapesImage = (file, name) =>
+  name in NODE_IMAGES
+    ? NODE_IMAGE_FILES.includes(file) ||
+      file === `apps/${name}/Dockerfile` ||
+      NODE_IMAGES[name].some((folder) => file === `${folder}/package.json`)
+    : matches(file, BACKEND_IMAGE_FILES);
+
+// What the stack is made of besides the images, and what its jobs run.
+const STACK_FILES = [
+  'apps/frontend/{nginx.conf,security-headers.sh}',
+  'apps/business-backend/src/**/Migrations/**',
+  'docker-compose*.yml',
+  '.env.example',
+  'scripts/{restore,backup-rehearsal,demo-smoke}.sh',
+  'scripts/{dev-stack-config,fill-stack}.mjs',
+  '.github/workflows/container.yml',
+];
+const STACK_FOLDERS = ['infra/backup/', 'infra/traefik/', 'infra/keycloak/'];
+// Only the job `kind` reads these.
+const KIND_FOLDERS = ['infra/helm/', 'infra/kind/'];
+const isIn = (file, folders) => folders.some((folder) => file.startsWith(folder));
+const isStack = (file) =>
+  matches(file, STACK_FILES) ||
+  isIn(file, STACK_FOLDERS) ||
+  IMAGES.some((name) => shapesImage(file, name));
+
+const E2E = 'apps/e2e/';
+
+/**
+ * The browser tests to run in Chromium: the changed specs, separated by a space, `all` when something they share changed,
+ * or nothing.
+ */
+function browserTests(files, exists) {
+  const specs = new Set();
+  for (const file of files) {
+    if (!file.startsWith(E2E)) continue;
+    const spec = /^(tests\/[\w.-]+\.spec\.ts)(-snapshots\/.+)?$/.exec(file.slice(E2E.length))?.[1];
+    if (!spec) return 'all';
+    // A deleted spec has nothing to run.
+    if (exists(E2E + spec)) specs.add(spec);
+  }
+  return [...specs].join(' ');
+}
 
 // The API lists at most 3000 files of a pull request.
 const LIMIT = 3000;
 
-const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
-
-/** `workflows` is what actionlint checks: the changed workflow files, or `all`. */
-export function classify(files, event = 'pull_request') {
-  if (event !== 'pull_request' || files.length === 0 || files.length >= LIMIT) {
-    return { code: true, dotnet: true, images: true, workflows: 'all' };
+/**
+ * `workflows` is what actionlint checks: the changed workflow files, or `all`. `images` are those to scan. `stack` runs every
+ * job of container.yml, `kind` that job, `browser` the named browser tests.
+ * @param {string[]} files
+ * @param {{ event?: string, base?: string, exists?: (path: string) => boolean }} [options] `base` is the branch a pull
+ *   request goes into; container.yml passes it, because everything runs before a release
+ */
+export function classify(files, { event = 'pull_request', base, exists = existsSync } = {}) {
+  if (event !== 'pull_request' || base === 'main' || files.length === 0 || files.length >= LIMIT) {
+    return {
+      code: true,
+      dotnet: true,
+      images: IMAGES,
+      workflows: 'all',
+      stack: true,
+      kind: true,
+      browser: '',
+    };
   }
   // The names go into a shell: only plain ones; any other makes actionlint check all.
   const changed = files.filter((file) => matchesGlob(file, '.github/workflows/*.{yml,yaml}'));
   const workflows = changed.every((file) => /^[\w./-]+$/.test(file)) ? changed.join(' ') : 'all';
-  if (files.some((file) => RUN_ALL.includes(file))) {
-    return { code: true, dotnet: true, images: true, workflows };
-  }
+
   const relevant = files.filter(
     (file) => CODE_IN_DOCS.includes(file) || !matches(file, DOCS_AND_CONFIG),
   );
+  const all = files.some((file) => RUN_ALL.includes(file));
+  const lockfile = files.includes(LOCKFILE);
+  const stack = relevant.some(isStack);
   return {
     code: relevant.length > 0,
-    dotnet: relevant.some(isDotnet),
-    images: relevant.some(isImage),
+    dotnet: all || lockfile || relevant.some(isDotnet),
+    images: IMAGES.filter(
+      (name) => all || relevant.some((file) => file === '.trivyignore' || shapesImage(file, name)),
+    ),
     workflows,
+    stack,
+    kind: stack || relevant.some((file) => isIn(file, KIND_FOLDERS)),
+    // The jobs of the whole stack run every browser test.
+    browser: stack ? '' : browserTests(relevant, exists),
   };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const files = readFileSync(0, 'utf8').split('\n').filter(Boolean);
-  const outputs = classify(files, process.env.EVENT);
+  const outputs = classify(files, { event: process.env.EVENT, base: process.env.BASE });
   for (const [name, value] of Object.entries(outputs)) {
-    console.log(`${name}=${value}`);
+    console.log(`${name}=${Array.isArray(value) ? JSON.stringify(value) : value}`);
   }
 }
