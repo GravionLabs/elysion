@@ -53,7 +53,8 @@ and persisted by what exists; a reload or a new participant gets the current sta
 - Effort: small. No change to the realtime service or the backend. New: the `session` map and its observers in the canvas,
   the `user-id` attribute, an element contract for timer and voting (methods and events).
 - A timer's `endsAt` is a timestamp from the facilitator's clock, so a participant whose clock differs by a few seconds
-  sees a few seconds too much or too little.
+  sees a few seconds too much or too little. (Since #1112 the clients correct their clocks with the server's time from
+  the WS token answer: "Clock skew" in the [frontend spec](../specs/frontend.md).)
 
 **B. Yjs awareness.** The timer and the votes are awareness state of the facilitator's client.
 

@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { inflateSync } from 'node:zlib';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
@@ -18,6 +19,14 @@ async function switchThemeWithShortcut(container: HTMLElement) {
     altKey: true,
     shiftKey: true,
   });
+}
+
+/** What the pages of a PDF of jsPDF draw, its compressed streams unpacked: enough to find a line of text. */
+async function pdfText(blob: Blob): Promise<string> {
+  const raw = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+  return [...raw.matchAll(/\/FlateDecode[^>]*>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g)]
+    .map(([, stream]) => inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'))
+    .join('\n');
 }
 
 describe('CanvasApp', () => {
@@ -162,6 +171,65 @@ describe('CanvasApp', () => {
     await expect(controls.importFile(noBoard)).rejects.toThrow(de.errorNotExcalidraw);
     await expect(controls.insertFile(noBoard)).rejects.toThrow(de.errorNotExcalidraw);
     await expect(controls.startTimer(0)).rejects.toThrow(de.errorTimerDuration(MAX_TIMER_MS));
+  });
+
+  it('counts the timer and the agenda on the local clock plus the difference to the server (clockOffsetMs)', async () => {
+    const onControls = vi.fn();
+    const onTimerChange = vi.fn();
+    const app = (clockOffsetMs: number) => (
+      <CanvasApp
+        boardId="test-board"
+        onControls={onControls}
+        onTimerChange={onTimerChange}
+        clockOffsetMs={clockOffsetMs}
+      />
+    );
+    const view = render(app(30_000));
+    await screen.findByTestId('toolbar-rectangle');
+    const controls = onControls.mock.calls[0][0];
+    const last = () => onTimerChange.mock.lastCall![0];
+    /** `value` is a time of a clock that is `offset` ahead of this one, taken just now. */
+    const expectNow = (value: number, offset: number) => {
+      expect(Math.abs(value - (Date.now() + offset))).toBeLessThan(5000);
+    };
+
+    await act(() => controls.startTimer(10 * 60_000));
+    expectNow(last().startedAt, 30_000);
+
+    view.rerender(app(-60_000)); // a new difference reaches the controls handed out before
+    await act(() => controls.pauseTimer());
+    expectNow(last().pausedAt, -60_000);
+    // Started 90 s "later" on this clock than it is now: that much more is left.
+    expect(Math.abs(last().remainingAtPauseMs - (10 * 60_000 + 90_000))).toBeLessThan(5000);
+
+    view.rerender(app(120_000));
+    const left = last().remainingAtPauseMs as number;
+    await act(() => controls.resumeTimer());
+    expectNow(last().startedAt + last().durationMs - left, 120_000);
+
+    // The timer has ended on the corrected clock only (it runs on the local one): exactly the added minute is left there.
+    const ended = 120_000 + left + 5 * 60_000;
+    view.rerender(app(ended));
+    await act(() => controls.extendTimer(60_000));
+    expectNow(last().startedAt + last().durationMs - 60_000, ended);
+
+    view.rerender(app(180_000));
+    const item = { id: 'i1', title: 'Intro', durationMin: 5, frameId: null };
+    const second = { id: 'i2', title: 'Ideas', durationMin: 20, frameId: null };
+    const board = { type: 'excalidraw', elements: [], elysionAgenda: [item, second] };
+    await act(() => controls.importFile(new Blob([JSON.stringify(board)])));
+    fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
+    const panel = await screen.findByRole('complementary', { name: 'Agenda' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Start Intro' }));
+    await waitFor(() => expect(last().durationMs).toBe(5 * 60_000));
+    expectNow(last().startedAt, 180_000);
+
+    view.rerender(app(240_000));
+    // The panel counts on the same clock: a minute more of difference is a minute spent.
+    expect(within(panel).getByText(/^1:0\d spent$/)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(last().durationMs).toBe(20 * 60_000));
+    expectNow(last().startedAt, 240_000);
   });
 
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {
@@ -550,6 +618,34 @@ describe('the canvas menu', () => {
         { id: 'i1', title: 'Intro', durationMin: 5, frameId },
         { id: 'i2', title: 'Ideas', durationMin: 20, frameId: null },
       ]);
+    });
+
+    it('writes the time spent on the corrected clock on the agenda page of the PDF', async () => {
+      // svg2pdf.js asks every SVG element for its box, which jsdom does not have.
+      const prototype = SVGElement.prototype as unknown as { getBBox?: () => object };
+      const getBBox = prototype.getBBox;
+      prototype.getBBox = () => ({ x: 0, y: 0, width: 50, height: 20 });
+      onTestFinished(() => {
+        if (getBBox) prototype.getBBox = getBBox;
+        else delete prototype.getBBox;
+      });
+      const onControls = vi.fn();
+      const app = (clockOffsetMs: number) => (
+        <CanvasApp boardId="test-board" onControls={onControls} clockOffsetMs={clockOffsetMs} />
+      );
+      const { container, rerender } = render(app(60 * 60_000));
+      await excalidrawReady(container);
+      const controls = onControls.mock.calls[0][0];
+      await act(() => controls.importFile(template().file));
+      fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
+      const panel = await screen.findByRole('complementary', { name: 'Agenda' });
+      fireEvent.click(within(panel).getByRole('button', { name: 'Start Intro' }));
+
+      rerender(app(63 * 60_000)); // three minutes later on the server's clock
+      const text = await pdfText((await controls.exportBoard('pdf', { agenda: true })) as Blob);
+
+      expect(text).toContain('Planned 5 min, spent 3 min');
+      expect(text).toContain('Total: planned 25 min, spent 3 min');
     });
 
     it('links the selected frame', async () => {

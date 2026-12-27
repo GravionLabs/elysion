@@ -58,6 +58,7 @@ class ElysionCanvasElement extends HTMLElement {
   #snapshotApi: SnapshotApi | undefined;
   #mentionDirectory: MentionDirectory | undefined;
   #mentionSearch: MentionSearch | undefined;
+  #clockOffsetMs = 0;
 
   /**
    * Asked before every connection to the board server for the board-scoped WS token (docs/specs/identity.md): it
@@ -71,6 +72,21 @@ class ElysionCanvasElement extends HTMLElement {
 
   set tokenProvider(provider: TokenProvider | undefined) {
     this.#tokenProvider = provider;
+    this.#render();
+  }
+
+  /**
+   * How far the clock of this device is from the server's, in milliseconds: the shared timer and the agenda are counted
+   * on `Date.now() + clockOffsetMs`. 0 by default, and for anything that is not a finite number.
+   */
+  get clockOffsetMs(): number {
+    return this.#clockOffsetMs;
+  }
+
+  set clockOffsetMs(offset: number | undefined) {
+    const next = typeof offset === 'number' && Number.isFinite(offset) ? offset : 0;
+    if (next === this.#clockOffsetMs) return;
+    this.#clockOffsetMs = next;
     this.#render();
   }
 
@@ -148,6 +164,7 @@ class ElysionCanvasElement extends HTMLElement {
     // the element can exist before this class does). That leaves an own property that hides the accessor above, and
     // the value would never arrive: move it onto the accessor.
     this.#adoptEarlyProperty('tokenProvider');
+    this.#adoptEarlyProperty('clockOffsetMs');
     this.#adoptEarlyProperty('fileStore');
     this.#adoptEarlyProperty('votingApi');
     this.#adoptEarlyProperty('snapshotApi');
@@ -161,6 +178,7 @@ class ElysionCanvasElement extends HTMLElement {
   #adoptEarlyProperty(
     name:
       | 'tokenProvider'
+      | 'clockOffsetMs'
       | 'fileStore'
       | 'votingApi'
       | 'snapshotApi'
@@ -172,6 +190,8 @@ class ElysionCanvasElement extends HTMLElement {
       delete (this as unknown as Record<string, unknown>)[name];
       if (name === 'tokenProvider') {
         this.tokenProvider = value as TokenProvider | undefined;
+      } else if (name === 'clockOffsetMs') {
+        this.clockOffsetMs = value as number | undefined;
       } else if (name === 'fileStore') {
         this.fileStore = value as FileStore | undefined;
       } else if (name === 'votingApi') {
@@ -369,6 +389,7 @@ class ElysionCanvasElement extends HTMLElement {
         onFileError={(error) => this.#emit('fileerror', { message: error.message })}
         onSynced={() => this.#emit('synced', {})}
         tokenProvider={this.#tokenProvider}
+        clockOffsetMs={this.#clockOffsetMs}
         fileStore={this.#fileStore}
         votingApi={this.#votingApi}
         snapshotApi={this.#snapshotApi}

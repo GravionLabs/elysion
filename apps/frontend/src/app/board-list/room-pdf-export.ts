@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, LOCALE_ID, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BoardApi } from '../board/board-api';
+import { ServerClock } from '../board/server-clock';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from '../board/canvas-element-loader';
 import type { CanvasElement } from '../board/canvas-element';
 import { FilesApi } from '../board/files-api';
@@ -53,6 +54,7 @@ export interface RoomExportTexts {
 export class RoomPdfExporter {
   readonly #api = inject(BoardApi);
   readonly #files = inject(FilesApi);
+  readonly #serverClock = inject(ServerClock);
   readonly #loader = inject(CanvasElementLoader);
   readonly #src = inject(CANVAS_ELEMENT_SRC);
   readonly #locale = inject(LOCALE_ID);
@@ -149,7 +151,10 @@ export class RoomPdfExporter {
     canvas.style.cssText = 'display:block;width:100%;height:100%';
     canvas.tokenProvider = async () => {
       try {
-        return (await firstValueFrom(this.#api.realtimeToken(board.id))).token;
+        const { token } = await firstValueFrom(this.#api.realtimeToken(board.id));
+        // The agenda page of the PDF counts the time spent on the server's clock.
+        canvas.clockOffsetMs = this.#serverClock.offsetMs();
+        return token;
       } catch (error) {
         if (error instanceof HttpErrorResponse && error.status === 403) return null;
         throw error;

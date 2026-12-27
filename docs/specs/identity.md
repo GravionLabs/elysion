@@ -43,7 +43,7 @@ sequenceDiagram
    token is valid before the request goes on (below); the BFF forwards the same header to the business
    backend, which validates the JWT again and enforces membership and roles (#116, #117). A token is checked
    by every service that acts on it, none trusts a header set by another.
-3. **The BFF exchanges the access token for a board-scoped WS token** (`POST /api/realtime/token` with `{ "boardId": "..." }`, #120; it answers `{ token, expiresAt }`).
+3. **The BFF exchanges the access token for a board-scoped WS token** (`POST /api/realtime/token` with `{ "boardId": "..." }`, #120; it answers `{ token, expiresAt, serverTime }`; `serverTime`, the BFF's time in epoch milliseconds, is for the shared timer and is not part of the token).
    The BFF, not the gateway, issues it: ADR 0001 already gives token exchange for the WebSocket handshake to the
    BFF, and the BFF is the service that can ask the business backend for the user's role on that board.
 4. **The realtime service validates the WS token at the handshake** (#122) and uses the role to refuse updates

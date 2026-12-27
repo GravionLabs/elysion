@@ -44,4 +44,9 @@ export interface WsTokenResponse {
   token: string;
   /** When the token expires, ISO 8601 (UTC). The client asks again on every (re)connect. */
   expiresAt: string;
+  /**
+   * The time of the server in epoch milliseconds, taken when the answer is made. The shell works out from it how far its
+   * own clock is off, for the shared timer (docs/specs/frontend.md, "Clock skew"). An older BFF does not send it.
+   */
+  serverTime: number;
 }

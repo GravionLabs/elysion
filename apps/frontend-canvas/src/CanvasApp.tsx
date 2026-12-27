@@ -280,6 +280,11 @@ export interface CanvasAppProps {
    */
   tokenProvider?: () => Promise<string | null | undefined>;
   /**
+   * How far this device's clock is from the server's, in milliseconds: the shared timer and the agenda are counted on
+   * `Date.now() + clockOffsetMs`, so that everybody sees the same time left. Everything else stays on the local clock.
+   */
+  clockOffsetMs?: number;
+  /**
    * Where the bytes of the board's images are stored (#702): an image is uploaded here when it is inserted, the shared
    * document gets a reference to it, and the other clients load it from here. Without one the images stay on this screen.
    */
@@ -373,6 +378,7 @@ export function CanvasApp({
   onRoleChange,
   onOpenBoard,
   tokenProvider,
+  clockOffsetMs = 0,
   fileStore,
   votingApi,
   snapshotApi,
@@ -452,6 +458,10 @@ export function CanvasApp({
   localeRef.current = locale;
   const tokenProviderRef = useRef(tokenProvider);
   tokenProviderRef.current = tokenProvider;
+  const clockOffsetRef = useRef(clockOffsetMs);
+  clockOffsetRef.current = clockOffsetMs;
+  /** The server's time as far as the host knows it: what the timer and the agenda are counted on. */
+  const serverNow = () => Date.now() + clockOffsetRef.current;
   const fileStoreRef = useRef(fileStore);
   fileStoreRef.current = fileStore;
   const snapshotApiRef = useRef(snapshotApi);
@@ -1121,9 +1131,13 @@ export function CanvasApp({
   const changeAgendaItems = (change: (items: AgendaItem[]) => AgendaItem[]) =>
     agendaCommand((doc) => void changeAgenda(doc, change));
   const startAgendaItem = (id: string) =>
-    agendaCommand((doc) => bringToFrame(doc, runItem(doc, id, timerStarter())?.frameId ?? null));
+    agendaCommand((doc) =>
+      bringToFrame(doc, runItem(doc, id, timerStarter(), serverNow())?.frameId ?? null),
+    );
   const nextAgendaItem = () =>
-    agendaCommand((doc) => bringToFrame(doc, runNext(doc, timerStarter())?.frameId ?? null));
+    agendaCommand((doc) =>
+      bringToFrame(doc, runNext(doc, timerStarter(), serverNow())?.frameId ?? null),
+    );
 
   const describeAnchorRef = useRef(describeAnchor);
   describeAnchorRef.current = describeAnchor;
@@ -1526,7 +1540,7 @@ export function CanvasApp({
                       ? buildAgendaPage(
                           docRef.current ? readAgenda(docRef.current) : [],
                           tRef.current,
-                          Date.now(),
+                          serverNow(),
                         )
                       : null,
                     plan: agendaForFile(docRef.current ? readAgenda(docRef.current) : []),
@@ -1570,14 +1584,19 @@ export function CanvasApp({
                     }),
               startTimer: (durationMs) =>
                 timerCommand((doc) =>
-                  startTimer(doc, durationMs, {
-                    id: userIdRef.current ?? identityNow.current.id,
-                    name: identityNow.current.name,
-                  }),
+                  startTimer(
+                    doc,
+                    durationMs,
+                    {
+                      id: userIdRef.current ?? identityNow.current.id,
+                      name: identityNow.current.name,
+                    },
+                    serverNow(),
+                  ),
                 ),
-              pauseTimer: () => timerCommand((doc) => pauseTimer(doc)),
-              resumeTimer: () => timerCommand((doc) => resumeTimer(doc)),
-              extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms)),
+              pauseTimer: () => timerCommand((doc) => pauseTimer(doc, serverNow())),
+              resumeTimer: () => timerCommand((doc) => resumeTimer(doc, serverNow())),
+              extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms, serverNow())),
               stopTimer: () => timerCommand((doc) => stopTimer(doc)),
               startVoting: (options) => votingCommand((controller) => controller.start(options)),
               endVoting: () => votingCommand((controller) => controller.end()),
@@ -1773,6 +1792,7 @@ export function CanvasApp({
           <AgendaPanel
             items={agenda}
             timer={timerState}
+            clockOffsetMs={clockOffsetMs}
             readOnly={readOnly}
             frames={frames.frames}
             selectedFrame={frames.selected}

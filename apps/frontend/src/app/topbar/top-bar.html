@@ -82,6 +82,7 @@
   >
     <app-timer-menu
       [timer]="timer()"
+      [clockOffsetMs]="clockOffsetMs()"
       [canControl]="!readOnly()"
       [userId]="user()?.id ?? null"
       (startRequested)="timerStart.emit($event)"

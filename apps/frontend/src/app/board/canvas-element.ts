@@ -155,6 +155,11 @@ export type CanvasElement = HTMLElement & {
    */
   tokenProvider?: () => Promise<string | null>;
   /**
+   * How far this device's clock is from the server's, in milliseconds (`ServerClock`): the canvas counts the shared timer
+   * and the agenda on `Date.now() + clockOffsetMs`. A property, 0 by default.
+   */
+  clockOffsetMs?: number;
+  /**
    * Where the bytes of the board's images are kept (`put` and `get` through the BFF, #702): the canvas uploads an image
    * when it is inserted, shares a reference in the board's document and loads the others' images with `get`. A property,
    * as an object with methods. The `images-enabled` attribute goes with it.

@@ -121,6 +121,27 @@ describe('elysion-canvas custom element', () => {
     document.body.removeChild(el);
   });
 
+  it('has a clockOffsetMs property, 0 by default, also when it was set before the element was upgraded', () => {
+    const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+      clockOffsetMs?: number;
+    };
+    expect(el.clockOffsetMs).toBe(0);
+    Object.defineProperty(el, 'clockOffsetMs', {
+      value: 1500,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+
+    document.body.appendChild(el);
+
+    expect(Object.getOwnPropertyDescriptor(el, 'clockOffsetMs')).toBeUndefined();
+    expect(el.clockOffsetMs).toBe(1500);
+    el.clockOffsetMs = Number.NaN;
+    expect(el.clockOffsetMs).toBe(0);
+    document.body.removeChild(el);
+  });
+
   it('has a fileStore property, also when it was set before the element was upgraded', () => {
     const store = { put: vi.fn(async () => undefined), get: vi.fn(async () => new Blob()) };
     const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
@@ -327,14 +348,16 @@ describe('elysion-canvas custom element', () => {
 
   describe('the shared timer', () => {
     type TimerElement = HTMLElement & {
+      clockOffsetMs?: number;
       startTimer(durationMs: number): Promise<void>;
       pauseTimer(): Promise<void>;
       resumeTimer(): Promise<void>;
       extendTimer(ms: number): Promise<void>;
       stopTimer(): Promise<void>;
     };
-    const mount = async (attributes: Record<string, string> = {}) => {
+    const mount = async (attributes: Record<string, string> = {}, clockOffsetMs?: number) => {
       const el = document.createElement(ELEMENT_TAG_NAME) as TimerElement;
+      if (clockOffsetMs !== undefined) el.clockOffsetMs = clockOffsetMs;
       el.setAttribute('yjs-server-url', 'ws://localhost:9999/yjs');
       el.setAttribute('board-id', `timer-${crypto.randomUUID()}`);
       for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
@@ -379,6 +402,27 @@ describe('elysion-canvas custom element', () => {
       );
       await el.stopTimer();
       expect(states.at(-1)).toEqual({ state: null });
+
+      document.body.removeChild(el);
+    });
+
+    it('counts on the clock the host corrects with clockOffsetMs, also when that changes later', async () => {
+      const { el, states } = await mount({}, 60 * 60_000);
+      const startedAt = () => (states.at(-1)!.state as { startedAt: number }).startedAt;
+      const expectNow = (value: number, offset: number) =>
+        expect(Math.abs(value - (Date.now() + offset))).toBeLessThan(5000);
+      await waitFor(async () => {
+        await el.startTimer(60_000);
+        expect(states.length).toBeGreaterThan(0);
+      });
+      expectNow(startedAt(), 60 * 60_000);
+
+      el.clockOffsetMs = -30 * 60_000;
+      // The canvas is drawn again with the new difference shortly after.
+      await waitFor(async () => {
+        await el.startTimer(60_000);
+        expectNow(startedAt(), -30 * 60_000);
+      });
 
       document.body.removeChild(el);
     });

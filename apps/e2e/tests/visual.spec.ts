@@ -376,7 +376,15 @@ test('the top bar with a running timer, light and dark', async ({ browser }) => 
   // A page of its own with a clock that stands still: the timer it starts shows its full length for as long as it runs.
   const timed = await login(browser, USER_A);
   try {
-    await timed.clock.setFixedTime(new Date());
+    const now = new Date();
+    await timed.clock.setFixedTime(now);
+    // The timer is counted on the server's time (#1112), which does not stand still: answer the token request with the
+    // page's time, so that there is no difference to correct.
+    await timed.route('**/api/realtime/token', async (route) => {
+      const response = await route.fetch();
+      const token = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ response, json: { ...token, serverTime: now.getTime() } });
+    });
     await timed.emulateMedia({ reducedMotion: 'reduce' });
     await openBoard(timed, workshopUrl);
     await timed.getByRole('button', { name: /^Timer/ }).click();

@@ -42,7 +42,9 @@ export interface AgendaPanelProps {
   /** "Next": the current item is done and the next one starts. */
   onNext: () => void;
   onClose: () => void;
-  /** The clock; `Date.now` unless a test sets it. */
+  /** How far this device's clock is from the server's; the items' times are counted on the server's. */
+  clockOffsetMs?: number;
+  /** The local clock; `Date.now` unless a test sets it. */
   now?: () => number;
   /** A new item's id; a random one unless a test sets it. */
   newId?: () => string;
@@ -75,6 +77,7 @@ export function AgendaPanel({
   onStart,
   onNext,
   onClose,
+  clockOffsetMs = 0,
   now = Date.now,
   newId = () => crypto.randomUUID(),
 }: AgendaPanelProps) {
@@ -106,7 +109,7 @@ export function AgendaPanel({
     const tick = window.setInterval(() => setTick((count) => count + 1), 1000);
     return () => window.clearInterval(tick);
   }, [current]);
-  const clock = now();
+  const clock = now() + clockOffsetMs;
 
   // The time is up when the timer ran out; the shell clears an ended timer after a few seconds, so without one the item's own
   // planned time decides (an extended timer is followed while it is there).
@@ -118,8 +121,12 @@ export function AgendaPanel({
   const end = plannedEnd(items, clock);
   const through = items.length > 0 && items.every((item) => item.state === 'done');
   const canNext = items.some((item) => item.state === 'current' || item.state === 'pending');
+  // A time of day is shown as this device's clock will show it.
   const clockTime = (time: number) =>
-    new Date(time).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    new Date(time - clockOffsetMs).toLocaleTimeString(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
   const add = (event: FormEvent) => {
     event.preventDefault();

@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { PDFDocument } from 'pdf-lib';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardApi } from '../board/board-api';
 import { CanvasElementLoader } from '../board/canvas-element-loader';
 import { FilesApi } from '../board/files-api';
+import { ServerClock } from '../board/server-clock';
 import { DEFAULT_EXPORT_SETTINGS } from '../topbar/export-settings';
 import { RoomPdfExporter, type RoomExportProgress } from './room-pdf-export';
 
@@ -24,6 +26,7 @@ async function pdfOf(pages: number): Promise<Blob> {
 class StubCanvas extends HTMLElement {
   tokenProvider?: () => Promise<string | null>;
   fileStore?: unknown;
+  clockOffsetMs?: number;
   connectedCallback() {
     opened.push(this.getAttribute('board-id') ?? '');
     if (behaviour.get(this.getAttribute('board-id') ?? '')?.sync) {
@@ -106,6 +109,25 @@ describe('RoomPdfExporter', () => {
 
     expect(pdf).not.toBeNull();
     expect(exportOptions).toEqual([expect.objectContaining({ comments: false })]);
+  });
+
+  it('gives the hidden canvas the difference of the clocks, for the agenda page', async () => {
+    behaviour.set('a', { sync: true, pages: 1 });
+    vi.mocked(TestBed.inject(BoardApi).realtimeToken).mockReturnValue(
+      of({ token: 't', expiresAt: 'x' }),
+    );
+    TestBed.inject(ServerClock).measure(31_000, 1000, 1000);
+    let offset: number | undefined;
+    vi.spyOn(StubCanvas.prototype, 'whenSettled').mockImplementationOnce(async function (
+      this: StubCanvas,
+    ) {
+      await this.tokenProvider!();
+      offset = this.clockOffsetMs;
+    });
+
+    await run([{ id: 'a', name: 'Retro' }]);
+
+    expect(offset).toBe(30_000);
   });
 
   it('gives an empty board a title page and nothing behind it', async () => {
