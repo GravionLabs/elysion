@@ -4,7 +4,7 @@ namespace Elysion.BusinessBackend.Api.Data.Repositories;
 /// The files of a board that were unused for long enough and that no kept version refers to, split by whether the
 /// <c>files</c> map of the last report lists them.
 /// </summary>
-/// <param name="Listed">Their entry has to go before the file may.</param>
+/// <param name="Listed">Their entry has to go before the file may; also the listed ids that have no stored file.</param>
 /// <param name="Unlisted">May be deleted.</param>
 public sealed record ExpiredBoardFiles(IReadOnlyList<string> Listed, IReadOnlyList<string> Unlisted)
 {
@@ -37,7 +37,8 @@ public interface IBoardFileRepository
 
     /// <summary>
     /// The files unused since <paramref name="cutoff"/> or before that no kept version refers to. None while the board has
-    /// no report that lists its <c>files</c> map, or while the list of any kept version is unknown.
+    /// no report that lists its <c>files</c> map, or while the list of any kept version is unknown; then only the listed ids
+    /// without a row are named.
     /// </summary>
     Task<ExpiredBoardFiles> FindExpiredAsync(Guid boardId, DateTimeOffset cutoff, CancellationToken cancellationToken);
 

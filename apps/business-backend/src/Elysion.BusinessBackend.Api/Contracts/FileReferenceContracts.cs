@@ -12,7 +12,7 @@ public sealed record FileReferencesRequest(
 /// <summary>The answer to a report of a board's files.</summary>
 /// <param name="SnapshotsWithoutFileList">Up to five versions of the board whose list of files is unknown.</param>
 /// <param name="RemovableFileIds">
-/// Entries of the <c>files</c> map whose file may be deleted: the realtime service removes them.
+/// Entries of the <c>files</c> map whose file may be deleted or is not stored: the realtime service removes them.
 /// </param>
 public sealed record FileReferencesResponse(
     IReadOnlyList<Guid> SnapshotsWithoutFileList,

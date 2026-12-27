@@ -95,23 +95,31 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
             return ExpiredBoardFiles.None;
         }
 
+        // Every stored file has a row from the first report on, so a listed id without one has no object. Its entry goes
+        // at once, whatever the versions say: there is nothing to keep, and the map would block another upload.
+        var rows = await db.BoardFiles.AsNoTracking()
+            .Where(f => f.BoardId == boardId)
+            .Select(f => new { f.FileId, f.UnusedSince })
+            .ToListAsync(cancellationToken);
+        var missing = listed.Except(rows.Select(f => f.FileId), StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
         var versions = await db.BoardSnapshots.AsNoTracking()
             .Where(s => s.BoardId == boardId)
             .Select(s => s.FileIds)
             .ToListAsync(cancellationToken);
         if (versions.Any(list => list is null))
         {
-            return ExpiredBoardFiles.None;
+            return new ExpiredBoardFiles(missing, []);
         }
 
         var kept = versions.SelectMany(list => list!).ToHashSet(StringComparer.Ordinal);
-        var unused = await db.BoardFiles.AsNoTracking()
-            .Where(f => f.BoardId == boardId && f.UnusedSince != null && f.UnusedSince <= cutoff)
-            .Select(f => f.FileId)
-            .ToListAsync(cancellationToken);
+        var unused = rows.Where(f => f.UnusedSince <= cutoff).Select(f => f.FileId);
         var inMap = listed.ToHashSet(StringComparer.Ordinal);
         var free = unused.Where(id => !kept.Contains(id)).Order(StringComparer.Ordinal).ToList();
-        return new ExpiredBoardFiles([.. free.Where(inMap.Contains)], [.. free.Where(id => !inMap.Contains(id))]);
+        return new ExpiredBoardFiles([.. missing, .. free.Where(inMap.Contains)],
+            [.. free.Where(id => !inMap.Contains(id))]);
     }
 
     public async Task<bool> RemoveExpiredAsync(Guid boardId,
@@ -162,7 +170,9 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
                 {
                     db.BoardFileReports.Add(new BoardFileReport
                     {
-                        BoardId = boardId, Version = version, ListedFileIds = listed?.ToList(),
+                        BoardId = boardId,
+                        Version = version,
+                        ListedFileIds = listed?.ToList(),
                     });
                 }
                 else if (report.Version >= version)
@@ -201,7 +211,7 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
     /// <summary>Stages and commits; when another writer got in between (a changed version, a row added), starts over.</summary>
     private async Task CommitAsync(Func<Task> stage, CancellationToken cancellationToken)
     {
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             await stage();
             try

@@ -80,7 +80,10 @@ public class BoardFileCleanupTests
         await using var db = _database.NewContext();
         db.BoardSnapshots.Add(new BoardSnapshot
         {
-            Id = Guid.CreateVersion7(), BoardId = boardId, CreatedAt = Start, FileIds = fileIds,
+            Id = Guid.CreateVersion7(),
+            BoardId = boardId,
+            CreatedAt = Start,
+            FileIds = fileIds,
         });
         await db.SaveChangesAsync();
     }
@@ -279,6 +282,43 @@ public class BoardFileCleanupTests
         (await UploadAsync(_client, board, Unused)).ShouldBe(HttpStatusCode.Conflict);
 
         (await HasRowAsync(board)).ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task A_board_opened_from_a_version_that_lists_a_deleted_file_is_told_to_remove_the_entry()
+    {
+        var board = await BoardWithUnusedFileAsync();
+        (await UploadAsync(_client, board, Other)).ShouldBe(HttpStatusCode.NoContent);
+        using var realtime = _factory.CreateInternalClient();
+        var content = new ByteArrayContent([1, 2, 3]);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        using var save = new HttpRequestMessage(HttpMethod.Put, $"/internal/boards/{board}/document")
+        {
+            Content = content,
+        };
+        save.Headers.TryAddWithoutValidation("If-None-Match", "*");
+        (await realtime.SendAsync(save)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var saved = await _client.PostAsJsonAsync($"/boards/{board}/snapshots", new { name = "Kickoff" });
+        var version = (await saved.Content.ReadFromJsonAsync<SnapshotDto>())!;
+        // The version's document lists both files, but no live element of it uses the deleted one.
+        await using (var db = _database.NewContext())
+        {
+            (await db.BoardSnapshots.SingleAsync(s => s.Id == version.Id)).FileIds = [Other];
+            await db.SaveChangesAsync();
+        }
+
+        await ReportAsync(board, 2, [Other], [Other]);
+        _time.Now = Start.AddDays(31);
+        (await RunAsync()).ShouldBe(1);
+        var opened = await _client.PostAsync($"/boards/{board}/snapshots/{version.Id}/copy", null);
+        var copy = (await opened.Content.ReadFromJsonAsync<BoardDto>())!.Id;
+
+        (await ReportAsync(copy, 1, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
+        // Told again until the map no longer lists it, also while a version of the copy is unknown.
+        await AddVersionAsync(copy, null);
+        (await ReportAsync(copy, 2, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
+        (await ReportAsync(copy, 3, [Other], [Other])).RemovableFileIds.ShouldBeEmpty();
+        Stored(copy, Other).ShouldBeTrue();
     }
 
     [Test]

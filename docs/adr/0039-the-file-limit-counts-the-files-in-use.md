@@ -34,7 +34,8 @@ and a report may lag behind an upload. `UnusedSince` records since when it has b
 as automatic versions are kept.
 
 **Removal** (#1161). The answer to a report names the `files` entries whose file has expired; the realtime service removes them
-(only those no live element uses), because a client uploads no file the map lists. A nightly job then deletes the files the map
+(only those no live element uses), because a client uploads no file the map lists. For the same reason it names
+entries whose file is not stored, such as those of a board opened from an old version. A nightly job then deletes the files the map
 no longer lists. Doubt keeps a file: a missing report, a report without the map's ids or a version with an unknown list deletes
 nothing of the board.
 
