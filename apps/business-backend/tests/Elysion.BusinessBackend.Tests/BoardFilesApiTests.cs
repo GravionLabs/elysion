@@ -2,7 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
+using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Files;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 using Shouldly;
 
@@ -181,6 +185,167 @@ public class BoardFilesApiTests
 
         (await PutAsync(_client, board.Id, Png, fileId: "file-id-9999")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await PutAsync(_client, board.Id, Png, fileId: "file-id-0000")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    private static string FileName(int i) => $"file-id-{i:D4}";
+
+    private async Task<HttpStatusCode> UploadAsync(Guid boardId, int i) =>
+        (await PutAsync(_client, boardId, Png, fileId: FileName(i))).StatusCode;
+
+    private async Task FillAsync(Guid boardId, int from = 0, int count = ApiFactory.MaxFilesPerBoard)
+    {
+        for (var i = from; i < from + count; i++)
+        {
+            (await UploadAsync(boardId, i)).ShouldBe(HttpStatusCode.NoContent);
+        }
+    }
+
+    private async Task<HttpStatusCode> ReportAsync(Guid boardId, long version, params int[] used)
+    {
+        using var realtime = _factory.CreateInternalClient();
+        var response = await realtime.PutAsJsonAsync($"/internal/boards/{boardId}/file-references",
+            new { version, fileIds = used.Select(FileName).ToArray() });
+        return response.StatusCode;
+    }
+
+    private async Task<Dictionary<string, DateTimeOffset?>> RowsAsync(Guid boardId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ElysionDbContext>()
+            .BoardFiles
+            .Where(f => f.BoardId == boardId)
+            .ToDictionaryAsync(f => f.FileId, f => f.UnusedSince);
+    }
+
+    [Test]
+    public async Task A_board_whose_canvas_uses_fewer_files_than_the_limit_accepts_an_upload()
+    {
+        var board = await CreateBoardAsync();
+        await FillAsync(board.Id);
+
+        (await ReportAsync(board.Id, 1)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.NoContent);
+        _factory.Files.Keys.Count.ShouldBe(ApiFactory.MaxFilesPerBoard + 1); // nothing is deleted
+    }
+
+    [Test]
+    public async Task A_board_whose_canvas_uses_the_limit_refuses_the_next_file()
+    {
+        var board = await CreateBoardAsync();
+        await FillAsync(board.Id);
+        await ReportAsync(board.Id, 1, 0, 1, 2);
+
+        (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Test]
+    public async Task A_file_uploaded_after_a_report_counts_as_used()
+    {
+        var board = await CreateBoardAsync();
+        await ReportAsync(board.Id, 1);
+        await FillAsync(board.Id);
+
+        (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Test]
+    public async Task The_first_report_gives_a_stored_file_without_a_row_one()
+    {
+        var board = await CreateBoardAsync();
+        foreach (var i in new[] { 0, 1 })
+        {
+            await _factory.Files.PutAsync(FileTypes.Prefix(board.Id) + FileName(i),
+                new MemoryStream(Png),
+                FileTypes.Png,
+                CancellationToken.None);
+        }
+
+        await ReportAsync(board.Id, 4, 1);
+
+        var rows = await RowsAsync(board.Id);
+        rows.Count.ShouldBe(2);
+        rows[FileName(0)].ShouldNotBeNull();
+        rows[FileName(1)].ShouldBeNull();
+    }
+
+    [Test]
+    public async Task A_file_that_is_used_again_is_no_longer_unused()
+    {
+        var board = await CreateBoardAsync();
+        await FillAsync(board.Id, count: 2);
+        await ReportAsync(board.Id, 1, 1);
+        var since = (await RowsAsync(board.Id))[FileName(0)];
+        since.ShouldNotBeNull();
+
+        await ReportAsync(board.Id, 2, 1);
+        (await RowsAsync(board.Id))[FileName(0)].ShouldBe(since); // still unused since the first time
+
+        await ReportAsync(board.Id, 3, 0, 1);
+        (await RowsAsync(board.Id))[FileName(0)].ShouldBeNull();
+    }
+
+    [Test]
+    public async Task Uploading_an_unused_file_again_makes_it_used()
+    {
+        var board = await CreateBoardAsync();
+        await FillAsync(board.Id, count: 1);
+        await ReportAsync(board.Id, 1);
+
+        (await UploadAsync(board.Id, 0)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await RowsAsync(board.Id))[FileName(0)].ShouldBeNull();
+    }
+
+    [TestCase(4)]
+    [TestCase(5)]
+    public async Task A_report_that_is_older_than_the_last_one_or_repeats_it_changes_nothing(long version)
+    {
+        var board = await CreateBoardAsync();
+        await FillAsync(board.Id);
+        await ReportAsync(board.Id, 5);
+
+        (await ReportAsync(board.Id, version, 0, 1, 2)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await RowsAsync(board.Id)).Values.ShouldAllBe(since => since != null);
+        (await UploadAsync(board.Id, 100)).ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Test]
+    public async Task A_board_stores_at_most_five_times_the_limit_used_and_unused_together()
+    {
+        var board = await CreateBoardAsync();
+        const int most = ApiFactory.MaxFilesPerBoard * 5;
+        for (var i = 0; i < most; i++)
+        {
+            (await UploadAsync(board.Id, i)).ShouldBe(HttpStatusCode.NoContent);
+            await ReportAsync(board.Id, i + 1); // none of them is on the canvas
+        }
+
+        var response = await PutAsync(_client, board.Id, Png, fileId: FileName(100));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).ShouldContain($"stores at most {most} files");
+        (await UploadAsync(board.Id, 0)).ShouldBe(HttpStatusCode.NoContent); // stored already
+    }
+
+    [Test]
+    public async Task A_report_for_a_board_that_does_not_exist_is_404_and_a_bad_one_400()
+    {
+        var board = await CreateBoardAsync();
+
+        (await ReportAsync(Guid.NewGuid(), 1)).ShouldBe(HttpStatusCode.NotFound);
+        (await ReportAsync(board.Id, 0)).ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task A_report_needs_the_realtime_services_token()
+    {
+        var board = await CreateBoardAsync();
+        var body = new { version = 1, fileIds = Array.Empty<string>() };
+
+        (await _client.PutAsJsonAsync($"/internal/boards/{board.Id}/file-references", body)).StatusCode
+            .ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Test]

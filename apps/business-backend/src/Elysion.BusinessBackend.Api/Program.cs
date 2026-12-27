@@ -64,6 +64,7 @@ builder.Services.AddDbContext<ElysionDbContext>(options =>
 builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<ElysionDbContext>());
 builder.Services.AddScoped<IBoardRepository, BoardRepository>();
 builder.Services.AddScoped<IBoardDocumentRepository, BoardDocumentRepository>();
+builder.Services.AddScoped<IBoardFileRepository, BoardFileRepository>();
 builder.Services.AddScoped<IBoardUserStateRepository, BoardUserStateRepository>();
 builder.Services.AddScoped<IBoardSnapshotRepository, BoardSnapshotRepository>();
 // Versions of a board (ADR 0032): made on request and on realtime saves, expired every night.
@@ -209,6 +210,7 @@ app.MapBoardDocumentEndpoints();
 app.MapBoardCommentEventEndpoints();
 app.MapBoardAccessEndpoints();
 app.MapBoardFileEndpoints();
+app.MapBoardFileReferenceEndpoints();
 app.MapBoardThumbnailEndpoints();
 app.MapBoardSnapshotEndpoints();
 app.MapBoardElementEndpoints();

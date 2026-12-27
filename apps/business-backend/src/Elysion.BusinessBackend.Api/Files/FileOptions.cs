@@ -19,6 +19,9 @@ public sealed class FileOptions
     public const long DefaultMaxFileBytes = 10 * 1024 * 1024;
     public const int DefaultMaxFilesPerBoard = 200;
 
+    /// <summary>A board stores at most this many times <see cref="MaxFilesPerBoard"/> files, used and unused (ADR 0039).</summary>
+    public const int StoredFilesPerUsedFile = 5;
+
     /// <summary>The S3 API, e.g. <c>http://rustfs:9000</c>. Required: without it the service does not start.</summary>
     [Required, Url]
     public string Endpoint { get; set; } = "";
@@ -36,6 +39,7 @@ public sealed class FileOptions
     [Range(1, 1024L * 1024 * 1024)]
     public long MaxFileBytes { get; set; } = DefaultMaxFileBytes;
 
+    /// <summary>The files a board's canvas may use (ADR 0039).</summary>
     [Range(1, 100_000)]
     public int MaxFilesPerBoard { get; set; } = DefaultMaxFilesPerBoard;
 }
