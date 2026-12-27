@@ -284,9 +284,11 @@ function ThreadCard({
     [locale],
   );
 
+  const hidden = props.mentionsOnly && !mentionsMe;
+  // A hidden card cannot be scrolled to: the filter may turn off only after the card became active.
   useEffect(() => {
-    if (active) card.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [active]);
+    if (active && !hidden) card.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, hidden]);
 
   return (
     <li
@@ -300,7 +302,7 @@ function ThreadCard({
         .join(' ')}
       data-comment-thread={thread.id}
       // Hidden, not removed: a reply that is being written stays.
-      hidden={props.mentionsOnly && !mentionsMe}
+      hidden={hidden}
     >
       {mentionsMe && (
         <span

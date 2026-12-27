@@ -62,6 +62,29 @@ describe('elysion-canvas: the mention filter', () => {
     await close();
   });
 
+  it('scrolls to the thread of the marker once the filter no longer hides it', async () => {
+    const { mine, other, marker, filter, card, close } = await mount();
+    const scrolled: { id: string | undefined; hidden: boolean }[] = [];
+    // jsdom has no scrollIntoView.
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push({ id: this.dataset['commentThread'], hidden: this.hasAttribute('hidden') });
+    };
+    try {
+      fireEvent.click(marker(mine));
+      await waitFor(() => expect(filter()).toBeTruthy());
+      fireEvent.click(filter()!);
+      scrolled.length = 0;
+
+      fireEvent.click(marker(other));
+
+      await waitFor(() => expect(card(other).hidden).toBe(false));
+      await waitFor(() => expect(scrolled).toEqual([{ id: other, hidden: false }]));
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      await close();
+    }
+  });
+
   it('turns off when the thread opened from its marker loses the mention', async () => {
     const { doc, mine, marker, filter, card, close } = await mount();
     fireEvent.click(marker(mine));
