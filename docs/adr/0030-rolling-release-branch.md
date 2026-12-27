@@ -94,3 +94,17 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
   up to 180 minutes on a busy day, but `Stack` would be green on the release pull request for a state nobody tested.
 - The price: a fault of the stack is found on `release/next`, after the merge. A red run there opens a Bug (the job `report`) and a green
   one closes it. The ruleset `main` should require `Stack` too, so that no release is made from a red stack (a settings change of the owner).
+
+## Amendment (#1172): a merge into `release/next` runs `ci.yml` once
+
+- Every merge into `release/next` ran the whole of `ci.yml` twice for the same commit, about 22 runner minutes each: for the push and for
+  the release pull request. `ci.yml` now runs on a push to `main` only. This replaces the rule of #1050 that a push to `release/**` runs it.
+- The run that stays is that of the release pull request, whose `CI` the ruleset `main` requires. A pull request into `main` runs every job
+  and scans all four images, whatever files changed (`ci.yml` passes the base branch to `.github/scripts/ci-changes.mjs`, as
+  `container.yml` does). This replaces, for `release/**`, what the amendment #1051 says about the push.
+- Skipping the run of the release pull request instead was rejected: its skipped `CI` would count as passed next to a red one of the push.
+- A back-merge of `main` needs no push run, because it updates the release pull request. After a release `release-branch.yml` opens a new
+  one with the first push. A commit on `release/next` has no `CI` while no release pull request is open.
+- The price: a pull request into `release/next` could restore a cache that the push run of `release/next` had saved, but not one of the run
+  of the release pull request. After a change of the lockfile these pull requests download the packages until the next release. The times of
+  `verify` and `e2e` with and without a matching cache are in the pull request of #1172; they showed no clear difference.

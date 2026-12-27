@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # A release branch has no push run: its release pull request into main is open and runs this workflow after every merge
+  # (docs/adr/0030-rolling-release-branch.md).
   push:
-    branches: [main, 'release/**']
+    branches: [main]
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
@@ -17,8 +19,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides, and every other
-  # event runs all of them. A job asks `!= 'false'`, so a missing output runs it.
+  # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides. A pull request into
+  # main, so the release pull request, and every other event run all of them. A job asks `!= 'false'`, so a missing output runs it.
   changes:
     name: Changes
     runs-on: ubuntu-latest
@@ -38,6 +40,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
         # A failed or partial listing leaves the list empty, which runs everything.
         run: |
           : > "$RUNNER_TEMP/files"
@@ -192,8 +195,8 @@ jobs:
   # --- Security scanning (docs/security.md) ---
   # The four images, built as a pull request would publish them and scanned by Trivy: any CRITICAL vulnerability with a fix
   # fails the check (allowlist: .trivyignore, one reason per entry); the HIGH ones are listed in the log. Runs next to the
-  # other checks, not before them. A pull request scans only the images whose Dockerfile or dependencies it changes (#1167):
-  # Trivy reads the packages, not our source. The base images and their packages change without a commit of ours, so a red scan on
+  # other checks, not before them. A pull request into a release branch scans only the images whose Dockerfile or
+  # dependencies it changes (#1167), because Trivy reads the packages, not our source; one into main scans all four. The base images and their packages change without a commit of ours, so a red scan on
   # an untouched branch means: rebuild, or take the update (Renovate).
   scan:
     name: Scan ${{ matrix.image }}

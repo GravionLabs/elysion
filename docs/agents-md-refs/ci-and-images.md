@@ -2,7 +2,7 @@
 
 ## The check `CI`
 
-`ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to both. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
+`ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to `main`, not to a release branch (#1172): the open release pull request runs it after every merge into `release/next`. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
 
 Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull request's files which jobs run:
 
@@ -12,7 +12,7 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 | `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml`  |
 | `images` | `scan`            | a list of the images whose Dockerfile or dependencies changed; `[]` is none |
 
-`ci.yml` and the script itself set all three, and so do a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
+A pull request into `main` sets all three whatever files changed, and so do `ci.yml`, the script itself, a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
 
 ## The check `Stack`
 
