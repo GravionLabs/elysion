@@ -218,6 +218,84 @@ describe('Board', () => {
     });
   });
 
+  describe('a save that keeps failing (#1119)', () => {
+    const emit = (name: string, detail: object) => {
+      const canvas = fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
+      canvas.dispatchEvent(new CustomEvent(name, { detail }));
+    };
+    const saving = (failing: boolean) => emit('savestate', { failing });
+    const connection = (status: string) => emit('status', { status });
+    const text = () =>
+      (fixture.nativeElement.querySelector('app-save-state-bar') as HTMLElement).textContent
+        ?.replace(/\s+/g, ' ')
+        .trim() ?? '';
+    const notStored = 'not being stored at the moment';
+
+    beforeEach(() => connection('connected'));
+    afterEach(() => vi.useRealTimers());
+
+    it('says so for as long as it fails, then for a while that the changes are stored again', async () => {
+      saving(true);
+      await fixture.whenStable();
+      expect(text()).toContain(notStored);
+
+      vi.useFakeTimers();
+      saving(false);
+      fixture.detectChanges();
+      expect(text()).toContain('stored again');
+      expect(text()).not.toContain(notStored);
+
+      vi.advanceTimersByTime(6000);
+      fixture.detectChanges();
+      expect(text()).toBe('');
+    });
+
+    it('keeps the message of a save that fails again right after it worked', () => {
+      vi.useFakeTimers();
+      saving(true);
+      saving(false);
+      saving(true);
+      vi.advanceTimersByTime(6000);
+      fixture.detectChanges();
+
+      expect(text()).toContain(notStored);
+    });
+
+    it('leaves an outage to the offline bar and does not call it stored again', async () => {
+      saving(true);
+      // The order of the canvas: the status, its save state taken back, then the outage.
+      connection('disconnected');
+      saving(false);
+      emit('offline', { offline: true, since: Date.now() - 20_000, pending: 0, sent: 0 });
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
+      expect(fixture.nativeElement.querySelector('app-offline-bar').textContent).toContain(
+        'Working offline',
+      );
+
+      connection('connected');
+      saving(true); // told again at the reconnect
+      await fixture.whenStable();
+      expect(text()).toContain(notStored);
+    });
+
+    it('says nothing when a save works that was not known to fail', async () => {
+      saving(false);
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
+    });
+
+    it('does not carry the message over to another board', async () => {
+      saving(true);
+      fixture.componentRef.setInput('boardId', 'another-board');
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
+    });
+  });
+
   describe('the canvas panels of the top bar (#951)', () => {
     it('presses Alt+H and Alt+A on the body for the History and Agenda buttons', () => {
       const codes: string[] = [];

@@ -131,6 +131,13 @@ anderen an seiner Stelle einen Platzhalter. Dasselbe gilt, wenn das Hochladen tr
 es erneut. **Ein Bild, das noch wartet, geht verloren, wenn du den Tab neu lädst oder schließt, bevor es hochgeladen ist**, auch dort, wo deine
 übrigen Änderungen auf diesem Gerät gesichert sind.
 
+### Wenn Änderungen nicht gespeichert werden können
+
+Elysion kann verbunden sein und das Board trotzdem nicht speichern können. Dann sagt eine Leiste **Änderungen an diesem Board werden momentan nicht
+gespeichert.** Was du und die anderen zeichnen, kommt weiterhin bei allen auf dem Board an, und das Speichern wird von selbst erneut versucht. Verlass dich
+nicht darauf, dass die Änderungen erhalten bleiben, bis die Leiste **Änderungen an diesem Board werden wieder gespeichert.** sagt. Wenn du lieber eine eigene
+Kopie hast, exportiere das Board als Datei.
+
 ### Hell und dunkel
 
 ![Das dunkle Farbschema](images/16-dark.png)

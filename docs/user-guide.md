@@ -112,6 +112,12 @@ An image you add while the connection is down stays on your board and is uploade
 in its place. The same happens when the upload fails for the moment while you are connected: Elysion says so and tries again. **An image that is still
 waiting is lost if you reload or close the tab before it is uploaded**, also where your other changes are saved on this device.
 
+### When changes cannot be stored
+
+Elysion may be connected and still unable to store the board. A bar then says **Changes to this board are not being stored at the moment.** What you and the
+others draw still reaches everybody on the board, and storing is tried again by itself. Do not rely on the changes being kept until the bar says **Changes to
+this board are stored again.** If you would rather have a copy of your own, export the board as a file.
+
 ### Light and dark
 
 ![The dark theme](images/16-dark.png)
