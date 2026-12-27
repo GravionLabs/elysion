@@ -13,6 +13,10 @@ export class FakeRedisBus {
     this.clients.add(client);
   }
 
+  subscriberCount(channel: string): number {
+    return [...this.clients].filter((client) => client.subscribedChannels.has(channel)).length;
+  }
+
   publish(channel: string, message: string): void {
     for (const client of this.clients) {
       if (client.subscribedChannels.has(channel)) {
@@ -33,6 +37,11 @@ export class FakeRedisClient extends EventEmitter {
   async publish(channel: string, message: string): Promise<number> {
     this.bus.publish(channel, message);
     return 1;
+  }
+
+  /** Only `PUBSUB NUMSUB <channel>`. */
+  async pubsub(_subcommand: 'NUMSUB', channel: string): Promise<[string, number]> {
+    return [channel, this.bus.subscriberCount(channel)];
   }
 
   async subscribe(channel: string): Promise<void> {

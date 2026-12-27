@@ -6,5 +6,6 @@ export function inertDocumentRelay(): DocumentRelay {
     publish: async () => undefined,
     subscribe: async () => undefined,
     unsubscribe: async () => undefined,
+    subscribers: async () => 0,
   } as unknown as DocumentRelay;
 }

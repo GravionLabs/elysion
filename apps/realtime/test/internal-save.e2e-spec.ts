@@ -56,6 +56,28 @@ describe('Saving a board on request (e2e)', () => {
     await app.close();
   });
 
+  it('stores what another instance holds, on an instance that does not have the board open', async () => {
+    const store = new InMemoryDocumentStore();
+    const boardId = randomUUID();
+    const a = await startInstance(store, slowSaves);
+    const b = await startInstance(store, slowSaves);
+    const client = new SyncClient(boardUrl(a.url, boardId));
+    await client.waitForOpen();
+    client.doc.getMap('elements').set('rect-1', { type: 'rectangle' });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(store.documents.has(boardId)).toBe(false);
+
+    const response = await save(b.url, boardId, `Bearer ${await serviceToken()}`);
+
+    expect(response.status).toBe(204);
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, store.documents.get(boardId)!.state);
+    expect(doc.getMap('elements').get('rect-1')).toEqual({ type: 'rectangle' });
+    client.close();
+    await a.app.close();
+    await b.app.close();
+  });
+
   it('is a no-op for a board that is not open, and does not save twice when nothing changed', async () => {
     const store = new InMemoryDocumentStore();
     const boardId = randomUUID();
