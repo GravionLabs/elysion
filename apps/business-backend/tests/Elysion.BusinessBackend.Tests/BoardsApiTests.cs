@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
+using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Endpoints;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 using NSubstitute;
 
@@ -233,5 +236,96 @@ public class BoardsApiTests
         var response = await _client.PostAsync("/boards", content);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+}
+
+/// <summary>A rename with the state the board must still have (#1084): checked where the write happens.</summary>
+public class BoardRenamePreconditionTests
+{
+    private static readonly string[] RenamedOnly = ["board.renamed"];
+    private SqliteDatabase _database = null!;
+    private ApiFactory _factory = null!;
+    private HttpClient _client = null!;
+    private BoardDto _board = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        // A relational database: the precondition is a conditional update in a transaction, which the in-memory provider lacks.
+        _database = new SqliteDatabase(concurrent: true);
+        _factory = new ApiFactory { Sqlite = _database };
+        _client = _factory.CreateAuthenticatedClient();
+        var created = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Retro"));
+        _board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
+        (await _client.PostAsJsonAsync($"/boards/{_board.Id}/webhooks",
+                new { url = "https://hooks.example.com/elysion", events = RenamedOnly }))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        _database.Dispose();
+    }
+
+    private Task<HttpResponseMessage> RenameAsync(string name, string expectedName, Guid? expectedRoomId = null) =>
+        _client.PatchAsJsonAsync($"/boards/{_board.Id}",
+            new RenameBoardRequest(name, new ExpectedBoardState(expectedName, expectedRoomId)));
+
+    private async Task<string> NameAsync() => (await _client.GetFromJsonAsync<BoardDto>($"/boards/{_board.Id}"))!.Name;
+
+    private async Task<int> EventsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ElysionDbContext>().WebhookDeliveries.CountAsync();
+    }
+
+    [Test]
+    public async Task Of_two_renames_at_the_same_time_with_the_same_expected_state_one_wins_and_one_is_412()
+    {
+        var responses = await Task.WhenAll(RenameAsync("One", "Retro"), RenameAsync("Two", "Retro"));
+
+        responses.Select(r => r.StatusCode)
+            .ShouldBe([HttpStatusCode.OK, HttpStatusCode.PreconditionFailed],
+                ignoreOrder: true);
+        var winner = responses.Single(r => r.StatusCode == HttpStatusCode.OK);
+        (await NameAsync()).ShouldBe((await winner.Content.ReadFromJsonAsync<BoardDto>())!.Name);
+        (await EventsAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_board_moved_to_a_room_after_the_read_is_412_and_is_renamed_with_the_room_it_is_in()
+    {
+        var room = await (await _client.PostAsJsonAsync("/rooms", new RoomNameRequest("Team")))
+            .Content.ReadFromJsonAsync<RoomDto>();
+        (await _client.PutAsJsonAsync($"/boards/{_board.Id}/room", new MoveBoardRequest(room!.Id)))
+            .EnsureSuccessStatusCode();
+
+        var stale = await RenameAsync("Moved", "Retro");
+
+        stale.StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        (await NameAsync()).ShouldBe("Retro");
+        (await EventsAsync()).ShouldBe(0);
+        (await RenameAsync("Moved", "Retro", room.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await NameAsync()).ShouldBe("Moved");
+        (await EventsAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task An_expected_rename_to_the_same_name_succeeds_without_an_event()
+    {
+        (await RenameAsync("Retro", "Retro")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await EventsAsync()).ShouldBe(0);
+    }
+
+    [Test]
+    public async Task An_expected_rename_of_a_board_that_is_gone_is_404()
+    {
+        (await _client.DeleteAsync($"/boards/{_board.Id}")).EnsureSuccessStatusCode();
+
+        (await RenameAsync("Late", "Retro")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 }

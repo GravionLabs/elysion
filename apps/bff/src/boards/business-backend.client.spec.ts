@@ -7,6 +7,7 @@ import {
   GatewayTimeoutException,
   NotFoundException,
   UnauthorizedException,
+  PreconditionFailedException,
 } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Board, BusinessBackendClient } from './business-backend.client.js';
@@ -224,6 +225,19 @@ describe('BusinessBackendClient', () => {
     expect(lastCall().init.method).toBe('PATCH');
     expect(lastCall().url).toBe(`http://backend.test:5174/boards/${board.id}`);
     expect(lastCall().init.body).toBe(JSON.stringify({ name: 'New' }));
+  });
+
+  it('renames with the expected state, and a 412 of the backend is a PreconditionFailedException', async () => {
+    fetchMock.mockResolvedValueOnce(respond(200, board));
+    await client.renameBoard(TOKEN, board.id, 'New', { name: 'Old', roomId: null });
+    expect(lastCall().init.body).toBe(
+      JSON.stringify({ name: 'New', expected: { name: 'Old', roomId: null } }),
+    );
+
+    fetchMock.mockResolvedValueOnce(respond(412, { detail: 'The board changed.' }));
+    await expect(
+      client.renameBoard(TOKEN, board.id, 'New', { name: 'Old', roomId: null }),
+    ).rejects.toThrow(PreconditionFailedException);
   });
 
   it('duplicates with POST and no body', async () => {
