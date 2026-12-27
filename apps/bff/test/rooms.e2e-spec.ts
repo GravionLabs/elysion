@@ -120,7 +120,7 @@ describe('Rooms (e2e, against a fake business backend)', () => {
     });
 
     it('answers 502 when the backend is not reachable', async () => {
-      await upstream.stop();
+      upstream.becomeUnreachable();
 
       await api().get('/api/rooms').expect(502);
       await api().post('/api/rooms').send({ name: 'x' }).expect(502);

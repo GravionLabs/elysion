@@ -196,7 +196,7 @@ describe('Boards (e2e, against a fake business backend)', () => {
   });
 
   it('answers 502 when the business backend is down', async () => {
-    await upstream.stop();
+    upstream.becomeUnreachable();
 
     const { body } = await api().get('/api/boards').expect(502);
 

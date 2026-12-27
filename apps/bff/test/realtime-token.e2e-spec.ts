@@ -164,7 +164,7 @@ describe('POST /api/realtime/token (e2e, against a fake business backend)', () =
   });
 
   it('answers 502 when the backend is down', async () => {
-    await upstream.stop();
+    upstream.becomeUnreachable();
 
     expect((await post({ boardId: BOARD }, await bearer())).status).toBe(502);
   });

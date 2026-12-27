@@ -188,7 +188,7 @@ describe('Logging (e2e, ADR 0025)', () => {
   });
 
   it('logs a failed call as an error with the exception in the shared shape', async () => {
-    await upstream.stop();
+    upstream.becomeUnreachable();
 
     const response = await get('/api/boards');
 
