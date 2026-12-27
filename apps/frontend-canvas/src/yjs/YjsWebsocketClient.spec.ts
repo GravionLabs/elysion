@@ -504,7 +504,7 @@ describe('YjsWebsocketClient', () => {
       client.destroy();
     });
 
-    it('hands a save state message (type 8) to the host and ignores one it cannot read (#1091)', async () => {
+    it('hands a save state message (type 8) to the host and ignores one it cannot read and an unknown type (#1091)', async () => {
       const states: boolean[] = [];
       const client = new YjsWebsocketClient(`${server.url}?board=g8-save`, new Y.Doc(), {
         ...options,
@@ -513,6 +513,7 @@ describe('YjsWebsocketClient', () => {
       await waitUntil(() => server.connectionUrls().length === 1);
       await new Promise((resolve) => setTimeout(resolve, 100));
 
+      server.sendUnknownType();
       server.sendSaveState('not json');
       server.sendSaveState('null');
       server.sendSaveState('{"failing":"yes"}');

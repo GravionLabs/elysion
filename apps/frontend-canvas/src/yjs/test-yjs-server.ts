@@ -39,6 +39,8 @@ export interface TestYjsServer {
   sendRole: (payload: unknown) => void;
   /** Tells every client the save state (message type 8): the text as a length-prefixed string. */
   sendSaveState: (json: string) => void;
+  /** Sends every client a message of a type no client knows. */
+  sendUnknownType: () => void;
 }
 
 interface Room {
@@ -201,6 +203,12 @@ export function startTestYjsServer(): Promise<TestYjsServer> {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_SAVE_STATE);
           encoding.writeVarString(encoder, json);
+          for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
+        },
+        sendUnknownType: () => {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, 99);
+          encoding.writeVarString(encoder, '{"failing":true}');
           for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
         },
         sendBoardFull: () => {
