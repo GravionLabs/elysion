@@ -36,6 +36,7 @@ import {
 } from './write-elements.js';
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
+import { saveStateMessage } from './messages.js';
 import { fileReferences } from './file-references.js';
 import { readGeneration } from './generation.js';
 
@@ -112,6 +113,9 @@ const RESTORE_ORIGIN = 'snapshot-restore';
 /** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
 const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
 
+/** After this many failed saves in a row the clients of the board are told that saving fails (#1091). */
+const FAILURES_BEFORE_CLIENTS_ARE_TOLD = 3;
+
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
   /** The stored version the next save is based on; `null` while the board has no stored document. */
@@ -159,6 +163,8 @@ export interface YjsRoom {
   readonly memberBySocket: Map<WebSocket, ConnectionMember>;
   /** What the encoded state is, about: measured at load and at every save, and grown by the size of each update in between (for the limit on the document). */
   sizeBytes: number;
+  /** True from the moment the clients were told that the save keeps failing until a save works (#1091). */
+  saveFailing: boolean;
 }
 
 /** The identity bound to a connection at the handshake. */
@@ -746,6 +752,21 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     }
   }
 
+  /** Tells every client of the board, viewers included, when it changes whether the save keeps failing (#1091). */
+  private setSaveFailing(room: YjsRoom, failing: boolean): void {
+    if (room.saveFailing === failing) return;
+    room.saveFailing = failing;
+    const message = saveStateMessage(failing);
+    for (const client of room.clients) {
+      try {
+        if (client.readyState === client.OPEN) client.send(message);
+      } catch (error) {
+        // A client that cannot be told changes nothing about the save.
+        this.logger.warn(`Save state of board ${room.boardId} could not be sent: ${String(error)}`);
+      }
+    }
+  }
+
   private sendRestoredToClients(room: YjsRoom, data: Uint8Array): void {
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, MESSAGE_RESTORED);
@@ -787,6 +808,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       awarenessIdsBySocket: new Map(),
       memberBySocket: new Map(),
       sizeBytes: storedState?.byteLength ?? 0,
+      saveFailing: false,
     };
 
     doc.on('update', (update: Uint8Array, origin: unknown) => {
@@ -944,6 +966,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           state.relayedStored = relayed;
           state.failures = 0;
           state.lost = false;
+          this.setSaveFailing(room, false);
           this.queueFileReport(room.boardId, state, files, result.version, baseVersion);
           await this.reportComments(room, state);
           return true;
@@ -999,6 +1022,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         `Saving board ${room.boardId} failed (attempt ${state.failures}), retrying in ${delay} ms: ${String(error)}`,
       );
       this.schedule(room, state, delay);
+      // Only here: a failed attempt that is retried is followed by the success that takes this back.
+      if (state.failures >= FAILURES_BEFORE_CLIENTS_ARE_TOLD) this.setSaveFailing(room, true);
       return false;
     }
   }
@@ -1027,6 +1052,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         state.relayedStored = state.relayed;
         state.failures = 0;
         state.lost = false;
+        this.setSaveFailing(room, false);
       }
       return lacks;
     } finally {
@@ -1062,6 +1088,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * the BFF for a token and is told what is true), and the room is unloaded once the last one is gone.
    */
   private giveUp(room: YjsRoom, state: SaveState, reason: string): void {
+    // The clients are closed, so they are sent nothing: they take the failing state back themselves.
+    room.saveFailing = false;
     state.lost = true;
     state.dirty = false;
     state.relayedStored = state.relayed;

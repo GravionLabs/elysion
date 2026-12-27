@@ -25,3 +25,9 @@ export const MESSAGE_RESTORED = 6;
  * the type ignores it.
  */
 export const MESSAGE_ROLE = 7;
+/**
+ * The save of the board keeps failing, or works again (#1091). Payload: one var string, the JSON `{ failing }`. Sent to every
+ * client of the board, viewers included, when the third attempt in a row failed and when a save worked after that, and at
+ * the admission while it is failing. Server to client only; a client that does not know the type ignores it.
+ */
+export const MESSAGE_SAVE_STATE = 8;

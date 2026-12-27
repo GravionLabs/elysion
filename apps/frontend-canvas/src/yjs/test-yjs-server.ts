@@ -11,6 +11,7 @@ import {
   MESSAGE_BOARD_FULL,
   MESSAGE_RESTORED,
   MESSAGE_ROLE,
+  MESSAGE_SAVE_STATE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
@@ -36,6 +37,10 @@ export interface TestYjsServer {
   sendRestored: (payload: unknown) => void;
   /** Tells every client its role (message type 7): the JSON as a length-prefixed string. */
   sendRole: (payload: unknown) => void;
+  /** Tells every client the save state (message type 8): the text as a length-prefixed string. */
+  sendSaveState: (json: string) => void;
+  /** Sends every client a message of a type no client knows. */
+  sendUnknownType: () => void;
 }
 
 interface Room {
@@ -192,6 +197,18 @@ export function startTestYjsServer(): Promise<TestYjsServer> {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_ROLE);
           encoding.writeVarString(encoder, JSON.stringify(payload));
+          for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
+        },
+        sendSaveState: (json) => {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, MESSAGE_SAVE_STATE);
+          encoding.writeVarString(encoder, json);
+          for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
+        },
+        sendUnknownType: () => {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, 99);
+          encoding.writeVarString(encoder, '{"failing":true}');
           for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
         },
         sendBoardFull: () => {

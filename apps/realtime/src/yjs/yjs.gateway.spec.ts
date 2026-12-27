@@ -6,12 +6,14 @@ import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import { InvalidWsTokenError, type WsTokenVerifier } from '../auth/ws-token-verifier.js';
 import type { PresenceRelay } from '../presence/presence-relay.js';
+import { InMemoryDocumentStore } from '../persistence/in-memory-document-store.js';
+import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
-import { MESSAGE_ROLE } from './protocol.js';
+import { MESSAGE_ROLE, MESSAGE_SAVE_STATE } from './protocol.js';
 import { MAX_DROPPED_VIEWER_WRITES, YjsGateway } from './yjs.gateway.js';
-import type { YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
+import { type YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
 
 function room(boardId: string): YjsRoom {
   const doc = new Y.Doc();
@@ -23,6 +25,7 @@ function room(boardId: string): YjsRoom {
     awarenessIdsBySocket: new Map(),
     sizeBytes: 0,
     memberBySocket: new Map(),
+    saveFailing: false,
   };
 }
 
@@ -217,6 +220,49 @@ describe('YjsGateway admitting a connection', () => {
 
     expect(client.close).toHaveBeenCalledWith(1008, 'Missing board id');
     expect(getOrLoad).not.toHaveBeenCalled();
+  });
+});
+
+describe('YjsGateway and a save that keeps failing (#1091)', () => {
+  it('tells a client that connects in between at its admission, a viewer too', async () => {
+    const presence = {
+      subscribe: vi.fn().mockResolvedValue(undefined),
+      snapshot: vi.fn().mockResolvedValue([]),
+      publish: vi.fn().mockResolvedValue(undefined),
+      recordState: vi.fn().mockResolvedValue(undefined),
+      removeState: vi.fn().mockResolvedValue(undefined),
+    } as unknown as PresenceRelay;
+    const store = new InMemoryDocumentStore();
+    const save = vi.spyOn(store, 'save').mockRejectedValue(new Error('backend down'));
+    const registry = new YjsRoomRegistry(presence, store, inertDocumentRelay(), {
+      saveDebounceMs: 1,
+      retryBaseMs: 1,
+      retryMaxMs: 60_000,
+    });
+    const gateway = new YjsGateway(registry, presence, allowing('board-1', 'viewer'));
+    const states = (client: WebSocket) =>
+      vi
+        .mocked(client.send)
+        .mock.calls.map(([data]) => decoding.createDecoder(data as Uint8Array))
+        .filter((decoder) => decoding.readVarUint(decoder) === MESSAGE_SAVE_STATE)
+        .map((decoder) => JSON.parse(decoding.readVarString(decoder)) as unknown);
+
+    const loaded = await registry.getOrLoad('board-1');
+    const early = socket();
+    gateway.handleConnection(early, request('board-1'));
+    await flush();
+    expect(states(early)).toEqual([]);
+
+    loaded.doc.getMap('elements').set('a', '1');
+    await vi.waitFor(() => expect(save.mock.calls.length).toBeGreaterThanOrEqual(3));
+    await vi.waitFor(() => expect(states(early)).toEqual([{ failing: true }]));
+    const late = socket();
+    gateway.handleConnection(late, request('board-1'));
+    await flush();
+
+    expect(states(late)).toEqual([{ failing: true }]);
+    save.mockRestore();
+    await registry.onModuleDestroy();
   });
 });
 

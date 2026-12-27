@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as decoding from 'lib0/decoding';
 import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import {
@@ -12,6 +13,7 @@ import { InMemoryDocumentStore } from '../persistence/in-memory-document-store.j
 import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import type { PresenceRelay } from '../presence/presence-relay.js';
 import { SaveMetrics } from '../metrics/save-metrics.js';
+import { MESSAGE_SAVE_STATE } from './protocol.js';
 import { YjsRoomRegistry } from './yjs-room-registry.js';
 
 const OPTIONS = {
@@ -266,6 +268,90 @@ describe('YjsRoomRegistry persistence', () => {
 
       expect(store.saves).toHaveLength(3);
       expect(await registry.getOrLoad('b')).toBe(room);
+    });
+
+    describe('telling the clients that the save keeps failing (#1091)', () => {
+      const client = () =>
+        ({ readyState: 1, OPEN: 1, send: vi.fn(), close: vi.fn() }) as unknown as WebSocket;
+      const states = (socket: WebSocket): unknown[] =>
+        vi
+          .mocked(socket.send)
+          .mock.calls.map(([data]) => decoding.createDecoder(data as Uint8Array))
+          .filter((decoder) => decoding.readVarUint(decoder) === MESSAGE_SAVE_STATE)
+          .map((decoder) => JSON.parse(decoding.readVarString(decoder)) as unknown);
+
+      /** A room with one client whose first `failures` save attempts fail; attempt `n` starts with {@link attempt}. */
+      async function failing(failures: number) {
+        const room = await registry.getOrLoad('b');
+        const socket = client();
+        room.clients.add(socket);
+        let attempts = 0;
+        store.saveResult = async () => {
+          if (++attempts <= failures) throw new Error('backend down');
+          return { saved: true, version: String(attempts) };
+        };
+        room.doc.getMap('elements').set('a', '1');
+        return { room, socket };
+      }
+      // The debounce, then retries after 500, 1000, 2000 and 4000 ms.
+      const FIRST = 1_000;
+      const RETRY = [500, 1_000, 2_000, 4_000];
+      const attempts = async (count: number) => {
+        await vi.advanceTimersByTimeAsync(FIRST);
+        for (const delay of RETRY.slice(0, count - 1)) await vi.advanceTimersByTimeAsync(delay);
+      };
+
+      it('tells nothing before the third attempt in a row, then once', async () => {
+        const { socket } = await failing(Infinity);
+
+        await attempts(2);
+        expect(store.saves).toHaveLength(2);
+        expect(states(socket)).toEqual([]);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(store.saves).toHaveLength(3);
+        expect(states(socket)).toEqual([{ failing: true }]);
+        await vi.advanceTimersByTimeAsync(2_000);
+        await vi.advanceTimersByTimeAsync(4_000);
+
+        expect(store.saves).toHaveLength(5);
+        expect(states(socket)).toEqual([{ failing: true }]);
+      });
+
+      it('tells once that saving works again', async () => {
+        const { room, socket } = await failing(3);
+
+        await attempts(4);
+        expect(states(socket)).toEqual([{ failing: true }, { failing: false }]);
+        room.doc.getMap('elements').set('a', '2');
+        await vi.advanceTimersByTimeAsync(1_000);
+
+        expect(states(socket)).toEqual([{ failing: true }, { failing: false }]);
+        expect(room.saveFailing).toBe(false);
+      });
+
+      it.each([1, 2])(
+        'tells nothing when %i failed attempts are followed by a success',
+        async (n) => {
+          const { socket } = await failing(n);
+
+          await attempts(n + 1);
+
+          expect(store.saves).toHaveLength(n + 1);
+          expect(states(socket)).toEqual([]);
+        },
+      );
+
+      it('keeps the count and the next attempt when the message cannot be sent', async () => {
+        const { socket } = await failing(Infinity);
+        vi.mocked(socket.send).mockImplementation((data) => {
+          const decoder = decoding.createDecoder(data as Uint8Array);
+          if (decoding.readVarUint(decoder) === MESSAGE_SAVE_STATE) throw new Error('socket broke');
+        });
+
+        await attempts(4);
+
+        expect(store.saves).toHaveLength(4);
+      });
     });
 
     it('counts saves, failed saves and the size of the saved state', async () => {
