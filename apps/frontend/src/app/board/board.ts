@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -22,7 +23,7 @@ import type { SyncStatus } from '../topbar/top-bar';
 import { TopBar } from '../topbar/top-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
-import type { BoardLookup } from './board-api';
+import type { BoardLookup, BoardRole } from './board-api';
 import { BoardApi, isStoredBoardId } from './board-api';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
@@ -59,6 +60,13 @@ const MAX_TEMPLATE_DESCRIPTION_LENGTH = 500;
 export type CanvasStatus = 'loading' | 'ready' | 'error';
 
 const CANVAS_NOT_READY = $localize`:@@board.error.canvasNotReady:The canvas is not ready yet.`;
+
+/** What the banner says when the role changed while the board is open (#1076). */
+const ROLE_CHANGED: Record<BoardRole, string> = {
+  owner: $localize`:@@board.notice.role.owner:Your role changed: you are now an owner of this board.`,
+  editor: $localize`:@@board.notice.role.editor:Your role changed: you can now edit this board.`,
+  viewer: $localize`:@@board.notice.role.viewer:Your role changed: you are now a viewer and can no longer edit this board.`,
+};
 
 const PENDING: BoardLookup | { status: 'pending' } = { status: 'pending' };
 
@@ -205,11 +213,25 @@ export class Board {
     { initialValue: ROLE_PENDING },
   );
 
-  /** The user's role, or `null` while it loads, when it could not be read and for a room without a board record. */
-  readonly role = computed(() => {
+  /** The role the canvas reported after the lookup (#1076), or `null`; another board starts without it. */
+  readonly #reportedRole = linkedSignal<string, BoardRole | null>({
+    source: () => this.boardId(),
+    computation: () => null,
+  });
+
+  /** The role as the BFF said it, or `null`. */
+  readonly #lookedUpRole = computed(() => {
     const role = this.#roleLookup();
     return role === ROLE_PENDING || role === ROLE_FAILED || role === ROLE_RETRYING ? null : role;
   });
+
+  /**
+   * The user's role, or `null` while it loads, when it could not be read and for a room without a board record. A change
+   * while the board is open comes from the canvas.
+   */
+  readonly role = computed(() =>
+    this.#lookedUpRole() === null ? null : (this.#reportedRole() ?? this.#lookedUpRole()),
+  );
 
   /** The role could not be read (also while it is being asked for again): the board is not editable. */
   readonly roleUnreadable = computed(() => {
@@ -476,6 +498,20 @@ export class Board {
    */
   onCanvasNotice(event: Event): void {
     this.notice.set((event as CustomEvent<{ message: string }>).detail.message);
+  }
+
+  /**
+   * The realtime service said what the role is (#1076): on every connection and when an owner changes it. A board whose
+   * role the page does not have stays as it is, and the same role again says nothing.
+   */
+  onRole(event: Event): void {
+    const { role } = (event as CustomEvent<{ role: BoardRole }>).detail;
+    const before = this.role();
+    if (before === null || before === role) return;
+    this.#reportedRole.set(role);
+    // Or the dialog would come back by itself when the person is made an owner again.
+    if (role !== 'owner') this.shareOpen.set(false);
+    this.notice.set(ROLE_CHANGED[role]);
   }
 
   onCanvasReady(): void {

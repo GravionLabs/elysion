@@ -14,3 +14,8 @@ export const MESSAGE_VOTING = 5;
  * length-prefixed string (`writeVarString`). The restored content itself arrives as an ordinary document update.
  */
 export const MESSAGE_RESTORED = 6;
+/**
+ * The role of this person on the board (#1076): sent when the socket is admitted and when the role changes. The payload
+ * is the UTF-8 JSON `{ role }` as a length-prefixed string (`writeVarString`).
+ */
+export const MESSAGE_ROLE = 7;

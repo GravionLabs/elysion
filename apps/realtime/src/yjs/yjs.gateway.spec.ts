@@ -6,8 +6,10 @@ import * as Y from 'yjs';
 import type { WebSocket } from 'ws';
 import { InvalidWsTokenError, type WsTokenVerifier } from '../auth/ws-token-verifier.js';
 import type { PresenceRelay } from '../presence/presence-relay.js';
+import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
+import { MESSAGE_ROLE } from './protocol.js';
 import { MAX_DROPPED_VIEWER_WRITES, YjsGateway } from './yjs.gateway.js';
 import type { YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
 
@@ -105,7 +107,7 @@ describe('YjsGateway joining a room', () => {
     gateway.handleConnection(client, request('board-1'));
     await flush();
 
-    expect(client.send).toHaveBeenCalledTimes(1);
+    expect(client.send).toHaveBeenCalledTimes(2); // sync step 1 and the role
   });
 });
 
@@ -135,6 +137,21 @@ describe('YjsGateway admitting a connection', () => {
     expect(client.close).not.toHaveBeenCalled();
     expect(joined.clients.has(client)).toBe(true);
     expect(joined.memberBySocket.get(client)).toEqual({ sub: 'kc-sub-1', role: 'viewer' });
+  });
+
+  it('sends the role of the person once when the socket is admitted', async () => {
+    const { gateway } = setup(allowing('board-1', 'viewer'));
+    const client = socket();
+
+    gateway.handleConnection(client, request('board-1'));
+    await flush();
+
+    const roles = vi
+      .mocked(client.send)
+      .mock.calls.map(([data]) => decoding.createDecoder(data as Uint8Array))
+      .filter((decoder) => decoding.readVarUint(decoder) === MESSAGE_ROLE)
+      .map((decoder) => JSON.parse(decoding.readVarString(decoder)) as unknown);
+    expect(roles).toEqual([{ role: 'viewer' }]);
   });
 
   it('closes with 4401, without loading the board, when the token is missing or invalid', async () => {
