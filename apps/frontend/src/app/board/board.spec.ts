@@ -1581,6 +1581,9 @@ describe('Board', () => {
         expect(bar().querySelector('.share-button')).toBeNull();
         expect(canvas()!.hasAttribute('can-moderate')).toBe(false);
         expect(component.shareOpen()).toBe(false);
+        expect(component.notice()).toBe(
+          'Your role changed: you are now an editor and can no longer share this board.',
+        );
 
         await report('owner');
 

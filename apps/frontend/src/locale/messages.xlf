@@ -3281,9 +3281,17 @@
         <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
       </segment>
     </unit>
+    <unit id="board.notice.role.ownerToEditor">
+      <notes>
+        <note category="location">src/app/board/board.ts:72</note>
+      </notes>
+      <segment>
+        <source>Your role changed: you are now an editor and can no longer share this board.</source>
+      </segment>
+    </unit>
     <unit id="board.error.favoriteFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:187</note>
+        <note category="location">src/app/board/board.ts:190</note>
       </notes>
       <segment>
         <source>The star could not be saved.</source>
@@ -3291,7 +3299,7 @@
     </unit>
     <unit id="board.pageTitle.notFound">
       <notes>
-        <note category="location">src/app/board/board.ts:354</note>
+        <note category="location">src/app/board/board.ts:357</note>
       </notes>
       <segment>
         <source>Board not found · Elysion</source>
@@ -3299,7 +3307,7 @@
     </unit>
     <unit id="board.pageTitle.named">
       <notes>
-        <note category="location">src/app/board/board.ts:356</note>
+        <note category="location">src/app/board/board.ts:359</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> · Elysion</source>
@@ -3307,7 +3315,7 @@
     </unit>
     <unit id="board.error.templateNotApplied">
       <notes>
-        <note category="location">src/app/board/board.ts:406</note>
+        <note category="location">src/app/board/board.ts:409</note>
       </notes>
       <segment>
         <source>The template could not be applied. The board is blank.</source>
@@ -3315,7 +3323,7 @@
     </unit>
     <unit id="board.error.renameFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:419</note>
+        <note category="location">src/app/board/board.ts:422</note>
       </notes>
       <segment>
         <source>The board could not be renamed.</source>
@@ -3323,7 +3331,7 @@
     </unit>
     <unit id="board.error.accessLost">
       <notes>
-        <note category="location">src/app/board/board.ts:436</note>
+        <note category="location">src/app/board/board.ts:439</note>
       </notes>
       <segment>
         <source>You no longer have access to this board.</source>
@@ -3331,7 +3339,7 @@
     </unit>
     <unit id="board.error.timerFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:650</note>
+        <note category="location">src/app/board/board.ts:653</note>
       </notes>
       <segment>
         <source>The timer could not be changed.</source>
@@ -3339,8 +3347,8 @@
     </unit>
     <unit id="board.error.nothingSelected">
       <notes>
-        <note category="location">src/app/board/board.ts:683</note>
-        <note category="location">src/app/board/board.ts:857</note>
+        <note category="location">src/app/board/board.ts:686</note>
+        <note category="location">src/app/board/board.ts:860</note>
       </notes>
       <segment>
         <source>Nothing is selected.</source>
@@ -3348,7 +3356,7 @@
     </unit>
     <unit id="board.error.exportEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:684</note>
+        <note category="location">src/app/board/board.ts:687</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to export.</source>
@@ -3356,7 +3364,7 @@
     </unit>
     <unit id="board.error.exportFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:694</note>
+        <note category="location">src/app/board/board.ts:697</note>
       </notes>
       <segment>
         <source>The export failed.</source>
@@ -3364,7 +3372,7 @@
     </unit>
     <unit id="board.notice.csv.one">
       <notes>
-        <note category="location">src/app/board/board.ts:728</note>
+        <note category="location">src/app/board/board.ts:731</note>
       </notes>
       <segment>
         <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3372,7 +3380,7 @@
     </unit>
     <unit id="board.notice.csv.many">
       <notes>
-        <note category="location">src/app/board/board.ts:729</note>
+        <note category="location">src/app/board/board.ts:732</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3380,9 +3388,9 @@
     </unit>
     <unit id="board.error.importFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:735</note>
-        <note category="location">src/app/board/board.ts:752</note>
-        <note category="location">src/app/board/board.ts:780</note>
+        <note category="location">src/app/board/board.ts:738</note>
+        <note category="location">src/app/board/board.ts:755</note>
+        <note category="location">src/app/board/board.ts:783</note>
       </notes>
       <segment>
         <source>The import failed.</source>
@@ -3390,7 +3398,7 @@
     </unit>
     <unit id="board.notice.imported.one">
       <notes>
-        <note category="location">src/app/board/board.ts:773</note>
+        <note category="location">src/app/board/board.ts:776</note>
       </notes>
       <segment>
         <source>Imported 1 element from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3398,7 +3406,7 @@
     </unit>
     <unit id="board.notice.imported.many">
       <notes>
-        <note category="location">src/app/board/board.ts:774</note>
+        <note category="location">src/app/board/board.ts:777</note>
       </notes>
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3406,7 +3414,7 @@
     </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:800</note>
+        <note category="location">src/app/board/board.ts:803</note>
       </notes>
       <segment>
         <source>The template could not be added.</source>
@@ -3414,7 +3422,7 @@
     </unit>
     <unit id="board.template.defaultSelectionName">
       <notes>
-        <note category="location">src/app/board/board.ts:811</note>
+        <note category="location">src/app/board/board.ts:814</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3422,7 +3430,7 @@
     </unit>
     <unit id="board.template.defaultBoardName">
       <notes>
-        <note category="location">src/app/board/board.ts:812</note>
+        <note category="location">src/app/board/board.ts:815</note>
       </notes>
       <segment>
         <source>Board</source>
@@ -3430,7 +3438,7 @@
     </unit>
     <unit id="board.template.nameRequired">
       <notes>
-        <note category="location">src/app/board/board.ts:841</note>
+        <note category="location">src/app/board/board.ts:844</note>
       </notes>
       <segment>
         <source>Give the template a name.</source>
@@ -3438,7 +3446,7 @@
     </unit>
     <unit id="board.error.templateEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:858</note>
+        <note category="location">src/app/board/board.ts:861</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to save as a template.</source>
@@ -3446,7 +3454,7 @@
     </unit>
     <unit id="board.notice.templateSaved">
       <notes>
-        <note category="location">src/app/board/board.ts:869</note>
+        <note category="location">src/app/board/board.ts:872</note>
       </notes>
       <segment>
         <source>Saved the template “<ph id="0" equiv="name" disp="name"/>”.</source>
@@ -3454,7 +3462,7 @@
     </unit>
     <unit id="board.error.templateSaveFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:880</note>
+        <note category="location">src/app/board/board.ts:883</note>
       </notes>
       <segment>
         <source>The template could not be saved.</source>

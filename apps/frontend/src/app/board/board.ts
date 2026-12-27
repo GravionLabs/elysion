@@ -68,6 +68,9 @@ const ROLE_CHANGED: Record<BoardRole, string> = {
   viewer: $localize`:@@board.notice.role.viewer:Your role changed: you are now a viewer and can no longer edit this board.`,
 };
 
+/** An owner made an editor could edit before: what they lose is Share. */
+const OWNER_NOW_EDITOR = $localize`:@@board.notice.role.ownerToEditor:Your role changed: you are now an editor and can no longer share this board.`;
+
 const PENDING: BoardLookup | { status: 'pending' } = { status: 'pending' };
 
 /** The role is being asked for. */
@@ -511,7 +514,9 @@ export class Board {
     this.#reportedRole.set(role);
     // Or the dialog would come back by itself when the person is made an owner again.
     if (role !== 'owner') this.shareOpen.set(false);
-    this.notice.set(ROLE_CHANGED[role]);
+    this.notice.set(
+      before === 'owner' && role === 'editor' ? OWNER_NOW_EDITOR : ROLE_CHANGED[role],
+    );
   }
 
   onCanvasReady(): void {

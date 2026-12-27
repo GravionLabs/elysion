@@ -144,7 +144,7 @@ A **room** can also be shared with a **group** (for example a department from yo
 **History** (at the bottom of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
 away, which links were made, revoked or used. Open it to load it.
 
-Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. For a whole team A new role also reaches somebody who has the board open, within about 15 seconds and without a reload: a message says what changed, and a viewer can no longer edit.
+Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. A new role also reaches somebody who has the board open, within about 15 seconds and without a reload: a message says what changed, and a viewer can no longer edit. For a whole team
 use a room instead: its members have access to all its boards.
 
 ## Administration

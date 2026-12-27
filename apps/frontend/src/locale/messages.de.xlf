@@ -3514,6 +3514,12 @@
         <target>Deine Rolle wurde geändert: Du kannst dieses Board jetzt bearbeiten.</target>
       </segment>
     </unit>
+    <unit id="board.notice.role.ownerToEditor">
+      <segment>
+        <source>Your role changed: you are now an editor and can no longer share this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Bearbeiter und kannst dieses Board nicht mehr teilen.</target>
+      </segment>
+    </unit>
     <unit id="board.notice.role.viewer">
       <segment>
         <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
