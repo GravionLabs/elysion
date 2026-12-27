@@ -192,17 +192,19 @@ jobs:
   # --- Security scanning (docs/security.md) ---
   # The four images, built as a pull request would publish them and scanned by Trivy: any CRITICAL vulnerability with a fix
   # fails the check (allowlist: .trivyignore, one reason per entry); the HIGH ones are listed in the log. Runs next to the
-  # other checks, not before them. The base images and their packages change without a commit of ours, so a red scan on
+  # other checks, not before them. A pull request scans only the images whose Dockerfile or dependencies it changes (#1167):
+  # Trivy reads the packages, not our source. The base images and their packages change without a commit of ours, so a red scan on
   # an untouched branch means: rebuild, or take the update (Renovate).
   scan:
     name: Scan ${{ matrix.image }}
     needs: changes
-    if: needs.changes.outputs.images != 'false'
+    # An empty matrix is an error, so the job is skipped for it.
+    if: needs.changes.outputs.images != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        image: [frontend, bff, realtime, business-backend]
+        image: ${{ fromJSON(needs.changes.outputs.images || '["frontend","bff","realtime","business-backend"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0

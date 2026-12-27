@@ -78,3 +78,19 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
 - Its job `Stack` needs all of them and fails when one failed or was cancelled; a skipped job counts as passed. It needs `changes` as well,
   because a failed `changes` leaves the stack jobs only skipped.
 - The ruleset `release` is to require `Stack` next to `CI` and `pr-checks / PR checks` (a settings change after the workflow is merged).
+
+## Amendment (#1167): the source of an app builds no image
+
+- Nearly every pull request changes the source of an app, and each one built the four images, started the stack, ran the browser tests in
+  three browsers, the chart on kind and the upgrade (about 37 runner minutes) and scanned four images (about 5). All repositories of the
+  account share the runners. On 2026-12-27 `container.yml` alone took 944 minutes for pull requests.
+- A pull request now runs them only for what the images are made of besides the source (a Dockerfile, a dependency), a migration, a
+  compose file, or the configuration and scripts of the stack. The chart and the kind setup run only `kind`. `scan` runs for the images
+  whose Dockerfile or dependencies changed. `.github/scripts/ci-changes.mjs` holds the rules for both workflows.
+- A pull request that changes browser tests runs those tests in Chromium (about 5 minutes), so that no test reaches `release/next` without
+  a run. One against the published images was rejected: they are as old as the last release and would fail for a feature merged since.
+- Everything runs for a pull request into `main`. The release pull request is open all the time, so that is after every merge into
+  `release/next`; a newer merge cancels the older run, and the last state always gets a whole one. A daily run was rejected: it would save
+  up to 180 minutes on a busy day, but `Stack` would be green on the release pull request for a state nobody tested.
+- The price: a fault of the stack is found on `release/next`, after the merge. A red run there opens a Bug (the job `report`) and a green
+  one closes it. The ruleset `main` should require `Stack` too, so that no release is made from a red stack (a settings change of the owner).
