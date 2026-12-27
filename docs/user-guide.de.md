@@ -42,7 +42,7 @@ in dem es liegt, steht als kleines Etikett dabei.
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
   ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name oder zuletzt geöffnet; der Browser merkt sich deine Wahl.
 - Der **Stern** auf einer Karte (oder in der Kopfleiste eines Boards) macht das Board zum **Favoriten**: Es erscheint links unter
-  **Favoriten** und steht in der Liste aller Boards ganz oben. Sterne sehen nur du.
+  **Favoriten** und steht in der Liste aller Boards ganz oben. Deine Sterne siehst nur du.
 - Auf einer Karte **verschieben**, **duplizieren** und **löschen** die Symbole in der Ecke das Board (Löschen fragt vorher nach und lässt sich
   nicht rückgängig machen).
 - **Räume** (die Liste links) sind gemeinsame Bereiche für die Boards eines Teams. **+ Neuer Raum** legt einen an; die Seite des Raums hat
@@ -321,7 +321,7 @@ für den Signalton. Der Timer gehört zum Board: Wer später dazukommt oder neu 
    Eigentümer und Bearbeiter können **Ergebnisse löschen** (ein zweiter Druck bestätigt) oder eine **Neue Abstimmung…** starten. Wer später
    dazukommt, öffnet die Ergebnisse mit dem Knopf **Ergebnisse**.
 
-Während eine Abstimmung läuft, siehst du nur **deine eigenen** Stimmen, nie die der anderen, und der Server hält sie dir vor. Das Ergebnis zeigt
+Während eine Abstimmung läuft, siehst du nur **deine eigenen** Stimmen, nie die der anderen, und der Server enthält sie dir vor. Das Ergebnis zeigt
 Zahlen, und Namen nur, wenn die Abstimmung mit Namen gestartet wurde. **Betrachter stimmen mit**; nur Eigentümer und Bearbeiter starten, beenden
 und löschen eine Abstimmung.
 
