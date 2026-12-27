@@ -373,6 +373,8 @@ Every pull request is tested as an upgrade: the stack of the **last pre-release*
 pull request's images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
 `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
+What 1.0 may promise about updates, settings and downgrades is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md) (not accepted yet).
+
 ## Back up and restore
 
 The state of Elysion is in three places: **Postgres** (boards, members, the stored document of every board, and Keycloak's own database `keycloak` with the users),
