@@ -131,7 +131,7 @@ export interface TracingOptions {
   env?: Record<string, string | undefined>;
   /** A `.env` file whose values count where the environment has none (an app run on the host). */
   dotenvPath?: string;
-  /** Paths (without query) that get no span: health checks and metrics run every few seconds. */
+  /** Paths (without query) that get no span, in and out: health checks and metrics run every few seconds. */
   ignorePaths?: readonly string[];
   /** Instead of the OTLP exporter: a test reads the spans here. */
   exporter?: SpanExporter;
@@ -204,7 +204,10 @@ export function startTracing(options: TracingOptions): Tracing | undefined {
           }
         },
       }),
-      new UndiciInstrumentation(),
+      // The same paths on the way out: the readiness probe asks the business backend for `/health` every few seconds.
+      new UndiciInstrumentation({
+        ignoreRequestHook: (request) => ignored.includes(sanitizeUrl(request.path)),
+      }),
     ],
   });
 

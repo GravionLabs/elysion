@@ -4,8 +4,10 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GatewayTimeoutException,
   NotFoundException,
   UnauthorizedException,
+  PreconditionFailedException,
 } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Board, BusinessBackendClient } from './business-backend.client.js';
@@ -225,6 +227,19 @@ describe('BusinessBackendClient', () => {
     expect(lastCall().init.body).toBe(JSON.stringify({ name: 'New' }));
   });
 
+  it('renames with the expected state, and a 412 of the backend is a PreconditionFailedException', async () => {
+    fetchMock.mockResolvedValueOnce(respond(200, board));
+    await client.renameBoard(TOKEN, board.id, 'New', { name: 'Old', roomId: null });
+    expect(lastCall().init.body).toBe(
+      JSON.stringify({ name: 'New', expected: { name: 'Old', roomId: null } }),
+    );
+
+    fetchMock.mockResolvedValueOnce(respond(412, { detail: 'The board changed.' }));
+    await expect(
+      client.renameBoard(TOKEN, board.id, 'New', { name: 'Old', roomId: null }),
+    ).rejects.toThrow(PreconditionFailedException);
+  });
+
   it('duplicates with POST and no body', async () => {
     fetchMock.mockResolvedValue(respond(201, { ...board, name: 'Retro (copy)' }));
 
@@ -324,6 +339,70 @@ describe('BusinessBackendClient', () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
 
     await expect(client.listBoards(TOKEN)).rejects.toBeInstanceOf(BadGatewayException);
+  });
+
+  describe('timeouts (#1079)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      // `AbortSignal.timeout` does not follow the fake clock, so it is rebuilt on `setTimeout`.
+      vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+        return controller.signal;
+      });
+      // A backend that never answers: only the signal ends the call.
+      fetchMock.mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            const signal = init!.signal!;
+            signal.addEventListener('abort', () => reject(signal.reason as Error));
+          }),
+      );
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    /** The error of a call, or `'pending'` while it has none. */
+    function outcomeOf(call: Promise<unknown>): () => unknown {
+      let outcome: unknown = 'pending';
+      void call.catch((error: unknown) => (outcome = error));
+      return () => outcome;
+    }
+
+    it.each<[string, number, () => Promise<unknown>]>([
+      ['duplicateBoard', 60_000, () => client.duplicateBoard(TOKEN, board.id)],
+      ['openSnapshotAsNewBoard', 60_000, () => client.openSnapshotAsNewBoard(TOKEN, board.id, 's')],
+      ['deleteBoard', 60_000, () => client.deleteBoard(TOKEN, board.id)],
+      ['createSnapshot', 15_000, () => client.createSnapshot(TOKEN, board.id)],
+      ['listBoards', 5000, () => client.listBoards(TOKEN)],
+    ])('answers 504 for %s after %i ms, not before', async (_name, ms, call) => {
+      const outcome = outcomeOf(call());
+
+      await vi.advanceTimersByTimeAsync(ms - 1);
+      expect(outcome()).toBe('pending');
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(outcome()).toBeInstanceOf(GatewayTimeoutException);
+      expect((outcome() as GatewayTimeoutException).message).toContain('outcome is not known');
+    });
+
+    it.each<[string, () => Promise<unknown>]>([
+      ['a JSON answer', () => client.getBoard(TOKEN, board.id)],
+      ['the bytes of a board', () => client.getBoardDocument(TOKEN, board.id)],
+      ['the bytes of a version', () => client.readSnapshotDocument(TOKEN, board.id, 's')],
+    ])('answers 504 when the time runs out while %s is read', async (_name, call) => {
+      fetchMock.mockImplementation(async () => {
+        const body = new ReadableStream({
+          start: (controller) => controller.error(new DOMException('timed out', 'TimeoutError')),
+        });
+        return new Response(body, { status: 200 });
+      });
+
+      await expect(call()).rejects.toBeInstanceOf(GatewayTimeoutException);
+    });
   });
 
   describe('members', () => {

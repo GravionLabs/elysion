@@ -1,0 +1,17 @@
+<div class="save-state-region" role="status" aria-live="polite">
+  @if (state() === 'failing') {
+    <div class="save-state-bar failing">
+      <span class="save-state-icon" aria-hidden="true">⚠</span>
+      <ng-container i18n="@@saveState.failing"
+        >Changes to this board are not being stored at the moment.</ng-container
+      >
+    </div>
+  } @else if (state() === 'restored') {
+    <div class="save-state-bar">
+      <span class="save-state-icon" aria-hidden="true">✓</span>
+      <ng-container i18n="@@saveState.restored"
+        >Changes to this board are stored again.</ng-container
+      >
+    </div>
+  }
+</div>

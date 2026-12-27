@@ -191,6 +191,37 @@ namespace Elysion.BusinessBackend.Api.Data.Migrations
                     b.ToTable("BoardFavorites");
                 });
 
+            modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardFile", b =>
+                {
+                    b.Property<Guid>("BoardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("UnusedSince")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("BoardId", "FileId");
+
+                    b.ToTable("BoardFiles");
+                });
+
+            modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardFileReport", b =>
+                {
+                    b.Property<Guid>("BoardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("BoardId");
+
+                    b.ToTable("BoardFileReports");
+                });
+
             modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardMembership", b =>
                 {
                     b.Property<Guid>("BoardId")
@@ -853,6 +884,24 @@ namespace Elysion.BusinessBackend.Api.Data.Migrations
                     b.Navigation("Board");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardFile", b =>
+                {
+                    b.HasOne("Elysion.BusinessBackend.Api.Entities.Board", null)
+                        .WithMany()
+                        .HasForeignKey("BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardFileReport", b =>
+                {
+                    b.HasOne("Elysion.BusinessBackend.Api.Entities.Board", null)
+                        .WithOne()
+                        .HasForeignKey("Elysion.BusinessBackend.Api.Entities.BoardFileReport", "BoardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Elysion.BusinessBackend.Api.Entities.BoardMembership", b =>

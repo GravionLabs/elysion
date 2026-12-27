@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasApp } from './CanvasApp';
+import { I18nProvider } from './i18n';
 import { Toolbar } from './Toolbar';
 import { STICKY_COLORS, paperColor } from './sticky-note';
 import { seenColor } from './sticky-dark';
 import { excalidrawReady } from './test-utils';
+import { addThread, setResolved } from './comments/comments';
+import { startTestYjsServer } from './yjs/test-yjs-server';
 
 describe('Toolbar', () => {
   it('is an accessible toolbar with a labelled, titled button per tool', () => {
@@ -65,6 +68,31 @@ describe('Toolbar image tool', () => {
     expect(image.getAttribute('title')).toBe('Insert image (9)');
     fireEvent.click(image);
     expect(onSelect).toHaveBeenCalledWith('image');
+  });
+});
+
+describe('Toolbar frame tool', () => {
+  it('offers the frame tool with its key, with an icon, and reports it', () => {
+    const onSelect = vi.fn();
+    render(<Toolbar activeTool="selection" onSelect={onSelect} />);
+
+    const frame = screen.getByRole('button', { name: 'Frame' });
+    expect(frame.getAttribute('title')).toBe('Frame (F)');
+    expect(frame.querySelector('svg')).toBeTruthy();
+    fireEvent.click(frame);
+    expect(onSelect).toHaveBeenCalledWith('frame');
+  });
+
+  it('is named in German too', () => {
+    render(
+      <I18nProvider locale="de">
+        <Toolbar activeTool="frame" onSelect={() => {}} />
+      </I18nProvider>,
+    );
+
+    const frame = screen.getByRole('button', { name: 'Rahmen' });
+    expect(frame.getAttribute('title')).toBe('Rahmen (F)');
+    expect(frame.getAttribute('aria-pressed')).toBe('true');
   });
 });
 
@@ -166,6 +194,8 @@ describe('Toolbar inside CanvasApp', () => {
     // Without `handleKeyboardGlobally` Excalidraw listens on its own container.
     await excalidrawReady(container);
     const excalidraw = container.querySelector('.excalidraw') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
+    await waitFor(() => expect(pressed('Frame')).toBe('true'));
     fireEvent.keyDown(excalidraw, { key: 'e', code: 'KeyE' });
     await waitFor(() => expect(pressed('Eraser')).toBe('true'));
     expect(pressed('Rectangle')).toBe('false');
@@ -224,7 +254,7 @@ describe('Toolbar for a viewer (readOnly)', () => {
   it('has no drawing tools, no sticky notes and no undo or redo', () => {
     renderViewer();
 
-    for (const name of ['Rectangle', 'Text', 'Sticky note', 'Undo', 'Redo', 'Eraser']) {
+    for (const name of ['Rectangle', 'Text', 'Sticky note', 'Undo', 'Redo', 'Frame', 'Eraser']) {
       expect(screen.queryByRole('button', { name: new RegExp(name, 'i') })).toBeNull();
     }
   });
@@ -277,5 +307,84 @@ describe('the sticky note colors in the toolbar', () => {
 
     const icon = screen.getByTestId('elysion-tool-sticky').querySelector('svg path');
     expect(icon?.getAttribute('fill')).toBe(seenColor(paperColor(STICKY_COLORS[0]), 'dark'));
+  });
+});
+
+describe('the number of open threads on the Comments button', () => {
+  const renderButton = (openThreads?: number, locale: 'en' | 'de' = 'en', readOnly = false) =>
+    render(
+      <I18nProvider locale={locale}>
+        <Toolbar
+          activeTool="selection"
+          onSelect={() => {}}
+          onComments={() => {}}
+          openThreads={openThreads}
+          readOnly={readOnly}
+        />
+      </I18nProvider>,
+    );
+  const button = () => screen.getByTestId('elysion-tool-comments');
+
+  it.each([
+    ['en', 1, 'Comments, 1 open thread'],
+    ['en', 12, 'Comments, 12 open threads'],
+    ['de', 1, 'Kommentare, 1 offener Thread'],
+    ['de', 3, 'Kommentare, 3 offene Threads'],
+  ] as const)('shows the number and says it (%s, %i)', (locale, count, name) => {
+    renderButton(count, locale);
+
+    expect(button().textContent).toBe(String(count));
+    expect(screen.getByRole('button', { name })).toBe(button());
+  });
+
+  it('takes the number away when no thread is open any more', () => {
+    const toolbar = (openThreads: number) => (
+      <Toolbar
+        activeTool="selection"
+        onSelect={() => {}}
+        onComments={() => {}}
+        openThreads={openThreads}
+      />
+    );
+    const { rerender } = render(toolbar(1));
+    expect(button().textContent).toBe('1');
+
+    rerender(toolbar(0));
+
+    expect(button().textContent).toBe('');
+    expect(button().getAttribute('aria-label')).toBe('Comments');
+  });
+
+  it('is shown to a viewer too', () => {
+    renderButton(2, 'en', true);
+
+    expect(screen.getByRole('button', { name: 'Comments, 2 open threads' })).toBeTruthy();
+  });
+
+  it('follows the threads of the document that others start, resolve and reopen', async () => {
+    const server = await startTestYjsServer();
+    try {
+      const board = `count-${crypto.randomUUID()}`;
+      const { unmount } = render(<CanvasApp boardId={board} yjsServerUrl={server.url} />);
+      const doc = server.docOf(board);
+      // The canvas is connected once it has made the map of the comments.
+      await waitFor(() => expect(doc.getMap('session').has('comments')).toBe(true));
+      const other = { id: 'other', name: 'Ada' };
+
+      const first = addThread(doc, { x: 0, y: 0 }, 'First', other);
+      await waitFor(() => expect(button().textContent).toBe('1'));
+      const second = addThread(doc, { x: 1, y: 1 }, 'Second', other);
+      await waitFor(() => expect(button().textContent).toBe('2'));
+
+      setResolved(doc, first, true, other);
+      await waitFor(() => expect(button().textContent).toBe('1'));
+      setResolved(doc, second, true, other);
+      await waitFor(() => expect(button().textContent).toBe(''));
+      setResolved(doc, first, false, other);
+      await waitFor(() => expect(button().textContent).toBe('1'));
+      unmount();
+    } finally {
+      await server.close();
+    }
   });
 });

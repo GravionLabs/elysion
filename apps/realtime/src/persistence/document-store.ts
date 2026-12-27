@@ -10,6 +10,12 @@ export type SaveResult =
   | { readonly saved: false; readonly current: StoredDocument };
 
 /**
+ * Why a save is made, when the store has to treat it differently from an ordinary one. `compaction`: the state is a rebuild of
+ * the stored one (ADR 0026), so the store keeps the old state as a version first (ADR 0032).
+ */
+export type SaveReason = 'compaction';
+
+/**
  * Where board documents live between restarts (ADR 0011). A save names the version it is based on
  * (`null` for a board that has no stored document yet), so a stale writer cannot overwrite a newer state.
  * Implementations throw when the store cannot be reached; callers never treat that as "no document".
@@ -21,6 +27,7 @@ export abstract class DocumentStore {
     boardId: string,
     state: Uint8Array,
     baseVersion: string | null,
+    reason?: SaveReason,
   ): Promise<SaveResult>;
   abstract delete(boardId: string): Promise<void>;
 }

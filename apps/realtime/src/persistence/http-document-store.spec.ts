@@ -115,6 +115,24 @@ describe('HttpDocumentStore', () => {
     expect(requests[0].headers['if-match']).toBe('"5"');
   });
 
+  it('names compaction as the reason of a compaction save', async () => {
+    respond = () => ({ status: 204, etag: '"6"' });
+
+    await store.save('b', new Uint8Array([1]), '5', 'compaction');
+
+    expect(requests[0].headers['x-elysion-save-reason']).toBe('compaction');
+    expect(requests[0].headers['if-match']).toBe('"5"');
+  });
+
+  it('sends no reason with any other save', async () => {
+    respond = () => ({ status: 204, etag: '"1"' });
+
+    await store.save('b', new Uint8Array([1]), null);
+    await store.save('b', new Uint8Array([1]), '1');
+
+    expect(requests.map((r) => r.headers['x-elysion-save-reason'])).toEqual([undefined, undefined]);
+  });
+
   it('returns the stored state on a version conflict', async () => {
     respond = () => ({ status: 409, etag: '"8"', body: Buffer.from([7]) });
 

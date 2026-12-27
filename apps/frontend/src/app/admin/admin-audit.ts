@@ -15,7 +15,7 @@ interface Chip {
 
 /**
  * The audit log of the instance (#669): who changed who may see what, newest first, with the dates and two chips as filters. A click
- * on a subject or a person in a row filters by it, so nobody has to type an id. Only ids, roles and counts are in an entry.
+ * on a subject or a person in a row filters by it, so nobody has to type an id. Only ids, names, roles and counts are in an entry.
  */
 @Component({
   imports: [AdminPager, DatePipe],

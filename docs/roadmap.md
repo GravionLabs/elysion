@@ -3,12 +3,12 @@
 What has been built, by phase, and what is next. Each phase is a GitHub milestone holding its features, PBIs and tasks
 ([M1 to M11](https://github.com/GravionLabs/elysion/milestones?state=closed)); epics span several phases and have no
 milestone. The backlog and its order are on the project board
-([GravionLabs project 7](https://github.com/users/GravionLabs/projects/7)). When the plan changes, update this file and the
+([GravionLabs project 17](https://github.com/users/GravionLabs/projects/17)). When the plan changes, update this file and the
 board together. The order of the open PBIs of the next release is in
 [ROADMAP.md](https://github.com/GravionLabs/elysion/blob/main/ROADMAP.md) at the root of the repository
 ([ADR 0030](adr/0030-rolling-release-branch.md)); from 0.5.0 on, milestones are releases, not phases.
 
-Last refreshed on 2026-10-16. **Phases M1 to M15 are done** (released as 0.1, 0.2 and 0.3); the next release, 0.5.0 (formerly milestone M16), is planned (Epic #842), and the rest is in [What is next](#what-is-next).
+Last refreshed on 2026-12-26. **Phases M1 to M15 and milestone M016 are done**; the work now is Elysion 1.0 (Epic #939, milestone M017), see [Elysion 1.0](#elysion-10) and [What is next](#what-is-next).
 
 ## Done
 
@@ -76,10 +76,9 @@ The gaps users noticed first (Epic #722):
 - **Dark theme colors, a German interface and accessibility** (#736): sticky notes read as the dark palette's colors in the dark
   theme (#737), everything else of the dark theme is Excalidraw's own filter.
 
-## 0.5.0 Workshops and integrations (formerly M16)
+## M016 Workshops and integrations (done, 0.5)
 
-Running a whole workshop in Elysion and connecting it to other tools (Epic #842; PBIs written, tasks when scheduled, each feature starts
-with a decision):
+Running a whole workshop in Elysion and connecting it to other tools (Epic #842):
 
 - **Running a workshop** (#843): snapshots of a board, named and automatic, with a History panel (decision #845, #846), restoring one
   or opening it as a new board (#847), following a person and presenting (#848), and an agenda whose items start the timer and move
@@ -87,10 +86,25 @@ with a decision):
 - **Integrations** (#844): the decision on the public API, its tokens and webhooks (#850), personal access tokens with scopes (#851),
   a public REST API v1 with an OpenAPI description (#852), and signed webhooks for board and membership events (#853).
 
+## Elysion 1.0
+
+Epic #939, milestone `M017 Elysion 1.0`: a release a team can run in production and rely on. State on 2026-12-26:
+
+- **Dependencies** (#940, done): Angular 22.3, OpenTelemetry 3, jsdom 31, NuGet patches on .NET 10.
+- **Interface** (#941, done): a [style guide](STYLEGUIDE.md), the Inter typeface and tokens, a regrouped top bar, the board
+  overview, a template gallery, templates in the user's language, fit to content, a login theme and a loading splash.
+- **Collaboration** (#942): sign-up from an invitation link, CSV import from Miro and Mural, a first-run sample board,
+  writing elements and restoring versions through the public API, and comment webhooks are built.
+- **Ready to operate** (#943): a Compose production overlay, browser tests in Firefox and WebKit, visual regression tests, a
+  load test with stated limits, traces and a security review are done. Open: the release of 1.0.0 (#973).
+
 ## What is next
 
-- **Agent skills per project** (#824): installed with `npx skills` (`/skills-install`) and committed.
-- **Checks by hand that CI cannot do:** a screen reader pass ([#739](https://github.com/GravionLabs/elysion/issues/739)), a real Entra
-  tenant (the stand-in does not show Entra's own claim shapes), the Helm chart on a managed cluster, and the weekly load workflow.
+- **Release 1.0.0** (#973).
+- **After 1.0** (milestone `M018 After 1.0`): the compatibility promise (#965), touch devices and tablets (#959), a screen reader
+  pass (#970), the Helm chart on a managed cluster (#967), diagrams from Cartouche on a board (#1065) and the decision about
+  MiniStack (#908).
+- **Email notifications** (#964): a decision, not part of 1.0.
+- **A check by hand without an issue:** a real Entra tenant (the stand-in does not show Entra's own claim shapes).
 - **Known limit:** the votes of one person can exceed their limit by one when two requests arrive at the same moment
   ([docs/specs/business-backend.md](specs/business-backend.md)).

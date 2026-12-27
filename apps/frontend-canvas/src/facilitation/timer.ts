@@ -1,14 +1,14 @@
 import type * as Y from 'yjs';
+import { CanvasError } from '../canvas-error';
 
 /**
  * The shared timer of a board (ADR 0020, option A): a plain object under the key `timer` of the document's map
  * `session`, next to the map `elements` that Excalidraw is bound to. It syncs, persists and survives a reload like the
  * scene does, but it is outside the Excalidraw binding, so Ctrl+Z never touches it and no export contains it.
  *
- * Time: the end of the timer is computed on every client from `startedAt` with its own clock (`Date.now()`); the
- * realtime service has no time API. A client whose clock is a few seconds off shows a few seconds too much or too
- * little. That is accepted for a workshop timer; a server-time offset could be added later without changing the
- * stored shape.
+ * Time: the end of the timer is computed on every client from `startedAt`. The host says how far the client's clock is
+ * from the server's (`clockOffsetMs` of the element), and `now` is that corrected clock, so everybody sees the same time
+ * left. Without it (0) the local clock is used.
  */
 export const SESSION_MAP_KEY = 'session';
 export const TIMER_KEY = 'timer';
@@ -25,7 +25,7 @@ export interface TimerStarter {
 export interface TimerState {
   /** The length of the timer, including extensions. */
   durationMs: number;
-  /** When it started, in epoch milliseconds of the client that started (or last resumed) it; moves on resume. */
+  /** When it started (or was last resumed), in epoch milliseconds of the server as that client knew it. */
   startedAt: number;
   /** When it was paused, or `null` while it runs. */
   pausedAt: number | null;
@@ -84,15 +84,15 @@ export function hasEnded(state: TimerState, now: number): boolean {
   return state.pausedAt === null && remaining(state, now) === 0;
 }
 
-function checkMs(ms: number, what: string): void {
+function checkMs(ms: number, what: 'errorTimerDuration' | 'errorTimerExtension'): void {
   if (!isFiniteNumber(ms) || ms <= 0 || ms > MAX_TIMER_MS) {
-    throw new RangeError(`${what} must be a number of milliseconds between 1 and ${MAX_TIMER_MS}.`);
+    throw new CanvasError((t) => t[what](MAX_TIMER_MS));
   }
 }
 
 /** The state of a timer that starts at `now`. */
 export function started(durationMs: number, startedBy: TimerStarter, now: number): TimerState {
-  checkMs(durationMs, 'A timer');
+  checkMs(durationMs, 'errorTimerDuration');
   return { durationMs, startedAt: now, pausedAt: null, remainingAtPauseMs: null, startedBy };
 }
 
@@ -116,7 +116,7 @@ export function resumed(state: TimerState, now: number): TimerState {
 
 /** `ms` more time than is left now (also for a timer that has just ended, which then runs `ms` more). */
 export function extended(state: TimerState, ms: number, now: number): TimerState {
-  checkMs(ms, 'An extension');
+  checkMs(ms, 'errorTimerExtension');
   if (state.pausedAt !== null) {
     return {
       ...state,
@@ -173,7 +173,7 @@ export function resumeTimer(doc: Y.Doc, now: number = Date.now()): TimerState | 
 
 /** Adds time to the timer; `null` when there is none. */
 export function extendTimer(doc: Y.Doc, ms: number, now: number = Date.now()): TimerState | null {
-  checkMs(ms, 'An extension');
+  checkMs(ms, 'errorTimerExtension');
   return write(doc, (current) => (current ? extended(current, ms, now) : null));
 }
 

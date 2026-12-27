@@ -9,7 +9,7 @@
   <app-top-bar
     [boardId]="boardId()"
     [boardName]="boardName()"
-    [canRename]="boardName() !== null"
+    [canRename]="boardName() !== null && !roleUnreadable()"
     [status]="syncStatus()"
     [offline]="outage() !== null"
     [theme]="theme()"
@@ -24,6 +24,7 @@
     [favorite]="isFavorite()"
     (favoriteToggle)="toggleFavorite()"
     [timer]="timer()"
+    [clockOffsetMs]="clockOffsetMs()"
     [voting]="voting()"
     [followState]="follow()"
     (renameRequested)="rename($event)"
@@ -54,9 +55,25 @@
   <app-offline-bar
     [since]="outage()?.since ?? null"
     [pending]="outage()?.pending ?? 0"
+    [stored]="outage()?.stored ?? false"
     [backSent]="backSent()"
     (downloadCopy)="downloadCopy()"
   />
+  <app-save-state-bar [state]="saveState()" />
+  @if (roleUnreadable()) {
+    <div class="board-banner role-unreadable" role="alert">
+      <span i18n="@@board.role.unreadable"
+        >Your role on this board could not be read, so the board cannot be edited.</span
+      >
+      <button type="button" class="banner-button" [disabled]="roleRetrying()" (click)="retryRole()">
+        @if (roleRetrying()) {
+          <ng-container i18n="@@board.role.retrying">Trying again…</ng-container>
+        } @else {
+          <ng-container i18n="@@board.role.retry">Try again</ng-container>
+        }
+      </button>
+    </div>
+  }
   @if (pendingImport(); as file) {
     <div
       class="board-banner confirm"
@@ -173,6 +190,7 @@
       [attr.theme]="theme()"
       [attr.locale]="language.current"
       [tokenProvider]="wsTokenProvider"
+      [clockOffsetMs]="clockOffsetMs()"
       [fileStore]="fileStore"
       [votingApi]="votingApi"
       [snapshotApi]="snapshotApi"
@@ -184,12 +202,14 @@
       [attr.user-name]="session.user()?.name"
       [attr.user-id]="session.user()?.id"
       [attr.user-color]="session.user()?.color"
+      [attr.member-id]="memberId()"
       (ready)="onCanvasReady()"
       (error)="onCanvasError()"
       (notice)="onCanvasNotice($event)"
       (fileerror)="onFileError($event)"
       (status)="onSyncStatus($event)"
       (offline)="onOffline($event)"
+      (savestate)="onSaveState($event)"
       (themechange)="onCanvasThemeChange($event)"
       (librarychange)="onLibraryChange($event)"
       (selectioncount)="onSelectionCount($event)"
@@ -198,6 +218,7 @@
       (voting)="onVoting($event)"
       (follow)="onFollow($event)"
       (openboard)="onOpenBoard($event)"
+      (role)="onRole($event)"
     ></elysion-canvas>
   }
   <!-- Loaded the first time it is opened (#710): most visits never share. -->

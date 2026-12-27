@@ -53,7 +53,7 @@ function writeMuted(muted: boolean): void {
  * The Timer part of the top bar (ADR 0020): a menu to start a countdown for everybody on the board, and, while one
  * runs, the countdown chip. Everybody sees the chip; only those who may change the board (`canControl`) get the menu
  * and the pause, resume, +1 min and stop buttons. The state is the board's, shared through the canvas; this
- * component only shows it (second by second, from the local clock) and asks for changes. At zero the chip turns red for
+ * component only shows it (second by second, from the local clock corrected to the server's) and asks for changes. At zero the chip turns red for
  * five seconds, a chime plays once (unless muted, kept per browser) and the timer is cleared.
  */
 @Component({
@@ -67,6 +67,8 @@ export class TimerMenu {
 
   /** The board's shared timer, or `null`. */
   readonly timer = input<TimerState | null>(null);
+  /** How far this device's clock is from the server's (`ServerClock`); added to the local clock. */
+  readonly clockOffsetMs = input(0);
   /** Whether this user may start and change the timer: editors and owners. */
   readonly canControl = input(false);
   /** Who this user is, to know whether they started the timer (and so clear it when it has ended). */
@@ -85,16 +87,18 @@ export class TimerMenu {
   protected readonly muted = signal(readMuted());
   /** The local clock, moved on every second while a timer is shown. */
   protected readonly now = signal(Date.now());
+  /** The server's time as far as this client knows it: what the timer is counted on. */
+  readonly #serverNow = computed(() => this.now() + this.clockOffsetMs());
 
   protected readonly remainingMs = computed(() => {
     const timer = this.timer();
-    return timer ? timerRemaining(timer, this.now()) : 0;
+    return timer ? timerRemaining(timer, this.#serverNow()) : 0;
   });
   protected readonly clock = computed(() => formatClock(this.remainingMs()));
   protected readonly paused = computed(() => this.timer()?.pausedAt != null);
   protected readonly ended = computed(() => {
     const timer = this.timer();
-    return timer !== null && timerEnded(timer, this.now());
+    return timer !== null && timerEnded(timer, this.#serverNow());
   });
   protected readonly muteLabel = computed(() =>
     this.muted()
@@ -121,6 +125,9 @@ export class TimerMenu {
       : null;
   });
 
+  /** The end the chime was played for: a new difference of the clocks must not play it a second time. */
+  #chimedKey: string | null = null;
+
   constructor() {
     // While a timer is shown the clock ticks every second from the local time.
     effect((onCleanup) => {
@@ -140,7 +147,9 @@ export class TimerMenu {
         const timer = this.timer();
         if (!timer) return;
         const endedAt = timer.startedAt + timer.durationMs;
-        if (!this.muted() && Date.now() - endedAt < FRESH_END_MS) {
+        const sinceEndMs = Date.now() + this.clockOffsetMs() - endedAt;
+        if (key !== this.#chimedKey && !this.muted() && sinceEndMs < FRESH_END_MS) {
+          this.#chimedKey = key;
           this.#chime.play();
         }
         if (this.canControl()) {

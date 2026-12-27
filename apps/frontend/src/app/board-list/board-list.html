@@ -387,12 +387,13 @@
         <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- a click on the backdrop closes the dialog for the mouse; the keyboard closes it with Escape -->
         <div class="backdrop" (click)="closeOnBackdrop($event)">
           <form
+            #createDialog
             class="create"
+            tabindex="-1"
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-title"
             (submit)="$event.preventDefault(); create()"
-            (keydown.escape)="cancelCreate()"
           >
             <h2 id="create-title" i18n="@@boards.create.title">New board</h2>
             @if (currentRoom(); as room) {

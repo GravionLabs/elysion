@@ -6,9 +6,9 @@ export const OFFLINE_BAR_AFTER_MS = 10_000;
 export const DOWNLOAD_COPY_AFTER_MS = 5 * 60_000;
 
 /**
- * What the board page says about an outage (#735): while the connection is down the person keeps working, and the changes are kept
- * on this device and sent when it is back. The container is a polite live region that is always there, so that what appears in it
- * is announced.
+ * What the board page says about an outage (#735): while the connection is down the person keeps working, and the changes are sent
+ * when it is back. They are said to be saved on this device only when the canvas stores them; else to last as long as the tab.
+ * The container is a polite live region that is always there, so that what appears in it is announced.
  */
 @Component({
   selector: 'app-offline-bar',
@@ -20,6 +20,8 @@ export class OfflineBar {
   readonly since = input<number | null>(null);
   /** The changes made on this device during the outage. */
   readonly pending = input(0);
+  /** Whether those changes are stored on this device. */
+  readonly stored = input(false);
   /** After an outage: how many changes were sent when the connection came back; `null` when there is nothing to say. */
   readonly backSent = input<number | null>(null);
 

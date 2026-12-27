@@ -135,6 +135,20 @@ public sealed class BoardRepository(ElysionDbContext db) : IBoardRepository
         return changed == 1;
     }
 
+    public async Task<bool> TryRenameAsync(Guid id,
+        string? expectedName,
+        Guid? expectedRoomId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(id);
+        Guard.Against.NullOrWhiteSpace(name);
+        var changed = await db.Boards
+            .Where(board => board.Id == id && board.Name == expectedName && board.RoomId == expectedRoomId)
+            .ExecuteUpdateAsync(set => set.SetProperty(board => board.Name, name), cancellationToken);
+        return changed == 1;
+    }
+
     public async Task<IReadOnlyList<Board>> ListInRoomForUpdateAsync(Guid roomId, CancellationToken cancellationToken)
     {
         Guard.Against.Default(roomId);

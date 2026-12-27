@@ -59,6 +59,8 @@ export class TopBar {
   readonly exporting = input<ExportFormat | null>(null);
   /** The board's shared timer, or `null` (ADR 0020); everybody sees it, only those who may write control it. */
   readonly timer = input<TimerState | null>(null);
+  /** How far this device's clock is from the server's, for the timer's countdown. */
+  readonly clockOffsetMs = input(0);
   /** The board's current dot voting, or `null` (ADR 0020): everybody sees it, only those who may write control it. */
   readonly voting = input<VotingSession | null>(null);
   /** Whether the library sidebar is open. */
@@ -232,7 +234,7 @@ export class TopBar {
       return $localize`:@@topbar.status.connected.hint:Connected to the board server: changes reach everyone at once.`;
     }
     return this.offline() || this.status() === 'disconnected'
-      ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are kept on this device and sent when it is back.`
+      ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are sent when it is back.`
       : $localize`:@@topbar.status.connecting.hint:Connecting to the board server.`;
   });
   protected readonly themeTitle = computed(() =>

@@ -43,7 +43,7 @@ sequenceDiagram
    token is valid before the request goes on (below); the BFF forwards the same header to the business
    backend, which validates the JWT again and enforces membership and roles (#116, #117). A token is checked
    by every service that acts on it, none trusts a header set by another.
-3. **The BFF exchanges the access token for a board-scoped WS token** (`POST /api/realtime/token` with `{ "boardId": "..." }`, #120; it answers `{ token, expiresAt }`).
+3. **The BFF exchanges the access token for a board-scoped WS token** (`POST /api/realtime/token` with `{ "boardId": "..." }`, #120; it answers `{ token, expiresAt, serverTime }`; `serverTime`, the BFF's time in epoch milliseconds, is for the shared timer and is not part of the token).
    The BFF, not the gateway, issues it: ADR 0001 already gives token exchange for the WebSocket handshake to the
    BFF, and the BFF is the service that can ask the business backend for the user's role on that board.
 4. **The realtime service validates the WS token at the handshake** (#122) and uses the role to refuse updates
@@ -61,7 +61,7 @@ when the answer is `2xx` and returns the BFF's answer (`401`) otherwise.
   the access token against Keycloak's JWKS (signature, `iss`, `aud`, expiry) and answers `200` with `X-Auth-User-Id`
   (the `sub` claim) and `X-Auth-User-Email`, or `401`. The middleware lists these in `authResponseHeaders` so they reach the BFF's route handlers.
 - Protected: the `/api` router (#121). Public: `/` (the Angular app, which must load to start the login),
-  `/health` of each service, and `/yjs`: a WebSocket upgrade carries the WS token in its URL and the realtime
+  `/health` and `/health/ready` of each service, and `/yjs`: a WebSocket upgrade carries the WS token in its URL and the realtime
   service checks it itself, so the edge does not need to.
 - The verify endpoint sits behind the same `/api` route as the rest of the BFF, so it is reachable from outside too;
   that is harmless: it only ever answers about the caller's own token.

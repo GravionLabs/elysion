@@ -16,7 +16,7 @@
     'github>GravionLabs/ci:release-next',
   ],
   // `chore(deps): …` keeps dependency updates out of the release notes (cliff.toml leaves `chore` out).
-  // Issue titles start with their level (AGENTS.md): the dashboard is a PBI.
+  // Issue titles start with their level (skill github-issue): the dashboard is a PBI.
   dependencyDashboard: { title: '[PBI] chore: Dependency Dashboard' },
   semanticCommitType: 'chore',
   semanticCommitScope: 'deps',
@@ -68,6 +68,13 @@
       matchDatasources: ['docker'],
       matchPackageNames: ['node'],
       allowedVersions: '<27',
+    },
+    {
+      // Microsoft's registry publishes no release time, so Renovate could never tell that a digest is 7 days old and
+      // would hold the .NET base image digests back for good: they come without that wait (ADR 0024).
+      matchDatasources: ['docker'],
+      matchPackageNames: ['mcr.microsoft.com/**'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
       // Workflows follow the major tag of the shared workflows on purpose: no digest pin, no major bump.

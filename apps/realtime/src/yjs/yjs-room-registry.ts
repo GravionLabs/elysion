@@ -10,7 +10,12 @@ import {
   CommentEventReporter,
   CommentEventsRejectedError,
 } from '../persistence/comment-event-reporter.js';
-import { DocumentRejectedError, DocumentStore } from '../persistence/document-store.js';
+import {
+  DocumentRejectedError,
+  DocumentStore,
+  type StoredDocument,
+} from '../persistence/document-store.js';
+import { FileReferenceReporter } from '../persistence/file-reference-reporter.js';
 import {
   type CommentsSummary,
   MAX_EVENTS_PER_REPORT,
@@ -31,6 +36,9 @@ import {
 } from './write-elements.js';
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
+import { saveStateMessage } from './messages.js';
+import { fileReferences } from './file-references.js';
+import { readGeneration } from './generation.js';
 
 export interface PersistenceOptions {
   /** A room is saved this long after its last change... */
@@ -50,6 +58,8 @@ export interface PersistenceOptions {
   readonly maxUpdateBytes: number;
   /** The largest encoded state of a board; above it updates are refused (ADR 0026). */
   readonly maxDocumentBytes: number;
+  /** How long a requested save waits for the state the other instances hold (the backend gives the whole call 5 s). */
+  readonly peerStateTimeoutMs: number;
 }
 
 export const PERSISTENCE_OPTIONS = Symbol('PERSISTENCE_OPTIONS');
@@ -64,6 +74,7 @@ const DEFAULT_PERSISTENCE_OPTIONS: PersistenceOptions = {
   compactAboveBytes: 1024 * 1024,
   maxUpdateBytes: 2 * 1024 * 1024,
   maxDocumentBytes: 8 * 1024 * 1024,
+  peerStateTimeoutMs: 2_000,
 };
 
 /** The defaults, with the settings of the environment: `ROOM_EVICT_AFTER_MS`, `COMPACT_THRESHOLD_BYTES` (0: no compaction), `MAX_UPDATE_BYTES` and `MAX_DOCUMENT_BYTES`. */
@@ -88,7 +99,8 @@ export function persistenceOptionsFromEnv(): PersistenceOptions {
 
 /**
  * Origin of updates that came from another instance. They are broadcast to this instance's clients but neither
- * published again (no ping-pong) nor saved: the instance that received them from a client saves them.
+ * published again (no ping-pong) nor saved by the debounce: the instance that received them from a client saves them.
+ * They are counted, so this instance stores what the store still lacks when it is asked to or unloads the room.
  */
 const RELAY_ORIGIN = 'document-relay';
 
@@ -101,6 +113,9 @@ const RESTORE_ORIGIN = 'snapshot-restore';
 /** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
 const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
 
+/** After this many failed saves in a row the clients of the board are told that saving fails (#1091). */
+const FAILURES_BEFORE_CLIENTS_ARE_TOLD = 3;
+
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
   /** The stored version the next save is based on; `null` while the board has no stored document. */
@@ -109,6 +124,15 @@ interface SaveState {
   firstDirtyAt: number | null;
   timer: NodeJS.Timeout | null;
   saving: Promise<boolean> | null;
+  /** True while the running save is due only to relayed updates: it is not unsaved work of this instance. */
+  savingRelayedOnly?: boolean;
+  /** How many relayed updates the room has taken in, and how many of them the store is known to have. */
+  relayed: number;
+  relayedStored: number;
+  /** The subscription to the board's relay channel; unset after it failed. */
+  following?: Promise<unknown>;
+  /** The state of the other instances was asked for and did not arrive: the next requested save asks again. */
+  behind?: boolean;
   failures: number;
   /** True when the last save attempt failed and the unsaved state was given up (not dirty, yet not stored). */
   lost?: boolean;
@@ -121,6 +145,11 @@ interface SaveState {
   connection?: ConnectionContext;
   /** The comments as of the last save that was reported (or the load), to find what the next save changed (#963). */
   comments?: CommentsSummary;
+  /**
+   * The list of files the backend is known to hold (ADR 0039), and the stored version it stands for: the reported one,
+   * or a later save of this instance with the same list.
+   */
+  reportedFiles?: { version: string; list: string };
 }
 
 export interface YjsRoom {
@@ -134,6 +163,8 @@ export interface YjsRoom {
   readonly memberBySocket: Map<WebSocket, ConnectionMember>;
   /** What the encoded state is, about: measured at load and at every save, and grown by the size of each update in between (for the limit on the document). */
   sizeBytes: number;
+  /** True from the moment the clients were told that the save keeps failing until a save works (#1091). */
+  saveFailing: boolean;
 }
 
 /** The identity bound to a connection at the handshake. */
@@ -142,6 +173,32 @@ export interface ConnectionMember {
   readonly sub: string;
   /** The role on this board; a viewer is read-only. */
   readonly role: BoardRole;
+}
+
+/** A requested save that waits for the state of the other instances. */
+interface PeerWaiter {
+  readonly expected: number;
+  readonly answered: Set<string>;
+  readonly done: () => void;
+}
+
+const hasUnstoredRelayed = (state: SaveState): boolean => state.relayed > state.relayedStored;
+
+/** Whether `doc` has integrated everything the state vector names. */
+function covers(doc: Y.Doc, stateVector: Uint8Array): boolean {
+  const own = Y.decodeStateVector(Y.encodeStateVector(doc));
+  return [...Y.decodeStateVector(stateVector)].every(
+    ([client, clock]) => (own.get(client) ?? 0) >= clock,
+  );
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No answer within ${ms} ms`)), ms);
+    timer.unref();
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 /**
@@ -157,6 +214,11 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   private readonly loading = new Map<string, Promise<YjsRoom>>();
   private readonly saves = new Map<string, SaveState>();
   private readonly options: PersistenceOptions;
+  private readonly peerWaiters = new Map<YjsRoom, Set<PeerWaiter>>();
+  /** Requested saves that are fetching the state of the other instances, per board. */
+  private readonly catchingUp = new Map<string, Promise<boolean>>();
+  /** The file reports under way, per board, one after the other. */
+  private readonly fileReports = new Map<string, Promise<void>>();
 
   constructor(
     private readonly presence: PresenceRelay,
@@ -165,6 +227,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     @Optional() @Inject(PERSISTENCE_OPTIONS) options?: Partial<PersistenceOptions>,
     @Optional() private readonly metrics?: SaveMetrics,
     @Optional() private readonly commentEvents?: CommentEventReporter,
+    @Optional() private readonly fileReferenceReporter?: FileReferenceReporter,
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -210,13 +273,93 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   }
 
   /**
-   * Stores the board's open state now (the backend asks before it keeps a version, ADR 0032). Resolves when the save is
-   * done; does nothing when the board is not open on this instance or has no unsaved changes. A failed save is retried
-   * as always and does not reject.
+   * Stores the board's state now (the backend asks before it keeps a version, ADR 0032), with what the other instances
+   * hold of it. Resolves `true` when the store has it, also when no instance has the board open (nothing is loaded then).
+   * Resolves `false`, and never rejects, when the state of the other instances did not arrive in time or Valkey or the
+   * store failed.
    */
   async saveNow(boardId: string): Promise<boolean> {
-    const room = this.rooms.get(boardId);
-    return room ? await this.save(room) : true;
+    try {
+      const pending = this.catchingUp.get(boardId);
+      if (pending) {
+        // Rejects when that catch-up fails: then this call answers false too.
+        return (await pending) ? await this.saveNow(boardId) : false;
+      }
+      const room = this.rooms.get(boardId);
+      if (room && !this.saves.get(boardId)?.behind) {
+        return await this.save(room, { relayed: true });
+      }
+      if (
+        !room &&
+        (await withTimeout(this.relay.subscribers(boardId), this.options.peerStateTimeoutMs)) === 0
+      ) {
+        return true;
+      }
+      // Another call may have started while Valkey was asked.
+      if (this.catchingUp.has(boardId)) {
+        return await this.saveNow(boardId);
+      }
+      const saving = this.saveWithPeerState(boardId).finally(() => this.catchingUp.delete(boardId));
+      this.catchingUp.set(boardId, saving);
+      return await saving;
+    } catch (error) {
+      this.logger.warn(`Saving board ${boardId} on request failed: ${String(error)}`);
+      return false;
+    }
+  }
+
+  /** Loads the board if needed, takes in what the other instances hold, and stores what the store lacks. */
+  private async saveWithPeerState(boardId: string): Promise<boolean> {
+    const room = await this.getOrLoad(boardId);
+    const state = this.saves.get(boardId);
+    try {
+      if (state) state.behind = true;
+      if (state && !state.following) this.followRelay(room); // the last subscribe failed
+      await this.fetchPeerState(room, state?.following);
+      if (state) state.behind = false;
+      return await this.save(room, { relayed: true });
+    } finally {
+      if (room.clients.size === 0 && this.rooms.get(boardId) === room) this.scheduleEviction(room);
+    }
+  }
+
+  /**
+   * Asks the other instances for what this room lacks and resolves once each of them has answered: a peer's `update`
+   * arrives before its `hello-ack` on one connection. Rejects when that takes too long or Valkey fails.
+   */
+  private async fetchPeerState(room: YjsRoom, following?: Promise<unknown>): Promise<void> {
+    let waiter: PeerWaiter | undefined;
+    const exchange = async (): Promise<void> => {
+      await following;
+      const expected = (await this.relay.subscribers(room.boardId)) - 1; // not this instance
+      if (expected <= 0) return;
+      await new Promise<void>((done, reject) => {
+        waiter = { expected, answered: new Set(), done };
+        const waiters = this.peerWaiters.get(room) ?? new Set<PeerWaiter>();
+        this.peerWaiters.set(room, waiters.add(waiter));
+        this.relay
+          .publish(room.boardId, { type: 'hello', data: Y.encodeStateVector(room.doc) })
+          .catch(reject);
+      });
+    };
+    try {
+      await withTimeout(exchange(), this.options.peerStateTimeoutMs);
+    } finally {
+      const waiters = this.peerWaiters.get(room);
+      if (waiter) waiters?.delete(waiter);
+      if (waiters?.size === 0) this.peerWaiters.delete(room);
+    }
+  }
+
+  /** Counts a peer's `hello-ack` once the room has everything the peer says it holds. */
+  private peerAnswered(room: YjsRoom, from: string, stateVector: Uint8Array): void {
+    const waiters = this.peerWaiters.get(room);
+    // An ack that answers somebody else's hello may name more than came with it: ours is still under way then.
+    if (!waiters || !covers(room.doc, stateVector)) return;
+    for (const waiter of waiters) {
+      waiter.answered.add(from);
+      if (waiter.answered.size >= waiter.expected) waiter.done();
+    }
   }
 
   /** Saves the room now if it has unsaved changes (used when its last client leaves). */
@@ -262,20 +405,29 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     }
     state.evictionTimer = null;
     const usage = state.usage;
-    await this.save(room);
-    if (state.usage !== usage || room.clients.size > 0) {
-      return; // someone asked for the room meanwhile
+    await this.save(room, { relayed: true });
+    if (this.rooms.get(room.boardId) !== room || state.usage !== usage || room.clients.size > 0) {
+      return; // someone asked for the room meanwhile, or a reset dropped it
     }
-    if (state.dirty) {
+    if (state.dirty || hasUnstoredRelayed(state)) {
       this.scheduleEviction(room); // the final save failed: keep the content and try again later
       return;
     }
 
-    state.compaction = this.compact(room, state).finally(() => {
-      state.compaction = null;
-    });
+    let rebuilt = false;
+    state.compaction = this.compact(room, state)
+      .then((done) => {
+        rebuilt = done;
+      })
+      .finally(() => {
+        state.compaction = null;
+      });
     await state.compaction;
     if (state.usage !== usage || room.clients.size > 0) {
+      return;
+    }
+    if (!rebuilt && hasUnstoredRelayed(state)) {
+      this.scheduleEviction(room); // more arrived from another instance meanwhile
       return;
     }
     await this.teardown(room, state);
@@ -308,29 +460,29 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * load starts from it. Never while anybody is connected, on any instance: the presence entries in Valkey say who is.
    * Best effort: whatever goes wrong, the room is unloaded as before and the board is as it was.
    */
-  private async compact(room: YjsRoom, state: SaveState): Promise<void> {
+  private async compact(room: YjsRoom, state: SaveState): Promise<boolean> {
     const threshold = this.options.compactAboveBytes;
     if (threshold <= 0 || state.dirty) {
-      return;
+      return false;
     }
     try {
       const current = Y.encodeStateAsUpdate(room.doc);
       if (current.byteLength <= threshold) {
-        return;
+        return false;
       }
       const rebuilt = rebuildDocument(room.doc);
       if (rebuilt === null || rebuilt.byteLength * 2 > current.byteLength) {
-        return;
+        return false;
       }
       if ((await this.presence.snapshot(room.boardId)).length > 0) {
-        return; // somebody, on another instance, still has the board open
+        return false; // somebody, on another instance, still has the board open
       }
       if (room.clients.size > 0) {
-        return;
+        return false;
       }
-      const result = await this.store.save(room.boardId, rebuilt, state.version);
+      const result = await this.store.save(room.boardId, rebuilt, state.version, 'compaction');
       if (!result.saved) {
-        return; // another instance saved first; the next idle unload tries again
+        return false; // another instance saved first; the next idle unload tries again
       }
       state.version = result.version;
       this.metrics?.compacted();
@@ -343,13 +495,18 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         .catch((error: unknown) =>
           this.logger.warn(`Document reset failed for board ${room.boardId}: ${String(error)}`),
         );
+      return true;
     } catch (error) {
       this.logger.warn(`Rebuilding board ${room.boardId} failed: ${String(error)}`);
+      return false;
     }
   }
 
   async onModuleDestroy(): Promise<void> {
-    await Promise.allSettled([...this.rooms.values()].map((room) => this.save(room)));
+    await Promise.allSettled(
+      [...this.rooms.values()].map((room) => this.save(room, { relayed: true })),
+    );
+    await this.fileReportsSettled();
     for (const state of this.saves.values()) {
       if (state.timer) clearTimeout(state.timer);
       if (state.evictionTimer) clearTimeout(state.evictionTimer);
@@ -365,6 +522,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       firstDirtyAt: null,
       timer: null,
       saving: null,
+      relayed: 0,
+      relayedStored: 0,
       failures: 0,
       evictionTimer: null,
       usage: 0,
@@ -372,7 +531,57 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     });
     this.rooms.set(boardId, room);
     this.followRelay(room);
+    // Once per load, also without a change: a board that is full, or a copy, gets its first report this way (ADR 0039).
+    const state = this.saves.get(boardId);
+    if (stored && state) {
+      this.queueFileReport(boardId, state, this.filesOf(room), stored.version, null);
+    }
     return room;
+  }
+
+  /** Resolves once the file reports that were queued are done, whether they succeeded or not. */
+  async fileReportsSettled(): Promise<void> {
+    await Promise.all(this.fileReports.values());
+  }
+
+  private filesOf(room: YjsRoom): string[] | null {
+    return this.fileReferenceReporter ? fileReferences(room.doc) : null;
+  }
+
+  /**
+   * Tells the backend which files the stored document of `version` uses (ADR 0039). Beside the save, which it neither
+   * delays nor fails. Skipped when the list is the same and the save was based on the version the backend's list
+   * stands for. After a failure the next save differs from that, so it reports again.
+   */
+  private queueFileReport(
+    boardId: string,
+    state: SaveState,
+    fileIds: string[] | null,
+    version: string,
+    baseVersion: string | null,
+  ): void {
+    const reporter = this.fileReferenceReporter;
+    if (!reporter || !fileIds) return;
+    const list = fileIds.join(',');
+    const send = async () => {
+      const last = state.reportedFiles;
+      if (last && last.version === baseVersion && last.list === list) {
+        state.reportedFiles = { version, list };
+        return;
+      }
+      try {
+        await reporter.report(boardId, Number(version), fileIds);
+        state.reportedFiles = { version, list };
+      } catch (error) {
+        this.logger.warn(`Reporting the files of board ${boardId} failed: ${String(error)}`);
+      }
+    };
+    const queued: Promise<void> = (this.fileReports.get(boardId) ?? Promise.resolve())
+      .then(send)
+      .finally(() => {
+        if (this.fileReports.get(boardId) === queued) this.fileReports.delete(boardId);
+      });
+    this.fileReports.set(boardId, queued);
   }
 
   /**
@@ -412,18 +621,23 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         .catch((error: unknown) =>
           this.logger.warn(`Document hello failed for board ${room.boardId}: ${String(error)}`),
         );
-    this.relay
-      .subscribe(room.boardId, {
-        onMessage: (message) => this.handleRelayMessage(room, message),
-        onReconnect: () => void hello(),
-      })
-      .then(hello)
-      .catch((error: unknown) =>
-        this.logger.warn(`Document subscribe failed for board ${room.boardId}: ${String(error)}`),
-      );
+    const following = this.relay.subscribe(room.boardId, {
+      onMessage: (message, from) => this.handleRelayMessage(room, message, from),
+      onReconnect: () => void hello(),
+    });
+    const state = this.saves.get(room.boardId);
+    if (state) state.following = following;
+    void following.then(hello, (error: unknown) => {
+      this.logger.warn(`Document subscribe failed for board ${room.boardId}: ${String(error)}`);
+      if (state) {
+        // The room hears nothing of the others: the next requested save subscribes again and asks them.
+        state.following = undefined;
+        state.behind = true;
+      }
+    });
   }
 
-  private handleRelayMessage(room: YjsRoom, message: DocumentMessage): void {
+  private handleRelayMessage(room: YjsRoom, message: DocumentMessage, from: string): void {
     if (this.rooms.get(room.boardId) !== room) {
       return; // unloaded meanwhile
     }
@@ -439,6 +653,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           break;
         case 'hello-ack':
           this.publishSafely(room, 'update', Y.encodeStateAsUpdate(room.doc, message.data));
+          this.peerAnswered(room, from, message.data);
           break;
         case 'voting':
           this.sendVotingToClients(room, message.data);
@@ -449,7 +664,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         case 'reset': {
           // Another instance rebuilt the document: an idle copy here is out of date and must not be saved over it.
           const state = this.saves.get(room.boardId);
-          if (state && room.clients.size === 0 && !state.dirty && !state.saving) {
+          const busy = state?.saving && !state.savingRelayedOnly;
+          if (state && room.clients.size === 0 && !state.dirty && !busy) {
             void this.teardown(room, state);
           }
           break;
@@ -536,6 +752,21 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     }
   }
 
+  /** Tells every client of the board, viewers included, when it changes whether the save keeps failing (#1091). */
+  private setSaveFailing(room: YjsRoom, failing: boolean): void {
+    if (room.saveFailing === failing) return;
+    room.saveFailing = failing;
+    const message = saveStateMessage(failing);
+    for (const client of room.clients) {
+      try {
+        if (client.readyState === client.OPEN) client.send(message);
+      } catch (error) {
+        // A client that cannot be told changes nothing about the save.
+        this.logger.warn(`Save state of board ${room.boardId} could not be sent: ${String(error)}`);
+      }
+    }
+  }
+
   private sendRestoredToClients(room: YjsRoom, data: Uint8Array): void {
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, MESSAGE_RESTORED);
@@ -577,9 +808,14 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       awarenessIdsBySocket: new Map(),
       memberBySocket: new Map(),
       sizeBytes: storedState?.byteLength ?? 0,
+      saveFailing: false,
     };
 
     doc.on('update', (update: Uint8Array, origin: unknown) => {
+      if (origin === RELAY_ORIGIN) {
+        const state = this.saves.get(boardId);
+        if (state) state.relayed += 1;
+      }
       if (origin !== STORE_ORIGIN && origin !== RELAY_ORIGIN) {
         this.markDirty(room);
         this.relay
@@ -668,8 +904,11 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     state.timer.unref();
   }
 
-  /** Saves the room's state if it changed since the last save; waits for a save already running first. */
-  private async save(room: YjsRoom): Promise<boolean> {
+  /**
+   * Saves the room's state if it changed since the last save; waits for a save already running first. With `relayed`,
+   * also when only updates from another instance came in since and the store lacks some of them.
+   */
+  private async save(room: YjsRoom, { relayed = false } = {}): Promise<boolean> {
     const state = this.saves.get(room.boardId);
     if (!state) {
       return true;
@@ -677,7 +916,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     while (state.saving) {
       await state.saving;
     }
-    if (!state.dirty) {
+    const relayedOnly = !state.dirty;
+    if (relayedOnly && !(relayed && hasUnstoredRelayed(state))) {
       // A save we waited for may have given up: the state is then neither dirty nor stored.
       return !state.lost;
     }
@@ -687,8 +927,10 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     state.dirty = false;
     state.firstDirtyAt = null;
     // A save runs from a timer, outside any connection: it takes the context of the connection that made the change.
-    const write = () => this.writeToStore(room, state);
-    const saving = (state.connection ? runInConnection(state.connection, write) : write()).finally(
+    const write = () => this.writeToStore(room, state, relayedOnly);
+    const connection = relayedOnly ? undefined : state.connection;
+    state.savingRelayedOnly = relayedOnly;
+    const saving = (connection ? runInConnection(connection, write) : write()).finally(
       () => (state.saving = null),
     );
     state.saving = saving;
@@ -696,21 +938,42 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   }
 
   /** True when the state is stored, false when the attempt failed (a retry is scheduled, or the room was given up). */
-  private async writeToStore(room: YjsRoom, state: SaveState): Promise<boolean> {
+  private async writeToStore(
+    room: YjsRoom,
+    state: SaveState,
+    relayedOnly: boolean,
+  ): Promise<boolean> {
     const endTimer = this.metrics?.startSave();
     try {
+      if (relayedOnly) {
+        // Another instance has probably stored these updates already: compare before writing.
+        const stored = await this.store.load(room.boardId);
+        if (this.rooms.get(room.boardId) !== room) return true; // a reset dropped this copy
+        if (stored && !this.lacksAfterTakingIn(room, state, stored)) return true;
+      }
       for (;;) {
+        const relayed = state.relayed;
         const encoded = Y.encodeStateAsUpdate(room.doc);
+        // Read with the state that is saved: the room may change while the save is under way.
+        const files = this.filesOf(room);
+        const baseVersion = state.version;
         const result = await this.store.save(room.boardId, encoded, state.version);
         if (result.saved) {
           endTimer?.();
           this.metrics?.saved(encoded.byteLength);
           room.sizeBytes = encoded.byteLength;
           state.version = result.version;
+          state.relayedStored = relayed;
           state.failures = 0;
           state.lost = false;
+          this.setSaveFailing(room, false);
+          this.queueFileReport(room.boardId, state, files, result.version, baseVersion);
           await this.reportComments(room, state);
           return true;
+        }
+        if (relayedOnly) {
+          if (!this.lacksAfterTakingIn(room, state, result.current)) return true;
+          continue;
         }
         // Another instance saved first. Yjs merges are lossless: take its state in, then save the union.
         // Its comment changes are its own to report (it saved them), so they are the baseline of this save's.
@@ -743,6 +1006,13 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         this.giveUp(room, state, 'The board could not be stored');
         return false;
       }
+      if (relayedOnly) {
+        // Not unsaved work of this instance: no retry timer. The next requested save or unload tries again.
+        this.logger.error(
+          `Saving board ${room.boardId} failed (attempt ${state.failures}): ${String(error)}`,
+        );
+        return false;
+      }
       state.dirty = true;
       const delay = Math.min(
         this.options.retryBaseMs * 2 ** (state.failures - 1),
@@ -752,7 +1022,41 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         `Saving board ${room.boardId} failed (attempt ${state.failures}), retrying in ${delay} ms: ${String(error)}`,
       );
       this.schedule(room, state, delay);
+      // Only here: a failed attempt that is retried is followed by the success that takes this back.
+      if (state.failures >= FAILURES_BEFORE_CLIENTS_ARE_TOLD) this.setSaveFailing(room, true);
       return false;
+    }
+  }
+
+  /**
+   * For a save that is due only to relayed updates: compares the room with the stored document and returns whether there
+   * is something to write. A document of the same generation is taken into the room, which then builds on its version.
+   * Nothing is written when the store has everything, when the stored document is of another generation (it was rebuilt:
+   * this copy is out of date), or when a reset dropped the room meanwhile.
+   */
+  private lacksAfterTakingIn(room: YjsRoom, state: SaveState, stored: StoredDocument): boolean {
+    if (this.rooms.get(room.boardId) !== room) return false;
+    const theirs = new Y.Doc();
+    try {
+      Y.applyUpdate(theirs, stored.state);
+      let lacks = false;
+      if (readGeneration(theirs) === readGeneration(room.doc)) {
+        if (state.comments) state.comments = summarizeComments(theirs);
+        // Yjs reports an update only when it changes something.
+        theirs.on('update', () => (lacks = true));
+        Y.applyUpdate(theirs, Y.encodeStateAsUpdate(room.doc));
+        Y.applyUpdate(room.doc, stored.state, STORE_ORIGIN);
+        state.version = stored.version;
+      }
+      if (!lacks) {
+        state.relayedStored = state.relayed;
+        state.failures = 0;
+        state.lost = false;
+        this.setSaveFailing(room, false);
+      }
+      return lacks;
+    } finally {
+      theirs.destroy();
     }
   }
 
@@ -784,8 +1088,11 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * the BFF for a token and is told what is true), and the room is unloaded once the last one is gone.
    */
   private giveUp(room: YjsRoom, state: SaveState, reason: string): void {
+    // The clients are closed, so they are sent nothing: they take the failing state back themselves.
+    room.saveFailing = false;
     state.lost = true;
     state.dirty = false;
+    state.relayedStored = state.relayed;
     state.firstDirtyAt = null;
     if (state.timer) clearTimeout(state.timer);
     state.timer = null;

@@ -1,0 +1,1157 @@
+---
+# Source: elysion/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elysion-frontend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: frontend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: frontend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - { protocol: TCP, port: 8080 }
+
+---
+# Source: elysion/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elysion-bff
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: bff
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: bff
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { protocol: TCP, port: 3000 }
+
+---
+# Source: elysion/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elysion-realtime
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: realtime
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: realtime
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: business-backend
+              app.kubernetes.io/instance: elysion
+      ports:
+        - { protocol: TCP, port: 3000 }
+
+---
+# Source: elysion/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elysion-business-backend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: business-backend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: business-backend
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: bff
+              app.kubernetes.io/instance: elysion
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: realtime
+              app.kubernetes.io/instance: elysion
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - { protocol: TCP, port: 8080 }
+
+---
+# Source: elysion/templates/bff.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: elysion-bff
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: bff
+spec:
+  selector:
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/component: bff
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+
+---
+# Source: elysion/templates/business-backend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: elysion-business-backend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: business-backend
+spec:
+  selector:
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/component: business-backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
+---
+# Source: elysion/templates/frontend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: elysion-frontend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: frontend
+spec:
+  selector:
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/component: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+
+---
+# Source: elysion/templates/realtime.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: elysion-realtime
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: realtime
+spec:
+  selector:
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/component: realtime
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+
+---
+# Source: elysion/templates/bff.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elysion-bff
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: bff
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: bff
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elysion
+        app.kubernetes.io/instance: elysion
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: elysion-0.1.0
+        app.kubernetes.io/component: bff
+      annotations:
+        example.com/team: boards
+        example.com/tier: all
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - effect: NoSchedule
+          key: dedicated
+          operator: Equal
+          value: elysion
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: example.com/pool
+                operator: In
+                values:
+                - apps
+            weight: 1
+      # The pod sleeps in preStop first (the endpoint is removed from Traefik meanwhile), then gets SIGTERM: the grace period
+      # is the sleep plus the time the process needs. The realtime service saves every board with unsaved changes on
+      # SIGTERM (ADR 0011), so it needs more than the default 30 s.
+      terminationGracePeriodSeconds: 35
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bff
+          image: "elysion/bff:kind"
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: BUSINESS_BACKEND_URL
+              value: http://elysion-business-backend:8080
+            - name: OIDC_ISSUER_URL
+              value: http://localhost:8081/realms/elysion
+            - name: OIDC_AUDIENCE
+              value: elysion-bff
+            - name: PUBLIC_API_RATE_LIMIT_PER_MINUTE
+              value: "600"
+            - name: WS_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: WS_TOKEN_SECRET
+                  name: elysion-secrets
+            - name: KEYCLOAK_URL
+              value: http://keycloak.invalid:8081
+            - name: KEYCLOAK_REALM
+              value: elysion
+            - name: KEYCLOAK_CLIENT_ID
+              value: elysion-bff
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: KEYCLOAK_CLIENT_SECRET
+                  name: elysion-secrets
+                  optional: true
+            - name: LOG_LEVEL
+              value: debug
+            - name: LOG_FORMAT
+              value: text
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://collector.example:4318/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+              value: http://collector.example:4318/v1/logs
+            - name: OTEL_EXPORTER_OTLP_LOGS_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: EXTRA_BFF
+              value: bff
+          # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 15
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          # A rolling update must not route a request to a pod that is stopping: keep serving until the endpoint is gone.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            limits:
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+
+---
+# Source: elysion/templates/business-backend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elysion-business-backend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: business-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: business-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elysion
+        app.kubernetes.io/instance: elysion
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: elysion-0.1.0
+        app.kubernetes.io/component: business-backend
+      annotations:
+        example.com/team: boards
+        example.com/tier: all
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - operator: Exists
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: example.com/pool
+                operator: In
+                values:
+                - apps
+            weight: 1
+      # The pod sleeps in preStop first (the endpoint is removed from Traefik meanwhile), then gets SIGTERM: the grace period
+      # is the sleep plus the time the process needs. The realtime service saves every board with unsaved changes on
+      # SIGTERM (ADR 0011), so it needs more than the default 30 s.
+      terminationGracePeriodSeconds: 35
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: business-backend
+          image: "elysion/business-backend:kind"
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: Database__MigrateOnStartup
+              value: "false"
+            - name: OIDC_ISSUER_URL
+              value: http://localhost:8081/realms/elysion
+            - name: OIDC_AUDIENCE
+              value: elysion-bff
+            - name: ConnectionStrings__Elysion
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_CONNECTION_STRING
+                  name: elysion-secrets
+            - name: INTERNAL_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: INTERNAL_API_SECRET
+                  name: elysion-secrets
+            - name: REALTIME_URL
+              value: http://elysion-realtime:3000
+            - name: S3_ENDPOINT
+              value: http://rustfs.invalid:9100
+            - name: S3_BUCKET
+              value: elysion-files-kind
+            - name: MAX_FILE_BYTES
+              value: "10485760"
+            - name: MAX_FILES_PER_BOARD
+              value: "200"
+            - name: MAX_TEMPLATES_PER_USER
+              value: "100"
+            - name: MAX_TEMPLATE_CHARACTERS_PER_USER
+              value: "20000000"
+            - name: MAX_BOARDS_PER_USER
+              value: "1000"
+            - name: SAMPLE_BOARD_ENABLED
+              value: "true"
+            - name: AUDIT_RETENTION_DAYS
+              value: "365"
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: S3_ACCESS_KEY
+                  name: elysion-secrets
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: S3_SECRET_KEY
+                  name: elysion-secrets
+            - name: LOG_FORMAT
+              value: text
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://collector.example:4318/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+              value: http://collector.example:4318/v1/logs
+            - name: OTEL_EXPORTER_OTLP_LOGS_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: LOG_LEVEL
+              value: warn
+          # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 90
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          # A rolling update must not route a request to a pod that is stopping: keep serving until the endpoint is gone.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 160Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+
+---
+# Source: elysion/templates/frontend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elysion-frontend
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elysion
+        app.kubernetes.io/instance: elysion
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: elysion-0.1.0
+        app.kubernetes.io/component: frontend
+      annotations:
+        example.com/team: boards
+        example.com/tier: all
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      # The pod sleeps in preStop first (the endpoint is removed from Traefik meanwhile), then gets SIGTERM: the grace period
+      # is the sleep plus the time the process needs. The realtime service saves every board with unsaved changes on
+      # SIGTERM (ADR 0011), so it needs more than the default 30 s.
+      terminationGracePeriodSeconds: 35
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: frontend
+          image: "elysion/frontend:kind"
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: OIDC_ISSUER_URL
+              value: http://localhost:8081/realms/elysion
+            - name: OIDC_CLIENT_ID
+              value: elysion-frontend
+            - name: AUTH_IDP_HINT
+              value: ""
+            - name: HSTS_MAX_AGE
+              value: "0"
+            - name: CSP_MODE
+              value: report
+          # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
+          startupProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 2
+            failureThreshold: 15
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
+          readinessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          # A rolling update must not route a request to a pod that is stopping: keep serving until the endpoint is gone.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            limits:
+              memory: 128Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: etc-nginx-conf-d, mountPath: /etc/nginx/conf.d }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+        - name: etc-nginx-conf-d
+          emptyDir: { sizeLimit: 16Mi }
+
+---
+# Source: elysion/templates/realtime.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elysion-realtime
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: realtime
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: elysion
+      app.kubernetes.io/component: realtime
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elysion
+        app.kubernetes.io/instance: elysion
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: elysion-0.1.0
+        app.kubernetes.io/component: realtime
+      annotations:
+        example.com/team: boards
+        example.com/tier: realtime
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      nodeSelector:
+        example.com/pool: realtime
+      tolerations:
+        - effect: NoSchedule
+          key: dedicated
+          operator: Equal
+          value: elysion
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: example.com/pool
+                operator: In
+                values:
+                - apps
+            weight: 1
+      # The pod sleeps in preStop first (the endpoint is removed from Traefik meanwhile), then gets SIGTERM: the grace period
+      # is the sleep plus the time the process needs. The realtime service saves every board with unsaved changes on
+      # SIGTERM (ADR 0011), so it needs more than the default 30 s.
+      terminationGracePeriodSeconds: 65
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: realtime
+          image: "elysion/realtime:kind"
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: BUSINESS_BACKEND_URL
+              value: http://elysion-business-backend:8080
+            - name: MAX_UPDATE_BYTES
+              value: "2097152"
+            - name: MAX_DOCUMENT_BYTES
+              value: "8388608"
+            - name: COMPACT_THRESHOLD_BYTES
+              value: "1048576"
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  key: REDIS_URL
+                  name: elysion-secrets
+            - name: WS_TOKEN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: WS_TOKEN_SECRET
+                  name: elysion-secrets
+            - name: INTERNAL_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: INTERNAL_API_SECRET
+                  name: elysion-secrets
+            - name: LOG_LEVEL
+              value: debug
+            - name: LOG_FORMAT
+              value: text
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://collector.example:4318/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+              value: http://collector.example:4318/v1/logs
+            - name: OTEL_EXPORTER_OTLP_LOGS_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: MEMBERSHIP_RECHECK_MS
+              value: "0"
+            - name: ROOM_EVICT_AFTER_MS
+              value: "3600000"
+            - name: EXTRA_REALTIME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 15
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          # A rolling update must not route a request to a pod that is stopping: keep serving until the endpoint is gone.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: elysion
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  entryPoints:
+    - web
+  routes:
+    # Where the browser reports a Content-Security-Policy violation: no token, so no forwardAuth; the rate limit applies.
+    - kind: Rule
+      match: Path(`/api/csp-report`)
+      priority: 100
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-rate-limit
+      services:
+        - name: elysion-bff
+          port: 3000
+    # Sign-up from an invitation link (ADR 0035): the person has no token yet, so no forwardAuth; its own rate limit and a body limit.
+    - kind: Rule
+      match: Path(`/api/sign-up`)
+      priority: 100
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-sign-up-rate-limit
+        - name: elysion-sign-up-body-limit
+      services:
+        - name: elysion-bff
+          port: 3000
+    # Accepting an invitation carries its secret in the path, and Traefik's spans record the path with no way to redact part
+    # of it: no span at the edge for this route (#891, the review of #972). Otherwise the `/api` route below.
+    - kind: Rule
+      match: PathRegexp(`^/api/invitations/[^/]+/accept$`)
+      priority: 100
+      observability:
+        tracing: false
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-cors
+        - name: elysion-rate-limit
+        - name: elysion-bff-auth
+      services:
+        - name: elysion-bff
+          port: 3000
+    - kind: Rule
+      match: PathPrefix(`/api`)
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-cors
+        - name: elysion-rate-limit
+        - name: elysion-bff-auth
+      services:
+        - name: elysion-bff
+          port: 3000
+    # The public API (ADR 0033): for scripts, so no CORS; no forwardAuth, the BFF's guard checks every token itself.
+    - kind: Rule
+      match: PathPrefix(`/public/v1`)
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-public-api-ip-rate-limit
+        - name: elysion-public-api-body-limit
+      services:
+        - name: elysion-bff
+          port: 3000
+    # WebSocket: the token in the URL is checked by the realtime service itself, so no forwardAuth, no rate limit.
+    - kind: Rule
+      match: PathPrefix(`/yjs`)
+      middlewares:
+        - name: elysion-security-headers
+        - name: elysion-cors
+      services:
+        - name: elysion-realtime
+          port: 3000
+    # The invitation link (`/invite/<token>`) carries its secret in the path: no span at the edge, as above.
+    - kind: Rule
+      match: PathPrefix(`/invite/`)
+      priority: 2
+      observability:
+        tracing: false
+      services:
+        - name: elysion-frontend
+          port: 8080
+    - kind: Rule
+      match: PathPrefix(`/`)
+      priority: 1
+      services:
+        - name: elysion-frontend
+          port: 8080
+
+---
+# Source: elysion/templates/edge.yaml
+# Middlewares, in the order the routes use them (docs/specs/gateway.md): security-headers first, so that an answer the later ones give (401, 429) carries the headers, then cors, rate-limit, bff-auth.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-bff-auth
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  # Every /api request is first sent to the BFF's verify endpoint: 2xx lets it through, anything else is the answer.
+  # The address carries the namespace: Traefik runs in its own.
+  forwardAuth:
+    address: http://elysion-bff.elysion.svc:3000/api/auth/verify
+    authResponseHeaders: [X-Auth-User-Id, X-Auth-User-Email]
+    trustForwardHeader: false
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-cors
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  headers:
+    accessControlAllowOriginList:
+      []
+    accessControlAllowMethods: [GET, POST, PATCH, PUT, DELETE, OPTIONS]
+    accessControlAllowHeaders: [Authorization, Content-Type]
+    accessControlExposeHeaders: [X-Request-Id]
+    accessControlMaxAge: 600
+    addVaryHeader: true
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-rate-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  rateLimit:
+    average: 50
+    burst: 100
+    period: 1s
+
+---
+# Source: elysion/templates/edge.yaml
+# The public API (ADR 0033): a flood guard per client address (it also bounds made-up tokens, each of which costs the BFF a
+# lookup) and a body limit. The limit per token, with its RateLimit-* headers, is the BFF's.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-public-api-ip-rate-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  rateLimit:
+    average: 1200
+    burst: 120
+    period: 1m
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-public-api-body-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  buffering:
+    maxRequestBodyBytes: 1048576
+
+---
+# Source: elysion/templates/edge.yaml
+# Sign-up from an invitation link (ADR 0035): no token, and each request may create an account at Keycloak.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-sign-up-rate-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  rateLimit:
+    average: 10
+    burst: 5
+    period: 1m
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-sign-up-body-limit
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  buffering:
+    maxRequestBodyBytes: 8192
+
+---
+# Source: elysion/templates/edge.yaml
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: elysion-security-headers
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+spec:
+  # The plain security headers on the API's answers (the frontend's nginx sets its own); HSTS only when hstsMaxAge is set.
+  headers:
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: no-referrer
+    permissionsPolicy: camera=(), microphone=(), geolocation=()
+    customResponseHeaders:
+      Cross-Origin-Opener-Policy: same-origin
+    stsSeconds: 0
+    # Without includeSubDomains (ADR 0028): the rest of the domain is not Elysion's to commit (#972).
+    stsIncludeSubdomains: false
+    forceSTSHeader: true
+---
+# Source: elysion/templates/migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: elysion-migrate
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    app.kubernetes.io/component: migrate
+  annotations:
+    # Runs before the new Deployments are applied and the release waits for it; a failed migration stops the upgrade.
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elysion
+        app.kubernetes.io/instance: elysion
+        app.kubernetes.io/managed-by: Helm
+        helm.sh/chart: elysion-0.1.0
+        app.kubernetes.io/component: migrate
+      annotations:
+        example.com/team: boards
+        example.com/tier: all
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials
+      nodeSelector:
+        kubernetes.io/os: linux
+      tolerations:
+        - operator: Exists
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - preference:
+              matchExpressions:
+              - key: example.com/pool
+                operator: In
+                values:
+                - apps
+            weight: 1
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: "elysion/business-backend:kind"
+          imagePullPolicy: Never
+          args: ["--migrate"]
+          env:
+            - name: ConnectionStrings__Elysion
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_CONNECTION_STRING
+                  name: elysion-secrets
+            - name: INTERNAL_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: INTERNAL_API_SECRET
+                  name: elysion-secrets
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: S3_ACCESS_KEY
+                  name: elysion-secrets
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: S3_SECRET_KEY
+                  name: elysion-secrets
+            - name: OIDC_ISSUER_URL
+              value: http://localhost:8081/realms/elysion
+            - name: OIDC_AUDIENCE
+              value: elysion-bff
+            - name: S3_ENDPOINT
+              value: http://rustfs.invalid:9100
+            - name: S3_BUCKET
+              value: elysion-files-kind
+            - name: LOG_FORMAT
+              value: text
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: http://collector.example:4318/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+              value: http://collector.example:4318/v1/logs
+            - name: OTEL_EXPORTER_OTLP_LOGS_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
+            - name: LOG_LEVEL
+              value: warn
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+

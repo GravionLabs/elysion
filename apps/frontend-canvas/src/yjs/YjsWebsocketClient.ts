@@ -7,11 +7,13 @@ import {
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
   MESSAGE_RESTORED,
+  MESSAGE_ROLE,
+  MESSAGE_SAVE_STATE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
 
-/** The longest wait between attempts to get a token. */
+/** The longest wait between attempts to connect (a token that could not be got, a socket that failed). */
 const MAX_BACKOFF_MS = 30_000;
 
 /** The URL with `name` as a query parameter, replacing one that is there. */
@@ -35,6 +37,21 @@ const STALE_COPY_CLOSE_CODE = 4409;
 /** The key of the document's generation: `meta.generation` (apps/realtime `generation.ts`). */
 const META_MAP_KEY = 'meta';
 const GENERATION_KEY = 'generation';
+
+/** What a person may do on a board, as the realtime service names it. */
+export type BoardRole = 'owner' | 'editor' | 'viewer';
+
+/** The role of a `role` message's payload, or `undefined` when it names none that is known. */
+function roleOf(payload: unknown): BoardRole | undefined {
+  const role = (payload as { role?: unknown } | null | undefined)?.role;
+  return role === 'owner' || role === 'editor' || role === 'viewer' ? role : undefined;
+}
+
+/** What a `save state` message's payload says, or `undefined` when it does not say it. */
+function failingOf(payload: unknown): boolean | undefined {
+  const failing = (payload as { failing?: unknown } | null | undefined)?.failing;
+  return typeof failing === 'boolean' ? failing : undefined;
+}
 
 /**
  * The JSON of a `voting` message, or `undefined` when it is not JSON. A length-prefixed string is what the realtime
@@ -62,7 +79,12 @@ function readVotingPayload(decoder: decoding.Decoder): unknown {
 export type YjsConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
 export interface YjsWebsocketClientOptions {
-  /** @default 1000 */
+  /**
+   * The delay after the first failed attempt. It doubles with every further one in a row, at most 30 s, and each wait
+   * is a random part between half of it and all of it, so that the tabs of an outage do not come back together.
+   * A connection that synced starts over.
+   * @default 1000
+   */
   reconnectDelayMs?: number;
   onStatusChange?: (status: YjsConnectionStatus) => void;
   /**
@@ -77,7 +99,7 @@ export interface YjsWebsocketClientOptions {
    * at the next reconnect). It resolves with the token; `undefined` when no token is needed (a gateway without
    * authentication); `null` when the host does not want a connection (it has shown why, e.g. no access any
    * more): the client then stays disconnected and does not retry. A rejection is a failure to get a token
-   * (the network, the BFF): it is reported once per outage and retried with a growing delay.
+   * (the network, the BFF): it is reported once per outage and retried with a growing delay, like a failed socket.
    */
   tokenProvider?: () => Promise<string | null | undefined>;
   /**
@@ -89,6 +111,16 @@ export interface YjsWebsocketClientOptions {
   onVoting?: (payload: unknown) => void;
   /** A person restored a version of the board (message type 6, ADR 0032): the parsed JSON `{ by, at, snapshotId }`. */
   onRestored?: (payload: unknown) => void;
+  /**
+   * The realtime service said what this person's role is (message type 7, #1076): after every (re)connect and when it
+   * changes. A message that cannot be read, or names an unknown role, is ignored.
+   */
+  onRole?: (role: BoardRole) => void;
+  /**
+   * The realtime service said that the save of the board keeps failing, or works again (message type 8, #1091). A message
+   * that cannot be read is ignored. A new connection is told only while it is failing.
+   */
+  onSaveState?: (failing: boolean) => void;
   /**
    * The document was rebuilt while this client was away (close code 4409, ADR 0026): this client's `Y.Doc` must not be
    * merged into the new one. The client does not reconnect; the host throws the document away, makes a new client and
@@ -123,6 +155,10 @@ export interface YjsWebsocketClientOptions {
  * snapshot of who is already in the room, pushed on connect), clears the others' states
  * when the connection drops (they are unknown until it is back), and announces the local
  * state again after a reconnect.
+ *
+ * Attempts that keep failing are spaced out (see `reconnectDelayMs`). The browser's `online` event and a tab that
+ * becomes visible do not wait for that: they start the next attempt at once, or, when one is under way, let the
+ * one after it follow at once.
  */
 export class YjsWebsocketClient {
   readonly doc: Y.Doc;
@@ -138,11 +174,17 @@ export class YjsWebsocketClient {
   #onError?: (error: Error) => void;
   #failureReported = false;
   #tokenProvider?: () => Promise<string | null | undefined>;
-  #tokenFailures = 0;
+  /** Attempts in a row that did not get to a synced connection: the delay grows with it. */
+  #failures = 0;
+  /** An attempt is under way: from asking for the token until the socket has synced or closed. */
+  #attempting = false;
+  /** The network may be back since the attempt under way started: if it fails, the next one does not wait. */
+  #retryAtOnce = false;
   #WebSocketImpl: typeof WebSocket;
   #options: YjsWebsocketClientOptions;
   /** The generation of the document this copy comes from (`''`: it had none): sent on every reconnect, so a rebuilt document is noticed. */
   #generation: string | undefined;
+  #upToDate = false;
 
   constructor(url: string, doc: Y.Doc = new Y.Doc(), options: YjsWebsocketClientOptions = {}) {
     this.#url = url;
@@ -158,6 +200,8 @@ export class YjsWebsocketClient {
 
     this.doc.on('update', this.#handleLocalUpdate);
     this.awareness.on('update', this.#handleAwarenessUpdate);
+    window.addEventListener('online', this.#handleNetworkBack);
+    document.addEventListener('visibilitychange', this.#handleVisibilityChange);
     this.#connect();
   }
 
@@ -166,11 +210,18 @@ export class YjsWebsocketClient {
     return this.#generation;
   }
 
+  /** Whether the connection is open and the server's state has arrived on it: false during an outage and until the next sync. */
+  get isSynced(): boolean {
+    return this.#upToDate && this.#socket?.readyState === this.#WebSocketImpl.OPEN;
+  }
+
   destroy(): void {
     this.#destroyed = true;
     if (this.#reconnectTimer !== null) {
       clearTimeout(this.#reconnectTimer);
     }
+    window.removeEventListener('online', this.#handleNetworkBack);
+    document.removeEventListener('visibilitychange', this.#handleVisibilityChange);
     this.doc.off('update', this.#handleLocalUpdate);
     // Tell the others we are gone, as long as the socket is still open (the server also drops our
     // state when the socket closes).
@@ -187,6 +238,8 @@ export class YjsWebsocketClient {
       return;
     }
 
+    this.#attempting = true;
+    this.#retryAtOnce = false;
     this.#onStatusChange?.('connecting');
     void this.#open();
   }
@@ -201,13 +254,10 @@ export class YjsWebsocketClient {
         if (this.#destroyed) {
           return;
         }
-        this.#tokenFailures += 1;
         this.#reportFailure('Could not get a token for the board.');
         this.#onStatusChange?.('disconnected');
-        // 1x, 2x, 4x ... the normal delay, at most 30 s: the BFF may be down or the user may have lost access.
-        this.#scheduleReconnect(
-          Math.min(this.#reconnectDelayMs * 2 ** (this.#tokenFailures - 1), MAX_BACKOFF_MS),
-        );
+        // The BFF may be down or the user may have lost access.
+        this.#scheduleReconnect();
         return;
       }
     }
@@ -215,10 +265,10 @@ export class YjsWebsocketClient {
       return;
     }
     if (token === null) {
+      this.#attempting = false;
       this.#onStatusChange?.('disconnected'); // the host does not want a connection; it said why
       return;
     }
-    this.#tokenFailures = 0;
     let target = token === undefined ? this.#url : withParam(this.#url, 'token', token);
     if (this.#generation !== undefined) {
       target = withParam(target, 'generation', this.#generation);
@@ -249,6 +299,7 @@ export class YjsWebsocketClient {
       this.#handleMessage(new Uint8Array(event.data as ArrayBuffer)),
     );
     socket.addEventListener('close', (event) => {
+      this.#upToDate = false;
       if (event.code === SERVER_ERROR_CLOSE_CODE) {
         this.#reportFailure('The server could not serve the board.');
       }
@@ -256,6 +307,7 @@ export class YjsWebsocketClient {
         this.#options.onUpdateTooLarge?.();
       }
       if (event.code === STALE_COPY_CLOSE_CODE) {
+        this.#attempting = false;
         // Not a failure and no reconnect: this copy is out of date. The host replaces the document.
         this.#onStatusChange?.('disconnected');
         this.#options.onStaleCopy?.();
@@ -298,15 +350,39 @@ export class YjsWebsocketClient {
     this.awareness.setLocalState(state);
   }
 
-  #scheduleReconnect(delayMs = this.#reconnectDelayMs): void {
+  #scheduleReconnect(): void {
+    this.#attempting = false;
     if (this.#destroyed || this.#reconnectTimer !== null) {
       return;
     }
+    this.#failures += 1;
+    const limit = Math.min(this.#reconnectDelayMs * 2 ** (this.#failures - 1), MAX_BACKOFF_MS);
+    const delayMs = this.#retryAtOnce ? 0 : limit / 2 + (Math.random() * limit) / 2;
     this.#reconnectTimer = setTimeout(() => {
       this.#reconnectTimer = null;
       this.#connect();
     }, delayMs);
   }
+
+  #handleVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') {
+      this.#handleNetworkBack();
+    }
+  };
+
+  /**
+   * A waiting attempt starts now. There is none to start while connected, after `null` from the token provider or
+   * after a stale copy: those stay as they are.
+   */
+  #handleNetworkBack = (): void => {
+    if (this.#reconnectTimer !== null) {
+      clearTimeout(this.#reconnectTimer);
+      this.#reconnectTimer = null;
+      this.#connect();
+    } else if (this.#attempting) {
+      this.#retryAtOnce = true;
+    }
+  };
 
   #handleMessage(message: Uint8Array): void {
     const decoder = decoding.createDecoder(message);
@@ -328,6 +404,16 @@ export class YjsWebsocketClient {
     if (messageType === MESSAGE_RESTORED) {
       const payload = readVotingPayload(decoder);
       if (payload !== undefined) this.#options.onRestored?.(payload);
+      return;
+    }
+    if (messageType === MESSAGE_ROLE) {
+      const role = roleOf(readVotingPayload(decoder));
+      if (role) this.#options.onRole?.(role);
+      return;
+    }
+    if (messageType === MESSAGE_SAVE_STATE) {
+      const failing = failingOf(readVotingPayload(decoder));
+      if (failing !== undefined) this.#options.onSaveState?.(failing);
       return;
     }
     if (messageType === MESSAGE_BOARD_FULL) {
@@ -356,6 +442,10 @@ export class YjsWebsocketClient {
       const value = this.doc.getMap<unknown>(META_MAP_KEY).get(GENERATION_KEY);
       this.#generation = typeof value === 'string' ? value : '';
     }
+    this.#upToDate = true;
+    this.#failures = 0;
+    this.#attempting = false;
+    this.#retryAtOnce = false;
     this.#options.onSynced?.();
   }
 

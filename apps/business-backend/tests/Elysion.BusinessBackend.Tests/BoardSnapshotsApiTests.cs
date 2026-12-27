@@ -782,6 +782,41 @@ public class BoardSnapshotsApiTests
     }
 
     [Test]
+    public async Task Open_as_new_board_copies_every_file_when_the_request_is_aborted_after_the_commit()
+    {
+        await SaveDocumentAsync([1]);
+        var version = await SaveVersionAsync();
+        await _factory.Files.PutAsync($"boards/{_board.Id}/a", new MemoryStream([5]), "image/png", default);
+        await _factory.Files.PutAsync($"boards/{_board.Id}/b", new MemoryStream([6]), "image/png", default);
+        using var owner = As("owner");
+
+        await FileWorkStore.AbortWhenFileWorkStartsAsync(_factory,
+            owner.DefaultRequestHeaders.Authorization!,
+            HttpMethod.Post,
+            Url($"/{version.Id}/copy"));
+
+        var copy = await Query(db => db.Boards.SingleAsync(b => b.Id != _board.Id));
+        _factory.Files.Keys.Where(k => k.StartsWith($"boards/{copy.Id}/", StringComparison.Ordinal))
+            .ShouldBe([$"boards/{copy.Id}/a", $"boards/{copy.Id}/b"], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task Open_as_new_board_answers_500_when_the_store_fails_to_copy()
+    {
+        await SaveDocumentAsync([1]);
+        var version = await SaveVersionAsync();
+        await using var server = FileWorkStore.Failing(_factory);
+        using var client = server.CreateClient();
+        using var owner = As("owner");
+        client.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
+
+        // The version is read before the commit; the failing store has the factory's objects for that.
+        var response = await client.PostAsync(Url($"/{version.Id}/copy"), null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    }
+
+    [Test]
     public async Task Open_as_new_board_names_an_automatic_version_by_its_time()
     {
         await SaveDocumentAsync([1]);
@@ -857,6 +892,8 @@ public class BoardSnapshotsApiTests
     private sealed class FailingFileStore : IFileStore
     {
         public Task EnsureReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken) =>
             throw new HttpRequestException("The store is down.");

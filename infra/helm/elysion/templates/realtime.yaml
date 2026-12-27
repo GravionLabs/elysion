@@ -8,4 +8,9 @@
   (include "elysion.secretEnv" (dict "root" . "name" "WS_TOKEN_SECRET") | fromYaml)
   (include "elysion.secretEnv" (dict "root" . "name" "INTERNAL_API_SECRET") | fromYaml)
 -}}
-{{ include "elysion.component" (dict "root" . "name" "realtime" "image" "realtime" "port" 3000 "probe" "/health" "env" $env "runAsUser" 1000 "startupSeconds" 30 "grace" 60) }}
+{{- $env = concat $env (include "elysion.observabilityEnv" . | fromYamlArray) }}
+{{- range $name, $value := dict "ROOM_EVICT_AFTER_MS" .Values.realtime.roomEvictAfterMs "MEMBERSHIP_RECHECK_MS" .Values.realtime.membershipRecheckMs }}
+{{- /* 0 is a setting of its own, so only an empty or missing value leaves the variable out. */}}
+{{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}{{ $env = append $env (dict "name" $name "value" ($value | int64 | toString)) }}{{ end }}
+{{- end }}
+{{ include "elysion.component" (dict "root" . "name" "realtime" "image" "realtime" "port" 3000 "probe" "/health" "readiness" "/health/ready" "env" $env "runAsUser" 1000 "startupSeconds" 30 "grace" 60) }}

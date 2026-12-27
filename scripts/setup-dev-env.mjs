@@ -9,7 +9,7 @@
 //   secret of the worktree's `apps/realtime/.env` from `eval "$(pnpm --silent dev:env)"` instead.
 // - A stack with a port offset (ELYSION_PORT_OFFSET, scripts/dev-stack-config.mjs, #890) also gets its ports and addresses:
 //   the apps' PORT, the backend's URL, Keycloak's issuer and Valkey's port. The backend's own settings are environment
-//   variables there (`eval "$(pnpm --silent dev:env)"`, AGENTS.md), since user secrets are shared by every worktree.
+//   variables there (`eval "$(pnpm --silent dev:env)"`, docs/agents-md-refs/dev-stack.md), since user secrets are shared by every worktree.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

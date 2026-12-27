@@ -110,6 +110,44 @@ describe('membership of an open connection (e2e)', () => {
     editor.close();
   });
 
+  it('tells a socket its role when it is admitted and again when it changes, and only then', async () => {
+    const id = board();
+    membership.grant(id, 'ed', 'editor');
+    const editor = new SyncClient(boardUrl(url, id, { sub: 'ed', role: 'editor' }));
+    await waitUntil(() => editor.roles.length === 1);
+    await settle();
+    expect(editor.roles).toEqual([{ role: 'editor' }]);
+
+    membership.grant(id, 'ed', 'viewer');
+    await waitUntil(() => editor.roles.length === 2);
+    await settle();
+
+    expect(editor.roles).toEqual([{ role: 'editor' }, { role: 'viewer' }]);
+    editor.close();
+  });
+
+  it('takes the writes of a viewer who may edit again, without a reconnect', async () => {
+    const id = board();
+    membership.grant(id, 'owner', 'owner');
+    membership.grant(id, 'ed', 'viewer');
+    const owner = new SyncClient(boardUrl(url, id, { sub: 'owner', role: 'owner' }));
+    const editor = new SyncClient(boardUrl(url, id, { sub: 'ed', role: 'viewer' }));
+    await Promise.all([owner.waitForOpen(), editor.waitForOpen()]);
+    await waitUntil(() => editor.roles.length === 1);
+    editor.doc.getMap('elements').set('dropped', 1);
+    await settle();
+    expect(owner.doc.getMap('elements').has('dropped')).toBe(false);
+
+    membership.grant(id, 'ed', 'editor');
+    await waitUntil(() => editor.roles.length === 2);
+    await settle();
+    editor.doc.getMap('elements').set('after', 1);
+
+    await waitUntil(() => owner.doc.getMap('elements').has('after'));
+    owner.close();
+    editor.close();
+  });
+
   it('keeps everybody connected while the backend cannot be reached', async () => {
     const id = board();
     membership.grant(id, 'ed', 'editor');

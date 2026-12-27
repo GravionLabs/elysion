@@ -33,7 +33,7 @@ function setup(initial: ApiVoting | null = null) {
     api: () => host,
     elements: () => [{ id: 'a', type: 'rectangle' }],
     onChange: (snapshot) => seen.push(snapshot),
-    messages: () => ({ notReady: 'not ready' }),
+    messages: () => ({ notReady: 'not ready', votesPerPerson: (max) => `between 1 and ${max}` }),
   });
   return { api, controller, seen, withoutApi: () => (host = undefined) };
 }

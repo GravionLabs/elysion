@@ -1,6 +1,6 @@
 name: Pages
 
-# The documentation site on GitHub Pages (docs/adr/0022-documentation-site.md): docs/ as a website (apps/site, VitePress),
+# The documentation site on GitHub Pages (docs/adr/0022-documentation-site.md): docs/ as a website (apps/site, Astro Starlight),
 # at https://<owner>.github.io/<repository>/. The build and the deploy are the shared pages.yml of GravionLabs/ci. A pull
 # request that touches the site or its documents builds it, so a broken link is found before the merge (a dead link fails
 # the build); only a push to main deploys, and only while the repository variable DEPLOY_PAGES is "true"

@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { CanvasError } from '../canvas-error';
 import { MAX_TIMER_MS, SESSION_MAP_KEY, type TimerStarter, startTimer, stopTimer } from './timer';
 
 /**
@@ -11,7 +12,7 @@ import { MAX_TIMER_MS, SESSION_MAP_KEY, type TimerStarter, startTimer, stopTimer
  * The list is written as a whole (last writer wins): two editors who change it in the same second may lose one change. That
  * is accepted for a list that one facilitator runs; a list of Yjs maps could be introduced later under another key.
  *
- * Time: like the timer, an item's time is measured with the clock of the client that started it (`startedAt`); the time
+ * Time: like the timer, an item's time is measured on the server's time as the clients know it (`timer.ts`); the time
  * spent is the wall time an item was current, summed over every time it was (a paused timer does not stop it).
  */
 export const AGENDA_KEY = 'agenda';
@@ -147,10 +148,10 @@ export function addItem(
   durationMin: number = DEFAULT_AGENDA_MINUTES,
 ): AgendaItem[] {
   if (items.length >= MAX_AGENDA_ITEMS) {
-    throw new RangeError(`An agenda holds at most ${MAX_AGENDA_ITEMS} items.`);
+    throw new CanvasError((t) => t.errorAgendaFull(MAX_AGENDA_ITEMS));
   }
   const clean = cleanTitle(title);
-  if (clean === '') throw new RangeError('An agenda item needs a title.');
+  if (clean === '') throw new CanvasError((t) => t.errorAgendaTitle);
   return [
     ...items,
     {
@@ -174,7 +175,7 @@ const update = (
 /** The item with another title; an empty title is refused. */
 export function renameItem(items: readonly AgendaItem[], id: string, title: string): AgendaItem[] {
   const clean = cleanTitle(title);
-  if (clean === '') throw new RangeError('An agenda item needs a title.');
+  if (clean === '') throw new CanvasError((t) => t.errorAgendaTitle);
   return update(items, id, (item) => ({ ...item, title: clean }));
 }
 

@@ -27,6 +27,12 @@ objectStore:
   endpoint: https://s3.example
   bucket: elysion-files
 
+# Traces of the BFF, the realtime service and the business backend go to your OpenTelemetry collector (OTLP over HTTP). If it
+# asks for credentials, add them to the Secret as OTEL_EXPORTER_OTLP_HEADERS.
+otlp:
+  endpoint: https://otel.example
+  logs: false # true when the collector takes logs too; stdout is written either way
+
 # One job migrates before an install or upgrade; the replicas do not race each other at start.
 migrateJob:
   enabled: true
@@ -48,6 +54,12 @@ monitoring:
   serviceMonitor:
     enabled: true
     labels: { release: kube-prometheus-stack }
+  # The alerts and the dashboard (docs/operations.md, "In Kubernetes").
+  prometheusRule:
+    enabled: true
+    labels: { release: kube-prometheus-stack }
+  grafanaDashboard:
+    enabled: true
 
 edge:
   host: elysion.example

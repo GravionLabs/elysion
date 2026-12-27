@@ -1,9 +1,17 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as Y from 'yjs';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n';
 import { CommentPanel, type CommentPanelProps } from './CommentPanel';
-import { CommentError, addReply, addThread, readThreads, setResolved } from './comments';
+import {
+  CommentError,
+  addReply,
+  addThread,
+  deleteMessage,
+  readThreads,
+  setResolved,
+} from './comments';
 
 const ann = { id: 'u-ann', name: 'Ann' };
 const bob = { id: 'u-bob', name: 'Bob' };
@@ -42,6 +50,8 @@ function setup(overrides: Partial<CommentPanelProps> = {}, build?: (doc: Y.Doc) 
     onCancelNew: vi.fn(),
     onShow: vi.fn(),
     onClose: vi.fn(),
+    mentionsOnly: false,
+    onMentionsOnly: vi.fn(),
     ...overrides,
   };
   render(
@@ -255,5 +265,155 @@ describe('CommentPanel', () => {
     expect(
       within(screen.getByRole('complementary')).getByRole('heading', { level: 2 }).textContent,
     ).toBe('Comments');
+  });
+});
+
+describe('CommentPanel: the threads that mention me (#1120)', () => {
+  const cy = { id: 'sub-cy', name: 'Cy' };
+
+  /** One thread mentioning me by my business backend id, one by my `user-id`, one not at all, and a resolved one. */
+  function build(doc: Y.Doc) {
+    addThread(doc, { x: 1, y: 1 }, 'Picked @{m-ann}', bob, 1);
+    addThread(doc, { x: 2, y: 2 }, 'Nobody here @{u-bob}', bob, 2);
+    const reply = addThread(doc, { x: 3, y: 3 }, 'Start', bob, 3);
+    addReply(doc, reply, 'Earlier author @{u-ann}', cy, 4);
+    const done = addThread(doc, { x: 4, y: 4 }, 'Done @{m-ann}', bob, 0);
+    setResolved(doc, done, true, bob);
+  }
+
+  function filtering(overrides: Partial<CommentPanelProps> = {}, locale: 'en' | 'de' = 'en') {
+    const doc = new Y.Doc();
+    build(doc);
+    const threads = readThreads(doc);
+    function Panel(props: { threads: CommentPanelProps['threads'] }) {
+      const [mentionsOnly, setMentionsOnly] = useState(false);
+      return (
+        <CommentPanel
+          me={{ id: 'u-ann', name: 'Ann' }}
+          memberId="m-ann"
+          moderate={false}
+          pending={null}
+          activeId={null}
+          directory={[]}
+          names={new Map()}
+          describeAnchor={() => null}
+          placing={false}
+          onStart={vi.fn()}
+          onReply={vi.fn()}
+          onResolve={vi.fn()}
+          onDelete={vi.fn()}
+          onNew={vi.fn()}
+          onCancelNew={vi.fn()}
+          onShow={vi.fn()}
+          onClose={vi.fn()}
+          mentionsOnly={mentionsOnly}
+          onMentionsOnly={setMentionsOnly}
+          {...overrides}
+          threads={props.threads}
+        />
+      );
+    }
+    const view = render(
+      <I18nProvider locale={locale}>
+        <Panel threads={threads} />
+      </I18nProvider>,
+    );
+    const update = () =>
+      view.rerender(
+        <I18nProvider locale={locale}>
+          <Panel threads={readThreads(doc)} />
+        </I18nProvider>,
+      );
+    return { doc, update, view };
+  }
+
+  const shownThreads = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-comment-thread]:not([hidden])')].map(
+      (card) => card.querySelector('.elysion-comment-text')!.textContent,
+    );
+  const marks = () => screen.queryAllByRole('img', { name: 'Mentions you' });
+  const filter = () => screen.getByRole('button', { name: /^Mentions me/ });
+
+  it('marks the threads that mention either of my ids, and no other', () => {
+    const { view } = filtering();
+
+    expect(marks()).toHaveLength(3);
+    const marked = [...view.container.querySelectorAll('.elysion-comment-mark')].map(
+      (mark) => mark.closest('li')!.querySelector('.elysion-comment-text')!.textContent,
+    );
+    expect(marked).toEqual(['Picked @?', 'Start', 'Done @?']);
+  });
+
+  it('matches only my user-id without the business backend id', () => {
+    filtering({ memberId: undefined });
+
+    expect(marks()).toHaveLength(1);
+    expect(filter().textContent).toBe('Mentions me (1)');
+  });
+
+  it('filters open and resolved threads, counting the open ones, and back', () => {
+    const { view } = filtering();
+    expect(filter().textContent).toBe('Mentions me (2)');
+    expect(filter().getAttribute('aria-pressed')).toBe('false');
+    expect(shownThreads(view.container)).toHaveLength(4);
+
+    fireEvent.click(filter());
+
+    expect(filter().getAttribute('aria-pressed')).toBe('true');
+    expect(shownThreads(view.container)).toEqual(['Picked @?', 'Start', 'Done @?']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Open (2)',
+      'Resolved (1)',
+    ]);
+
+    fireEvent.click(filter());
+    expect(shownThreads(view.container)).toHaveLength(4);
+  });
+
+  it('keeps a reply that is being written in a thread the filter hides', () => {
+    filtering();
+    const box = screen.getAllByPlaceholderText('Reply…')[1] as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'half a sentence' } });
+
+    fireEvent.click(filter());
+    fireEvent.click(filter());
+
+    expect(box.isConnected).toBe(true);
+    expect(box.value).toBe('half a sentence');
+  });
+
+  it('has no control while nobody mentions me', () => {
+    filtering({ me: { id: 'u-zed', name: 'Zed' }, memberId: undefined });
+
+    expect(screen.queryByRole('button', { name: /^Mentions me/ })).toBeNull();
+    expect(marks()).toHaveLength(0);
+  });
+
+  it('follows the document, and keeps the control while the filter is on and nothing is left', () => {
+    const { doc, update, view } = filtering({ memberId: undefined });
+    fireEvent.click(filter());
+    addThread(doc, { x: 9, y: 9 }, 'New @{u-ann}', bob, 9);
+    update();
+    expect(filter().textContent).toBe('Mentions me (2)');
+    expect(shownThreads(view.container)).toEqual(['Start', 'New @?']);
+
+    for (const thread of readThreads(doc)) {
+      for (const message of thread.messages.filter((m) => m.mentions.includes('u-ann'))) {
+        deleteMessage(doc, thread.id, message.id);
+      }
+    }
+    update();
+
+    expect(filter().textContent).toBe('Mentions me (0)');
+    expect(screen.getByRole('status').textContent).toBe('No thread mentions you.');
+    expect(shownThreads(view.container)).toEqual([]);
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
+  it('speaks German', () => {
+    filtering({}, 'de');
+
+    expect(screen.getByRole('button', { name: 'Erwähnt mich (2)' })).toBeTruthy();
+    expect(screen.getAllByRole('img', { name: 'Erwähnt dich' })).toHaveLength(3);
   });
 });

@@ -22,6 +22,7 @@ import { InvalidWsTokenError, WsTokenVerifier } from '../auth/ws-token-verifier.
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
 import { readGeneration } from './generation.js';
+import { roleMessage, saveStateMessage, syncStep1Message } from './messages.js';
 import { MESSAGE_AWARENESS, MESSAGE_BOARD_FULL, MESSAGE_SYNC, MESSAGE_VOTING } from './protocol.js';
 import { viewerMayApply } from './viewer-writes.js';
 import { YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
@@ -203,7 +204,11 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log({ boardId: room.boardId, role: member.role }, 'WebSocket connection admitted');
     room.clients.add(client);
     this.roomByClient.set(client, room);
-    this.sendSyncStep1(client, room);
+    this.send(client, syncStep1Message(room.doc));
+    // Also at a reconnect: a role that changed during an outage arrives with it (#1076).
+    this.send(client, roleMessage(member.role));
+    // Before the client's sync is answered, so that it knows before it would clear its device store (#1091).
+    if (room.saveFailing) this.send(client, saveStateMessage(true));
 
     // Subscribe first and wait for it, then read the snapshot. Every announcement is recorded in Valkey
     // before it is published, so one published before the subscription is active is in the snapshot, and one
@@ -261,13 +266,6 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       token: url.searchParams.get('token'),
       generation: url.searchParams.get('generation'),
     };
-  }
-
-  private sendSyncStep1(client: WebSocket, room: YjsRoom): void {
-    const encoder = encoding.createEncoder();
-    encoding.writeVarUint(encoder, MESSAGE_SYNC);
-    syncProtocol.writeSyncStep1(encoder, room.doc);
-    this.send(client, encoding.toUint8Array(encoder));
   }
 
   /**

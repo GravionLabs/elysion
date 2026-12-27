@@ -8,7 +8,7 @@ the events and their payloads, says how delivery and retries work, and shows how
 
 - **For one board:** an owner of the board opens **Share** and the section **Webhooks**, or calls the public API with a token that has
   the scope `webhooks:write`: `POST /public/v1/boards/{id}/webhooks` ([api.md](api.md), the
-  [reference](api/reference.md)).
+  [reference](api/reference.mdx)).
 - **For every board:** an administrator opens **Administration → Webhooks** (`/admin/webhooks`), or calls
   `POST /public/v1/webhooks` with their own Keycloak access token (a personal access token never carries the administrator's role, so
   it gets `403` there). Such a webhook hears about every board of the instance, also boards made later.
@@ -69,6 +69,9 @@ The request also carries the headers `Content-Type: application/json`, `User-Age
 
 **New event types are an additive change.** A webhook with no events selected ("all") receives every type there is, also one added later, so a
 receiver **ignores types it does not know** (answer `2xx`, do nothing). Select the events you handle to hear only those.
+
+What 1.0 may promise to keep compatible about the payloads is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md)
+(not accepted yet).
 
 Roles are `Owner`, `Editor` and `Viewer`. Members of a **room** are not board events: a webhook is per board (webhooks per room are not in
 v1).

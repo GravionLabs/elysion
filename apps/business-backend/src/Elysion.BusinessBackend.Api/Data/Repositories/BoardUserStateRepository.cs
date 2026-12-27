@@ -47,8 +47,22 @@ public sealed class BoardUserStateRepository(ElysionDbContext db) : IBoardUserSt
         var visit = await db.BoardVisits.FindAsync([boardId, userId], cancellationToken);
         if (visit is null)
         {
-            db.BoardVisits.Add(new BoardVisit { BoardId = boardId, UserId = userId, LastOpenedAt = now });
-            return true;
+            var added = db.BoardVisits.Add(new BoardVisit { BoardId = boardId, UserId = userId, LastOpenedAt = now });
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return true;
+            }
+            catch (DbUpdateException)
+            {
+                // Not every failed insert is the race: only when the row exists now did another request win it.
+                added.State = EntityState.Detached;
+                visit = await db.BoardVisits.FindAsync([boardId, userId], cancellationToken);
+                if (visit is null)
+                {
+                    throw;
+                }
+            }
         }
 
         if (now - visit.LastOpenedAt < minInterval)
@@ -57,6 +71,7 @@ public sealed class BoardUserStateRepository(ElysionDbContext db) : IBoardUserSt
         }
 
         visit.LastOpenedAt = now;
+        await db.SaveChangesAsync(cancellationToken);
         return true;
     }
 
@@ -70,13 +85,26 @@ public sealed class BoardUserStateRepository(ElysionDbContext db) : IBoardUserSt
         Guard.Against.Default(boardId);
         Guard.Against.Default(userId);
         var existing = await db.BoardFavorites.FindAsync([boardId, userId], cancellationToken);
-        if (favorite && existing is null)
+        if (favorite == (existing is not null))
         {
-            db.BoardFavorites.Add(new BoardFavorite { BoardId = boardId, UserId = userId, CreatedAt = now });
+            return;
         }
-        else if (!favorite && existing is not null)
+
+        var change = existing is null
+            ? db.BoardFavorites.Add(new BoardFavorite { BoardId = boardId, UserId = userId, CreatedAt = now })
+            : db.BoardFavorites.Remove(existing);
+        try
         {
-            db.BoardFavorites.Remove(existing);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Another request may have added or removed the star first: then the row already is as asked.
+            change.State = EntityState.Detached;
+            if (favorite != (await db.BoardFavorites.FindAsync([boardId, userId], cancellationToken) is not null))
+            {
+                throw;
+            }
         }
     }
 }

@@ -137,7 +137,8 @@ kubectl -n elysion create secret generic elysion-secrets \
 
 `WS_TOKEN_SECRET` ([identity](specs/identity.md)) and `INTERNAL_API_SECRET` ([ADR 0017](adr/0017-internal-api-authentication.md)) are different values of at least
 32 characters. **Valkey needs a password** in `REDIS_URL` (or an ACL user) and a NetworkPolicy that lets only the realtime pods reach it: the realtime instances trust every message on the relay channels, so whoever can publish there can write into any board ([security review](security.md), F4). The bucket (`objectStore.bucket`, default `elysion-files`) is created at start if it is missing, so the key needs to be allowed to do that; the limits are
-`MAX_FILE_BYTES` (10 MiB) and `MAX_FILES_PER_BOARD` (200). The bucket is state: **back it up like the database**.
+`MAX_FILE_BYTES` (10 MiB) and `MAX_FILES_PER_BOARD` (200). The second counts the images a board's canvas uses; deleted images make room but stay
+stored, and a board stores at most five times that number (1,000), used and unused together. The bucket is state: **back it up like the database**.
 
 ### 5. Install
 
@@ -149,7 +150,7 @@ helm upgrade --install elysion infra/helm/elysion -n elysion -f my-values.yaml
 ```
 
 What the example sets: the routes on `websecure` with `edge.tlsSecretName`, `edge.redirectToHttps` (a permanent redirect from `web`), `security.hstsMaxAge`, two replicas of
-every service, the migration job, an autoscaler for the realtime service, network policies and a `ServiceMonitor`; `oidc.issuerUrl` is
+every service, the migration job, an autoscaler for the realtime service, network policies, a `ServiceMonitor`, the alert rules and the dashboard; `oidc.issuerUrl` is
 `https://id.example/realms/elysion`, the address in the tokens, and the services fetch the keys from it (set `oidc.jwksUri` when you want them to use a cluster-internal
 address). The chart's [README](../infra/helm/elysion/README.md) explains each value. CI renders the example and fails if a value of the demo (`admin/admin`, `dev-only-`,
 `localhost`, ...) is in it, and the chart refuses an empty `secrets.existingSecret`.
@@ -180,16 +181,16 @@ or S3 key is changed at its owner first and in the Secret second.
 
 ### Checklist
 
-| Item                                                       | Who                                                                                        |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| TLS at the edge, redirect from HTTP, HSTS                  | The chart, with your certificate Secret                                                    |
-| Security headers and an enforced CSP                       | The chart and the images                                                                   |
-| Realm without users, without password grant                | The release asset; you import it                                                           |
-| Own secrets, no development value                          | You (the Secret); CI checks the chart                                                      |
-| Traefik without dashboard and Docker socket                | You (Traefik's values)                                                                     |
-| Keycloak in production mode, admin not routed, named admin | You                                                                                        |
-| Postgres, Valkey, object store, and their backups          | You                                                                                        |
-| Alerts and dashboards                                      | [Operations](operations.md) (Prometheus Operator `ServiceMonitor` is in the chart example) |
+| Item                                                       | Who                                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| TLS at the edge, redirect from HTTP, HSTS                  | The chart, with your certificate Secret                                         |
+| Security headers and an enforced CSP                       | The chart and the images                                                        |
+| Realm without users, without password grant                | The release asset; you import it                                                |
+| Own secrets, no development value                          | You (the Secret); CI checks the chart                                           |
+| Traefik without dashboard and Docker socket                | You (Traefik's values)                                                          |
+| Keycloak in production mode, admin not routed, named admin | You                                                                             |
+| Postgres, Valkey, object store, and their backups          | You                                                                             |
+| Alerts and dashboards                                      | [Operations](operations.md) (in the chart example, for the Prometheus Operator) |
 
 Not part of this yet: Keycloak as an optional part of the chart, and Microsoft Entra ID without Keycloak (with Keycloak: [Sign in with Microsoft Entra ID](#sign-in-with-microsoft-entra-id)) ([ADR 0028](adr/0028-production-topology-tls-and-keycloak.md),
 [ADR 0027](adr/0027-enterprise-sign-in-groups-and-administration.md)).
@@ -369,9 +370,11 @@ The database is migrated by the business backend when it starts, the Helm chart 
 you update:** a change that needs a step from you (a setting, a manual migration) is under **Breaking changes**, the first heading of the notes. Take a
 [backup](#back-up-and-restore) first.
 
-Every pull request is tested as an upgrade: the stack of the **last pre-release** is filled with rooms, boards with content, a template and a voting, the
-pull request's images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
+Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
+pre-release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
 `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
+
+What 1.0 may promise about updates, settings and downgrades is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md) (not accepted yet).
 
 ## Back up and restore
 

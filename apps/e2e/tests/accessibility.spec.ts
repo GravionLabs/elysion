@@ -1,8 +1,10 @@
 import { type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
+  canvasSynced,
   createBoard,
   deleteBoardsNamed,
+  elementCount,
   expectAccessible,
   login,
   openBoardList,
@@ -77,7 +79,8 @@ test('the new board dialog and the board page with its menus', async () => {
   await pickTemplate(a, 'Retrospective');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
-  await a.waitForTimeout(1500);
+  await canvasSynced(a);
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(0); // the template is on the board
   await expectAccessible(a, 'the board page');
   // The landmarks of the page: the top bar, the canvas as the main region.
   await expect(a.getByRole('banner')).toHaveCount(1);
@@ -172,6 +175,13 @@ test('the menus and dialogs work with the keyboard and give the focus back', asy
   await expect(dialog).toBeVisible();
   // The focus is inside the dialog, and Escape closes it and returns the focus to the button.
   await expect(dialog.locator(':focus')).toHaveCount(1);
+  // Tab and Shift+Tab stay inside (#1087): more presses than the dialog has controls, both ways round.
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let press = 0; press < 30; press++) {
+      await a.keyboard.press(key);
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+    }
+  }
   await a.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(share).toBeFocused();

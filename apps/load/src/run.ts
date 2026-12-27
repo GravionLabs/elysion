@@ -3,7 +3,26 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Session, stackFromEnv } from './auth.js';
 import { LoadClient, readDocument } from './client.js';
-import { containerUse, containersOf, docker, metricValue, realtimeMetrics } from './docker.js';
+import {
+  type Diagnostics,
+  type Lag,
+  type SaveRequests,
+  type SlowSample,
+  addLagSample,
+  addSaveRequestGrowth,
+  parseSaveFailures,
+  parseSaveRequests,
+  renderDiagnostics,
+} from './diagnostics.js';
+import {
+  backendMetrics,
+  containerLog,
+  containerUse,
+  containersOf,
+  docker,
+  metricValue,
+  realtimeMetrics,
+} from './docker.js';
 import { type Scenario, loadScenario } from './scenario.js';
 import { Samples, formatMs } from './stats.js';
 
@@ -49,7 +68,12 @@ async function main(): Promise<number> {
     ...(await containersOf('traefik')),
     ...(await containersOf('postgres')),
   ];
+  const logsSince = new Date().toISOString();
+  const lag = new Map<string, Lag>();
+  // The first scrape also starts a new lag interval, so what was before the run is not counted.
   const before = await scrape(realtime);
+  const backends = await containersOf('business-backend');
+  const backendBefore = await scrapeBackends(realtime, backends);
   const valkeyBefore = await valkeyCommands();
 
   const boardIds: string[] = [];
@@ -61,6 +85,8 @@ async function main(): Promise<number> {
   }
 
   const latency = new Samples();
+  const slowMs = scenario.slowMs ?? 1000;
+  const slow: SlowSample[] = [];
   const counters = {
     connected: 0,
     closedOpen: 0,
@@ -79,7 +105,10 @@ async function main(): Promise<number> {
         wsToken: () => session.wsToken(boardId),
         writeEveryMs: scenario.writeEveryMs,
         events: {
-          onLatency: (ms) => latency.add(ms),
+          onLatency: (ms) => {
+            latency.add(ms);
+            if (ms > slowMs) slow.push({ at: Date.now(), ms, boardId });
+          },
           onConnected: () => (counters.connected += 1),
           onClosed: (code, wasOpen) => {
             counters.closes.set(code, (counters.closes.get(code) ?? 0) + 1);
@@ -93,7 +122,15 @@ async function main(): Promise<number> {
   }
 
   const use = new Map<string, Use>();
+  const lagSamples = new Set<Promise<unknown>>();
   const sampler = setInterval(() => {
+    for (const name of realtime) {
+      const sample: Promise<unknown> = realtimeMetrics(name)
+        .then((text) => addLagSample(lag, name, text, new Date().toISOString()))
+        .catch(() => undefined) // a replica that is down has nothing to scrape
+        .finally(() => lagSamples.delete(sample));
+      lagSamples.add(sample);
+    }
     containerUse(watched)
       .then((rows) => {
         for (const row of rows) {
@@ -146,11 +183,23 @@ async function main(): Promise<number> {
   clients.forEach((client) => client.stopWriting());
   log('writing stopped; letting the last updates settle');
   await sleep(8_000);
-  const after = await scrape(
-    (await containersOf('realtime')).length > 0 ? await containersOf('realtime') : realtime,
-  );
-  const valkeyAfter = await valkeyCommands();
   clearInterval(sampler);
+  await Promise.all(lagSamples);
+  const running = await containersOf('realtime');
+  const after = await scrape(running.length > 0 ? running : realtime, lag);
+  const valkeyAfter = await valkeyCommands();
+  const backendAfter = await scrapeBackends(running, backends);
+  // Before the boards are deleted: a save refused because of that is not one of the run.
+  const failures: Diagnostics['failures'] = [];
+  const unreadLogs: string[] = [];
+  for (const name of realtime) {
+    try {
+      failures.push(...parseSaveFailures(await containerLog(name, logsSince), name));
+    } catch (error) {
+      log(`reading the log of ${name} failed: ${String(error)}`);
+      unreadLogs.push(name);
+    }
+  }
 
   // The final documents: every client's last write has to be in them, whichever replica serves the read.
   const lost: string[] = [];
@@ -178,6 +227,12 @@ async function main(): Promise<number> {
 
   const requireNoLoss = scenario.requireNoLoss ?? true;
   const p95 = latency.percentile(0.95);
+  const grown = growth(before, after);
+  let saveRequests: Map<string, SaveRequests> | null = null;
+  for (const [name, now] of backendAfter) {
+    saveRequests ??= new Map();
+    addSaveRequestGrowth(saveRequests, backendBefore.get(name), now);
+  }
   const report = render({
     scenario,
     replicas: realtime.length,
@@ -185,7 +240,17 @@ async function main(): Promise<number> {
     counters,
     reconnects,
     use,
-    growth: growth(before, after),
+    growth: grown,
+    diagnostics: {
+      failures,
+      unreadLogs,
+      countedFailures: grown.saveFailures,
+      replicas: realtime,
+      lag,
+      slow,
+      slowMs,
+      saveRequests,
+    },
     valkeyCommands: valkeyAfter - valkeyBefore,
     seconds: (Date.now() - runStarted) / 1000,
     lost,
@@ -231,11 +296,12 @@ interface Scrape {
 }
 
 /** The counters of every realtime container by name; a container that is down has nothing to scrape. */
-async function scrape(names: string[]): Promise<Map<string, Scrape>> {
+async function scrape(names: string[], lag?: Map<string, Lag>): Promise<Map<string, Scrape>> {
   const result = new Map<string, Scrape>();
   for (const name of names) {
     try {
       const text = await realtimeMetrics(name);
+      if (lag) addLagSample(lag, name, text, new Date().toISOString());
       result.set(name, {
         connections: metricValue(text, 'elysion_realtime_websocket_connections'),
         saves: metricValue(text, 'elysion_realtime_document_saves_total'),
@@ -248,6 +314,25 @@ async function scrape(names: string[]): Promise<Map<string, Scrape>> {
       });
     } catch {
       // A replica that is down has nothing to scrape.
+    }
+  }
+  return result;
+}
+
+/** The document save histograms of every business backend that answers, read from a realtime container. */
+async function scrapeBackends(
+  realtime: string[],
+  backends: string[],
+): Promise<Map<string, Map<string, SaveRequests>>> {
+  const result = new Map<string, Map<string, SaveRequests>>();
+  for (const backend of backends) {
+    for (const via of realtime) {
+      try {
+        result.set(backend, parseSaveRequests(await backendMetrics(via, backend)));
+        break;
+      } catch {
+        // This replica is down, or the backend does not answer: try from the next one.
+      }
     }
   }
   return result;
@@ -310,6 +395,7 @@ interface Rendered {
   reconnects: number;
   use: Map<string, Use>;
   growth: Scrape;
+  diagnostics: Diagnostics;
   valkeyCommands: number;
   seconds: number;
   lost: string[];
@@ -365,14 +451,15 @@ ${r.scenario.description}
 | Container | CPU mean | CPU peak | Memory peak |
 | --- | --- | --- | --- |
 ${rows.join('\n')}
-${
-  r.lost.length > 0
-    ? `\n## Lost writes\n\n${r.lost
-        .slice(0, 20)
-        .map((line) => `- ${line}`)
-        .join('\n')}\n`
-    : ''
-}`;
+
+${renderDiagnostics(r.diagnostics)}${
+    r.lost.length > 0
+      ? `\n## Lost writes\n\n${r.lost
+          .slice(0, 20)
+          .map((line) => `- ${line}`)
+          .join('\n')}\n`
+      : ''
+  }`;
 }
 
 process.exitCode = await main().catch((error: unknown) => {

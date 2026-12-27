@@ -1,6 +1,7 @@
 using System.Net.Mime;
 
 using Elysion.BusinessBackend.Api.Authorization;
+using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Files;
 
 using Microsoft.Extensions.Options;
@@ -32,6 +33,7 @@ public static class BoardFileEndpoints
         string fileId,
         HttpRequest request,
         IFileStore store,
+        IBoardFileRepository files,
         IOptions<Files.FileOptions> options,
         CancellationToken cancellationToken)
     {
@@ -73,18 +75,27 @@ public static class BoardFileEndpoints
         // placed, without a trace in the document (the review of #972).
         if (await store.ExistsAsync(key, cancellationToken))
         {
+            await files.MarkUsedAsync(id, fileId, cancellationToken);
             return TypedResults.NoContent();
         }
 
-        if (await store.CountAsync(FileTypes.Prefix(id), cancellationToken) >= limits.MaxFilesPerBoard)
+        // The limit counts what the canvas uses (ADR 0039), or every stored file while the board has no report. What
+        // is unused is still stored, so there is a second limit on everything together.
+        var stored = await store.CountAsync(FileTypes.Prefix(id), cancellationToken);
+        var mostStored = limits.MaxFilesPerBoard * Files.FileOptions.StoredFilesPerUsedFile;
+        if (stored >= mostStored)
         {
-            return TypedResults.Problem(
-                $"A board holds at most {limits.MaxFilesPerBoard} files.",
-                statusCode: StatusCodes.Status409Conflict);
+            return Full($"A board stores at most {mostStored} files, used and unused together.");
+        }
+
+        if ((await files.CountUsedAsync(id, cancellationToken) ?? stored) >= limits.MaxFilesPerBoard)
+        {
+            return Full($"A board holds at most {limits.MaxFilesPerBoard} files.");
         }
 
         buffer.Position = 0;
         await store.PutAsync(key, buffer, declared!, cancellationToken);
+        await files.MarkUsedAsync(id, fileId, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -102,6 +113,9 @@ public static class BoardFileEndpoints
         var file = await store.GetAsync(FileTypes.Prefix(id) + fileId, cancellationToken);
         return file is null ? TypedResults.NotFound() : new FileResult(file);
     }
+
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult Full(string message) =>
+        TypedResults.Problem(message, statusCode: StatusCodes.Status409Conflict);
 
     private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult TooLarge(long limit) =>
         TypedResults.Problem($"A file is at most {limit} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);

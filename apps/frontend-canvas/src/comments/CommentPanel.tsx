@@ -4,6 +4,7 @@ import {
   CommentError,
   MAX_COMMENT_LENGTH,
   canDeleteMessage,
+  mentionsPerson,
   renderText,
   storeText,
   type CommentAnchor,
@@ -26,6 +27,11 @@ export interface CommentPanelProps {
   me: CommentAuthor;
   /** The board's owner deletes any message; everybody else only their own (a rule of the interface, see comments.ts). */
   moderate: boolean;
+  /** The person's other id, the business backend's, which a mention picked from the host's people stores (#1120). */
+  memberId?: string;
+  /** Only the threads that mention the person are shown. */
+  mentionsOnly: boolean;
+  onMentionsOnly: (on: boolean) => void;
   /** Where a new comment is being written, or `null`. */
   pending: CommentAnchor | null;
   /** The thread a marker was clicked for: drawn out and scrolled to. */
@@ -259,7 +265,15 @@ function Composer({
   );
 }
 
-function ThreadCard({ thread, props }: { thread: CommentThread; props: CommentPanelProps }) {
+function ThreadCard({
+  thread,
+  mentionsMe,
+  props,
+}: {
+  thread: CommentThread;
+  mentionsMe: boolean;
+  props: CommentPanelProps;
+}) {
   const { t, locale } = useI18n();
   const { me, moderate, names, activeId } = props;
   const card = useRef<HTMLLIElement>(null);
@@ -270,9 +284,11 @@ function ThreadCard({ thread, props }: { thread: CommentThread; props: CommentPa
     [locale],
   );
 
+  const hidden = props.mentionsOnly && !mentionsMe;
+  // A hidden card cannot be scrolled to: the filter may turn off only after the card became active.
   useEffect(() => {
-    if (active) card.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [active]);
+    if (active && !hidden) card.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, hidden]);
 
   return (
     <li
@@ -285,7 +301,19 @@ function ThreadCard({ thread, props }: { thread: CommentThread; props: CommentPa
         .filter(Boolean)
         .join(' ')}
       data-comment-thread={thread.id}
+      // Hidden, not removed: a reply that is being written stays.
+      hidden={hidden}
     >
+      {mentionsMe && (
+        <span
+          className="elysion-comment-mark"
+          role="img"
+          aria-label={t.commentMentionsYou}
+          title={t.commentMentionsYou}
+        >
+          @
+        </span>
+      )}
       <button
         type="button"
         className="elysion-comment-where"
@@ -352,6 +380,16 @@ export function CommentPanel(props: CommentPanelProps) {
   const { threads, pending } = props;
   const open = threads.filter((thread) => !thread.resolved);
   const resolved = threads.filter((thread) => thread.resolved);
+  const myIds = props.memberId ? [props.me.id, props.memberId] : [props.me.id];
+  const mine = new Set(
+    threads.filter((thread) => mentionsPerson(thread, myIds)).map((thread) => thread.id),
+  );
+  const shown = (list: readonly CommentThread[]) =>
+    props.mentionsOnly ? list.filter((thread) => mine.has(thread.id)) : list;
+  const sections = [
+    { key: 'open', list: open, heading: t.commentsOpenHeading(shown(open).length) },
+    { key: 'resolved', list: resolved, heading: t.commentsResolvedHeading(shown(resolved).length) },
+  ];
   const headingId = useId();
 
   return (
@@ -409,25 +447,38 @@ export function CommentPanel(props: CommentPanelProps) {
         {threads.length === 0 && !pending && !props.placing && (
           <p className="elysion-comment-note">{t.commentsEmpty}</p>
         )}
-        {open.length > 0 && (
-          <section aria-label={t.commentsOpenHeading(open.length)}>
-            <h3>{t.commentsOpenHeading(open.length)}</h3>
-            <ul className="elysion-comment-threads">
-              {open.map((thread) => (
-                <ThreadCard key={thread.id} thread={thread} props={props} />
-              ))}
-            </ul>
-          </section>
+        {(mine.size > 0 || props.mentionsOnly) && (
+          <button
+            type="button"
+            className="elysion-comment-button elysion-comment-filter"
+            aria-pressed={props.mentionsOnly}
+            onClick={() => props.onMentionsOnly(!props.mentionsOnly)}
+          >
+            {t.commentsMentionsMe(open.filter((thread) => mine.has(thread.id)).length)}
+          </button>
         )}
-        {resolved.length > 0 && (
-          <section aria-label={t.commentsResolvedHeading(resolved.length)}>
-            <h3>{t.commentsResolvedHeading(resolved.length)}</h3>
-            <ul className="elysion-comment-threads">
-              {resolved.map((thread) => (
-                <ThreadCard key={thread.id} thread={thread} props={props} />
-              ))}
-            </ul>
-          </section>
+        {props.mentionsOnly && mine.size === 0 && (
+          <p className="elysion-comment-note" role="status">
+            {t.commentsNoMentions}
+          </p>
+        )}
+        {sections.map(
+          ({ key, list, heading }) =>
+            list.length > 0 && (
+              <section key={key} aria-label={heading} hidden={shown(list).length === 0}>
+                <h3>{heading}</h3>
+                <ul className="elysion-comment-threads">
+                  {list.map((thread) => (
+                    <ThreadCard
+                      key={thread.id}
+                      thread={thread}
+                      mentionsMe={mine.has(thread.id)}
+                      props={props}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ),
         )}
       </div>
     </aside>

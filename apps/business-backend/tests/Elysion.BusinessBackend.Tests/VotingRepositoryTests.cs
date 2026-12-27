@@ -97,4 +97,92 @@ public class VotingRepositoryTests
         (await repository.GetCurrentAsync(_board.Id, CancellationToken.None))!.Id.ShouldBe(newer.Id);
         (await repository.GetCurrentAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeNull();
     }
+
+    private Vote NewVote(VotingSession session, string elementId) => new()
+    {
+        Id = Guid.CreateVersion7(), VotingSessionId = session.Id, UserId = _ada.Id, ElementId = elementId,
+        CreatedAt = Now,
+    };
+
+    [Test]
+    public async Task Without_an_open_voting_only_the_newest_closed_one_is_read_with_its_votes()
+    {
+        var older = NewSession(VotingStatus.Closed);
+        older.ClosedAt = Now.AddMinutes(1);
+        var newest = NewSession(VotingStatus.Closed);
+        newest.ClosedAt = Now.AddMinutes(9);
+        // Never got a closing time: its start stands in for it.
+        var startedLater = NewSession(VotingStatus.Closed);
+        startedLater.StartedAt = Now.AddMinutes(5);
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.AddRange(newest, older, startedLater);
+            foreach (var session in new[] { older, newest, startedLater })
+                db.Votes.AddRange(NewVote(session, "e1"), NewVote(session, "e2"));
+            await db.SaveChangesAsync();
+        }
+
+        var queries = new QueryRecorder();
+        _database.Interceptors.Add(queries);
+        await using var read = _database.NewContext();
+
+        var current = await new VotingRepository(read).GetCurrentAsync(_board.Id, CancellationToken.None);
+
+        current!.Id.ShouldBe(newest.Id);
+        current.Votes.Select(v => v.ElementId).ShouldBe(["e1", "e2"], ignoreOrder: true);
+        current.Votes.ShouldAllBe(v => v.User!.Id == _ada.Id);
+        // The look for an open voting finds nothing; the second query returns the two votes of one voting, not all six.
+        queries.Commands.Count.ShouldBe(2);
+        queries.Reads[1].ShouldBeLessThanOrEqualTo(3);
+
+        // An open voting wins over every closed one, with its own votes, and then nothing else is queried.
+        var open = NewSession();
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.Add(open);
+            db.Votes.Add(NewVote(open, "e3"));
+            await db.SaveChangesAsync();
+        }
+
+        queries.Commands.Clear();
+        current = await new VotingRepository(read).GetCurrentAsync(_board.Id, CancellationToken.None);
+
+        current!.Id.ShouldBe(open.Id);
+        current.Votes.ShouldHaveSingleItem().ElementId.ShouldBe("e3");
+        queries.Commands.Count.ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_voting_without_a_closing_time_counts_from_its_start_and_equal_times_are_settled_by_the_id()
+    {
+        var closed = NewSession(VotingStatus.Closed);
+        closed.ClosedAt = Now.AddMinutes(1);
+        var first = NewSession(VotingStatus.Closed);
+        first.StartedAt = Now.AddMinutes(5);
+        var second = NewSession(VotingStatus.Closed);
+        second.ClosedAt = Now.AddMinutes(5);
+        first.Id = new Guid("00000000-0000-0000-0000-000000000001");
+        second.Id = new Guid("00000000-0000-0000-0000-000000000002");
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.AddRange(closed, second, first);
+            await db.SaveChangesAsync();
+        }
+
+        var queries = new QueryRecorder();
+        _database.Interceptors.Add(queries);
+        await using var read = _database.NewContext();
+        var repository = new VotingRepository(read);
+
+        (await repository.GetCurrentAsync(_board.Id, CancellationToken.None))!.Id.ShouldBe(second.Id);
+        queries.Commands[1].ShouldContain("LIMIT 1");
+
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.Remove(second);
+            await db.SaveChangesAsync();
+        }
+
+        (await repository.GetCurrentAsync(_board.Id, CancellationToken.None))!.Id.ShouldBe(first.Id);
+    }
 }

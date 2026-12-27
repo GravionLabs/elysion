@@ -1,0 +1,111 @@
+---
+// The reference of the public API, rendered from the committed OpenAPI document at build time (no request at run time).
+import document from '../../../../docs/api/openapi.v1.json';
+import { type OpenApiDocument, inlineCode, referenceOf } from '../lib/openapi.mts';
+
+const groups = referenceOf(document as OpenApiDocument);
+---
+
+<div class="openapi-reference">
+  {
+    groups.map((group) => (
+      <section>
+        <h2 id={group.id}>{group.tag}</h2>
+        {group.operations.map((operation) => (
+          <section class="operation">
+            <h3 id={operation.id}>{operation.summary}</h3>
+            <p>
+              <code class="method">{operation.method}</code> <code>{operation.path}</code>
+              {operation.scope && (
+                <span>
+                  {' '}
+                  · scope <code>{operation.scope}</code>
+                </span>
+              )}
+            </p>
+            {operation.description.split('\n\n').map((paragraph) => (
+              <p set:html={inlineCode(paragraph)} />
+            ))}
+
+            {operation.parameters.length > 0 && (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>In</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Example</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {operation.parameters.map((parameter) => (
+                    <tr>
+                      <td>
+                        <code>{parameter.name}</code>
+                        {parameter.required && <span> (required)</span>}
+                      </td>
+                      <td>{parameter.in}</td>
+                      <td>{parameter.type}</td>
+                      <td set:html={inlineCode(parameter.description)} />
+                      <td>{parameter.example && <code>{parameter.example}</code>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {operation.requestBody.map((body) => (
+              <div>
+                <p>
+                  <strong>Body</strong> <code>{body.mediaType}</code> {body.schema}
+                </p>
+                {body.example && (
+                  <pre>
+                    <code>{body.example}</code>
+                  </pre>
+                )}
+              </div>
+            ))}
+
+            {operation.responses.map((response) => (
+              <details open={response.status.startsWith('2')}>
+                <summary>
+                  <code>{response.status}</code> <span set:html={inlineCode(response.description)} />
+                </summary>
+                {response.bodies.map((body) => (
+                  <div>
+                    <p>
+                      <code>{body.mediaType}</code> {body.schema}
+                    </p>
+                    {body.example && (
+                      <pre>
+                        <code>{body.example}</code>
+                      </pre>
+                    )}
+                  </div>
+                ))}
+              </details>
+            ))}
+          </section>
+        ))}
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .operation {
+    border-top: 1px solid var(--sl-color-hairline);
+    margin-top: 24px;
+  }
+  .method {
+    font-weight: 600;
+  }
+  details {
+    margin: 8px 0;
+  }
+  summary {
+    cursor: pointer;
+  }
+</style>

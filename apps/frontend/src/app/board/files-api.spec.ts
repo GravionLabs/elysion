@@ -69,4 +69,28 @@ describe('FilesApi', () => {
 
     await expect(done).rejects.toThrow(message);
   });
+
+  it.each([
+    [0, true],
+    [401, true],
+    [408, true],
+    [429, true],
+    [500, true],
+    [502, true],
+    [503, true],
+    [400, false],
+    [403, false],
+    [404, false],
+    [409, false],
+    [413, false],
+    [415, false],
+  ])('says whether an upload with status %i may succeed later: %s', async (status, retryable) => {
+    const done = store.put(new Blob(['x'], { type: 'image/png' }), fileId);
+
+    const request = http.expectOne(`/api/boards/${board}/files/${fileId}`);
+    if (status === 0) request.error(new ProgressEvent('error'));
+    else request.flush('', { status, statusText: 'x' });
+
+    await expect(done).rejects.toMatchObject({ retryable });
+  });
 });

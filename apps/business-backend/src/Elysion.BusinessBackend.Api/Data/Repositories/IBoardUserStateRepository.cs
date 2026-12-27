@@ -3,8 +3,8 @@ using Elysion.BusinessBackend.Api.Entities;
 namespace Elysion.BusinessBackend.Api.Data.Repositories;
 
 /// <summary>
-/// The personal side of a board (#730): when the person last opened it and whether they starred it. <see cref="RecordVisit"/> and
-/// <see cref="SetFavorite"/> stage a change, <see cref="IUnitOfWork.SaveChangesAsync"/> commits it.
+/// The personal side of a board (#730): when the person last opened it and whether they starred it. <see cref="RecordVisitAsync"/> and
+/// <see cref="SetFavoriteAsync"/> commit on their own, so that of two requests writing the same row at once both succeed.
 /// </summary>
 public interface IBoardUserStateRepository
 {
@@ -16,7 +16,7 @@ public interface IBoardUserStateRepository
 
     /// <summary>
     /// Notes that the user opened the board at <paramref name="now"/>, unless they did within <paramref name="minInterval"/> already
-    /// (then nothing is staged). Whether a change was staged.
+    /// (then nothing is written). Whether something was written.
     /// </summary>
     Task<bool> RecordVisitAsync(
         Guid boardId,

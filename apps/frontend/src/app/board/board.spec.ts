@@ -157,6 +157,42 @@ describe('Board', () => {
       expect(fixture.nativeElement.querySelector('.status').textContent).toContain('Connected');
     });
 
+    /** Whether the browser would ask before the tab is closed. */
+    const asks = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it('asks before the tab is closed only while changes are unsent and not stored on the device', async () => {
+      const since = Date.now() - 20_000;
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 0, stored: false, sent: 0 });
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 1, stored: false, sent: 0 });
+      expect(asks()).toBe(true);
+
+      offline({ offline: true, since, pending: 1, stored: true, sent: 0 });
+      expect(asks()).toBe(false);
+
+      offline({ offline: true, since, pending: 2, stored: false, sent: 0 });
+      offline({ offline: false, since: null, pending: 0, stored: false, sent: 2 });
+      expect(asks()).toBe(false);
+    });
+
+    it('says whether the changes are stored on the device, as the canvas reports it', async () => {
+      const since = Date.now() - 20_000;
+      offline({ offline: true, since, pending: 1, stored: false, sent: 0 });
+      await fixture.whenStable();
+      expect(text()).toContain('kept only while this tab stays open');
+
+      offline({ offline: true, since, pending: 1, stored: true, sent: 0 });
+      await fixture.whenStable();
+      expect(text()).toContain('saved on this device');
+    });
+
     it('says nothing when the connection was back after a blink with nothing to send', async () => {
       offline({ offline: true, since: Date.now() - 1000, pending: 0, sent: 0 });
       offline({ offline: false, since: null, pending: 0, sent: 0 });
@@ -179,6 +215,84 @@ describe('Board', () => {
 
       expect(exportBoard).toHaveBeenCalledWith('excalidraw', expect.anything());
       click.mockRestore();
+    });
+  });
+
+  describe('a save that keeps failing (#1119)', () => {
+    const emit = (name: string, detail: object) => {
+      const canvas = fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
+      canvas.dispatchEvent(new CustomEvent(name, { detail }));
+    };
+    const saving = (failing: boolean) => emit('savestate', { failing });
+    const connection = (status: string) => emit('status', { status });
+    const text = () =>
+      (fixture.nativeElement.querySelector('app-save-state-bar') as HTMLElement).textContent
+        ?.replace(/\s+/g, ' ')
+        .trim() ?? '';
+    const notStored = 'not being stored at the moment';
+
+    beforeEach(() => connection('connected'));
+    afterEach(() => vi.useRealTimers());
+
+    it('says so for as long as it fails, then for a while that the changes are stored again', async () => {
+      saving(true);
+      await fixture.whenStable();
+      expect(text()).toContain(notStored);
+
+      vi.useFakeTimers();
+      saving(false);
+      fixture.detectChanges();
+      expect(text()).toContain('stored again');
+      expect(text()).not.toContain(notStored);
+
+      vi.advanceTimersByTime(6000);
+      fixture.detectChanges();
+      expect(text()).toBe('');
+    });
+
+    it('keeps the message of a save that fails again right after it worked', () => {
+      vi.useFakeTimers();
+      saving(true);
+      saving(false);
+      saving(true);
+      vi.advanceTimersByTime(6000);
+      fixture.detectChanges();
+
+      expect(text()).toContain(notStored);
+    });
+
+    it('leaves an outage to the offline bar and does not call it stored again', async () => {
+      saving(true);
+      // The order of the canvas: the status, its save state taken back, then the outage.
+      connection('disconnected');
+      saving(false);
+      emit('offline', { offline: true, since: Date.now() - 20_000, pending: 0, sent: 0 });
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
+      expect(fixture.nativeElement.querySelector('app-offline-bar').textContent).toContain(
+        'Working offline',
+      );
+
+      connection('connected');
+      saving(true); // told again at the reconnect
+      await fixture.whenStable();
+      expect(text()).toContain(notStored);
+    });
+
+    it('says nothing when a save works that was not known to fail', async () => {
+      saving(false);
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
+    });
+
+    it('does not carry the message over to another board', async () => {
+      saving(true);
+      fixture.componentRef.setInput('boardId', 'another-board');
+      await fixture.whenStable();
+
+      expect(text()).toBe('');
     });
   });
 
@@ -1028,6 +1142,43 @@ describe('Board', () => {
   });
 
   describe('the shared timer', () => {
+    it('counts it on the server clock, from the token answer, and gives the canvas the difference', async () => {
+      const element = () =>
+        fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement & {
+          tokenProvider: () => Promise<string | null>;
+          clockOffsetMs?: number;
+        };
+      expect(element().clockOffsetMs).toBe(0);
+
+      const token = element().tokenProvider();
+      http.expectOne('/api/realtime/token').flush({
+        token: 't',
+        expiresAt: 'x',
+        serverTime: Date.now() + 30_000,
+      });
+      await token;
+      element().dispatchEvent(
+        new CustomEvent('timer', {
+          detail: {
+            state: {
+              durationMs: 5 * 60_000,
+              startedAt: Date.now() + 30_000,
+              pausedAt: null,
+              remainingAtPauseMs: null,
+              startedBy: { id: 'u', name: 'Ada' },
+            },
+          },
+        }),
+      );
+      fixture.detectChanges();
+
+      expect(Math.abs((element().clockOffsetMs ?? 0) - 30_000)).toBeLessThan(1000);
+      // Uncorrected it would show 05:30.
+      expect(
+        fixture.nativeElement.querySelector('[role="timer"] .clock')?.textContent?.trim(),
+      ).toMatch(/^(05:00|04:59)$/);
+    });
+
     type TimerCanvas = HTMLElement & {
       startTimer?: ReturnType<typeof vi.fn>;
       pauseTimer?: ReturnType<typeof vi.fn>;
@@ -1247,6 +1398,33 @@ describe('Board', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
+
+    it("tells the canvas the user's id in the business backend, to know mentions of them", async () => {
+      fixture.componentRef.setInput('boardId', uuid);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      http
+        .expectOne(`/api/boards/${uuid}`)
+        .flush({ id: uuid, name: 'Retro', createdAt: '', path: '' });
+      http
+        .expectOne(`/api/boards/${uuid}/membership/me`)
+        .flush({ boardId: uuid, role: 'editor', userId: 'm-1' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(canvas()!.getAttribute('member-id')).toBe('m-1');
+    });
+
+    it('gives the canvas no member id without one, or without a membership', async () => {
+      await openAs('editor');
+      expect(canvas()!.hasAttribute('member-id')).toBe(false);
+
+      fixture.componentRef.setInput('boardId', 'default');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(canvas()!.hasAttribute('member-id')).toBe(false);
+    });
 
     it('gives an owner the Share button, and the dialog when it is pressed', async () => {
       await openAs('owner');
@@ -1509,6 +1687,168 @@ describe('Board', () => {
 
       expect(canvas()!.hasAttribute('readonly')).toBe(false);
       expect(bar().querySelector('.share-button')).toBeNull();
+    });
+
+    describe('a role that changes while the board is open (#1076)', () => {
+      const report = async (role: string) => {
+        canvas()!.dispatchEvent(new CustomEvent('role', { detail: { role } }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+
+      it('makes the canvas of a new viewer read-only and says why, and editable again', async () => {
+        await openAs('editor');
+        const started = canvas();
+
+        await report('viewer');
+
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(component.notice()).toBe(
+          'Your role changed: you are now a viewer and can no longer edit this board.',
+        );
+
+        await report('editor');
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(component.notice()).toBe('Your role changed: you can now edit this board.');
+      });
+
+      it('takes Share from an owner who is made an editor, and closes the open dialog', async () => {
+        await openAs('owner');
+        component.openShare();
+
+        await report('editor');
+
+        expect(bar().querySelector('.share-button')).toBeNull();
+        expect(canvas()!.hasAttribute('can-moderate')).toBe(false);
+        expect(component.shareOpen()).toBe(false);
+        expect(component.notice()).toBe(
+          'Your role changed: you are now an editor and can no longer share this board.',
+        );
+
+        await report('owner');
+
+        expect(bar().querySelector('.share-button')).toBeTruthy();
+        expect(component.shareOpen()).toBe(false);
+        expect(component.notice()).toBe('Your role changed: you are now an owner of this board.');
+      });
+
+      it('says nothing when the role is the one the page has', async () => {
+        await openAs('editor');
+
+        await report('editor');
+
+        expect(component.notice()).toBeNull();
+      });
+
+      it('leaves a board without a role as it is', async () => {
+        fixture.componentRef.setInput('boardId', 'default');
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await report('viewer');
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(component.notice()).toBeNull();
+      });
+
+      it('is forgotten when another board is shown', async () => {
+        await openAs('editor');
+        await report('viewer');
+        const other = '0197a8d2-1c3e-7a10-8000-000000000002';
+
+        fixture.componentRef.setInput('boardId', other);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        http
+          .expectOne(`/api/boards/${other}`)
+          .flush({ id: other, name: 'Plan', createdAt: '', path: '' });
+        http
+          .expectOne(`/api/boards/${other}/membership/me`)
+          .flush({ boardId: other, role: 'editor' });
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(component.role()).toBe('editor');
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+      });
+    });
+
+    describe('a role that cannot be read', () => {
+      const membership = `/api/boards/${uuid}/membership/me`;
+      const banner = () =>
+        fixture.nativeElement.querySelector('.role-unreadable') as HTMLElement | null;
+      const retry = () => banner()!.querySelector('button') as HTMLButtonElement;
+      const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      const fail = async () => {
+        http.expectOne(membership).flush(null, { status: 502, statusText: 'Bad Gateway' });
+        await settle();
+      };
+      const open = async () => {
+        fixture.componentRef.setInput('boardId', uuid);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        http
+          .expectOne(`/api/boards/${uuid}`)
+          .flush({ id: uuid, name: 'Retro', createdAt: '', path: '' });
+        await fail();
+      };
+
+      it('leaves the board not editable and says so, until a retry answers', async () => {
+        await open();
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(banner()!.getAttribute('role')).toBe('alert');
+        expect(banner()!.textContent).toContain('could not be read');
+        expect(bar().querySelector('.title-button')).toBeNull();
+        const started = canvas();
+
+        retry().click();
+        await settle();
+
+        // While it is asked again the board stays as it is, and a second press asks nothing more.
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(retry().disabled).toBe(true);
+        component.retryRole();
+        http.expectOne(membership).flush({ boardId: uuid, role: 'editor' });
+        await settle();
+
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(banner()).toBeNull();
+        expect(bar().querySelector('.title-button')).toBeTruthy();
+      });
+
+      it('can be retried again after a retry that fails too', async () => {
+        await open();
+
+        retry().click();
+        await fail();
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(retry().disabled).toBe(false);
+        retry().click();
+        http.expectOne(membership).flush({ boardId: uuid, role: 'viewer' });
+        await settle();
+
+        expect(banner()).toBeNull();
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+      });
+
+      it('is forgotten when another board is shown', async () => {
+        await open();
+
+        fixture.componentRef.setInput('boardId', 'default');
+        await settle();
+
+        expect(banner()).toBeNull();
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+      });
     });
 
     it('asks nothing for a room that is no stored board', async () => {

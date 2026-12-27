@@ -63,6 +63,16 @@ branch, could not set the commit status `renovate/stability-days` without _Commi
 - Majors join the preset's group `all major dependencies`, so a run opens at most two grouped pull requests against `release/next`
   (`all non-major dependencies`, `all major dependencies`), still labelled `major` and merged by a person.
 
+## Amendment: base images pinned by digest
+
+2026-12-27, #1098.
+
+Every `FROM` of the five Dockerfiles names a readable tag and the digest of its multi-platform index (`tag@sha256:...`), so a build takes the
+same image until Renovate changes the digest, and `arm64` still builds. A digest update is part of the group `all non-major dependencies`.
+
+The 7-day wait of decision 3 needs a release time. Microsoft's registry (`mcr.microsoft.com`) publishes none, so Renovate would hold the .NET
+digests back for good: for that registry only, `minimumReleaseAgeBehaviour` is `timestamp-optional`, and its updates come without the wait.
+
 ## Consequences
 
 - Fewer, grouped pull requests on a schedule, and the decisions about TypeScript and Node are written down where the updates are made.

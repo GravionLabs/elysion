@@ -20,7 +20,7 @@ incident tool there.
 
 **With your own Prometheus:** scrape the jobs of [`prometheus.yml`](../infra/observability/prometheus.yml) (`traefik:8082`, `bff:3000`, `realtime:3000`,
 `business-backend:8080`, all on the compose network, none routed at the edge), load `alerts.yml`, and import `dashboard.json` into Grafana (it asks for the
-data source). In Kubernetes the same ports are the Services of the chart; nothing in the chart scrapes them for you. The dashboard needs the job names above.
+data source). The dashboard needs the job names above. In Kubernetes the chart does this: [In Kubernetes](#in-kubernetes).
 
 The **backup** metric comes from a file the backup service writes (`backup.prom` next to the backups). The overlay serves it with `node-exporter`'s textfile
 collector alone; with your own Prometheus, point a textfile collector at the backup directory. Without the backup service the metric does not exist and
@@ -28,6 +28,54 @@ collector alone; with your own Prometheus, point a textfile collector at the bac
 
 The thresholds are starting values. Change them to what your load looks like, and keep `alerts.test.yml` in step (`docker run --rm --entrypoint promtool -v
 $PWD/infra/observability:/w -w /w prom/prometheus:v3.5.0 test rules alerts.test.yml`).
+
+## In Kubernetes
+
+With the Prometheus Operator (for example `kube-prometheus-stack`) the [Helm chart](../infra/helm/elysion/README.md#monitoring) renders what scrapes, alerts and shows,
+each off by default:
+
+```yaml
+monitoring:
+  serviceMonitor:
+    enabled: true
+    labels: { release: kube-prometheus-stack } # what your operator selects by
+  prometheusRule:
+    enabled: true
+    labels: { release: kube-prometheus-stack }
+  grafanaDashboard:
+    enabled: true # a ConfigMap with the label `grafana_dashboard: "1"` (`label`, `labelValue`)
+```
+
+The rules are those of `alerts.yml` and the dashboard is `dashboard.json`; what differs from the compose stack:
+
+- With the rules or the dashboard on, the `ServiceMonitor` names its jobs `bff`, `realtime` and `business-backend` (`jobLabel`) instead of the Services
+  (`<release>-bff`). Turning either on therefore changes the `job` label of series you already scrape. A scrape configuration of your own needs these job names.
+- `ServiceDown` looks only at the release's namespace. A target that no longer exists (a component scaled to zero) has no `up` series and does not fire it.
+- The chart does not scrape Traefik. If your Prometheus does, set `monitoring.prometheusRule.traefikJob` to that job's name: `ServiceDown` then includes it and
+  `CertificateExpiresSoon` is rendered. The dashboard's "Services up" shows Traefik only under the job name `traefik`.
+- `BackupTooOld` is left out: the chart runs no backup. Set `monitoring.prometheusRule.backup: true` if your Prometheus scrapes `backup.prom` of yours.
+- The other rules do not filter by namespace: with two installations under one Prometheus they sum both. An operator that enforces a namespace label on rules
+  (`enforcedNamespaceLabel`) keeps them apart, and then also limits the two Traefik rules to the release's namespace.
+- Grafana's sidecar has to watch the release's namespace (`sidecar.dashboards.searchNamespace` in its chart).
+
+## Health and readiness
+
+The BFF, the realtime service and the business backend each answer two anonymous endpoints on their own port; neither is routed at the edge.
+
+- `GET /health` is **liveness**: `200` with `{"status":"ok"}` while the process serves HTTP. It asks for nothing else, so an outage of a dependency restarts no pod.
+- `GET /health/ready` is **readiness**: `200` with `{"status":"ok"}`, or `503` with `{"status":"unavailable"}` while the service cannot serve. What is missing
+  is in the service's log (`Not ready: …`), not in the answer.
+
+| Service          | Ready when                               | Not asked                                                                                               |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Business backend | Postgres and the object store answer     | Keycloak, the realtime service                                                                          |
+| BFF              | the business backend's `/health` answers | Keycloak                                                                                                |
+| Realtime         | the business backend's `/health` answers | Valkey: rooms keep working on their own without it, and its outage would take every replica out at once |
+
+A check has 2 seconds and its result is kept for 5 seconds, shared by all probes, so probes add no load. The Helm chart uses `/health/ready` as the readiness
+probe and `/health` for start-up and liveness.
+
+A pod that is not ready gets no requests. If all replicas are not ready, the cause is the shared dependency: look for `Not ready` in the logs, not at the pods.
 
 ## Logs and traces
 
@@ -43,6 +91,9 @@ sets it from the same variable as the logs (`LOGS_OTLP_ENDPOINT`), so without `p
 own OTLP/HTTP collector, set the variable on the services (`OTEL_EXPORTER_OTLP_TRACES_HEADERS` for its credentials). A collector that is down costs spans, not
 requests. The redaction rules of ADR 0025 apply to spans: no token, header value or URL query (the services drop the URL, path, query, header values and client
 address from every span; Traefik's limits are in [the gateway spec](specs/gateway.md#logs-and-metrics)).
+
+In Kubernetes the chart sets these for the three services: `otlp.endpoint` for the collector, `logging.level` and `logging.format` for the lines, and the key
+`OTEL_EXPORTER_OTLP_HEADERS` of the Secret for its credentials (the [chart's README](../infra/helm/elysion/README.md#logs-and-traces)).
 
 ## Alerts
 

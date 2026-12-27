@@ -13,6 +13,7 @@ import type {
   NonDeletedExcalidrawElement,
 } from '@excalidraw/excalidraw/element/types';
 import type { AppState, BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import { CanvasError } from './canvas-error';
 import { VIEW_BACKGROUND_COLOR } from './element-style';
 import { framesInOrder, type ExportOptions } from './export-options';
 import { recolor, sceneToStored, storedToScene } from './sticky-dark';
@@ -279,7 +280,7 @@ export async function importFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
   try {
     data = await loadFromBlob(file, null, null);
   } catch {
-    throw new Error('This is not an Excalidraw file.');
+    throw new CanvasError((t) => t.errorNotExcalidraw);
   }
 
   const imported = data.elements.filter((element) => !element.isDeleted);
@@ -361,7 +362,7 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
   try {
     data = await loadFromBlob(file, null, null);
   } catch {
-    throw new Error('This is not an Excalidraw file.');
+    throw new CanvasError((t) => t.errorNotExcalidraw);
   }
   const scene = data.elements.filter((element) => !element.isDeleted);
   if (scene.length === 0) return 0;

@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -15,7 +16,7 @@ import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, startWith, switchMap } from 'rxjs';
+import { Subject, catchError, exhaustMap, firstValueFrom, of, startWith, switchMap } from 'rxjs';
 import type { Theme } from '../theme/theme.service';
 import { ThemeService } from '../theme/theme.service';
 import type { SyncStatus } from '../topbar/top-bar';
@@ -24,6 +25,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
 import type { BoardLookup, BoardRole } from './board-api';
 import { BoardApi, isStoredBoardId } from './board-api';
+import { ServerClock } from './server-clock';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
 import { VotingApi } from './voting-api';
@@ -36,6 +38,7 @@ import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from './canvas-element-loader';
+import { SaveStateBar, type SaveStateNotice } from './save-state-bar';
 import { SessionService } from '../auth/session.service';
 import { LanguageService } from '../shared/language';
 import { PresenceStore } from './presence-store';
@@ -60,17 +63,31 @@ export type CanvasStatus = 'loading' | 'ready' | 'error';
 
 const CANVAS_NOT_READY = $localize`:@@board.error.canvasNotReady:The canvas is not ready yet.`;
 
+/** What the banner says when the role changed while the board is open (#1076). */
+const ROLE_CHANGED: Record<BoardRole, string> = {
+  owner: $localize`:@@board.notice.role.owner:Your role changed: you are now an owner of this board.`,
+  editor: $localize`:@@board.notice.role.editor:Your role changed: you can now edit this board.`,
+  viewer: $localize`:@@board.notice.role.viewer:Your role changed: you are now a viewer and can no longer edit this board.`,
+};
+
+/** An owner made an editor could edit before: what they lose is Share. */
+const OWNER_NOW_EDITOR = $localize`:@@board.notice.role.ownerToEditor:Your role changed: you are now an editor and can no longer share this board.`;
+
 const PENDING: BoardLookup | { status: 'pending' } = { status: 'pending' };
 
 /** The role is being asked for. */
 const ROLE_PENDING = 'pending';
+/** The role could not be read. */
+const ROLE_FAILED = 'failed';
+/** It is being asked for again after a failure; until the answer the page stays as after the failure. */
+const ROLE_RETRYING = 'retrying';
 
 /** The board page: the top bar and the canvas element below it. */
 /** The longest the router waits for the picture of the card to be drawn when the board is left (#729). */
 const LEAVE_WAIT_MS = 1000;
 
 @Component({
-  imports: [AppBrand, OfflineBar, RouterLink, ShareDialog, TopBar],
+  imports: [AppBrand, OfflineBar, SaveStateBar, RouterLink, ShareDialog, TopBar],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [PresenceStore],
   selector: 'app-board',
@@ -101,6 +118,9 @@ export class Board {
 
   /** Passed to <elysion-canvas> as the `yjs-server-url` attribute; omitted (element uses its own same-origin default) when not set. */
   readonly yjsServerUrl = input<string>();
+
+  /** How far this device's clock is from the server's, for the canvas and the timer in the top bar. */
+  protected readonly clockOffsetMs = inject(ServerClock).offsetMs;
 
   /** The app-wide theme, passed to <elysion-canvas> as its `theme` attribute. */
   readonly theme = this.#themeService.theme;
@@ -144,11 +164,18 @@ export class Board {
   readonly syncStatus = signal<SyncStatus>('connecting');
 
   /** The outage the board is in (#735), from the element's `offline` event; `null` while connected or before the board was loaded. */
-  readonly outage = signal<{ since: number; pending: number } | null>(null);
+  readonly outage = signal<{ since: number; pending: number; stored: boolean } | null>(null);
 
   /** After an outage: how many changes were sent when the connection came back; shown for a few seconds. */
   readonly backSent = signal<number | null>(null);
   #backTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Whether the board's save keeps failing (#1119), from the element's `savestate` event; another board starts without. */
+  readonly saveState = linkedSignal<string, SaveStateNotice>({
+    source: this.boardId,
+    computation: () => null,
+  });
+  #restoredTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** What the BFF says about the board id; `pending` until it answers. */
   readonly #lookup = toSignal(
@@ -177,29 +204,81 @@ export class Board {
     });
   }
 
-  /** The user's role on this board, as the BFF says; `pending` until it answers. */
+  /** The user pressed "Try again" after the role could not be read. */
+  readonly #roleRetry = new Subject<void>();
+
+  /**
+   * The user's role on this board, as the BFF says; `pending` until it answers, `failed` when it could not say.
+   * A retry while one is under way is ignored.
+   */
   readonly #roleLookup = toSignal(
     toObservable(this.boardId).pipe(
       switchMap((id) =>
-        this.#api
-          .myRole(id)
-          .pipe(startWith(ROLE_PENDING as BoardRole | typeof ROLE_PENDING | null)),
+        this.#roleRetry.pipe(
+          startWith(undefined),
+          exhaustMap((_, attempt) =>
+            this.#api.myMembership(id).pipe(
+              catchError(() => of(ROLE_FAILED)),
+              startWith(attempt === 0 ? ROLE_PENDING : ROLE_RETRYING),
+            ),
+          ),
+        ),
       ),
     ),
     { initialValue: ROLE_PENDING },
   );
 
-  /** The user's role, or `null` while it loads and for a room without a board record. */
-  readonly role = computed(() => {
-    const role = this.#roleLookup();
-    return role === ROLE_PENDING ? null : role;
+  /** The role the canvas reported after the lookup (#1076), or `null`; another board starts without it. */
+  readonly #reportedRole = linkedSignal<string, BoardRole | null>({
+    source: () => this.boardId(),
+    computation: () => null,
   });
+
+  /** The membership as the BFF said it, or `null`. */
+  readonly #membership = computed(() => {
+    const lookup = this.#roleLookup();
+    // Anything else is one of the states above: pending, failed or retrying.
+    return typeof lookup === 'string' ? null : lookup;
+  });
+
+  /** The role as the BFF said it, or `null`. */
+  readonly #lookedUpRole = computed(() => this.#membership()?.role ?? null);
+
+  /**
+   * The user's id in the business backend, which the canvas needs to know a mention of them (#1120), or `null` when
+   * the membership does not say it.
+   */
+  readonly memberId = computed(() => this.#membership()?.userId ?? null);
+
+  /**
+   * The user's role, or `null` while it loads, when it could not be read and for a room without a board record. A change
+   * while the board is open comes from the canvas.
+   */
+  readonly role = computed(() =>
+    this.#lookedUpRole() === null ? null : (this.#reportedRole() ?? this.#lookedUpRole()),
+  );
+
+  /** The role could not be read (also while it is being asked for again): the board is not editable. */
+  readonly roleUnreadable = computed(() => {
+    const role = this.#roleLookup();
+    return role === ROLE_FAILED || role === ROLE_RETRYING;
+  });
+
+  /** The role is being asked for again. */
+  readonly roleRetrying = computed(() => this.#roleLookup() === ROLE_RETRYING);
+
+  retryRole(): void {
+    this.#roleRetry.next();
+  }
 
   /** An owner may share the board. */
   readonly canShare = computed(() => this.role() === 'owner');
 
-  /** A viewer sees the board but cannot change it: the canvas is read-only and the top bar hides what changes it. */
-  readonly readOnly = computed(() => this.role() === 'viewer');
+  /**
+   * A viewer sees the board but cannot change it, and neither does anybody whose role could not be read (they may be a
+   * viewer): the canvas is read-only and the top bar hides what changes it.
+   */
+  readonly readOnly = computed(() => this.role() === 'viewer' || this.roleUnreadable());
 
   /** Whether the Share dialog is open. */
   readonly shareOpen = signal(false);
@@ -433,7 +512,7 @@ export class Board {
    */
   protected readonly imagesEnabled = computed(() => isStoredBoardId(this.boardId()));
 
-  /** An image could not be stored or loaded; the canvas has taken an unsaved one off the board again. */
+  /** An image could not be stored or loaded: a refused one is off the board again, one that is not stored yet stays. */
   onFileError(event: Event): void {
     this.notice.set((event as CustomEvent<{ message: string }>).detail.message);
   }
@@ -444,6 +523,22 @@ export class Board {
    */
   onCanvasNotice(event: Event): void {
     this.notice.set((event as CustomEvent<{ message: string }>).detail.message);
+  }
+
+  /**
+   * The realtime service said what the role is (#1076): on every connection and when an owner changes it. A board whose
+   * role the page does not have stays as it is, and the same role again says nothing.
+   */
+  onRole(event: Event): void {
+    const { role } = (event as CustomEvent<{ role: BoardRole }>).detail;
+    const before = this.role();
+    if (before === null || before === role) return;
+    this.#reportedRole.set(role);
+    // Or the dialog would come back by itself when the person is made an owner again.
+    if (role !== 'owner') this.shareOpen.set(false);
+    this.notice.set(
+      before === 'owner' && role === 'editor' ? OWNER_NOW_EDITOR : ROLE_CHANGED[role],
+    );
   }
 
   onCanvasReady(): void {
@@ -487,6 +582,15 @@ export class Board {
     void this.#saveThumbnail();
   }
 
+  /** Closing the tab would lose changes that are neither sent nor stored on this device (#1083): the browser asks first. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    const outage = this.outage();
+    if (!outage || outage.stored || outage.pending === 0) return;
+    event.preventDefault();
+    event.returnValue = true; // browsers that do not look at preventDefault()
+  }
+
   @HostListener('document:visibilitychange')
   protected onVisibilityChange(): void {
     if (document.visibilityState === 'hidden') {
@@ -501,6 +605,10 @@ export class Board {
   onSyncStatus(event: Event): void {
     const { status } = (event as CustomEvent<{ status: SyncStatus }>).detail;
     this.syncStatus.set(status);
+    if (status !== 'connected') {
+      // The offline bar speaks for an outage. The canvas takes its save state back then, which is not a save that worked.
+      this.#setSaveState(null);
+    }
     if (status === 'connected' && this.status() === 'error') {
       // The canvas reports connection failures as `error` and keeps retrying: once it is connected again it is fine.
       this.status.set('ready');
@@ -514,7 +622,8 @@ export class Board {
     this.#backTimer = null;
     if (state.offline && state.since !== null) {
       this.backSent.set(null);
-      this.outage.set({ since: state.since, pending: state.pending });
+      const { since, pending, stored } = state;
+      this.outage.set({ since, pending, stored });
       return;
     }
     const outage = this.outage();
@@ -525,6 +634,23 @@ export class Board {
       this.backSent.set(state.sent);
       this.#backTimer = setTimeout(() => this.backSent.set(null), 6000);
     }
+  }
+
+  /** The canvas reports that the board's save began to fail, or works again (#1091). */
+  onSaveState(event: Event): void {
+    const { failing } = (event as CustomEvent<{ failing: boolean }>).detail;
+    if (failing) {
+      this.#setSaveState('failing');
+    } else if (this.saveState() === 'failing') {
+      this.#setSaveState('restored');
+      this.#restoredTimer = setTimeout(() => this.saveState.set(null), 6000);
+    }
+  }
+
+  #setSaveState(state: SaveStateNotice): void {
+    if (this.#restoredTimer !== null) clearTimeout(this.#restoredTimer);
+    this.#restoredTimer = null;
+    this.saveState.set(state);
   }
 
   /** "Download a copy" in the offline bar: the board as an .excalidraw file, like the Export menu makes it. */

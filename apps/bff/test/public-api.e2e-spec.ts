@@ -141,7 +141,7 @@ describe('the public API and its credentials (e2e, ADR 0033, #851)', () => {
     });
 
     it('is a 502 when the backend cannot be reached', async () => {
-      await upstream.stop();
+      upstream.becomeUnreachable();
 
       await get('/public/v1/me', PAT).expect(502);
     });

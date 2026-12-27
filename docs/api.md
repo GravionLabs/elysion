@@ -3,7 +3,7 @@
 Elysion has a versioned API for scripts and integrations at `/public/v1` ([ADR 0033](adr/0033-public-api-tokens-and-webhooks.md)). It is
 not the API the browser uses (`/api`): it has its own route at the edge, without CORS, a rate limit per token (600 requests a minute) and a
 body limit of 1 MiB. This page says how to get a token and make the first call, and what the API has; every route, with its scope, its
-parameters and an example of each answer, is in the [reference](api/reference.md), made from the OpenAPI 3.1 document
+parameters and an example of each answer, is in the [reference](api/reference.mdx), made from the OpenAPI 3.1 document
 [`openapi.v1.json`](api/openapi.v1.json) that the code generates.
 
 ## The first call
@@ -61,13 +61,15 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Lists** come in pages: `?limit=` (1 to 200, default 50) and `?cursor=`, the `next` of the page before (`null` on the last page). A
   cursor is opaque; one that was not handed out is `400`.
 - **Errors** are problem details (RFC 9457, `application/problem+json`): `{"type":"about:blank","title":"Not Found","status":404}`, with a
-  `detail` where there is more to say and `code: "account-deactivated"` when the token's owner was deactivated.
+  `detail` where there is more to say and `code: "account-deactivated"` when the token's owner was deactivated. A `504` means that no answer came in time: the change may
+  still be made, so read before you repeat it.
 - **Rate limit:** 600 requests a minute per token (`PUBLIC_API_RATE_LIMIT_PER_MINUTE`). Every answer says how many are left
   (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` in seconds, `RateLimit-Policy`); over the limit the answer is `429` with
   `Retry-After`. The edge also limits each client address (1200 a minute) against floods.
 - **Bodies** are JSON of at most 1 MiB (`413` above).
 - **Versioning:** a breaking change is a `/public/v2`; v1 stays for at least six months after it and then answers with `Deprecation` and
-  `Sunset` headers.
+  `Sunset` headers. What else 1.0 may promise to keep compatible is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md)
+  (not accepted yet).
 
 ## Writing elements
 

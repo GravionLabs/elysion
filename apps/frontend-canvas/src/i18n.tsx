@@ -36,6 +36,7 @@ export const en = {
   toolFreedraw: 'Draw',
   toolText: 'Text',
   toolImage: 'Insert image',
+  toolFrame: 'Frame',
   toolEraser: 'Eraser',
   stickyNote: 'Sticky note',
   stickyNoteColor: 'Sticky note color',
@@ -183,6 +184,8 @@ export const en = {
   restoredNotice: (by: string, time: string) => `${by} restored the version of ${time}`,
   // Comments (#733)
   toolComments: 'Comments',
+  toolCommentsOpen: (count: number) =>
+    `Comments, ${count === 1 ? '1 open thread' : `${count} open threads`}`,
   toolCommentsTitle: 'Comments: click an element or a point to comment on it',
   commentsPanel: 'Comments',
   commentsClose: 'Close the comments',
@@ -191,6 +194,9 @@ export const en = {
   commentsNew: 'New comment',
   commentsOpenHeading: (count: number) => `Open (${count})`,
   commentsResolvedHeading: (count: number) => `Resolved (${count})`,
+  commentsMentionsMe: (open: number) => `Mentions me (${open})`,
+  commentsNoMentions: 'No thread mentions you.',
+  commentMentionsYou: 'Mentions you',
   commentOnElement: 'On an element',
   commentOnPoint: 'On a point of the board',
   commentElementGone: 'The element is gone',
@@ -224,6 +230,18 @@ export const en = {
   errorBusy: 'Another import is still open.',
   errorNotReady: 'The canvas is not ready yet.',
   errorNotOnBoard: 'That element is not on the board.',
+  errorNotExcalidraw: 'This is not an Excalidraw file.',
+  errorAgendaFull: (max: number) => `An agenda holds at most ${max} items.`,
+  errorAgendaTitle: 'An agenda item needs a title.',
+  errorTimerDuration: (max: number) =>
+    `A timer must be a number of milliseconds between 1 and ${max}.`,
+  errorTimerExtension: (max: number) =>
+    `An extension must be a number of milliseconds between 1 and ${max}.`,
+  errorVotesPerPerson: (max: number) =>
+    `The votes per person must be a whole number between 1 and ${max}.`,
+  errorImageNotStored: 'The image could not be stored.',
+  errorImageNotLoaded: 'An image could not be loaded.',
+  errorImageWaiting: 'An image is not stored yet. It will be tried again.',
   libraryNotAllowed: 'Only libraries from libraries.excalidraw.com can be added.',
   libraryFailed: 'The library could not be added.',
   imageTypeNotSupported: (name: string) =>
@@ -280,6 +298,7 @@ export const de: Messages = {
   toolFreedraw: 'Zeichnen',
   toolText: 'Text',
   toolImage: 'Bild einfügen',
+  toolFrame: 'Rahmen',
   toolEraser: 'Radierer',
   stickyNote: 'Haftnotiz',
   stickyNoteColor: 'Farbe der Haftnotiz',
@@ -338,6 +357,18 @@ export const de: Messages = {
   errorBusy: 'Ein anderer Import ist noch offen.',
   errorNotReady: 'Der Canvas ist noch nicht bereit.',
   errorNotOnBoard: 'Dieses Element befindet sich nicht auf dem Board.',
+  errorNotExcalidraw: 'Dies ist keine Excalidraw-Datei.',
+  errorAgendaFull: (max: number) => `Eine Agenda fasst höchstens ${max} Punkte.`,
+  errorAgendaTitle: 'Ein Punkt der Agenda braucht einen Titel.',
+  errorTimerDuration: (max: number) =>
+    `Ein Timer muss eine Anzahl Millisekunden zwischen 1 und ${max} haben.`,
+  errorTimerExtension: (max: number) =>
+    `Eine Verlängerung muss eine Anzahl Millisekunden zwischen 1 und ${max} sein.`,
+  errorVotesPerPerson: (max: number) =>
+    `Die Stimmen pro Person müssen eine ganze Zahl zwischen 1 und ${max} sein.`,
+  errorImageNotStored: 'Das Bild konnte nicht gespeichert werden.',
+  errorImageNotLoaded: 'Ein Bild konnte nicht geladen werden.',
+  errorImageWaiting: 'Ein Bild ist noch nicht gespeichert. Es wird erneut versucht.',
   libraryNotAllowed: 'Es können nur Bibliotheken von libraries.excalidraw.com hinzugefügt werden.',
   libraryFailed: 'Die Bibliothek konnte nicht hinzugefügt werden.',
   imageTypeNotSupported: (name: string) =>
@@ -441,6 +472,8 @@ export const de: Messages = {
     `${by} hat die Version vom ${time} wiederhergestellt`,
   // Comments (#733)
   toolComments: 'Kommentare',
+  toolCommentsOpen: (count: number) =>
+    `Kommentare, ${count === 1 ? '1 offener Thread' : `${count} offene Threads`}`,
   toolCommentsTitle: 'Kommentare: Klicke auf ein Element oder eine Stelle, um zu kommentieren',
   commentsPanel: 'Kommentare',
   commentsClose: 'Kommentare schließen',
@@ -450,6 +483,9 @@ export const de: Messages = {
   commentsNew: 'Neuer Kommentar',
   commentsOpenHeading: (count: number) => `Offen (${count})`,
   commentsResolvedHeading: (count: number) => `Erledigt (${count})`,
+  commentsMentionsMe: (open: number) => `Erwähnt mich (${open})`,
+  commentsNoMentions: 'Kein Thread erwähnt dich.',
+  commentMentionsYou: 'Erwähnt dich',
   commentOnElement: 'An einem Element',
   commentOnPoint: 'An einer Stelle des Boards',
   commentElementGone: 'Das Element gibt es nicht mehr',

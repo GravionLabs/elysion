@@ -67,18 +67,19 @@ export class BoardsController {
   /**
    * What the caller may do on a board (`owner`, `editor` or `viewer`), for the shell to decide what to show: Share
    * for owners, a read-only canvas for viewers. 404 without a role, like every board route. Only a hint for the
-   * interface: the backend and the realtime service enforce it.
+   * interface: the backend and the realtime service enforce it. `userId` is the caller's user id in the business
+   * backend, which the shell gives the canvas so it knows the mentions of them (#1120).
    */
   @Get(':id/membership/me')
   async membership(
     @AccessToken() token: string,
     @Param('id', boardId) id: string,
-  ): Promise<{ boardId: string; role: BoardRole }> {
-    const role = await this.backend.getMyRole(token, id);
-    if (role === null) {
+  ): Promise<{ boardId: string; role: BoardRole; userId?: string }> {
+    const membership = await this.backend.getMyMembership(token, id);
+    if (membership === null) {
       throw new NotFoundException();
     }
-    return { boardId: id, role };
+    return { boardId: id, ...membership };
   }
 
   /** The caller opened the board (the overview sorts by it); the backend ignores repeats within minutes. */

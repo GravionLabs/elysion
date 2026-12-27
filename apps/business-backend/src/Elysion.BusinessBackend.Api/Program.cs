@@ -7,6 +7,7 @@ using Elysion.BusinessBackend.Api.Endpoints;
 using Elysion.BusinessBackend.Api.Endpoints.Admin;
 using Elysion.BusinessBackend.Api.Files;
 using Elysion.BusinessBackend.Api.Graph;
+using Elysion.BusinessBackend.Api.Health;
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Logging;
 using Elysion.BusinessBackend.Api.Members;
@@ -63,6 +64,7 @@ builder.Services.AddDbContext<ElysionDbContext>(options =>
 builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<ElysionDbContext>());
 builder.Services.AddScoped<IBoardRepository, BoardRepository>();
 builder.Services.AddScoped<IBoardDocumentRepository, BoardDocumentRepository>();
+builder.Services.AddScoped<IBoardFileRepository, BoardFileRepository>();
 builder.Services.AddScoped<IBoardUserStateRepository, BoardUserStateRepository>();
 builder.Services.AddScoped<IBoardSnapshotRepository, BoardSnapshotRepository>();
 // Versions of a board (ADR 0032): made on request and on realtime saves, expired every night.
@@ -123,6 +125,7 @@ builder.Services.AddScoped<CurrentUserAccessor>();
 builder.Services.AddScoped<ICurrentUser>(services => services.GetRequiredService<CurrentUserAccessor>());
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ReadinessCheck>();
 
 // The realtime service is told about every change of a voting so the other clients see it at once (ADR 0029).
 builder.Services.AddOptions<RealtimeOptions>()
@@ -207,6 +210,7 @@ app.MapBoardDocumentEndpoints();
 app.MapBoardCommentEventEndpoints();
 app.MapBoardAccessEndpoints();
 app.MapBoardFileEndpoints();
+app.MapBoardFileReferenceEndpoints();
 app.MapBoardThumbnailEndpoints();
 app.MapBoardSnapshotEndpoints();
 app.MapBoardElementEndpoints();

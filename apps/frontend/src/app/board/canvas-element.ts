@@ -91,6 +91,8 @@ export interface OfflineState {
   since: number | null;
   /** The changes made on this device during the outage. */
   pending: number;
+  /** Whether the canvas keeps them on the device, so that they survive closing the tab. */
+  stored: boolean;
   /** In the report that ends an outage: how many changes were pending when the connection came back. */
   sent: number;
 }
@@ -152,6 +154,11 @@ export type CanvasElement = HTMLElement & {
    * growing delay. A property, not an attribute: a token lives for about a minute.
    */
   tokenProvider?: () => Promise<string | null>;
+  /**
+   * How far this device's clock is from the server's, in milliseconds (`ServerClock`): the canvas counts the shared timer
+   * and the agenda on `Date.now() + clockOffsetMs`. A property, 0 by default.
+   */
+  clockOffsetMs?: number;
   /**
    * Where the bytes of the board's images are kept (`put` and `get` through the BFF, #702): the canvas uploads an image
    * when it is inserted, shares a reference in the board's document and loads the others' images with `get`. A property,

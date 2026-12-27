@@ -197,6 +197,565 @@ spec:
       app.kubernetes.io/component: realtime
 
 ---
+# Source: elysion/templates/grafana-dashboard.yaml
+# The dashboard of the compose stack as a ConfigMap that Grafana's sidecar loads (docs/operations.md). infra/observability/dashboard.json
+# is the source; files/observability/dashboard.json is its copy (a test in .github/scripts compares them).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: elysion-dashboard
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    "grafana_dashboard": "1"
+data:
+  elysion.json: |-
+    {
+      "title": "Elysion",
+      "uid": "elysion-overview",
+      "schemaVersion": 39,
+      "version": 1,
+      "editable": true,
+      "refresh": "30s",
+      "time": {
+        "from": "now-3h",
+        "to": "now"
+      },
+      "tags": ["elysion"],
+      "templating": {
+        "list": [
+          {
+            "name": "datasource",
+            "label": "Data source",
+            "type": "datasource",
+            "query": "prometheus",
+            "current": {},
+            "hide": 0
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Services up",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "up{job=~\"traefik|bff|realtime|business-backend\"}",
+              "legendFormat": "{{job}}"
+            }
+          ],
+          "description": "1 = the last scrape worked. Alert ServiceDown."
+        },
+        {
+          "id": 2,
+          "title": "Last good backup (age)",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "time() - elysion_backup_last_success_timestamp_seconds",
+              "legendFormat": "age"
+            }
+          ],
+          "description": "Alert BackupTooOld fires at 36 hours. Empty when the backup service does not run."
+        },
+        {
+          "id": 3,
+          "title": "Open alerts",
+          "type": "stat",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 0,
+            "w": 8,
+            "h": 6
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(ALERTS{alertstate=\"firing\"}) or vector(0)",
+              "legendFormat": "firing"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "BFF requests per second, by status",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (status_code) (rate(elysion_bff_http_requests_total[5m]))",
+              "legendFormat": "{{status_code}}"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "BFF 5xx share",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 6,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(elysion_bff_http_requests_total{status_code=~\"5..\"}[5m])) / sum(rate(elysion_bff_http_requests_total[5m]))",
+              "legendFormat": "5xx"
+            }
+          ],
+          "description": "Alert BffErrorRateHigh fires at 2 percent."
+        },
+        {
+          "id": 6,
+          "title": "BFF request duration p50 / p95",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 6,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(elysion_bff_http_request_duration_seconds_bucket[5m])))",
+              "legendFormat": "p50"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(elysion_bff_http_request_duration_seconds_bucket[5m])))",
+              "legendFormat": "p95"
+            }
+          ],
+          "description": "Alert BffLatencyHigh fires when p95 is over 1 s."
+        },
+        {
+          "id": 7,
+          "title": "Backend requests per second, by status",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (code) (rate(http_request_duration_seconds_count{job=\"business-backend\"}[5m]))",
+              "legendFormat": "{{code}}"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Backend request duration p95",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 14,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"business-backend\"}[5m])))",
+              "legendFormat": "p95"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "Backend database commands per second",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 14,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (outcome) (rate(elysion_backend_db_commands_total[5m]))",
+              "legendFormat": "{{outcome}}"
+            }
+          ],
+          "description": "Alert DatabaseErrors watches the error outcome."
+        },
+        {
+          "id": 10,
+          "title": "Realtime: connections and rooms",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 22,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(elysion_realtime_websocket_connections)",
+              "legendFormat": "connections"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(elysion_realtime_rooms)",
+              "legendFormat": "rooms"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "title": "Realtime: saves and failures per minute",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 22,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(elysion_realtime_document_saves_total[5m])) * 60",
+              "legendFormat": "saves"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(elysion_realtime_document_save_failures_total[5m])) * 60",
+              "legendFormat": "failures"
+            }
+          ],
+          "description": "Alert RealtimeSaveFailing fires on any failure."
+        },
+        {
+          "id": 12,
+          "title": "Realtime: saved document size p95",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 22,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(elysion_realtime_document_size_bytes_bucket[15m])))",
+              "legendFormat": "p95"
+            }
+          ],
+          "description": "ADR 0026 limits a document to 8 MiB."
+        },
+        {
+          "id": 13,
+          "title": "Edge: requests per second by service",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 30,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (service) (rate(traefik_service_requests_total[5m]))",
+              "legendFormat": "{{service}}"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "title": "Edge: refused by the auth check (401 share)",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 8,
+            "y": 30,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(elysion_bff_http_requests_total{route=\"/api/auth/verify\",status_code=\"401\"}[5m])) / sum(rate(elysion_bff_http_requests_total{route=\"/api/auth/verify\"}[5m]))",
+              "legendFormat": "401"
+            }
+          ],
+          "description": "Alert AuthRefusalsHigh fires over 50 percent."
+        },
+        {
+          "id": 15,
+          "title": "Realtime tokens refused, by reason",
+          "type": "timeseries",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "x": 16,
+            "y": 30,
+            "w": 8,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (reason) (rate(elysion_bff_realtime_token_refusals_total[5m]))",
+              "legendFormat": "{{reason}}"
+            }
+          ]
+        }
+      ]
+    }
+
+---
 # Source: elysion/templates/bff.yaml
 apiVersion: v1
 kind: Service
@@ -349,14 +908,25 @@ spec:
                 secretKeyRef:
                   key: WS_TOKEN_SECRET
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
@@ -485,14 +1055,25 @@ spec:
                 secretKeyRef:
                   key: S3_SECRET_KEY
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 90
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
@@ -590,7 +1171,8 @@ spec:
             httpGet: { path: /, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5
@@ -702,14 +1284,25 @@ spec:
                 secretKeyRef:
                   key: INTERNAL_API_SECRET
                   name: elysion-secrets
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           # Readiness and liveness wait for the start-up probe: the business backend migrates the database at start.
           startupProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 2
             failureThreshold: 15
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: { path: /health/ready, port: http }
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:
@@ -1057,6 +1650,97 @@ spec:
     permanent: true
 
 ---
+# Source: elysion/templates/prometheusrule.yaml
+# The alert rules of the compose stack for the Prometheus Operator (docs/operations.md). infra/observability/alerts.yml is the source;
+# files/observability/alerts.yml is its copy (a test in .github/scripts compares them).
+# The job names of the compose stack; the ServiceMonitor gives its targets the same ones (jobLabel), and Traefik is not one of them.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: elysion
+  labels:
+    app.kubernetes.io/name: elysion
+    app.kubernetes.io/instance: elysion
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: elysion-0.1.0
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: elysion
+      rules:
+        - alert: ServiceDown
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#servicedown
+            summary: '{{ $labels.job }} cannot be scraped'
+          expr: up{namespace="elysion",job=~"bff|realtime|business-backend"} == 0
+          for: 2m
+          labels:
+            severity: critical
+        - alert: BffErrorRateHigh
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#bfferrorratehigh
+            summary: More than 2 percent of the BFF requests fail with 5xx
+          expr: |
+            sum(rate(elysion_bff_http_requests_total{status_code=~"5.."}[5m]))
+              / sum(rate(elysion_bff_http_requests_total[5m])) > 0.02
+          for: 5m
+          labels:
+            severity: critical
+        - alert: BffLatencyHigh
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#bfflatencyhigh
+            summary: The 95th percentile of the BFF request duration is over 1 s
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(elysion_bff_http_request_duration_seconds_bucket[5m]))) > 1
+          for: 5m
+          labels:
+            severity: warning
+        - alert: RealtimeSaveFailing
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#realtimesavefailing
+            summary: 'A board could not be saved: its changes exist in memory only'
+          expr: increase(elysion_realtime_document_save_failures_total[10m]) > 0
+          labels:
+            severity: critical
+        - alert: RealtimeConnectionsHigh
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#realtimeconnectionshigh
+            summary: '{{ $labels.instance }} holds more than 1000 WebSocket connections'
+          expr: elysion_realtime_websocket_connections > 1000
+          for: 5m
+          labels:
+            severity: warning
+        - alert: AuthRefusalsHigh
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#authrefusalshigh
+            summary: More than half of the requests the edge checks are refused with 401
+          expr: |
+            sum(rate(elysion_bff_http_requests_total{route="/api/auth/verify", status_code="401"}[5m]))
+              / sum(rate(elysion_bff_http_requests_total{route="/api/auth/verify"}[5m])) > 0.5
+          for: 10m
+          labels:
+            severity: warning
+        - alert: DatabaseErrors
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#databaseerrors
+            summary: The business backend gets errors from Postgres
+          expr: sum(increase(elysion_backend_db_commands_total{outcome="error"}[2m])) > 3
+          for: 2m
+          labels:
+            severity: critical
+        - alert: WebhookOutboxGrowing
+          annotations:
+            runbook: https://github.com/GravionLabs/Elysion/blob/main/docs/operations.md#webhookoutboxgrowing
+            summary: More than 100 webhook deliveries wait, and the outbox keeps growing
+          expr: |
+            max(elysion_webhook_outbox_pending) > 100
+              and max(delta(elysion_webhook_outbox_pending[30m])) > 0
+          for: 30m
+          labels:
+            severity: warning
+
+---
 # Source: elysion/templates/servicemonitor.yaml
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -1069,6 +1753,8 @@ metadata:
     helm.sh/chart: elysion-0.1.0
     release: kube-prometheus-stack
 spec:
+  # The rules and the dashboard select the jobs of the compose stack (bff, ...), not the Service names (<release>-bff).
+  jobLabel: app.kubernetes.io/component
   selector:
     matchLabels:
       app.kubernetes.io/instance: elysion
@@ -1148,6 +1834,14 @@ spec:
               value: https://s3.example
             - name: S3_BUCKET
               value: elysion-files
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: https://otel.example/v1/traces
+            - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: OTEL_EXPORTER_OTLP_HEADERS
+                  name: elysion-secrets
+                  optional: true
           resources:
             requests: { cpu: 100m, memory: 160Mi }
             limits: { memory: 512Mi }

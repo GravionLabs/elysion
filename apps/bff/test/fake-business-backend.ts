@@ -103,6 +103,8 @@ export class FakeBusinessBackend {
   readonly roles = new Map<string, string>();
   /** Answer every `membership/me` call with this status instead (an outage, a rejected token). */
   membershipStatus: number | null = null;
+  /** The caller's user id in `membership/me`; `null` answers without one, as an older backend does. */
+  membershipUserId: string | null = null;
   /** The member list per board id, served by the member routes; a board with no entry has no members (404). */
   readonly members = new Map<
     string,
@@ -178,17 +180,32 @@ export class FakeBusinessBackend {
   /** The last request to a board's webhook route: method, path and parsed body. */
   lastWebhookRequest: { method: string; path: string; body: unknown } | null = null;
   #server: Server | null = null;
+  #unreachable = false;
 
   get url(): string {
     return `http://127.0.0.1:${(this.#server!.address() as AddressInfo).port}`;
   }
 
   async start(): Promise<void> {
+    this.#unreachable = false;
     this.#server = createServer((req, res) => void this.#handle(req, res));
+    this.#server.on('connection', (socket) => {
+      if (this.#unreachable) socket.destroy();
+    });
     await new Promise<void>((resolve) => this.#server!.listen(0, '127.0.0.1', resolve));
   }
 
-  /** Safe to call twice: a test may stop the server itself to simulate an outage. */
+  /**
+   * Simulates an outage: open connections are cut and new ones destroyed. The server stays bound, so
+   * that no other server (the test server of the BFF, on a random port) can get its port until
+   * `stop()`.
+   */
+  becomeUnreachable(): void {
+    this.#unreachable = true;
+    this.#server?.closeAllConnections();
+  }
+
+  /** The clean-up of a test, safe to call twice. To simulate an outage use `becomeUnreachable()`. */
   async stop(): Promise<void> {
     const server = this.#server;
     if (!server) return;
@@ -303,6 +320,8 @@ export class FakeBusinessBackend {
   }
 
   async #handle(req: IncomingMessage, res: import('node:http').ServerResponse): Promise<void> {
+    // The liveness the BFF's readiness asks for: anonymous, and no part of what a test counts as a call.
+    if (req.url === '/health') return void res.end('ok');
     this.requests += 1;
     this.authorizations.push(req.headers.authorization);
     this.requestIds.push(req.headers['x-request-id'] as string | undefined);
@@ -574,7 +593,8 @@ export class FakeBusinessBackend {
     if (membership) {
       if (this.membershipStatus !== null) return send(this.membershipStatus);
       const role = this.roles.get(membership[1]);
-      return role ? send(200, { boardId: membership[1], role }) : send(404);
+      const userId = this.membershipUserId ?? undefined;
+      return role ? send(200, { boardId: membership[1], role, userId }) : send(404);
     }
     if (req.url === '/boards/sample' && req.method === 'POST') {
       const chunks: Buffer[] = [];
@@ -638,6 +658,10 @@ export class FakeBusinessBackend {
     if (req.method === 'GET') return send(200, board);
     if (req.method === 'PATCH') {
       if (name.length < 1 || name.length > 120) return invalid();
+      const expected = body.expected as { name: string; roomId: string | null } | undefined;
+      if (expected && (expected.name !== board!.name || expected.roomId !== board!.roomId)) {
+        return send(412, { detail: 'The board changed since it was read: read it again.' });
+      }
       board!.name = name;
       return send(200, board);
     }

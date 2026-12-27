@@ -31,6 +31,7 @@ import {
 } from './connector';
 import { NO_SELECTION, trackSelection, type SelectionOrder } from './selection-order';
 import { Minimap } from './Minimap';
+import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
 import { SceneStore } from './scene-store';
@@ -66,7 +67,11 @@ import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/t
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
 import type { FileStore } from './yjs/files.js';
-import { YjsWebsocketClient, type YjsConnectionStatus } from './yjs/YjsWebsocketClient.js';
+import {
+  YjsWebsocketClient,
+  type BoardRole,
+  type YjsConnectionStatus,
+} from './yjs/YjsWebsocketClient.js';
 import { OfflineWork, type OfflineState } from './yjs/offline-work.js';
 import { createSessionIdentity, withHostIdentity } from './presence/identity';
 import type { PresentUser } from './presence/collaborators';
@@ -124,6 +129,7 @@ import {
   ensureComments,
   knownNames,
   type MentionNames,
+  mentionsPerson,
   observeComments,
   readThreads,
   setResolved,
@@ -228,6 +234,8 @@ export interface CanvasAppProps {
    * loaded, since when, how many changes this device holds that the board does not, and, once it is back, how many were sent.
    */
   onOfflineChange?: (state: OfflineState) => void;
+  /** The realtime service began or stopped failing to save the board (#1091); only on a change. */
+  onSaveStateChange?: (failing: boolean) => void;
   /**
    * The user switched the theme inside the canvas (Excalidraw's own toggle). Not called when the host
    * sets `theme` or the system preference changes: the host already knows about those.
@@ -262,6 +270,11 @@ export interface CanvasAppProps {
   onError?: (error: Error) => void;
   /** Something the person should be told that is not a failure of the board: the board is full, a change was too large, a library was refused. */
   onNotice?: (message: string) => void;
+  /**
+   * The realtime service said what this person's role is (#1076): after every (re)connect and when it changes. The host
+   * decides what follows from it, e.g. `readOnly`.
+   */
+  onRoleChange?: (role: BoardRole) => void;
   /** "Open as new board" in the History panel made a board (#847): the host navigates to it. */
   onOpenBoard?: (board: OpenedBoard) => void;
   /**
@@ -269,6 +282,11 @@ export interface CanvasAppProps {
    * URL; see `YjsWebsocketClientOptions.tokenProvider` for what it may return. Without one, no token is sent.
    */
   tokenProvider?: () => Promise<string | null | undefined>;
+  /**
+   * How far this device's clock is from the server's, in milliseconds: the shared timer and the agenda are counted on
+   * `Date.now() + clockOffsetMs`, so that everybody sees the same time left. Everything else stays on the local clock.
+   */
+  clockOffsetMs?: number;
   /**
    * Where the bytes of the board's images are stored (#702): an image is uploaded here when it is inserted, the shared
    * document gets a reference to it, and the other clients load it from here. Without one the images stay on this screen.
@@ -319,6 +337,11 @@ export interface CanvasAppProps {
   userName?: string;
   /** Who this user is (the identity provider's id): what the timer remembers about who started it. A per-tab id when unset. */
   userId?: string;
+  /**
+   * Who this user is to the host's people list (the business backend's user id), which a mention picked from it stores
+   * (#1120). Without one only mentions of `userId` count as mentions of this user.
+   */
+  memberId?: string;
   /** The color of this user's cursor, `#rrggbb`; one picked from the palette when unset or not valid. */
   userColor?: string;
 }
@@ -349,6 +372,7 @@ export function CanvasApp({
   locale = 'en',
   onStatusChange,
   onOfflineChange,
+  onSaveStateChange,
   onThemeChange,
   onControls,
   onLibraryChange,
@@ -360,8 +384,10 @@ export function CanvasApp({
   onCommentsChange,
   onError,
   onNotice,
+  onRoleChange,
   onOpenBoard,
   tokenProvider,
+  clockOffsetMs = 0,
   fileStore,
   votingApi,
   snapshotApi,
@@ -376,6 +402,7 @@ export function CanvasApp({
   userName,
   userId,
   userColor,
+  memberId,
 }: CanvasAppProps) {
   const { t } = createI18n(locale);
   // Read by the callbacks the canvas hands to the host once, which must speak the current language.
@@ -396,6 +423,8 @@ export function CanvasApp({
   // Callbacks are read through refs: the connection below is created once per mount.
   const offlineCallback = useRef(onOfflineChange);
   offlineCallback.current = onOfflineChange;
+  const saveStateCallback = useRef(onSaveStateChange);
+  saveStateCallback.current = onSaveStateChange;
   const statusCallback = useRef(onStatusChange);
   const themeCallback = useRef(onThemeChange);
   statusCallback.current = onStatusChange;
@@ -433,12 +462,18 @@ export function CanvasApp({
   errorCallback.current = onError;
   const noticeCallback = useRef(onNotice);
   noticeCallback.current = onNotice;
+  const roleCallback = useRef(onRoleChange);
+  roleCallback.current = onRoleChange;
   const openBoardCallback = useRef(onOpenBoard);
   openBoardCallback.current = onOpenBoard;
   const localeRef = useRef(locale);
   localeRef.current = locale;
   const tokenProviderRef = useRef(tokenProvider);
   tokenProviderRef.current = tokenProvider;
+  const clockOffsetRef = useRef(clockOffsetMs);
+  clockOffsetRef.current = clockOffsetMs;
+  /** The server's time as far as the host knows it: what the timer and the agenda are counted on. */
+  const serverNow = () => Date.now() + clockOffsetRef.current;
   const fileStoreRef = useRef(fileStore);
   fileStoreRef.current = fileStore;
   const snapshotApiRef = useRef(snapshotApi);
@@ -452,6 +487,9 @@ export function CanvasApp({
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
+  // The connection and the offline store of the current document, for what runs outside the effect that makes them.
+  const connectionRef = useRef<YjsWebsocketClient | null>(null);
+  const offlineWorkRef = useRef<OfflineWork | null>(null);
   // The same API as a state: the library hook below has to run again when the canvas is there.
   const [excalidrawApi, setExcalidrawApi] = useState<ExcalidrawImperativeAPI | null>(null);
   // The user's library (library-store.ts): loaded when the canvas is there, and the library the user chose on the library site
@@ -541,6 +579,10 @@ export function CanvasApp({
   const [pendingAnchor, setPendingAnchor] = useState<CommentAnchor | null>(null);
   const [activeThread, setActiveThread] = useState<string | null>(null);
   const [directory, setDirectory] = useState<readonly Person[]>([]);
+  // The filter on the threads that mention the person (#1120): off when the panel opens, not stored. `openedThread` is the
+  // thread a marker opened (or a new comment), which the filter never hides.
+  const [mentionsOnly, setMentionsOnly] = useState(false);
+  const [openedThread, setOpenedThread] = useState<string | null>(null);
   // Who this tab is, made once: a re-render must not make a new collaborator.
   const identityRef = useRef(createSessionIdentity());
   const identity = withHostIdentity(identityRef.current, userName, userColor, userId);
@@ -682,13 +724,23 @@ export function CanvasApp({
         setVoting(snapshot);
         votingCallback.current?.(snapshot.view);
       },
-      messages: () => ({ notReady: tRef.current.errorNotReady }),
+      messages: () => ({
+        notReady: tRef.current.errorNotReady,
+        votesPerPerson: tRef.current.errorVotesPerPerson,
+      }),
     });
     votingControllerRef.current = votingSync;
     const sceneUnsubscribe = sceneStoreRef.current.subscribe(() => votingSync.check());
     const binding = new ExcalidrawYjsBinding(doc, {
       fileStore: () => fileStoreRef.current,
       onError: (error) => fileErrorCallback.current?.(error),
+      messages: () => ({
+        imageNotStored: tRef.current.errorImageNotStored,
+        imageNotLoaded: tRef.current.errorImageNotLoaded,
+        imageWaiting: tRef.current.errorImageWaiting,
+      }),
+      // The browser may know before the socket does that the network is gone.
+      isConnected: () => navigator.onLine && (connectionRef.current?.isSynced ?? false),
       maxElements: () => maxElementsRef.current,
       onLimit: () => noticeCallback.current?.(tRef.current.boardFull),
     });
@@ -712,11 +764,14 @@ export function CanvasApp({
       serverOrigin: () => connection.client,
       canWrite: () => !readOnlyRef.current,
       onChange: (state) => offlineCallback.current?.(state),
+      onSaveFailingChange: (failing) => saveStateCallback.current?.(failing),
       onDiscarded: () => noticeCallback.current?.(tRef.current.offlineDiscarded),
     });
+    offlineWorkRef.current = offlineWork;
     const client = new YjsWebsocketClient(url.toString(), doc, {
       onSynced: () => {
         void offlineWork.synced(connection.client?.generation ?? '');
+        binding.synced();
         syncedCallback.current?.();
         // Before following starts, so that a follower's view of the target is not overwritten.
         if (!openFitted.current && apiRef.current) {
@@ -772,6 +827,8 @@ export function CanvasApp({
         });
         noticeCallback.current?.(tRef.current.restoredNotice(by, time));
       },
+      onRole: (role) => roleCallback.current?.(role),
+      onSaveState: (failing) => offlineWork.saveFailing(failing),
       onUpdateTooLarge: () => noticeCallback.current?.(tRef.current.updateTooLarge),
       onStatusChange: (status) => {
         statusCallback.current?.(status);
@@ -793,6 +850,7 @@ export function CanvasApp({
     });
 
     connection.client = client;
+    connectionRef.current = client;
 
     const presence = new PresenceSync(
       client.awareness,
@@ -850,6 +908,8 @@ export function CanvasApp({
       presence.destroy();
       presenceRef.current = null;
       client.destroy();
+      connectionRef.current = null;
+      offlineWorkRef.current = null;
       offlineWork.destroy();
       binding.destroy();
       bindingRef.current = null;
@@ -865,6 +925,15 @@ export function CanvasApp({
     allVotedRef.current?.check();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, readOnly, voting]);
+
+  // A canvas that becomes writable after its first sync (the role was read late) does now what a writer does on a sync:
+  // brings back the work kept on the device (#735) and makes the map of the comments. The map only while the board is
+  // synced: one made during an outage can replace a map others commented on meanwhile; the next sync makes it.
+  useEffect(() => {
+    if (readOnly || connectionRef.current?.generation === undefined) return;
+    void offlineWorkRef.current?.writable();
+    if (docRef.current && connectionRef.current.isSynced) ensureComments(docRef.current);
+  }, [readOnly]);
 
   // A switch of the theme (the host's attribute, the system, Excalidraw's own toggle) maps the sticky notes of the scene again.
   useEffect(() => {
@@ -896,7 +965,7 @@ export function CanvasApp({
       run(doc);
       return Promise.resolve();
     } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      return Promise.reject(localized(error, tRef.current));
     }
   };
 
@@ -943,6 +1012,7 @@ export function CanvasApp({
     const anchor = pendingAnchor;
     if (!anchor) throw new Error(tRef.current.errorNotReady);
     const id = addThread(commentDoc(), anchor, text, commentAuthor(), Date.now(), names);
+    setOpenedThread(id);
     setPendingAnchor(null);
     setActiveThread(id);
   };
@@ -966,6 +1036,8 @@ export function CanvasApp({
   const openComments = (threadId: string | null) => {
     setHistoryOpen(false); // the panels sit on the right edge
     setAgendaOpen(false);
+    if (!commentsOpen) setMentionsOnly(false);
+    setOpenedThread(threadId);
     setCommentsOpen(true);
     setActiveThread(threadId);
     setPlacing(threadId === null);
@@ -1080,9 +1152,13 @@ export function CanvasApp({
   const changeAgendaItems = (change: (items: AgendaItem[]) => AgendaItem[]) =>
     agendaCommand((doc) => void changeAgenda(doc, change));
   const startAgendaItem = (id: string) =>
-    agendaCommand((doc) => bringToFrame(doc, runItem(doc, id, timerStarter())?.frameId ?? null));
+    agendaCommand((doc) =>
+      bringToFrame(doc, runItem(doc, id, timerStarter(), serverNow())?.frameId ?? null),
+    );
   const nextAgendaItem = () =>
-    agendaCommand((doc) => bringToFrame(doc, runNext(doc, timerStarter())?.frameId ?? null));
+    agendaCommand((doc) =>
+      bringToFrame(doc, runNext(doc, timerStarter(), serverNow())?.frameId ?? null),
+    );
 
   const describeAnchorRef = useRef(describeAnchor);
   describeAnchorRef.current = describeAnchor;
@@ -1107,6 +1183,13 @@ export function CanvasApp({
       panTo(thread.anchor);
     }
   };
+  // The filter turns off when it would hide the thread that was opened.
+  useEffect(() => {
+    if (!mentionsOnly || !openedThread) return;
+    const thread = threads.find((candidate) => candidate.id === openedThread);
+    const ids = [userId ?? identityNow.current.id, ...(memberId ? [memberId] : [])];
+    if (thread && !mentionsPerson(thread, ids)) setMentionsOnly(false);
+  }, [mentionsOnly, openedThread, threads, userId, memberId]);
   // Escape leaves the tool.
   useEffect(() => {
     if (!placing) return;
@@ -1485,7 +1568,7 @@ export function CanvasApp({
                       ? buildAgendaPage(
                           docRef.current ? readAgenda(docRef.current) : [],
                           tRef.current,
-                          Date.now(),
+                          serverNow(),
                         )
                       : null,
                     plan: agendaForFile(docRef.current ? readAgenda(docRef.current) : []),
@@ -1494,7 +1577,9 @@ export function CanvasApp({
               exportThumbnail: () => exportThumbnail(api),
               importFile: async (file) => {
                 if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
-                const count = await importFile(api, file);
+                const count = await importFile(api, file).catch((error: unknown) => {
+                  throw localized(error, tRef.current);
+                });
                 // A file that carries an agenda (a template, #849) brings it as a plan to start from; one without leaves it.
                 const plan = agendaFromFile(await file.text());
                 const doc = docRef.current;
@@ -1522,17 +1607,24 @@ export function CanvasApp({
               insertFile: (file) =>
                 readOnlyRef.current
                   ? Promise.reject(new Error(tRef.current.errorReadOnly))
-                  : insertFile(api, file),
+                  : insertFile(api, file).catch((error: unknown) => {
+                      throw localized(error, tRef.current);
+                    }),
               startTimer: (durationMs) =>
                 timerCommand((doc) =>
-                  startTimer(doc, durationMs, {
-                    id: userIdRef.current ?? identityNow.current.id,
-                    name: identityNow.current.name,
-                  }),
+                  startTimer(
+                    doc,
+                    durationMs,
+                    {
+                      id: userIdRef.current ?? identityNow.current.id,
+                      name: identityNow.current.name,
+                    },
+                    serverNow(),
+                  ),
                 ),
-              pauseTimer: () => timerCommand((doc) => pauseTimer(doc)),
-              resumeTimer: () => timerCommand((doc) => resumeTimer(doc)),
-              extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms)),
+              pauseTimer: () => timerCommand((doc) => pauseTimer(doc, serverNow())),
+              resumeTimer: () => timerCommand((doc) => resumeTimer(doc, serverNow())),
+              extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms, serverNow())),
               stopTimer: () => timerCommand((doc) => stopTimer(doc)),
               startVoting: (options) => votingCommand((controller) => controller.start(options)),
               endVoting: () => votingCommand((controller) => controller.end()),
@@ -1692,6 +1784,12 @@ export function CanvasApp({
           <CommentPanel
             threads={threads}
             me={commentAuthor()}
+            memberId={memberId}
+            mentionsOnly={mentionsOnly}
+            onMentionsOnly={(on) => {
+              setOpenedThread(null); // narrowing the list is the person's choice, also over the thread they opened
+              setMentionsOnly(on);
+            }}
             moderate={canModerate}
             pending={pendingAnchor}
             activeId={activeThread}
@@ -1728,6 +1826,7 @@ export function CanvasApp({
           <AgendaPanel
             items={agenda}
             timer={timerState}
+            clockOffsetMs={clockOffsetMs}
             readOnly={readOnly}
             frames={frames.frames}
             selectedFrame={frames.selected}
@@ -1747,6 +1846,7 @@ export function CanvasApp({
           onConnect={canConnect && !readOnly ? connectSelection : undefined}
           onComments={toggleComments}
           commentsOpen={commentsOpen}
+          openThreads={countThreads(threads).unresolved}
           onZoom={onZoom}
           zoomPercent={zoomPercent}
           onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}

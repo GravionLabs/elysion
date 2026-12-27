@@ -43,7 +43,7 @@ Under `/api`, the prefix the gateway routes to the BFF. Backed by the business b
 
 A board is `{ id, name, createdAt, path }`: the backend's fields plus `path`, the frontend route that opens it (`/board/:id`).
 
-Errors: an id that is not a UUID is a `404` without a call to the backend; a body without a string `name` is a `400`; a name the backend rejects (blank, over 120 characters) stays a `400` with the backend's message; an unknown board stays `404`; an unreachable or failing backend is a `502` (`The business backend is not reachable.`), while `/health` stays up.
+Errors: an id that is not a UUID is a `404` without a call to the backend; a body without a string `name` is a `400`; a name the backend rejects (blank, over 120 characters) stays a `400` with the backend's message; an unknown board stays `404`; an unreachable or failing backend is a `502` (`The business backend is not reachable.`), while `/health` stays up. A call that ran out of time is a `504` (`The business backend did not answer in time, so the outcome is not known.`, #1079): the backend may still finish the work. A call of JSON has 5 seconds; a duplicate or "open as new board" and deleting a board (the backend copies or deletes the board's files) have 60 seconds, "Save version" (the backend first waits for the realtime service to save) 15 seconds, a restore and a write of elements 35 seconds, a file 60 seconds. A connection that hangs for a whole call of 5 seconds is a `504` too.
 
 **Board files** (#702): `src/boards/files.controller.ts` pipes the request body to the business backend and the answer back, so a file is never held in memory (`test/files.e2e-spec.ts` shows the backend receiving bytes while the client is still sending). `Content-Type` and `Content-Length` are required (`400`, `411`); a body that announces more than 64 MiB is a `413` without a call; the type, size and count limits are the backend's, whose `413`, `415` and `409` stay as they are. Of the backend's answer only the content type, length, cache and ETag headers and the `nosniff` and CSP headers are passed on.
 
@@ -63,7 +63,7 @@ Even with a thousand boards the list costs about 3 ms more than the cheapest aut
 
 ## Authentication
 
-Every route needs a Keycloak access token (`Authorization: Bearer ...`; [identity.md](identity.md), [ADR 0014](../adr/0014-keycloak-identity-provider.md)) except `GET /health`, which container health checks call without one (`@Public()`). `src/auth/`:
+Every route needs a Keycloak access token (`Authorization: Bearer ...`; [identity.md](identity.md), [ADR 0014](../adr/0014-keycloak-identity-provider.md)) except `GET /health` and `GET /health/ready`, which probes call without one (`@Public()`; liveness and readiness, [operations](../operations.md#health-and-readiness): ready while the business backend's `/health` answers). `src/auth/`:
 
 - `TokenVerifier` (on `jose`) checks signature against the realm's keys, issuer (`OIDC_ISSUER_URL`), audience (`OIDC_AUDIENCE`, `elysion-bff`), expiry (30 s of clock tolerance) and a `sub`; only RS256 is accepted, so a token cannot pick `none` or a weaker algorithm. The keys come from `OIDC_JWKS_URI`, or `<issuer>/protocol/openid-connect/certs`; `jose` caches them and fetches again when a token names an unknown key (rotation). A failure to reach the realm is a server error, not "invalid token". It never calls the business backend.
 - `AuthGuard` is global (`APP_GUARD`): no token or an invalid one is `401` with `WWW-Authenticate: Bearer`; on success `request.auth` holds the token and its claims.
@@ -76,7 +76,7 @@ In tests the verifier is replaced by one that trusts a locally generated key pai
 
 ## Role of the caller
 
-`GET /api/boards/:id/membership/me` → `{ boardId, role }` with `role` `owner`, `editor` or `viewer` (`BoardsController.membership`, from the backend's `membership/me`, lower-cased like the WS token's role); `404` without a role, like every board route. The shell uses it to decide what to show (Share for owners, a read-only canvas for viewers); it is a hint for the interface, the backend and the realtime service enforce the rules.
+`GET /api/boards/:id/membership/me` → `{ boardId, role, userId }` with `role` `owner`, `editor` or `viewer` (`BoardsController.membership`, from the backend's `membership/me`, lower-cased like the WS token's role) and `userId`, the caller's user id in the business backend (left out when the backend does not say it), which the shell gives the canvas so it knows mentions of the caller (#1120); `404` without a role, like every board route. The shell uses it to decide what to show (Share for owners, a read-only canvas for viewers); it is a hint for the interface, the backend and the realtime service enforce the rules.
 
 ## Board members
 
@@ -88,19 +88,19 @@ Rooms group boards ([ADR 0019](../adr/0019-grouping-boards.md), [business-backen
 
 ## WS tokens
 
-`POST /api/realtime/token` (`src/realtime/`, body `{ "boardId": "<uuid>" }`, answer `{ token, expiresAt }`, [identity.md](identity.md)) mints the board-scoped credential for the realtime service: the caller's role on the board is looked up with their own token (`BusinessBackendClient.getMyRole`, the backend's `membership/me`), no role is `403`, a missing `boardId` is `400`, a backend failure `502`. `WsTokenService` signs HS256 with `WS_TOKEN_SECRET` for `WS_TOKEN_TTL_SECONDS` (60); claims are `sub`, `boardId`, `role`, `iss: elysion-bff`, `aud: elysion-realtime`, `iat`, `exp`, typed by `@elysion/shared-types`. Renewal is the client's business: it asks again on every (re)connect (#312).
+`POST /api/realtime/token` (`src/realtime/`, body `{ "boardId": "<uuid>" }`, answer `{ token, expiresAt, serverTime }`, [identity.md](identity.md); `serverTime` is the BFF's time in epoch milliseconds when the answer is made, from which the shell corrects the shared timer) mints the board-scoped credential for the realtime service: the caller's role on the board is looked up with their own token (`BusinessBackendClient.getMyRole`, the backend's `membership/me`), no role is `403`, a missing `boardId` is `400`, a backend failure `502` (one that does not answer in time `504`). `WsTokenService` signs HS256 with `WS_TOKEN_SECRET` for `WS_TOKEN_TTL_SECONDS` (60); claims are `sub`, `boardId`, `role`, `iss: elysion-bff`, `aud: elysion-realtime`, `iat`, `exp`, typed by `@elysion/shared-types`. Renewal is the client's business: it asks again on every (re)connect (#312).
 
 ## Logging
 
 [ADR 0025](../adr/0025-structured-logging-and-log-viewer.md). `nestjs-pino` with the options of `packages/node-logging` (`@elysion/node-logging`, shared with the realtime service so that both write the same line); `src/logging/logging.module.ts`.
 
 - **Format.** One JSON object per line on stdout (`LOG_FORMAT=json`, the default whenever stdout is not a terminal); readable text through `pino-pretty` in a terminal (`LOG_FORMAT=text`). `LOG_LEVEL` is `trace`, `debug`, `info` (default), `warn`, `error` or `fatal`; both are validated at start like the rest of the configuration.
-- **Fields** (the same in the realtime service and the business backend): `timestamp` (ISO 8601, UTC), `level`, `service` (`elysion-bff`), `requestId`, `message`, `userId` (the token's `sub` and nothing else about the person; set by `AuthGuard` once the token is verified, so the final line of the request has it too), `err` (`type`, `message`, `stack`) on an exception, and `context` (the Nest class that logged). The one line per finished request adds `http`: `method`, `route` (the Express route pattern, `/api/boards/:id`; `unmatched` for a URL no route matches), `status`, `durationMs`. `/health` and `/metrics` log that line at `debug`.
+- **Fields** (the same in the realtime service and the business backend): `timestamp` (ISO 8601, UTC), `level`, `service` (`elysion-bff`), `requestId`, `message`, `userId` (the token's `sub` and nothing else about the person; set by `AuthGuard` once the token is verified, so the final line of the request has it too), `err` (`type`, `message`, `stack`) on an exception, and `context` (the Nest class that logged). The one line per finished request adds `http`: `method`, `route` (the Express route pattern, `/api/boards/:id`; `unmatched` for a URL no route matches), `status`, `durationMs`. `/health`, `/health/ready` and `/metrics` log that line at `debug` (a failed readiness check, `503`, at `error`).
 - **Request id.** The header is `X-Request-Id`. `genReqId` and `requestIdMiddleware` take the value of the request when it matches `^[A-Za-z0-9._-]{8,64}$` and create a UUID otherwise; it is echoed in the response (and exposed to browsers by the edge's CORS middleware), is on every line of the request, and is the _current request id_ of an `AsyncLocalStorage`, which `BusinessBackendClient` sends on every call to the business backend. A value that does not match is replaced and never logged.
 - **Rejected tokens.** `AuthGuard` logs `Access token rejected` at `warn` with `reason` (`expired`, `not_yet_valid`, `wrong_issuer`, `wrong_audience`, `wrong_algorithm`, `invalid_signature`, `malformed`, `missing_claim`, `invalid`), never the token or the library's message.
 - **Never logged:** `Authorization`, `Cookie`, `Set-Cookie`, query strings (`/yjs?token=...` is not a BFF route, but the rule is the same everywhere: the line has the route, not the URL), and secrets. The request line carries no headers at all; `redact` covers `authorization`, `cookie`, `token`, `access_token`, `password` and `secret` up to three levels deep for the day somebody logs an object. `test/logging.e2e-spec.ts` sends marker strings in each place and asserts that none reaches the output.
 - **Start-up lines** of Nest (module initialisation, mapped routes) come through the same logger at `info`.
-- **Traces** (#891). `src/tracing.ts`, the first import of `main.ts`, calls `startTracing` of `@elysion/node-logging/tracing`: OpenTelemetry spans for every request in (`node:http`; named and labelled by the route pattern, `GET /api/boards/:id`) and every call out (`fetch`, so every call to the business backend), the W3C trace context (`traceparent`) of the caller taken over and passed on, so that one request is one trace from Traefik to the business backend. Every span has the attribute `requestId`, the id of the log lines, so the same filter finds both. Exported over OTLP/HTTP (protobuf) to `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, or to `OTEL_EXPORTER_OTLP_ENDPOINT` with `/v1/traces` (headers: `OTEL_EXPORTER_OTLP_TRACES_HEADERS` or `OTEL_EXPORTER_OTLP_HEADERS`), from the environment or `apps/bff/.env`. **Off by default:** without an endpoint nothing is registered, nothing is exported and nothing is logged. A viewer that is down loses spans (a bounded queue, a batch per second), never a request; a value that is no http(s) URL stops the start with a message. `/health` and `/metrics` get no span. **Not in a span**, by the rules above: the URL, its path and query (`url.full`, `url.path`, `url.query`), header values (`user_agent.original`, no captured headers) and the client's address; the span name and `http.route` say what was called.
+- **Traces** (#891). `src/tracing.ts`, the first import of `main.ts`, calls `startTracing` of `@elysion/node-logging/tracing`: OpenTelemetry spans for every request in (`node:http`; named and labelled by the route pattern, `GET /api/boards/:id`) and every call out (`fetch`, so every call to the business backend), the W3C trace context (`traceparent`) of the caller taken over and passed on, so that one request is one trace from Traefik to the business backend. Every span has the attribute `requestId`, the id of the log lines, so the same filter finds both. Exported over OTLP/HTTP (protobuf) to `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, or to `OTEL_EXPORTER_OTLP_ENDPOINT` with `/v1/traces` (headers: `OTEL_EXPORTER_OTLP_TRACES_HEADERS` or `OTEL_EXPORTER_OTLP_HEADERS`), from the environment or `apps/bff/.env`. **Off by default:** without an endpoint nothing is registered, nothing is exported and nothing is logged. A viewer that is down loses spans (a bounded queue, a batch per second), never a request; a value that is no http(s) URL stops the start with a message. `/health`, `/health/ready` and `/metrics` get no span, and neither does a call out to such a path. **Not in a span**, by the rules above: the URL, its path and query (`url.full`, `url.path`, `url.query`), header values (`user_agent.original`, no captured headers) and the client's address; the span name and `http.route` say what was called.
 
 ## Configuration
 
@@ -139,7 +139,7 @@ A `403` of the business backend that carries the problem `code` `account-deactiv
 
 ## Public API
 
-[ADR 0033](../adr/0033-public-api-tokens-and-webhooks.md), [api.md](../api.md), the [reference](../api/reference.md). Routes under
+[ADR 0033](../adr/0033-public-api-tokens-and-webhooks.md), [api.md](../api.md), the [reference](../api/reference.mdx). Routes under
 `/public/v1` on a Traefik router of their own (`public-api`: no CORS, no `forwardAuth`, a rate limit per client address, 1 MiB bodies;
 [gateway.md](gateway.md)). Their controllers (`src/public-api/`) say `@PublicApi()` and each route `@PublicRoute({ scope, ... })`,
 which sets the scope the guard checks (`@RequireScope`, see "Authentication") and the route's OpenAPI description; the guard accepts
@@ -169,7 +169,8 @@ personal access tokens and integration tokens there only.
   not `[A-Za-z0-9_-]{1,128}` is `404` without a call.
 - **Rename** (`PATCH /boards/:id`): `ETag` is the first 27 characters of the base64url SHA-256 of `[id, name, roomId]`, answered by
   `GET`, `POST`, `PATCH` and duplicate. `If-Match` is required (`428` without), `*` or a list that names the current `ETag`; the BFF
-  reads the board, compares, then renames (`412` for an old one). The check and the rename are two backend calls, not one transaction.
+  reads the board, compares (`412` for an old one), then renames. Unless `If-Match` has `*`, the rename carries the name and room that matched as
+  `expected`, and the business backend checks them in the transaction of the write: a board renamed or moved between the two calls is `412` too.
 - **Pagination** (`pagination.ts`): `?limit=` (1 to 200, default 50) and `?cursor=`. The backend answers the whole list; the BFF
   orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id) and the cursor is
   the base64url JSON of the last item's key, so the next page starts after it. A bad `limit` or a cursor that is not one is `400`.
@@ -190,7 +191,7 @@ personal access tokens and integration tokens there only.
   writes it to `docs/api/openapi.v1.json`; `openapi.spec.ts` (part of `pnpm test`, so CI) makes it again and fails when it differs,
   and checks that every route has a scope, examples, problem details for its errors and the rate limit headers. The e2e tests check
   every answer against it (`test/openapi-contract.ts`, Ajv with JSON Schema 2020-12). The documentation site renders it
-  ([reference](../api/reference.md)).
+  ([reference](../api/reference.mdx)).
 - **`/api/access-tokens`** (`AccessTokensController`, a browser route): `GET` (the caller's tokens), `POST { name, scopes, expiresInDays }`
   (`201` with the secret, once; a body of the wrong shape is `400` without a call, the rules are the backend's) and `DELETE :id` (`204`; a
   non-UUID is `404` without a call). `GET /api/admin/access-tokens?query=&page=&pageSize=` and `DELETE /api/admin/access-tokens/:id` pass

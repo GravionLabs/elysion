@@ -39,6 +39,10 @@ export class WsTokenService {
       .setIssuedAt(issuedAt)
       .setExpirationTime(expiresAt)
       .sign(this.secret);
-    return { token, expiresAt: new Date(expiresAt * 1000).toISOString() };
+    return {
+      token,
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+      serverTime: now.getTime(),
+    };
   }
 }

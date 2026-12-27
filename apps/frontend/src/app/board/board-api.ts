@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
-import { catchError, map, of } from 'rxjs';
+import { catchError, defer, map, of, tap, throwError } from 'rxjs';
+import { ServerClock } from './server-clock';
 
 /** A board as the BFF's `/api/boards` returns it. */
 export interface BoardInfo {
@@ -25,6 +26,12 @@ export interface BoardInfo {
 
 /** What the user may do on a board: the shell shows Share to owners and a read-only canvas to viewers. */
 export type BoardRole = 'owner' | 'editor' | 'viewer';
+
+/** What the user is on a board: their role, and who they are to the business backend. */
+export interface Membership {
+  role: BoardRole;
+  userId: string | null;
+}
 
 /** The longest name the business backend accepts. */
 export const MAX_BOARD_NAME_LENGTH = 120;
@@ -51,11 +58,14 @@ export interface RealtimeToken {
   token: string;
   /** When it expires, ISO 8601: it lives for about a minute, so one is fetched for every connection. */
   expiresAt: string;
+  /** The server's time in epoch milliseconds when it answered; missing from an older BFF. */
+  serverTime?: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class BoardApi {
   readonly #http = inject(HttpClient);
+  readonly #serverClock = inject(ServerClock);
 
   /** What is known about this id: the board, that there is none, or that it is not a board id at all. */
   find(id: string): Observable<BoardLookup> {
@@ -83,18 +93,26 @@ export class BoardApi {
   }
 
   /**
-   * The user's role on a board, or `null`: none (a 404, which is also how a board the user may not see looks), an
-   * id that is not a stored board's, or a failing BFF. A hint for what to show; the backend enforces the rules.
+   * The user's role on a board and their user id in the business backend (`null` from a BFF that does not say it, #1120),
+   * or `null`: none (a 404, which is also how a board the user may not see looks) or an
+   * id that is not a stored board's. Any other failure is passed on: the caller must not take it for "no record".
+   * A hint for what to show; the backend enforces the rules.
    */
-  myRole(id: string): Observable<BoardRole | null> {
+  myMembership(id: string): Observable<Membership | null> {
     if (!isStoredBoardId(id)) {
       return of(null);
     }
     return this.#http
-      .get<{ role: BoardRole }>(`/api/boards/${encodeURIComponent(id)}/membership/me`)
+      .get<{ role: BoardRole; userId?: string }>(
+        `/api/boards/${encodeURIComponent(id)}/membership/me`,
+      )
       .pipe(
-        map((membership) => membership.role),
-        catchError(() => of(null)),
+        map(({ role, userId }) => ({ role, userId: userId ?? null })),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === 404
+            ? of(null)
+            : throwError(() => error),
+        ),
       );
   }
 
@@ -103,7 +121,12 @@ export class BoardApi {
    * user who has a role on the board: no role is a 403 (`HttpErrorResponse`), which callers must not retry.
    */
   realtimeToken(boardId: string): Observable<RealtimeToken> {
-    return this.#http.post<RealtimeToken>('/api/realtime/token', { boardId });
+    return defer(() => {
+      const sentAt = Date.now();
+      return this.#http
+        .post<RealtimeToken>('/api/realtime/token', { boardId })
+        .pipe(tap(({ serverTime }) => this.#serverClock.measure(serverTime, sentAt, Date.now())));
+    });
   }
 
   /** All boards, newest first. Fails when the BFF does: the list page has an error state for that. */

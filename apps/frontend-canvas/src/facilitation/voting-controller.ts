@@ -22,7 +22,7 @@ export interface VotingControllerOptions {
   elements: () => readonly VotableElement[];
   onChange: (snapshot: VotingSnapshot) => void;
   /** Words for errors the controller itself makes. */
-  messages: () => { notReady: string };
+  messages: () => { notReady: string; votesPerPerson: (max: number) => string };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -97,9 +97,7 @@ export class VotingController {
   async start(options: StartOptions): Promise<void> {
     const votes = options.votesPerPerson;
     if (!Number.isInteger(votes) || votes < 1 || votes > MAX_VOTES_PER_PERSON) {
-      throw new RangeError(
-        `The votes per person must be a whole number between 1 and ${MAX_VOTES_PER_PERSON}.`,
-      );
+      throw new RangeError(this.#options.messages().votesPerPerson(MAX_VOTES_PER_PERSON));
     }
     const api = this.#api();
     const seq = ++this.#sent;

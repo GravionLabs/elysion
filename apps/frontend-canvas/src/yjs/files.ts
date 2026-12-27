@@ -3,10 +3,23 @@
  * document holds references only (#702). The id is Excalidraw's own file id, a hash of the content.
  */
 export interface FileStore {
-  /** Stores the file under `id`; rejects when the server refuses it (too large, a type that is not allowed, too many files). */
+  /**
+   * Stores the file under `id`; rejects when it is not stored. A rejection that is {@link RetryableFileError} failed for
+   * the moment (no answer, the server is down) and is tried again; any other one is a refusal (too large, a type that is
+   * not allowed, too many files, no right to write), and the image is taken off the board.
+   */
   put(file: Blob, id: string): Promise<void>;
   /** The file stored under `id`; rejects when it cannot be read. */
   get(id: string): Promise<Blob>;
+}
+
+/** An error of {@link FileStore.put} that may pass: the same upload can succeed later. */
+export interface RetryableFileError extends Error {
+  retryable: true;
+}
+
+export function isRetryable(error: unknown): boolean {
+  return (error as Partial<RetryableFileError> | null | undefined)?.retryable === true;
 }
 
 /** What the shared `files` map holds per file id: no bytes, only what Excalidraw needs to know about the file. */

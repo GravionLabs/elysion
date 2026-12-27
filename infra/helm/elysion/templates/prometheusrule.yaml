@@ -1,0 +1,44 @@
+{{- if .Values.monitoring.prometheusRule.enabled }}
+# The alert rules of the compose stack for the Prometheus Operator (docs/operations.md). infra/observability/alerts.yml is the source;
+# files/observability/alerts.yml is its copy (a test in .github/scripts compares them).
+{{- $cfg := .Values.monitoring.prometheusRule }}
+{{- $source := .Files.Get "files/observability/alerts.yml" | fromYaml }}
+{{- if not $source.groups }}
+{{- fail "files/observability/alerts.yml has no rule groups" }}
+{{- end }}
+# The job names of the compose stack; the ServiceMonitor gives its targets the same ones (jobLabel), and Traefik is not one of them.
+{{- $composeJobs := `job=~"traefik|bff|realtime|business-backend"` }}
+{{- $chartJobs := printf `namespace=%q,job=~"bff|realtime|business-backend"` .Release.Namespace }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "elysion.fullname" . }}
+  labels:
+    {{- include "elysion.labels" . | nindent 4 }}
+    {{- with $cfg.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+  {{- range $source.groups }}
+    - name: {{ .name }}
+      rules:
+      {{- range .rules }}
+      {{- /* The backup service and Traefik's metrics are not part of the chart: their rules depend on a value. */}}
+      {{- $skip := or (and (eq .alert "BackupTooOld") (not $cfg.backup)) (and (eq .alert "CertificateExpiresSoon") (not $cfg.traefikJob)) }}
+      {{- if not $skip }}
+      {{- if eq .alert "ServiceDown" }}
+      {{- if not (contains $composeJobs .expr) }}
+      {{- fail "the expression of ServiceDown changed: adjust templates/prometheusrule.yaml" }}
+      {{- end }}
+      {{- $expr := replace $composeJobs $chartJobs .expr }}
+      {{- with $cfg.traefikJob }}
+      {{- $expr = printf "%s or up{job=%q} == 0" $expr . }}
+      {{- end }}
+      {{- $_ := set . "expr" $expr }}
+      {{- end }}
+        {{- toYaml (list .) | nindent 8 }}
+      {{- end }}
+      {{- end }}
+  {{- end }}
+{{- end }}

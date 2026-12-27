@@ -2,66 +2,129 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPOSITORY, repoUrl, rewriteLink } from '../.vitepress/repo-links.mts';
-import { adrItems, adrTitle, titleOf } from '../.vitepress/sidebar.mts';
+import { pageId, routeOf, titleOf } from '../src/lib/pages.mts';
+import {
+  REPOSITORY,
+  remarkRepoLinks,
+  repoFilesOnDisk,
+  repoUrl,
+  siteLink,
+} from '../src/lib/repo-links.mts';
+import { adrItems, adrTitle } from '../src/lib/sidebar.mts';
 
 /** A small repository: docs/ with a page and an excluded folder, an app with a file, a folder of infra. */
 function repository() {
   const root = mkdtempSync(join(tmpdir(), 'elysion-site-'));
-  const docs = join(root, 'docs');
-  for (const folder of ['docs/adr', 'docs/specs', 'docs/brand', 'apps/bff', 'infra/helm']) {
+  for (const folder of [
+    'docs/adr',
+    'docs/specs',
+    'docs/brand',
+    'docs/api',
+    'apps/bff',
+    'infra/helm',
+  ]) {
     mkdirSync(join(root, folder), { recursive: true });
   }
-  writeFileSync(join(docs, 'self-hosting.md'), '# Self-hosting\n');
-  writeFileSync(join(docs, 'specs/bff.md'), '# BFF\n');
-  writeFileSync(join(docs, 'brand/README.md'), '# Brand\n');
+  writeFileSync(join(root, 'docs/self-hosting.md'), '# Self-hosting\n');
+  writeFileSync(join(root, 'docs/index.md'), '# Home\n');
+  writeFileSync(join(root, 'docs/specs/bff.md'), '# BFF\n');
+  writeFileSync(join(root, 'docs/api/reference.mdx'), '# Reference\n');
+  writeFileSync(join(root, 'docs/api/openapi.v1.json'), '{}');
+  writeFileSync(join(root, 'docs/brand/README.md'), '# Brand\n');
   writeFileSync(join(root, 'README.md'), '# Elysion\n');
   writeFileSync(join(root, 'apps/bff/AGENTS.md'), '# BFF agents\n');
-  return { root, docs };
+  return root;
 }
 
-describe('rewriteLink', () => {
-  const { root, docs } = repository();
-  const onSite = (path: string) => !path.startsWith(join(docs, 'brand'));
-  const from = join(docs, 'specs/bff.md');
-  const rewrite = (href: string) => rewriteLink(href, from, root, docs, onSite);
+describe('siteLink', () => {
+  const root = repository();
+  const files = repoFilesOnDisk(root);
+  const link = (href: string, base = '/') => siteLink(href, 'specs/bff.md', files, base);
 
-  it('leaves a link to another document of the site alone', () => {
-    expect(rewrite('../self-hosting.md')).toBe('../self-hosting.md');
-    expect(rewrite('../self-hosting.md#images')).toBe('../self-hosting.md#images');
-    expect(rewrite('./bff.md')).toBe('./bff.md');
+  it('turns a link to another page of the site into its address', () => {
+    expect(link('../self-hosting.md')).toBe('/self-hosting');
+    expect(link('../self-hosting.md#images')).toBe('/self-hosting#images');
+    expect(link('./bff.md')).toBe('/specs/bff');
+    expect(link('../api/reference.mdx')).toBe('/api/reference');
+    expect(link('../index.md')).toBe('/');
   });
 
-  it('leaves addresses, anchors and absolute paths alone', () => {
+  it('puts the base of GitHub Pages before the address of a page', () => {
+    expect(link('../self-hosting.md', '/elysion/')).toBe('/elysion/self-hosting');
+    expect(link('/self-hosting', '/elysion/')).toBe('/elysion/self-hosting');
+    expect(link('/elysion/self-hosting', '/elysion/')).toBe('/elysion/self-hosting');
+  });
+
+  it('serves the OpenAPI document as a file of the site', () => {
+    expect(link('../api/openapi.v1.json', '/elysion/')).toBe('/elysion/api/openapi.v1.json');
+  });
+
+  it('leaves addresses and anchors alone', () => {
     for (const href of [
       'https://example.com/x',
       'mailto:a@b.c',
       '#section',
-      '/self-hosting',
       'http://localhost:4200',
     ]) {
-      expect(rewrite(href)).toBe(href);
+      expect(link(href)).toBe(href);
     }
   });
 
   it('sends a link to a file of the repository outside docs to GitHub, with its anchor', () => {
-    expect(rewrite('../../README.md#what-is-missing')).toBe(
+    expect(link('../../README.md#what-is-missing')).toBe(
       `${REPOSITORY}/blob/main/README.md#what-is-missing`,
     );
-    expect(rewrite('../../apps/bff/AGENTS.md')).toBe(`${REPOSITORY}/blob/main/apps/bff/AGENTS.md`);
+    expect(link('../../apps/bff/AGENTS.md')).toBe(`${REPOSITORY}/blob/main/apps/bff/AGENTS.md`);
   });
 
   it('sends a link to a folder to its tree', () => {
-    expect(rewrite('../../infra/helm')).toBe(`${REPOSITORY}/tree/main/infra/helm`);
+    expect(link('../../infra/helm')).toBe(`${REPOSITORY}/tree/main/infra/helm`);
   });
 
   it('sends a link to a document the site leaves out to GitHub', () => {
-    expect(rewrite('../brand/README.md')).toBe(`${REPOSITORY}/blob/main/docs/brand/README.md`);
+    expect(link('../brand/README.md')).toBe(`${REPOSITORY}/blob/main/docs/brand/README.md`);
   });
 
-  it('leaves a link to something that does not exist, for the dead link check to report', () => {
-    expect(rewrite('../../nowhere/missing.md')).toBe('../../nowhere/missing.md');
-    expect(rewrite('./missing.md')).toBe('./missing.md');
+  it('leaves a link to something that does not exist, for the link check to report', () => {
+    expect(link('../../nowhere/missing.md')).toBe('../../nowhere/missing.md');
+    expect(link('./missing.md')).toBe('./missing.md');
+  });
+});
+
+describe('remarkRepoLinks', () => {
+  it('rewrites the links of a page, drops its first heading and prepares the front matter', () => {
+    const root = repository();
+    const plugin = remarkRepoLinks({ repoRoot: root, base: '/elysion/' });
+    const frontmatter: Record<string, unknown> = {
+      hero: { actions: [{ link: '/self-hosting' }, { link: 'https://example.com' }] },
+    };
+    const tree = {
+      type: 'root',
+      children: [
+        { type: 'heading', depth: 1, children: [] },
+        { type: 'paragraph', children: [{ type: 'link', url: '../self-hosting.md' }] },
+      ],
+    };
+
+    plugin(tree, { path: join(root, 'docs/specs/bff.md'), data: { astro: { frontmatter } } });
+
+    expect(tree.children).toHaveLength(1);
+    expect((tree.children[0] as { children: { url: string }[] }).children[0]?.url).toBe(
+      '/elysion/self-hosting',
+    );
+    expect(frontmatter['slug']).toBe('specs/bff');
+    expect(frontmatter['hero']).toEqual({
+      actions: [{ link: '/elysion/self-hosting' }, { link: 'https://example.com' }],
+    });
+  });
+
+  it('leaves a file outside docs alone', () => {
+    const plugin = remarkRepoLinks({ repoRoot: repository(), base: '/' });
+    const tree = { type: 'root', children: [{ type: 'heading', depth: 1, children: [] }] };
+
+    plugin(tree, { path: '/elsewhere/page.md' });
+
+    expect(tree.children).toHaveLength(1);
   });
 });
 
@@ -72,12 +135,21 @@ describe('repoUrl', () => {
   });
 });
 
-describe('the sidebar', () => {
-  it('takes the title of a document from its first heading', () => {
-    expect(titleOf('text\n# The title\n## Not this', 'file.md')).toBe('The title');
-    expect(titleOf('no heading', 'file.md')).toBe('file.md');
+describe('the pages', () => {
+  it('has the address of each file', () => {
+    expect(pageId('specs/bff.md')).toBe('specs/bff');
+    expect(pageId('api/reference.mdx')).toBe('api/reference');
+    expect(routeOf('index.md')).toBe('/');
+    expect(routeOf('user-guide.de.md')).toBe('/user-guide.de');
   });
 
+  it('takes the title of a page from its first heading', () => {
+    expect(titleOf('text\n# The `title`\n## Not this')).toBe('The title');
+    expect(titleOf('no heading')).toBeUndefined();
+  });
+});
+
+describe('the sidebar', () => {
   it('shortens the title of an ADR', () => {
     expect(adrTitle('ADR 0019: How boards are grouped')).toBe('0019 How boards are grouped');
     expect(adrTitle('Something else')).toBe('Something else');

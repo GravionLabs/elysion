@@ -40,9 +40,11 @@ public static class FileTypes
         return null;
     }
 
+    public const int MaxFileIdLength = 64;
+
     /// <summary>The id Excalidraw gives a file (a content hash); anything made of these characters, 8 to 64 long, is accepted.</summary>
     public static bool IsValidFileId(string id) =>
-        id.Length is >= 8 and <= 64 && id.All(c =>
+        id.Length is >= 8 and <= MaxFileIdLength && id.All(c =>
             c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '-' or '_');
 
     public static string Prefix(Guid boardId) => $"boards/{boardId}/";

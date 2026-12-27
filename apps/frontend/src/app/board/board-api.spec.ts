@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import type { BoardInfo } from './board-api';
 import { BoardApi } from './board-api';
+import { ServerClock } from './server-clock';
 
 const id = '0197a8d2-1c3e-7a10-8000-000000000001';
 const board: BoardInfo = {
@@ -113,32 +114,45 @@ describe('BoardApi', () => {
     await expect(result).rejects.toMatchObject({ status: 404 });
   });
 
-  describe('myRole', () => {
+  describe('myMembership', () => {
     it("asks the BFF for the user's role on a stored board", async () => {
-      const result = firstValueFrom(api.myRole(id));
+      const result = firstValueFrom(api.myMembership(id));
 
       const request = http.expectOne(`/api/boards/${id}/membership/me`);
       expect(request.request.method).toBe('GET');
-      request.flush({ boardId: id, role: 'viewer' });
+      request.flush({ boardId: id, role: 'viewer', userId: 'm-1' });
 
-      expect(await result).toBe('viewer');
+      expect(await result).toEqual({ role: 'viewer', userId: 'm-1' });
     });
 
-    it("is null without a role (404), when the BFF fails, and for an id that is no stored board's", async () => {
-      const none = firstValueFrom(api.myRole(id));
+    it('has no user id when the BFF does not say it', async () => {
+      const result = firstValueFrom(api.myMembership(id));
+      http.expectOne(`/api/boards/${id}/membership/me`).flush({ boardId: id, role: 'editor' });
+
+      expect(await result).toEqual({ role: 'editor', userId: null });
+    });
+
+    it("is null without a role (404) and for an id that is no stored board's", async () => {
+      const none = firstValueFrom(api.myMembership(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 404, statusText: 'Not Found' });
       expect(await none).toBeNull();
 
-      const failing = firstValueFrom(api.myRole(id));
+      expect(await firstValueFrom(api.myMembership('default'))).toBeNull();
+      http.expectNone('/api/boards/default/membership/me');
+    });
+
+    it('fails when the BFF does, or cannot be reached', async () => {
+      const failing = firstValueFrom(api.myMembership(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 502, statusText: 'Bad Gateway' });
-      expect(await failing).toBeNull();
+      await expect(failing).rejects.toMatchObject({ status: 502 });
 
-      expect(await firstValueFrom(api.myRole('default'))).toBeNull();
-      http.expectNone('/api/boards/default/membership/me');
+      const offline = firstValueFrom(api.myMembership(id));
+      http.expectOne(`/api/boards/${id}/membership/me`).error(new ProgressEvent('error'));
+      await expect(offline).rejects.toMatchObject({ status: 0 });
     });
   });
 
@@ -152,6 +166,17 @@ describe('BoardApi', () => {
       request.flush({ token: 'abc', expiresAt: '2026-10-05T12:01:00Z' });
 
       expect(await result).toEqual({ token: 'abc', expiresAt: '2026-10-05T12:01:00Z' });
+    });
+
+    it('works out from the answer how far this clock is from the server one', async () => {
+      const result = firstValueFrom(api.realtimeToken(id));
+      http
+        .expectOne('/api/realtime/token')
+        .flush({ token: 'abc', expiresAt: 'x', serverTime: Date.now() + 30_000 });
+      await result;
+
+      const offset = TestBed.inject(ServerClock).offsetMs();
+      expect(Math.abs(offset - 30_000)).toBeLessThan(1000);
     });
 
     it('does not hide a refusal: a 403 means no role on the board', async () => {

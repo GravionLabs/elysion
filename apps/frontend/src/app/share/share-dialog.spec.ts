@@ -104,6 +104,29 @@ describe('ShareDialog', () => {
     expect(document.activeElement).toBe(el().querySelector('app-typeahead input'));
   });
 
+  it('keeps Tab and Shift+Tab inside, also when the focus has fallen to the page', async () => {
+    await open();
+    document.body.appendChild(el());
+    const dialog = el().querySelector('[role="dialog"]')!;
+    const close = el().querySelector('.close') as HTMLElement;
+    const tab = (shiftKey = false) =>
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+      );
+
+    close.focus();
+    tab(true);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(close);
+    tab();
+    expect(document.activeElement).toBe(close);
+
+    close.blur();
+    tab();
+    expect(document.activeElement).toBe(close);
+    el().remove();
+  });
+
   it('gives the focus back to the button that opened it when it is gone', async () => {
     await open();
     fixture.destroy();

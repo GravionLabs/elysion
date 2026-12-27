@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { inlineCode, referenceOf, slug } from '../.vitepress/theme/openapi.mts';
+import { inlineCode, referenceOf, slug } from '../src/lib/openapi.mts';
 
 describe('referenceOf', () => {
   it('groups the operations by tag with their scope, parameters, body and examples', () => {

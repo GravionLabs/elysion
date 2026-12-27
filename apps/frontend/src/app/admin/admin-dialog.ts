@@ -7,11 +7,9 @@ import {
   input,
   output,
 } from '@angular/core';
+import { keepFocusInside, tabbable } from '../shared/focus-trap';
 
 let nextId = 0;
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * A modal panel of the admin pages (the detail of a person or a group, a confirmation): a dialog with a heading, focus that goes
@@ -41,7 +39,7 @@ export class AdminDialog {
     // The focus goes in once the content is there: to the first field or button after the close button.
     queueMicrotask(() => {
       const panel = this.#panel();
-      const first = panel?.querySelectorAll<HTMLElement>(FOCUSABLE)[1] ?? panel;
+      const first = (panel && tabbable(panel)[1]) ?? panel;
       first?.focus();
     });
   }
@@ -54,30 +52,22 @@ export class AdminDialog {
   // the focus falls to the page, and Escape would no longer reach the dialog. Only the topmost dialog closes.
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    const dialogs = document.querySelectorAll('app-admin-dialog');
-    if (dialogs[dialogs.length - 1] === this.#host.nativeElement) {
+    if (this.#isTopmost()) {
       this.closed.emit();
     }
   }
 
-  // `keydown.tab` would not match Shift+Tab, so all keys come here.
-  @HostListener('keydown', ['$event'])
-  protected keepFocusInside(event: KeyboardEvent): void {
-    if (event.key !== 'Tab') return;
+  #isTopmost(): boolean {
+    const dialogs = document.querySelectorAll('app-admin-dialog');
+    return dialogs[dialogs.length - 1] === this.#host.nativeElement;
+  }
+
+  // `keydown.tab` would not match Shift+Tab, so all keys come here. On the document for the same reason as Escape.
+  @HostListener('document:keydown', ['$event'])
+  protected trapFocus(event: KeyboardEvent): void {
     const panel = this.#panel();
-    if (!panel) return;
-    const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    const shift = event.shiftKey;
-    const active = document.activeElement;
-    if (shift && (active === first || active === panel)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!shift && active === last) {
-      event.preventDefault();
-      first.focus();
+    if (panel && this.#isTopmost()) {
+      keepFocusInside(event, panel);
     }
   }
 }

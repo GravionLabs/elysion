@@ -15,9 +15,9 @@
         <note category="location">src/app/admin/admin-audit.html:3,7</note>
       </notes>
       <segment>
-        <source> Who gave or took away access, newest first. An entry holds ids, roles and counts, never what is on a board.
+        <source> Who gave or took away access, newest first. An entry holds ids, names, roles and counts, never what is on a board.
 </source>
-        <target> Wer Zugriff gegeben oder genommen hat, neueste zuerst. Ein Eintrag enthält IDs, Rollen und Zahlen, nie den Inhalt eines Boards. </target>
+        <target> Wer Zugriff gegeben oder genommen hat, neueste zuerst. Ein Eintrag enthält IDs, Namen, Rollen und Zahlen, nie den Inhalt eines Boards. </target>
       </segment>
     </unit>
     <unit id="admin.audit.from">
@@ -1816,6 +1816,51 @@
         <target><ph id="0" equiv="actor" disp="actor"/> hat eine Gruppe aus dem Raum genommen</target>
       </segment>
     </unit>
+    <unit id="audit.board.movedBetween">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:51</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> moved the board from the room <ph id="1" equiv="from" disp="from"/> to the room <ph id="2" equiv="to" disp="to"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board aus dem Raum <ph id="1" equiv="from" disp="from"/> in den Raum <ph id="2" equiv="to" disp="to"/> verschoben</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.movedIn">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:54</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> moved the board into the room <ph id="1" equiv="to" disp="to"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board in den Raum <ph id="1" equiv="to" disp="to"/> verschoben</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.movedOut">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:55</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> took the board out of the room <ph id="1" equiv="from" disp="from"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board aus dem Raum <ph id="1" equiv="from" disp="from"/> genommen</target>
+      </segment>
+    </unit>
+    <unit id="audit.board.deleted">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:58</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> deleted the board <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat das Board <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/> gelöscht</target>
+      </segment>
+    </unit>
+    <unit id="audit.room.deleted">
+      <notes>
+        <note category="location">src/app/audit/audit.ts:60</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="actor" disp="actor"/> deleted the room <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/>; boards that left it: <ph id="2" equiv="boards" disp="text(entry, &apos;boards&apos;)"/></source>
+        <target><ph id="0" equiv="actor" disp="actor"/> hat den Raum <ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/> gelöscht; Boards, die ihn verlassen haben: <ph id="2" equiv="boards" disp="text(entry, &apos;boards&apos;)"/></target>
+      </segment>
+    </unit>
     <unit id="audit.group.created">
       <notes>
         <note category="location">src/app/audit/audit.ts:47</note>
@@ -3113,6 +3158,24 @@
         <target>Alle Boards anzeigen</target>
       </segment>
     </unit>
+    <unit id="board.role.unreadable">
+      <segment>
+        <source>Your role on this board could not be read, so the board cannot be edited.</source>
+        <target>Deine Rolle auf diesem Board konnte nicht gelesen werden, deshalb kann das Board nicht bearbeitet werden.</target>
+      </segment>
+    </unit>
+    <unit id="board.role.retrying">
+      <segment>
+        <source>Trying again…</source>
+        <target>Neuer Versuch…</target>
+      </segment>
+    </unit>
+    <unit id="board.role.retry">
+      <segment>
+        <source>Try again</source>
+        <target>Erneut versuchen</target>
+      </segment>
+    </unit>
     <unit id="board.import.confirmLabel">
       <notes>
         <note category="location">src/app/board/board.html:57,58</note>
@@ -3439,6 +3502,30 @@
         <target>Das Board ist leer: Es gibt nichts, was als Vorlage gespeichert werden könnte.</target>
       </segment>
     </unit>
+    <unit id="board.notice.role.owner">
+      <segment>
+        <source>Your role changed: you are now an owner of this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Eigentümer dieses Boards.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.editor">
+      <segment>
+        <source>Your role changed: you can now edit this board.</source>
+        <target>Deine Rolle wurde geändert: Du kannst dieses Board jetzt bearbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.ownerToEditor">
+      <segment>
+        <source>Your role changed: you are now an editor and can no longer share this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Bearbeiter und kannst dieses Board nicht mehr teilen.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.viewer">
+      <segment>
+        <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Betrachter und kannst dieses Board nicht mehr bearbeiten.</target>
+      </segment>
+    </unit>
     <unit id="board.notice.templateSaved">
       <notes>
         <note category="location">src/app/board/board.ts:687</note>
@@ -3511,6 +3598,15 @@
         <target>Du arbeitest offline. Deine Änderungen werden auf diesem Gerät gesichert und gesendet, sobald die Verbindung wieder da ist.</target>
       </segment>
     </unit>
+    <unit id="offline.notStored">
+      <notes>
+        <note category="location">src/app/board/offline-bar.html:12,14</note>
+      </notes>
+      <segment>
+        <source>Working offline. Your changes are kept only while this tab stays open and sent when the connection is back.</source>
+        <target>Du arbeitest offline. Deine Änderungen bleiben nur erhalten, solange dieser Tab geöffnet ist, und werden gesendet, sobald die Verbindung wieder da ist.</target>
+      </segment>
+    </unit>
     <unit id="offline.pending">
       <notes>
         <note category="location">src/app/board/offline-bar.html:11,14</note>
@@ -3563,6 +3659,24 @@
       <segment>
         <source>Back online.</source>
         <target>Wieder online.</target>
+      </segment>
+    </unit>
+    <unit id="saveState.failing">
+      <notes>
+        <note category="location">src/app/board/save-state-bar.html:6,8</note>
+      </notes>
+      <segment>
+        <source>Changes to this board are not being stored at the moment.</source>
+        <target>Änderungen an diesem Board werden momentan nicht gespeichert.</target>
+      </segment>
+    </unit>
+    <unit id="saveState.restored">
+      <notes>
+        <note category="location">src/app/board/save-state-bar.html:12,15</note>
+      </notes>
+      <segment>
+        <source>Changes to this board are stored again.</source>
+        <target>Änderungen an diesem Board werden wieder gespeichert.</target>
       </segment>
     </unit>
     <unit id="board.voting.invalid">
@@ -5616,8 +5730,8 @@
         <note category="location">src/app/topbar/top-bar.ts:216</note>
       </notes>
       <segment>
-        <source>No connection. Your changes are kept on this device and sent when it is back.</source>
-        <target>Keine Verbindung. Deine Änderungen bleiben auf diesem Gerät und werden gesendet, sobald sie wieder da ist.</target>
+        <source>No connection. Your changes are sent when it is back.</source>
+        <target>Keine Verbindung. Deine Änderungen werden gesendet, sobald sie wieder da ist.</target>
       </segment>
     </unit>
     <unit id="topbar.status.connecting.hint">

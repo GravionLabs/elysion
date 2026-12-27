@@ -326,6 +326,26 @@ public class WebhookDeliveryTests : WebhookTestBase
     }
 
     [Test]
+    public async Task A_busy_endpoint_leaves_room_in_the_batch_for_another()
+    {
+        var other = (await RegisterAsync("https://other.example.com/elysion")).GetProperty("id").GetGuid();
+        for (var i = 0; i < 30; i++)
+        {
+            await StageTestAsync();
+            Time.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        using (var owner = As("owner"))
+        {
+            (await owner.PostAsync($"/boards/{Board.Id}/webhooks/{other}/test", null)).EnsureSuccessStatusCode();
+        }
+
+        (await RunWorkerAsync()).ShouldBe(WebhookDeliveryService.BatchSize);
+
+        (await Deliveries()).Single(d => d.EndpointId == other).Status.ShouldBe(WebhookDeliveryStatus.Succeeded);
+    }
+
+    [Test]
     public async Task A_row_another_instance_holds_is_left_alone_until_its_lease_ends()
     {
         var delivery = await StageTestAsync();

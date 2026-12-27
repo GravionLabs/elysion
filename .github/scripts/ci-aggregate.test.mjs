@@ -1,8 +1,13 @@
 // The job `CI` of ci.yml is the one check of that workflow a ruleset requires (docs/adr/0030-rolling-release-branch.md):
-// a job it does not need can be red, or still running, while a pull request is merged.
+// a job it does not need can be red, or still running, while a pull request is merged. The job `Stack` is the same for
+// container.yml.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { describe, it } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, dirname, join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const workflow = parse(readFileSync(new URL('../workflows/ci.yml', import.meta.url), 'utf8'));
@@ -32,5 +37,224 @@ describe('the aggregate job CI of ci.yml', () => {
   it('reports on a pull request into a release branch and on a push to it', () => {
     assert.ok(workflow.on.pull_request.branches.includes('release/**'));
     assert.ok(workflow.on.push.branches.includes('release/**'));
+  });
+});
+
+describe('container.yml', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const container = parse(readFileSync(join(root, '.github/workflows/container.yml'), 'utf8'));
+  const { stack, report } = container.jobs;
+  const stackJobs = Object.keys(container.jobs).filter(
+    (id) => !['changes', 'stack', 'report'].includes(id),
+  );
+  const temp = mkdtempSync(join(tmpdir(), 'elysion-container-'));
+  after(() => rmSync(temp, { recursive: true, force: true }));
+
+  /** Runs the script of a step, with `bin` as the first folder of the PATH, and gives back what it wrote to the output. */
+  const run = (step, env, cwd = root) => {
+    const output = join(temp, 'output');
+    writeFileSync(output, '');
+    execFileSync('bash', ['-e', '-c', step.run], {
+      cwd,
+      env: {
+        PATH: [join(temp, 'bin'), process.env.PATH].join(delimiter),
+        RUNNER_TEMP: temp,
+        GITHUB_OUTPUT: output,
+        ...env,
+      },
+    });
+    return readFileSync(output, 'utf8');
+  };
+  /** Puts a command into `bin` that writes its arguments, one call per line, to the file `calls` and runs `script`. */
+  const fake = (name, script = '') => {
+    mkdirSync(join(temp, 'bin'), { recursive: true });
+    writeFileSync(join(temp, 'calls'), '');
+    writeFileSync(
+      join(temp, 'bin', name),
+      `#!/bin/sh\necho "$@" | tr '\\n' ' ' >> "${join(temp, 'calls')}"\necho >> "${join(temp, 'calls')}"\n${script}\n`,
+    );
+    chmodSync(join(temp, 'bin', name), 0o755);
+  };
+  const calls = () =>
+    readFileSync(join(temp, 'calls'), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+  it('has the aggregate job Stack: it needs every other job, always runs, fails on a failed or cancelled one', () => {
+    assert.equal(stack.name, 'Stack');
+    assert.deepEqual(stack.needs.toSorted(), ['changes', ...stackJobs].toSorted());
+    assert.equal(stack.if, 'always()');
+    assert.deepEqual(
+      stack.steps.map((step) => [step.if, step.run]),
+      [["contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')", 'exit 1']],
+    );
+  });
+
+  it('reports on every pull request, and a job runs only on the output of changes that is for it', () => {
+    assert.deepEqual(container.on.pull_request, { branches: ['main', 'release/**'] });
+    const conditions = {
+      demo: "needs.changes.outputs.stack == 'true' || needs.changes.outputs.browser != ''",
+      kind: "needs.changes.outputs.kind == 'true'",
+      upgrade: "needs.changes.outputs.stack == 'true'",
+    };
+    assert.deepEqual(stackJobs.toSorted(), Object.keys(conditions).toSorted());
+    for (const [id, condition] of Object.entries(conditions)) {
+      assert.equal(container.jobs[id].needs, 'changes', id);
+      assert.equal(container.jobs[id].if, condition, id);
+    }
+    for (const output of ['stack', 'kind', 'browser']) {
+      assert.equal(
+        container.jobs.changes.outputs[output],
+        `\${{ steps.diff.outputs.${output} }}`,
+        output,
+      );
+    }
+  });
+
+  describe('the step that decides', () => {
+    const step = container.jobs.changes.steps.find(({ id }) => id === 'diff');
+    const repo = join(temp, 'repo');
+    const git = (...args) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo });
+    const write = (file, content = `${file}\n`) => {
+      mkdirSync(dirname(join(repo, file)), { recursive: true });
+      writeFileSync(join(repo, file), content);
+    };
+
+    /** What the step puts out for a pull request that changes `file`. */
+    const decide = (file, { event = 'pull_request', base = 'release/next' } = {}) => {
+      git('checkout', '-q', '-B', 'change', 'base');
+      write(file);
+      git('add', '-A');
+      git('commit', '-q', '-m', 'change');
+      git('checkout', '-q', '-B', 'merge', 'base');
+      git('merge', '-q', '--no-ff', '-m', 'merge', 'change');
+      return outputs({ EVENT: event, BASE: base });
+    };
+    const outputs = (env) => {
+      const lines = run(step, env, repo).trim().split('\n');
+      const {
+        stack: whole,
+        kind,
+        browser,
+      } = Object.fromEntries(
+        lines.map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
+      );
+      return [whole, kind, browser];
+    };
+
+    before(() => {
+      mkdirSync(repo);
+      git('init', '-q', '-b', 'base');
+      const script = '.github/scripts/ci-changes.mjs';
+      write(script, readFileSync(join(root, script), 'utf8'));
+      git('add', '-A');
+      git('commit', '-q', '-m', 'base');
+    });
+
+    it('starts nothing for a stylesheet, a service or a document', () => {
+      for (const file of ['apps/frontend/src/a.scss', 'apps/bff/src/main.ts', 'docs/apps/x.md']) {
+        assert.deepEqual(decide(file), ['false', 'false', ''], file);
+      }
+    });
+
+    it('starts everything for a Dockerfile, a migration, the lockfile', () => {
+      for (const file of [
+        'apps/bff/Dockerfile',
+        'apps/business-backend/src/Api/Data/Migrations/1_X.cs',
+        'pnpm-lock.yaml',
+      ]) {
+        assert.deepEqual(decide(file), ['true', 'true', ''], file);
+      }
+    });
+
+    it('names the changed browser test', () => {
+      assert.deepEqual(decide('apps/e2e/tests/io.spec.ts'), ['false', 'false', 'tests/io.spec.ts']);
+    });
+
+    it('starts everything into main, by hand, and when the comparison fails', () => {
+      const whole = ['true', 'true', ''];
+      assert.deepEqual(decide('docs/roadmap.md', { base: 'main' }), whole);
+      assert.deepEqual(decide('docs/roadmap.md', { event: 'workflow_dispatch', base: '' }), whole);
+      git('checkout', '-q', 'base'); // the first commit: there is no HEAD^1
+      assert.deepEqual(outputs({ EVENT: 'pull_request', BASE: 'release/next' }), whole);
+    });
+  });
+
+  describe('the browser tests', () => {
+    const step = container.jobs.demo.steps.find(({ name }) => name === 'Browser tests');
+    const testRun = (whole, tests) => {
+      fake('pnpm');
+      run(step, { WHOLE_STACK: whole, BROWSER_TESTS: tests });
+      return calls();
+    };
+
+    it('run in every browser for the whole stack, otherwise the named ones in Chromium', () => {
+      assert.deepEqual(testRun('true', ''), ['test:browser']);
+      assert.deepEqual(testRun('false', 'all'), ['test:browser --project=chromium']);
+      assert.deepEqual(testRun('false', 'tests/a.spec.ts tests/b.spec.ts'), [
+        'test:browser --project=chromium tests/a.spec.ts tests/b.spec.ts',
+      ]);
+    });
+  });
+
+  describe('the issue for a red release/next', () => {
+    const [step] = report.steps;
+    /** The calls of `gh` after the one that looks for the issue, which finds `issue`. */
+    const reported = (result, issue = '') => {
+      fake('gh', `[ "$2" != list ] || echo "${issue}"`);
+      const needs = {
+        changes: { result: 'success' },
+        demo: { result },
+        kind: { result: 'skipped' },
+        stack: { result: result === 'success' ? 'success' : 'failure' },
+      };
+      run(step, {
+        RESULT: needs.stack.result,
+        JOBS: JSON.stringify(needs),
+        COMMIT: 'abc123',
+        RUN_URL: 'https://run',
+        TITLE: step.env.TITLE,
+      });
+      return calls().slice(1);
+    };
+
+    it('is for the release pull request of this repository, not for a run a newer merge cancelled', () => {
+      assert.deepEqual(report.needs.toSorted(), ['stack', ...stack.needs].toSorted());
+      assert.deepEqual(report.permissions, { issues: 'write' });
+      for (const condition of [
+        '!cancelled()',
+        "github.event_name == 'pull_request'",
+        "github.base_ref == 'main'",
+        "github.head_ref == 'release/next'",
+        'github.event.pull_request.head.repo.full_name == github.repository',
+      ]) {
+        assert.ok(report.if.split(/\s*&&\s*/).includes(condition), condition);
+      }
+    });
+
+    it('is opened by a red run, also one that ran into its timeout, and names the red jobs', () => {
+      for (const result of ['failure', 'cancelled']) {
+        const [create, ...more] = reported(result);
+        assert.match(create, /^issue create --title \[Bug\] .* --label bug --label area:infra /);
+        assert.match(create, /at abc123: https:\/\/run\s+Red jobs: `demo`/);
+        assert.deepEqual(more, []);
+      }
+    });
+
+    it('gets a comment while it stays red', () => {
+      assert.deepEqual(reported('failure', '7'), [
+        'issue comment 7 --body Still red at abc123 (`demo`): https://run',
+      ]);
+    });
+
+    it('is closed by a green run, which does nothing without one', () => {
+      assert.deepEqual(reported('success', '7'), [
+        'issue comment 7 --body Green again at abc123: https://run',
+        'issue close 7',
+      ]);
+      assert.deepEqual(reported('success'), []);
+    });
   });
 });

@@ -1,6 +1,6 @@
 # ADR 0021: Versioning and releases: GitVersion, GHCR images, a pre-release first
 
-- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`) and by #888 (the bump from the Conventional Commits, see below)
+- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`; which pull requests build the images, point 5) and by #888 (the bump from the Conventional Commits, see below)
 - Date: 2026-10-07
 - Builds on: [ADR 0018](0018-kubernetes-packaging.md), the release setup of [ariadne](https://github.com/GravionLabs/ariadne) and `GravionLabs/ci`
 
@@ -45,7 +45,7 @@ images, and the reusable workflow makes one release per call, so it does not fit
   the `ci` repository's Actions access settings; the first run shows it. The workflow also needs `packages: write` for GHCR, and the
   published packages are private until their visibility is set to public (package settings on GitHub).
 - Building `linux/arm64` under QEMU makes the release slower (the .NET image most of all); the build cache (`type=gha`, one scope per image) keeps repeat builds short.
-- **Every pull request is tested as an upgrade** from the last pre-release (`next` on GHCR): the `upgrade` job of `container.yml` fills that stack with data (`scripts/fill-stack.mjs`), takes a backup, starts the pull request's images on the same volumes and checks that the data is all still there (#694). A change that needs a manual step carries `!` in its Conventional Commit and comes first in the release notes ("Breaking changes").
+- **Every pull request is tested as an upgrade** (since #1167 only one that changes the stack or a migration, and the release pull request, [ADR 0030](0030-rolling-release-branch.md)) from the last pre-release (`next` on GHCR): the `upgrade` job of `container.yml` fills that stack with data (`scripts/fill-stack.mjs`), takes a backup, starts the pull request's images on the same volumes and checks that the data is all still there (#694). A change that needs a manual step carries `!` in its Conventional Commit and comes first in the release notes ("Breaking changes").
 - The images run as a non-root user (nginx-unprivileged 101, `node` 1000, `app` 1654) since #691; the chart adds a read-only root file system and drops all capabilities.
 - The Helm chart's default image names are not the GHCR ones yet; the self-hosting page says how to set them.
 - The version is not shown in the application yet; the images carry it as OCI labels (`org.opencontainers.image.version`).

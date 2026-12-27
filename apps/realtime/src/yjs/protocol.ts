@@ -18,3 +18,16 @@ export const MESSAGE_VOTING = 5;
  * client that does not know the type ignores it.
  */
 export const MESSAGE_RESTORED = 6;
+/**
+ * The role of the person behind this socket (#1076). Payload: one var string, the JSON `{ role }`. Sent once when the
+ * socket is admitted and again when the membership check changes the role. It only says what the page should show: the
+ * server drops a viewer's writes whatever the client does with it. Server to client only; a client that does not know
+ * the type ignores it.
+ */
+export const MESSAGE_ROLE = 7;
+/**
+ * The save of the board keeps failing, or works again (#1091). Payload: one var string, the JSON `{ failing }`. Sent to every
+ * client of the board, viewers included, when the third attempt in a row failed and when a save worked after that, and at
+ * the admission while it is failing. Server to client only; a client that does not know the type ignores it.
+ */
+export const MESSAGE_SAVE_STATE = 8;

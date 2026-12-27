@@ -105,6 +105,10 @@ pnpm test:load -- --scenario smoke                    # one minute; fails above 
 pnpm test:load -- --scenario many-boards              # also: one-board, boards-200, reconnect-storm, replica-kill, stress
 ```
 
+To see why a save failed, read the report's sections **Failed saves** (time, board and reason from the realtime log), **Event-loop lag** (the
+largest of each replica), **Slow propagation samples** (above `slowMs` of the scenario, default 1 s, with their times) and **Business backend:
+document save requests** (count and durations by status), and match them by time.
+
 The short `smoke` scenario also runs weekly in CI (`.github/workflows/load.yml`) on a hosted runner, which is slower than the machine above:
 its threshold (`maxP95Ms` in `apps/load/scenarios/smoke.json`, 500 ms) is far above what it measures here (4 ms), so that it fires for a
 regression and not for a slow runner. The runs of this page are the reports in `apps/load/reports/` of the day they were made.

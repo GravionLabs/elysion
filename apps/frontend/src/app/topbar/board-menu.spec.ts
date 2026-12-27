@@ -95,4 +95,22 @@ describe('BoardMenu', () => {
 
     expect(panel()).toBeNull();
   });
+
+  it('leaves the focus on its button after Import, for the dialog of the import to give it back to', async () => {
+    document.body.appendChild(el());
+    trigger().click();
+    await fixture.whenStable();
+    const fileInput = el().querySelector('input[type="file"]') as HTMLInputElement;
+    const picker = vi.spyOn(fileInput, 'click').mockImplementation(() => {});
+    const button = el().querySelector('.import-button') as HTMLButtonElement;
+
+    button.focus();
+    button.click();
+    await fixture.whenStable();
+
+    expect(picker).toHaveBeenCalled();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+    el().remove();
+  });
 });
