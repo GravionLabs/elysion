@@ -130,6 +130,53 @@ public class BoardSnapshotRepositoryTests
     }
 
     [Test]
+    public async Task Older_than_reads_one_batch_of_the_oldest_expired_ones_and_none_from_the_cutoff_on()
+    {
+        var cutoff = Now.AddDays(-30);
+        var expired = Enumerable.Range(0, 5)
+            .Select(i => Snapshot(_board.Id, SnapshotKind.Auto, Now.AddDays(-40 + i)))
+            .ToArray();
+        // Added newest first, so that the order of insertion is not the answer.
+        await AddAsync([
+            .. expired.Reverse(),
+            Snapshot(_board.Id, SnapshotKind.Auto, cutoff),
+            Snapshot(_board.Id, SnapshotKind.Auto, Now),
+        ]);
+        var queries = new QueryRecorder();
+        _database.Interceptors.Add(queries);
+
+        var (batch, loaded) = await InRepositoryAsync(async (r, db) =>
+        {
+            var result = await r.AutomaticOlderThanAsync(cutoff, 3, Ct);
+            return (result, db.ChangeTracker.Entries<BoardSnapshot>().Count());
+        });
+        var all = await InRepositoryAsync((r, _) => r.AutomaticOlderThanAsync(cutoff, 10, Ct));
+
+        batch.Select(s => s.Id).ShouldBe(expired.Take(3).Select(s => s.Id));
+        loaded.ShouldBe(3);
+        all.Select(s => s.Id).ShouldBe(expired.Select(s => s.Id));
+        queries.Commands.Count.ShouldBe(2);
+        queries.Commands[0].ShouldContain("ORDER BY");
+        queries.Commands[0].ShouldContain("LIMIT");
+    }
+
+    [Test]
+    public async Task Newest_is_one_query_for_one_value()
+    {
+        await AddAsync(
+            Snapshot(_board.Id, SnapshotKind.Auto, Now.AddHours(2)),
+            Snapshot(_board.Id, SnapshotKind.Manual, Now),
+            Snapshot(_board.Id, SnapshotKind.Auto, Now.AddHours(1)));
+        var queries = new QueryRecorder();
+        _database.Interceptors.Add(queries);
+
+        var newest = await InRepositoryAsync((r, _) => r.NewestAtAsync(_board.Id, Ct));
+
+        newest.ShouldBe(Now.AddHours(2));
+        queries.Commands.ShouldHaveSingleItem().ShouldContain("LIMIT 1");
+    }
+
+    [Test]
     public async Task Snapshots_go_with_their_board()
     {
         await AddAsync(Snapshot(_board.Id, SnapshotKind.Manual, Now));
