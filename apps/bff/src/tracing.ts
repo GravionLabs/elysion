@@ -8,7 +8,7 @@ try {
     service: 'elysion-bff',
     dotenvPath: '.env',
     // Health checks and metrics run every few seconds: no span, as they get no info line.
-    ignorePaths: ['/health', '/metrics'],
+    ignorePaths: ['/health', '/health/ready', '/metrics'],
   });
 } catch (error) {
   // A setting that is no URL: a readable message instead of a stack trace, as for the rest of the configuration.

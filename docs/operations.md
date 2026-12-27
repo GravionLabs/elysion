@@ -58,6 +58,25 @@ The rules are those of `alerts.yml` and the dashboard is `dashboard.json`; what 
   (`enforcedNamespaceLabel`) keeps them apart, and then also limits the two Traefik rules to the release's namespace.
 - Grafana's sidecar has to watch the release's namespace (`sidecar.dashboards.searchNamespace` in its chart).
 
+## Health and readiness
+
+The BFF, the realtime service and the business backend each answer two anonymous endpoints on their own port; neither is routed at the edge.
+
+- `GET /health` is **liveness**: `200` with `{"status":"ok"}` while the process serves HTTP. It asks for nothing else, so an outage of a dependency restarts no pod.
+- `GET /health/ready` is **readiness**: `200` with `{"status":"ok"}`, or `503` with `{"status":"unavailable"}` while the service cannot serve. What is missing
+  is in the service's log (`Not ready: …`), not in the answer.
+
+| Service          | Ready when                               | Not asked                                                                                               |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Business backend | Postgres and the object store answer     | Keycloak, the realtime service                                                                          |
+| BFF              | the business backend's `/health` answers | Keycloak                                                                                                |
+| Realtime         | the business backend's `/health` answers | Valkey: rooms keep working on their own without it, and its outage would take every replica out at once |
+
+A check has 2 seconds and its result is kept for 5 seconds, shared by all probes, so probes add no load. The Helm chart uses `/health/ready` as the readiness
+probe and `/health` for start-up and liveness.
+
+A pod that is not ready gets no requests. If all replicas are not ready, the cause is the shared dependency: look for `Not ready` in the logs, not at the pods.
+
 ## Logs and traces
 
 The services log JSON lines on stdout with a `requestId` ([ADR 0025](adr/0025-structured-logging-and-log-viewer.md)); `docker compose logs <service>` reads them, and

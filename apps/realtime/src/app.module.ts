@@ -18,6 +18,7 @@ import {
 } from './membership/membership-watcher.js';
 import { PersistenceModule } from './persistence/persistence.module.js';
 import { PresenceRelay } from './presence/presence-relay.js';
+import { BackendReadiness } from './readiness.js';
 import { RedisModule } from './redis/redis.module.js';
 import { InternalVotingController } from './voting/internal-voting.controller.js';
 import { InternalSaveController } from './persistence/internal-save.controller.js';
@@ -56,6 +57,11 @@ import {
         new HttpMembershipSource(
           new InternalTokenSigner(loadConfig(process.env).internalApiSecret),
         ),
+    },
+    {
+      provide: BackendReadiness,
+      useFactory: () =>
+        new BackendReadiness(process.env.BUSINESS_BACKEND_URL ?? 'http://localhost:5174'),
     },
     { provide: MEMBERSHIP_OPTIONS, useFactory: membershipOptionsFromEnv },
     { provide: PERSISTENCE_OPTIONS, useFactory: persistenceOptionsFromEnv },

@@ -171,7 +171,7 @@ compose stack's backup service (`infra/backup/backup.sh`, `pg_dump` of `elysion`
   read-only root file system (`/tmp` and, for nginx, `/etc/nginx/conf.d` are `emptyDir`), all capabilities dropped, no privilege escalation and the
   `RuntimeDefault` seccomp profile. The images already run as that user, so a cluster that enforces the `restricted` Pod Security level accepts them. The
   frontend listens on 8080 (nginx-unprivileged). The realtime pod has 60 s to stop: it saves the boards with unsaved changes on SIGTERM. Every pod sleeps `shutdown.preStopSeconds` (5) before SIGTERM so that a rolling update stops routing to it first; the grace period is that sleep plus 30 s (60 s for realtime).
-- The services' probes are `/health` (frontend: `/`), each behind a start-up probe (the business backend may take up to 3 minutes: it migrates at start). The business backend applies its migrations itself at start
+- The services' start-up and liveness probes are `/health` (static), their readiness probe is `/health/ready`, which checks what the service needs ([operations](../../../docs/operations.md#health-and-readiness)); the frontend has `/` for all three. Each is behind a start-up probe (the business backend may take up to 3 minutes: it migrates at start). The business backend applies its migrations itself at start
   (`migrateOnStartup`).
 - More than one realtime replica is fine: rooms are kept in step through Valkey, no sticky sessions needed.
 - `/metrics` of the BFF and realtime are on the services' ports inside the cluster and are not routed by the edge.

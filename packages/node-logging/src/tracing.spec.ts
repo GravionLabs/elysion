@@ -121,6 +121,7 @@ describe('startTracing', () => {
       ),
     );
     const { port } = upstream.address() as AddressInfo;
+    const downstreamAddress = downstream.address() as AddressInfo;
     try {
       const call = (path: string) =>
         new Promise<void>((resolve, reject) => {
@@ -142,6 +143,10 @@ describe('startTracing', () => {
       // Outside any trace, so that the incoming request starts one.
       await context.with(ROOT_CONTEXT, () => call('/api/boards?token=abc'));
       await context.with(ROOT_CONTEXT, () => call('/health'));
+      // The way out to an ignored path: a readiness probe's call to another service's `/health`.
+      await context.with(ROOT_CONTEXT, async () => {
+        await (await fetch(`http://127.0.0.1:${downstreamAddress.port}/health`)).text();
+      });
       await tracing?.forceFlush();
     } finally {
       await Promise.all(
@@ -150,6 +155,14 @@ describe('startTracing', () => {
     }
 
     const spans = exporter.getFinishedSpans();
+    // Of the two fetches to the downstream server only the one that is not to `/health` got a span.
+    const { port: downstreamPort } = downstreamAddress;
+    expect(
+      spans.filter(
+        (span) =>
+          span.kind === SpanKind.CLIENT && span.attributes['server.port'] === downstreamPort,
+      ),
+    ).toHaveLength(1);
     const incoming = spans.find(
       (span) => span.kind === SpanKind.SERVER && span.attributes.requestId === 'req-abcdef12',
     );

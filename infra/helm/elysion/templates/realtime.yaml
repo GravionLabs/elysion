@@ -13,4 +13,4 @@
 {{- /* 0 is a setting of its own, so only an empty or missing value leaves the variable out. */}}
 {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}{{ $env = append $env (dict "name" $name "value" ($value | int64 | toString)) }}{{ end }}
 {{- end }}
-{{ include "elysion.component" (dict "root" . "name" "realtime" "image" "realtime" "port" 3000 "probe" "/health" "env" $env "runAsUser" 1000 "startupSeconds" 30 "grace" 60) }}
+{{ include "elysion.component" (dict "root" . "name" "realtime" "image" "realtime" "port" 3000 "probe" "/health" "readiness" "/health/ready" "env" $env "runAsUser" 1000 "startupSeconds" 30 "grace" 60) }}

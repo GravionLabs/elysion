@@ -7,7 +7,7 @@ import type { DestinationStream } from 'pino';
 export const LOG_STREAM = Symbol('LOG_STREAM');
 
 /** Health checks and metrics run every few seconds: their request line is `debug`. */
-const QUIET_PATHS = ['/health', '/metrics'];
+const QUIET_PATHS = ['/health', '/health/ready', '/metrics'];
 
 /**
  * Logging for the realtime service (ADR 0025, docs/specs/realtime.md "Logging"): `nestjs-pino` with the options all
