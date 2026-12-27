@@ -41,10 +41,13 @@ public interface IWebhookRepository
 
     /// <summary>
     /// The pending deliveries due at <paramref name="now"/> of switched-on endpoints that no instance holds, oldest first, tracked
-    /// with their endpoints; the caller takes each with a lease before it sends it.
+    /// with their endpoints; the caller takes each with a lease before it sends it. At most <paramref name="count"/>, of which
+    /// at most <paramref name="perEndpoint"/> of one endpoint as long as other due rows would find no place otherwise: places
+    /// still free are filled with the oldest rows left.
     /// </summary>
     Task<IReadOnlyList<WebhookDelivery>> ListDueAsync(DateTimeOffset now,
         int count,
+        int perEndpoint,
         CancellationToken cancellationToken);
 
     /// <summary>
