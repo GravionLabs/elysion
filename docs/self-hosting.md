@@ -369,8 +369,8 @@ The database is migrated by the business backend when it starts, the Helm chart 
 you update:** a change that needs a step from you (a setting, a manual migration) is under **Breaking changes**, the first heading of the notes. Take a
 [backup](#back-up-and-restore) first.
 
-Every pull request is tested as an upgrade: the stack of the **last pre-release** is filled with rooms, boards with content, a template and a voting, the
-pull request's images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
+Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
+pre-release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
 `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
 What 1.0 may promise about updates, settings and downgrades is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md) (not accepted yet).
