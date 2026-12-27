@@ -25,6 +25,7 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 ## Docker images
 
 - Build from the repo root (`docker build -f apps/<app>/Dockerfile .`): the Dockerfiles copy `pnpm-workspace.yaml` and the lockfile from there.
+- Every base image is `tag@sha256:<digest>`, never a floating tag alone, with the digest of the multi-platform index (`docker buildx imagetools inspect <image>:<tag>`), not of one platform. Renovate moves it; `.github/scripts/base-image-pins.test.mjs` checks the form.
 - The Node apps use `pnpm deploy --prod` in a multi-stage build, never a manual copy of `node_modules` (symlinks break across stages). Do the same for a new Node service.
 - Node 26 no longer bundles corepack: the build stage installs it with `npm install --global corepack@<version>` (the one use of npm); install it once the same way locally.
 - After changing `infra/docker`, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack. `container.yml` does both on pull requests that touch them.
