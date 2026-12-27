@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { Writable } from 'node:stream';
 import { INestApplication } from '@nestjs/common';
 import { WsAdapter } from '@nestjs/platform-ws';
 import { Test } from '@nestjs/testing';
@@ -7,6 +8,7 @@ import type { Redis } from 'ioredis';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { REDIS_PUB_CLIENT, REDIS_SUB_CLIENT } from '../src/redis/redis.provider.js';
 
 describe('Readiness (e2e)', () => {
@@ -23,9 +25,21 @@ describe('Readiness (e2e)', () => {
     process.env.REDIS_URL = 'redis://127.0.0.1:1';
   });
 
+  let log: string;
+
   const start = async (url: string) => {
     process.env.BUSINESS_BACKEND_URL = url;
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    log = '';
+    const stream = new Writable({
+      write(chunk, _encoding, done) {
+        log += String(chunk);
+        done();
+      },
+    });
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(LOG_STREAM)
+      .useValue(stream)
+      .compile();
     app = moduleRef.createNestApplication();
     app.useWebSocketAdapter(new WsAdapter(app));
     await app.init();
@@ -46,6 +60,8 @@ describe('Readiness (e2e)', () => {
     await expect(valkey.connect()).rejects.toThrow();
     expect(valkey.status).not.toBe('ready');
     await request(app.getHttpServer()).get('/health/ready').expect(200).expect({ status: 'ok' });
+    // Probes run every few seconds: their request line is `debug`, below the default level.
+    expect(log).not.toContain('/health/ready');
   });
 
   it('is not ready, but alive, when the business backend cannot be reached', async () => {
