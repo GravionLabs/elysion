@@ -1,0 +1,249 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Values of the Elysion chart (values.yaml says what each one does)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "global": { "type": "object" },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "$ref": "#/definitions/image" },
+        "bff": { "$ref": "#/definitions/image" },
+        "realtime": { "$ref": "#/definitions/image" },
+        "businessBackend": { "$ref": "#/definitions/image" }
+      }
+    },
+    "shutdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "preStopSeconds": { "type": "integer" } }
+    },
+    "replicas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "type": "integer" },
+        "bff": { "type": "integer" },
+        "realtime": { "type": "integer" },
+        "businessBackend": { "type": "integer" }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frontend": { "$ref": "#/definitions/resources" },
+        "bff": { "$ref": "#/definitions/resources" },
+        "realtime": { "$ref": "#/definitions/resources" },
+        "businessBackend": { "$ref": "#/definitions/resources" }
+      }
+    },
+    "oidc": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "issuerUrl": { "type": "string" },
+        "audience": { "type": "string" },
+        "clientId": { "type": "string" },
+        "idpHint": { "type": "string" },
+        "jwksUri": { "type": "string" }
+      }
+    },
+    "signUp": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "keycloakUrl": { "type": "string" },
+        "realm": { "type": "string" },
+        "clientId": { "type": "string" }
+      }
+    },
+    "migrateOnStartup": { "type": "boolean" },
+    "migrateJob": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "quotas": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxTemplates": { "type": "integer" },
+        "maxTemplateCharacters": { "type": "integer" },
+        "maxBoards": { "type": "integer" }
+      }
+    },
+    "onboarding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "sampleBoard": { "type": "boolean" } }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "retentionDays": { "type": "integer" } }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "tenantId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "syncInterval": { "type": "integer" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxUpdateBytes": { "type": "integer" },
+        "maxDocumentBytes": { "type": "integer" },
+        "compactThresholdBytes": { "type": "integer" }
+      }
+    },
+    "autoscaling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "realtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "minReplicas": { "type": "integer" },
+            "maxReplicas": { "type": "integer" },
+            "cpuTarget": { "type": "integer" },
+            "connectionsTarget": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "traefikNamespace": { "type": "string" },
+        "monitoringNamespace": { "type": "string" }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serviceMonitor": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "interval": { "type": "string" },
+            "labels": { "$ref": "#/definitions/stringMap" }
+          }
+        }
+      }
+    },
+    "objectStore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": { "type": "string" },
+        "bucket": { "type": "string" },
+        "maxFileBytes": { "type": "integer" },
+        "maxFilesPerBoard": { "type": "integer" }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "create": { "type": "boolean" },
+        "values": { "$ref": "#/definitions/stringMap" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "host": { "type": "string" },
+        "entryPoints": { "$ref": "#/definitions/stringList" },
+        "corsAllowedOrigins": { "$ref": "#/definitions/stringList" },
+        "rateLimit": { "$ref": "#/definitions/rateLimit" },
+        "publicApi": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rateLimitPerMinute": { "type": "integer" },
+            "ipRateLimit": { "$ref": "#/definitions/rateLimit" },
+            "maxRequestBodyBytes": { "type": "integer" }
+          }
+        },
+        "signUp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "rateLimit": { "$ref": "#/definitions/rateLimit" } }
+        },
+        "tlsSecretName": { "type": "string" },
+        "redirectToHttps": { "type": "boolean" }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cspMode": { "type": "string" },
+        "hstsMaxAge": { "type": "integer" }
+      }
+    },
+    "keycloakTheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" } }
+    }
+  },
+  "definitions": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string" },
+        "tag": { "type": ["string", "number"] },
+        "pullPolicy": { "type": "string" }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requests": { "$ref": "#/definitions/resourceList" },
+        "limits": { "$ref": "#/definitions/resourceList" }
+      }
+    },
+    "resourceList": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu": { "$ref": "#/definitions/quantity" },
+        "memory": { "$ref": "#/definitions/quantity" },
+        "ephemeral-storage": { "$ref": "#/definitions/quantity" }
+      },
+      "patternProperties": {
+        "^hugepages-": { "$ref": "#/definitions/quantity" },
+        "/": { "$ref": "#/definitions/quantity" }
+      }
+    },
+    "quantity": { "type": ["string", "number"] },
+    "rateLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "average": { "type": "integer" }, "burst": { "type": "integer" } }
+    },
+    "stringList": { "type": "array", "items": { "type": "string" } },
+    "stringMap": { "type": "object", "additionalProperties": { "type": "string" } }
+  }
+}
