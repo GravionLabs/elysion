@@ -1,7 +1,7 @@
 // Which jobs of ci.yml (#1051) and container.yml (#1167) a change needs. The job `changes` of each workflow pipes the pull
 // request's files in, one path per line (the old name of a rename too), and appends the output to $GITHUB_OUTPUT. The source
-// of an app builds no image: the whole stack runs for the release pull request, after every merge into `release/next`.
-// An unknown change (another event, an empty, failed or cut-off file list) runs everything.
+// of an app builds no image: every job of both workflows runs for the release pull request, after every merge into
+// `release/next`. An unknown change (another event, an empty, failed or cut-off file list) runs everything.
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, matchesGlob } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -94,7 +94,7 @@ const LIMIT = 3000;
  * job of container.yml, `kind` that job, `browser` the named browser tests.
  * @param {string[]} files
  * @param {{ event?: string, base?: string, exists?: (path: string) => boolean }} [options] `base` is the branch a pull
- *   request goes into; container.yml passes it, because everything runs before a release
+ *   request goes into; both workflows pass it, because everything runs before a release
  */
 export function classify(files, { event = 'pull_request', base, exists = existsSync } = {}) {
   if (event !== 'pull_request' || base === 'main' || files.length === 0 || files.length >= LIMIT) {

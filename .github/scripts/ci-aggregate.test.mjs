@@ -34,9 +34,13 @@ describe('the aggregate job CI of ci.yml', () => {
     );
   });
 
-  it('reports on a pull request into a release branch and on a push to it', () => {
-    assert.ok(workflow.on.pull_request.branches.includes('release/**'));
-    assert.ok(workflow.on.push.branches.includes('release/**'));
+  it('reports on every pull request into main and a release branch', () => {
+    assert.deepEqual(workflow.on.pull_request, { branches: ['main', 'release/**'] });
+  });
+
+  // A release branch has its release pull request into main: a push run would run everything twice for the same commit.
+  it('runs on a push to main only', () => {
+    assert.deepEqual(workflow.on.push, { branches: ['main'] });
   });
 });
 

@@ -240,7 +240,7 @@ describe('ci.yml', () => {
   after(() => rmSync(temp, { recursive: true, force: true }));
 
   /** What the step of the job `changes` puts out when `gh` runs `gh`. */
-  const step = (gh, event = 'pull_request') => {
+  const step = (gh, { event = 'pull_request', base = 'release/next' } = {}) => {
     writeFileSync(join(temp, 'gh'), `#!/bin/sh\n${gh}\n`);
     chmodSync(join(temp, 'gh'), 0o755);
     const output = join(temp, 'output');
@@ -252,6 +252,7 @@ describe('ci.yml', () => {
         EVENT: event,
         REPO: 'o/r',
         PR: '1',
+        BASE: base,
         RUNNER_TEMP: temp,
         GITHUB_OUTPUT: output,
       },
@@ -272,7 +273,13 @@ describe('ci.yml', () => {
   it('runs everything when the listing is empty or fails, also after a first page, and on a push', () => {
     assert.equal(step('exit 0'), all);
     assert.equal(step('echo README.md; exit 1'), all);
-    assert.equal(step('echo README.md', 'push'), all);
+    assert.equal(step('echo README.md', { event: 'push', base: '' }), all);
+  });
+
+  it('runs every job and scans all four images for a pull request into main', () => {
+    const { env } = jobs.changes.steps.find(({ id }) => id === 'filter');
+    assert.equal(env.BASE, '${{ github.base_ref }}');
+    assert.equal(step('echo README.md', { base: 'main' }), all);
   });
 
   it('skips a job only on the output of changes that is for it', () => {
