@@ -7,6 +7,7 @@ import {
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
   MESSAGE_RESTORED,
+  MESSAGE_ROLE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
@@ -35,6 +36,15 @@ const STALE_COPY_CLOSE_CODE = 4409;
 /** The key of the document's generation: `meta.generation` (apps/realtime `generation.ts`). */
 const META_MAP_KEY = 'meta';
 const GENERATION_KEY = 'generation';
+
+/** What a person may do on a board, as the realtime service names it. */
+export type BoardRole = 'owner' | 'editor' | 'viewer';
+
+/** The role of a `role` message's payload, or `undefined` when it names none that is known. */
+function roleOf(payload: unknown): BoardRole | undefined {
+  const role = (payload as { role?: unknown } | null | undefined)?.role;
+  return role === 'owner' || role === 'editor' || role === 'viewer' ? role : undefined;
+}
 
 /**
  * The JSON of a `voting` message, or `undefined` when it is not JSON. A length-prefixed string is what the realtime
@@ -94,6 +104,11 @@ export interface YjsWebsocketClientOptions {
   onVoting?: (payload: unknown) => void;
   /** A person restored a version of the board (message type 6, ADR 0032): the parsed JSON `{ by, at, snapshotId }`. */
   onRestored?: (payload: unknown) => void;
+  /**
+   * The realtime service said what this person's role is (message type 7, #1076): after every (re)connect and when it
+   * changes. A message that cannot be read, or names an unknown role, is ignored.
+   */
+  onRole?: (role: BoardRole) => void;
   /**
    * The document was rebuilt while this client was away (close code 4409, ADR 0026): this client's `Y.Doc` must not be
    * merged into the new one. The client does not reconnect; the host throws the document away, makes a new client and
@@ -377,6 +392,11 @@ export class YjsWebsocketClient {
     if (messageType === MESSAGE_RESTORED) {
       const payload = readVotingPayload(decoder);
       if (payload !== undefined) this.#options.onRestored?.(payload);
+      return;
+    }
+    if (messageType === MESSAGE_ROLE) {
+      const role = roleOf(readVotingPayload(decoder));
+      if (role) this.#options.onRole?.(role);
       return;
     }
     if (messageType === MESSAGE_BOARD_FULL) {

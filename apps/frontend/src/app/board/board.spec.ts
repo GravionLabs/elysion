@@ -1547,6 +1547,92 @@ describe('Board', () => {
       expect(bar().querySelector('.share-button')).toBeNull();
     });
 
+    describe('a role that changes while the board is open (#1076)', () => {
+      const report = async (role: string) => {
+        canvas()!.dispatchEvent(new CustomEvent('role', { detail: { role } }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+
+      it('makes the canvas of a new viewer read-only and says why, and editable again', async () => {
+        await openAs('editor');
+        const started = canvas();
+
+        await report('viewer');
+
+        expect(canvas()).toBe(started);
+        expect(canvas()!.hasAttribute('readonly')).toBe(true);
+        expect(component.notice()).toBe(
+          'Your role changed: you are now a viewer and can no longer edit this board.',
+        );
+
+        await report('editor');
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(component.notice()).toBe('Your role changed: you can now edit this board.');
+      });
+
+      it('takes Share from an owner who is made an editor, and closes the open dialog', async () => {
+        await openAs('owner');
+        component.openShare();
+
+        await report('editor');
+
+        expect(bar().querySelector('.share-button')).toBeNull();
+        expect(canvas()!.hasAttribute('can-moderate')).toBe(false);
+        expect(component.shareOpen()).toBe(false);
+        expect(component.notice()).toBe(
+          'Your role changed: you are now an editor and can no longer share this board.',
+        );
+
+        await report('owner');
+
+        expect(bar().querySelector('.share-button')).toBeTruthy();
+        expect(component.shareOpen()).toBe(false);
+        expect(component.notice()).toBe('Your role changed: you are now an owner of this board.');
+      });
+
+      it('says nothing when the role is the one the page has', async () => {
+        await openAs('editor');
+
+        await report('editor');
+
+        expect(component.notice()).toBeNull();
+      });
+
+      it('leaves a board without a role as it is', async () => {
+        fixture.componentRef.setInput('boardId', 'default');
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        await report('viewer');
+
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+        expect(component.notice()).toBeNull();
+      });
+
+      it('is forgotten when another board is shown', async () => {
+        await openAs('editor');
+        await report('viewer');
+        const other = '0197a8d2-1c3e-7a10-8000-000000000002';
+
+        fixture.componentRef.setInput('boardId', other);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        http
+          .expectOne(`/api/boards/${other}`)
+          .flush({ id: other, name: 'Plan', createdAt: '', path: '' });
+        http
+          .expectOne(`/api/boards/${other}/membership/me`)
+          .flush({ boardId: other, role: 'editor' });
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(component.role()).toBe('editor');
+        expect(canvas()!.hasAttribute('readonly')).toBe(false);
+      });
+    });
+
     describe('a role that cannot be read', () => {
       const membership = `/api/boards/${uuid}/membership/me`;
       const banner = () =>

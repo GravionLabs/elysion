@@ -365,6 +365,7 @@ class ElysionCanvasElement extends HTMLElement {
         onOfflineChange={(state) => this.#emit('offline', state)}
         onNotice={(message) => this.#emit('notice', { message })}
         onOpenBoard={(board) => this.#emit('openboard', board)}
+        onRoleChange={(role) => this.#emit('role', { role })}
         onFileError={(error) => this.#emit('fileerror', { message: error.message })}
         onSynced={() => this.#emit('synced', {})}
         tokenProvider={this.#tokenProvider}
