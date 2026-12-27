@@ -16,7 +16,7 @@ helm lint infra/helm/elysion -f infra/helm/elysion/values-kind.yaml
 
 [`values.schema.json`](values.schema.json) describes every value with its type: `helm install`, `upgrade`, `template` and `lint` fail on a
 name the chart does not know (a typo) and on a value of the wrong type (`replicas.bff: two`, a quoted `'true'` for a switch). Free are only the
-keys of `secrets.values` and `monitoring.serviceMonitor.labels`, and under `resources.*` the names of huge pages (`hugepages-2Mi`) and extended
+keys of `secrets.values`, `monitoring.serviceMonitor.labels` and `monitoring.prometheusRule.labels`, and under `resources.*` the names of huge pages (`hugepages-2Mi`) and extended
 resources (`vendor.example/gpu`). A new value goes into `values.yaml` and into the schema.
 
 ## Values you have to set
@@ -103,6 +103,8 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 | `autoscaling.realtime.*`                                                                       | An HPA for the realtime service (`enabled`, `minReplicas`, `maxReplicas`) on CPU (`cpuTarget`) and, with the Prometheus adapter, connections per pod (`connectionsTarget`). |
 | `networkPolicy.enabled`, `networkPolicy.traefikNamespace`, `networkPolicy.monitoringNamespace` | Ingress NetworkPolicies per component. Egress stays open, so the services reach the OTLP endpoint and the other external services.                                          |
 | `monitoring.serviceMonitor.*`                                                                  | A Prometheus Operator `ServiceMonitor` (`enabled`, `interval`, `labels`) for the BFF, the realtime service and the business backend.                                        |
+| `monitoring.prometheusRule.*`                                                                  | The alert rules as a `PrometheusRule` ([Monitoring](#monitoring)).                                                                                                          |
+| `monitoring.grafanaDashboard.*`                                                                | The dashboard as a ConfigMap for Grafana's sidecar ([Monitoring](#monitoring)).                                                                                             |
 | `keycloakTheme.enabled`                                                                        | The login theme as a ConfigMap for your Keycloak.                                                                                                                           |
 | `secrets.existingSecret`                                                                       | Name of the Secret below.                                                                                                                                                   |
 | `secrets.create`, `secrets.values`                                                             | Render the Secret from `values`, for throwaway installs only.                                                                                                               |
@@ -121,6 +123,20 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 - **Your Traefik's logs and traces:** an invitation link carries its secret in the path (`/invite/<token>`, `/api/invitations/<token>/accept`). The chart
   renders those two routes without tracing (`observability.tracing: false`, Traefik 3.1 or later); configure the access log of your Traefik to drop
   `RequestPath` and the query (`accessLog.fields.names`), as the compose stack's does (`docs/security.md`, #972).
+
+## Monitoring
+
+All three objects are off by default and need the CRDs of the Prometheus Operator (the dashboard needs a Grafana with the dashboard sidecar).
+
+- **`PrometheusRule`** (`monitoring.prometheusRule.enabled`): the rules of [`infra/observability/alerts.yml`](../../observability/alerts.yml). `labels` is what your
+  operator selects rules by. `ServiceDown` looks at the three services of the release's namespace. `traefikJob` (the job under which you scrape your Traefik) adds
+  Traefik to it and renders `CertificateExpiresSoon`; `backup: true` renders `BackupTooOld`. Both are left out by default, since the chart runs neither.
+- **Dashboard** (`monitoring.grafanaDashboard.enabled`): [`dashboard.json`](../../observability/dashboard.json) in the ConfigMap `<release>-dashboard`, with the label
+  `label: labelValue` (default `grafana_dashboard: "1"`) by which the sidecar finds it.
+- With either on, the `ServiceMonitor` names its jobs `bff`, `realtime` and `business-backend`, which the rules and the dashboard select.
+
+`files/observability/` holds copies of the two files (a chart reads only its own files): after a change in `infra/observability`, copy it there; a test fails when they
+differ. [Operations](../../../docs/operations.md#in-kubernetes) says more.
 
 ## The Secret
 

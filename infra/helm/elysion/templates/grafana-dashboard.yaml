@@ -1,0 +1,15 @@
+{{- if .Values.monitoring.grafanaDashboard.enabled }}
+# The dashboard of the compose stack as a ConfigMap that Grafana's sidecar loads (docs/operations.md). infra/observability/dashboard.json
+# is the source; files/observability/dashboard.json is its copy (a test in .github/scripts compares them).
+{{- $cfg := .Values.monitoring.grafanaDashboard }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "elysion.fullname" . }}-dashboard
+  labels:
+    {{- include "elysion.labels" . | nindent 4 }}
+    {{ required "monitoring.grafanaDashboard.label is required" $cfg.label | quote }}: {{ $cfg.labelValue | toString | quote }}
+data:
+  elysion.json: |-
+    {{- .Files.Get "files/observability/dashboard.json" | trim | nindent 4 }}
+{{- end }}

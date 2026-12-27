@@ -1,5 +1,6 @@
 # Alert rules (docs/operations.md says what each one means and what to do). Checked by `promtool check rules` and
-# tested by alerts.test.yml in CI. Thresholds are starting values: change them to what your load looks like.
+# tested by alerts.test.yml in CI. The Helm chart renders them too: copy a change to infra/helm/elysion/files/observability/.
+# Thresholds are starting values: change them to what your load looks like.
 groups:
   - name: elysion
     rules:
