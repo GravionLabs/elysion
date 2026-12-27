@@ -860,6 +860,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       if (relayedOnly) {
         // Another instance has probably stored these updates already: compare before writing.
         const stored = await this.store.load(room.boardId);
+        if (this.rooms.get(room.boardId) !== room) return true; // a reset dropped this copy
         if (stored && !this.lacksAfterTakingIn(room, state, stored)) return true;
       }
       for (;;) {
