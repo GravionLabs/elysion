@@ -169,6 +169,23 @@ monitoring:
     interval: 30s
     # Labels the operator's Prometheus selects ServiceMonitors by (for example `release: kube-prometheus-stack`).
     labels: {}
+  # The alert rules of infra/observability/alerts.yml as a PrometheusRule of the Prometheus Operator (docs/operations.md). With
+  # it or with the dashboard on, the ServiceMonitor names its jobs bff, realtime and business-backend instead of the Services.
+  prometheusRule:
+    enabled: false
+    # Labels the operator's Prometheus selects PrometheusRules by.
+    labels: {}
+    # The job under which your Prometheus scrapes your Traefik (the chart does not): adds it to ServiceDown and renders
+    # CertificateExpiresSoon. Empty: neither.
+    traefikJob: ''
+    # BackupTooOld: only if your Prometheus scrapes `elysion_backup_last_success_timestamp_seconds` (the chart runs no backup).
+    backup: false
+  # The dashboard of infra/observability/dashboard.json as a ConfigMap for the sidecar of Grafana.
+  grafanaDashboard:
+    enabled: false
+    # The label (and its value) by which the sidecar finds dashboards.
+    label: grafana_dashboard
+    labelValue: '1'
 
 # The object store that keeps the files of boards, the images (ADR 0007, #702): any S3-compatible service with path-style
 # addressing. The business backend creates the bucket at start if it is missing, and does not start without a store it can
