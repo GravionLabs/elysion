@@ -123,7 +123,7 @@ interface SaveState {
   /** How many relayed updates the room has taken in, and how many of them the store is known to have. */
   relayed: number;
   relayedStored: number;
-  /** The subscription to the board's relay channel. */
+  /** The subscription to the board's relay channel; unset after it failed. */
   following?: Promise<unknown>;
   /** The state of the other instances was asked for and did not arrive: the next requested save asks again. */
   behind?: boolean;
@@ -263,11 +263,12 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * store failed.
    */
   async saveNow(boardId: string): Promise<boolean> {
-    const pending = this.catchingUp.get(boardId);
-    if (pending) {
-      return (await pending) ? this.saveNow(boardId) : false;
-    }
     try {
+      const pending = this.catchingUp.get(boardId);
+      if (pending) {
+        // Rejects when that catch-up fails: then this call answers false too.
+        return (await pending) ? await this.saveNow(boardId) : false;
+      }
       const room = this.rooms.get(boardId);
       if (room && !this.saves.get(boardId)?.behind) {
         return await this.save(room, { relayed: true });
@@ -297,6 +298,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     const state = this.saves.get(boardId);
     try {
       if (state) state.behind = true;
+      if (state && !state.following) this.followRelay(room); // the last subscribe failed
       await this.fetchPeerState(room, state?.following);
       if (state) state.behind = false;
       return await this.save(room, { relayed: true });
@@ -558,11 +560,14 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     });
     const state = this.saves.get(room.boardId);
     if (state) state.following = following;
-    following
-      .then(hello)
-      .catch((error: unknown) =>
-        this.logger.warn(`Document subscribe failed for board ${room.boardId}: ${String(error)}`),
-      );
+    void following.then(hello, (error: unknown) => {
+      this.logger.warn(`Document subscribe failed for board ${room.boardId}: ${String(error)}`);
+      if (state) {
+        // The room hears nothing of the others: the next requested save subscribes again and asks them.
+        state.following = undefined;
+        state.behind = true;
+      }
+    });
   }
 
   private handleRelayMessage(room: YjsRoom, message: DocumentMessage, from: string): void {

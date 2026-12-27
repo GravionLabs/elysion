@@ -27,6 +27,17 @@ describe('DocumentRelay', () => {
     );
   });
 
+  it('asks Valkey again after a failed subscribe', async () => {
+    const bus = new FakeRedisBus();
+    const a = createRelay(bus);
+    vi.spyOn(a.sub, 'subscribe').mockRejectedValueOnce(new Error('valkey down'));
+    await expect(a.relay.subscribe('board-1', subscription())).rejects.toThrow('valkey down');
+
+    await a.relay.subscribe('board-1', subscription());
+
+    expect(await a.relay.subscribers('board-1')).toBe(1);
+  });
+
   it('counts the instances that follow a board', async () => {
     const bus = new FakeRedisBus();
     const a = createRelay(bus);

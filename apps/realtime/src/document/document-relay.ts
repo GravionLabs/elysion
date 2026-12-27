@@ -84,12 +84,18 @@ export class DocumentRelay implements OnModuleDestroy {
     return Number(count ?? 0);
   }
 
-  /** Idempotent: subscribing a board again replaces the earlier subscription. */
+  /** Idempotent: subscribing a board again replaces the earlier subscription. A failed subscribe leaves none. */
   async subscribe(boardId: string, subscription: DocumentSubscription): Promise<void> {
     const alreadySubscribed = this.subscriptions.has(boardId);
     this.subscriptions.set(boardId, subscription);
     if (!alreadySubscribed) {
-      await this.sub.subscribe(this.channelFor(boardId));
+      try {
+        await this.sub.subscribe(this.channelFor(boardId));
+      } catch (error) {
+        // Not one that replaced it after an unsubscribe: that one made its own call.
+        if (this.subscriptions.get(boardId) === subscription) this.subscriptions.delete(boardId);
+        throw error;
+      }
     }
   }
 

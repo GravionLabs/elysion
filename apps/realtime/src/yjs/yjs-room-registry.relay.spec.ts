@@ -289,6 +289,48 @@ describe('YjsRoomRegistry storing what another instance holds (#1074)', () => {
     expect(stored()).toEqual({ rect: 'drawn on A' });
   });
 
+  it('answers false to every overlapping call when the catch-up fails', async () => {
+    const { a, b } = await editedOnA();
+    a.pub.publish = async () => 0; // neither peer answers
+    b.pub.publish = async () => 0;
+    const c = instance(bus, store);
+
+    const first = c.registry.saveNow('board');
+    await vi.advanceTimersByTimeAsync(100);
+    const calls = Promise.all([first, c.registry.saveNow('board')]);
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(await calls).toEqual([false, false]);
+  });
+
+  it('subscribes again at the next call when the subscribe for the save failed', async () => {
+    await editedOnA();
+    const c = instance(bus, store);
+    const down = vi.spyOn(c.sub, 'subscribe').mockRejectedValue(new Error('valkey down'));
+    expect(await c.registry.saveNow('board')).toBe(false);
+    down.mockRestore();
+
+    const saved = c.registry.saveNow('board');
+    await settle();
+
+    expect(await saved).toBe(true);
+    expect(stored()).toEqual({ rect: 'drawn on A' });
+  });
+
+  it('subscribes again and asks the others when the subscribe at the load failed', async () => {
+    await editedOnA();
+    const c = instance(bus, store);
+    vi.spyOn(c.sub, 'subscribe').mockRejectedValueOnce(new Error('valkey down'));
+    await c.registry.getOrLoad('board');
+    await settle();
+
+    const saved = c.registry.saveNow('board');
+    await settle();
+
+    expect(await saved).toBe(true);
+    expect(stored()).toEqual({ rect: 'drawn on A' });
+  });
+
   it('does not count an ack that names more than the room has received', async () => {
     const { a, b } = await editedOnA();
     a.pub.publish = async () => 0; // neither peer answers
