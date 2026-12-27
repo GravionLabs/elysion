@@ -248,4 +248,38 @@ public class BoardFilesApiTests
     [TestCase(new byte[] { 0x3C, 0x73, 0x76, 0x67 }, null)]
     public void The_types_are_recognized_by_their_first_bytes(byte[] bytes, string? expected) =>
         FileTypes.Sniff(bytes).ShouldBe(expected);
+
+    [Test]
+    public async Task Deleting_a_board_removes_everything_stored_for_it_when_the_request_is_aborted_after_the_commit()
+    {
+        var board = (await CreateBoardAsync()).Id;
+        foreach (var key in new[]
+                 {
+                     FileTypes.Prefix(board) + "a", FileTypes.ThumbnailKey(board),
+                     FileTypes.SnapshotPrefix(board) + "version",
+                 })
+        {
+            await _factory.Files.PutAsync(key, new MemoryStream([1]), "image/png", CancellationToken.None);
+        }
+
+        await FileWorkStore.AbortWhenFileWorkStartsAsync(_factory,
+            _client.DefaultRequestHeaders.Authorization!,
+            HttpMethod.Delete,
+            $"/boards/{board}");
+
+        _factory.Files.Keys.ShouldBeEmpty();
+    }
+
+    [Test]
+    public async Task Deleting_a_board_answers_500_when_the_store_fails()
+    {
+        var board = (await CreateBoardAsync()).Id;
+        await using var server = FileWorkStore.Failing(_factory);
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
+
+        var response = await client.DeleteAsync($"/boards/{board}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    }
 }

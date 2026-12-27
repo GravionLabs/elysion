@@ -1,7 +1,8 @@
-import { WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
+import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { WebSocket } from 'ws';
-import { YjsRoomRegistry } from '../yjs/yjs-room-registry.js';
+import { roleMessage, syncStep1Message } from '../yjs/messages.js';
+import { type YjsRoom, YjsRoomRegistry } from '../yjs/yjs-room-registry.js';
 import { MembershipSource } from './membership-source.js';
 
 export interface MembershipOptions {
@@ -32,7 +33,9 @@ export function membershipOptionsFromEnv(): MembershipOptions {
  *
  * - no role any more: the person's sockets are closed with 4403, so the client's reconnect asks the BFF for a new token
  *   and is told no;
- * - another role: the sockets get it at once (a viewer's writes are dropped from the next message on);
+ * - another role: the sockets get it at once (a viewer's writes are dropped from the next message on) and are told it
+ *   (`MESSAGE_ROLE`, #1076), so the page follows. A viewer who may write again is also asked for what the server lacks
+ *   (sync step 1): what was dropped meanwhile would otherwise hold back every later update of that client;
  * - the backend cannot be reached: nothing changes, and the next round tries again. Document persistence needs the
  *   backend as well, so a longer outage ends the session anyway; closing everybody on a blip would be worse.
  *
@@ -89,11 +92,7 @@ export class MembershipWatcher implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async checkOne(
-    room: { boardId: string; memberBySocket: Map<WebSocket, { sub: string; role: string }> },
-    sub: string,
-    sockets: readonly WebSocket[],
-  ): Promise<void> {
+  private async checkOne(room: YjsRoom, sub: string, sockets: readonly WebSocket[]): Promise<void> {
     let role;
     try {
       role = await this.source.roleOf(room.boardId, sub);
@@ -120,8 +119,25 @@ export class MembershipWatcher implements OnModuleInit, OnModuleDestroy {
           { boardId: room.boardId, userId: sub, from: member.role, to: role },
           'Role of an open connection changed',
         );
+        // Set before it is sent: what the server writes does not depend on the message arriving.
         room.memberBySocket.set(socket, { sub: member.sub, role });
+        this.tell(room, socket, member.role, role);
       }
+    }
+  }
+
+  /** A send that fails is logged and left at that: the role stands, and the other sockets are still checked. */
+  private tell(room: YjsRoom, socket: WebSocket, from: BoardRole, to: BoardRole): void {
+    if (socket.readyState !== socket.OPEN) {
+      return;
+    }
+    try {
+      socket.send(roleMessage(to));
+      if (from === 'viewer') {
+        socket.send(syncStep1Message(room.doc));
+      }
+    } catch (error) {
+      this.logger.warn({ boardId: room.boardId }, `Sending the new role failed: ${String(error)}`);
     }
   }
 }

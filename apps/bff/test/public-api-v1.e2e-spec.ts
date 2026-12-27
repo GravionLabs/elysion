@@ -239,6 +239,24 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
           .expect(200);
       });
 
+      it('answers 412 to the second of two renames with the same ETag at the same time', async () => {
+        const retro = board('Retro', '2026-10-01T10:00:00Z');
+        const { headers } = await call('get', `/public/v1/boards/${retro.id}`, READ).expect(200);
+
+        const answers = await Promise.all(
+          ['One', 'Two'].map((name) =>
+            call('patch', `/public/v1/boards/${retro.id}`, WRITE)
+              .set('If-Match', headers.etag)
+              .send({ name }),
+          ),
+        );
+
+        expect(answers.map((answer) => answer.status).sort((a, b) => a - b)).toEqual([200, 412]);
+        const lost = answers.find((answer) => answer.status === 412)!;
+        expect(lost.body.detail).toBe('The board changed since it was read: read it again.');
+        expectContract('patch', '/public/v1/boards/{id}', lost);
+      });
+
       it('is 404 for a foreign board, before any change', async () => {
         await call('patch', `/public/v1/boards/${randomUUID()}`, WRITE)
           .set('If-Match', '*')

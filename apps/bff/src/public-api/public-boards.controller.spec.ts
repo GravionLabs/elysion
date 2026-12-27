@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   NotFoundException,
+  PreconditionFailedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
@@ -196,18 +197,46 @@ describe('PublicBoardsController', () => {
       );
 
       expect(getBoard).toHaveBeenCalledWith(TOKEN, BOARD_ID);
-      expect(renameBoard).toHaveBeenCalledWith(TOKEN, BOARD_ID, 'Retro (done)');
+      expect(renameBoard).toHaveBeenCalledWith(TOKEN, BOARD_ID, 'Retro (done)', {
+        name: current.name,
+        roomId: current.roomId ?? null,
+      });
       expect(answer.name).toBe('Retro (done)');
       expect(headers.ETag).toBe(boardEtag(renamed));
       expect(headers.ETag).not.toBe(boardEtag(current));
     });
 
-    it('takes If-Match: *', async () => {
+    it('takes If-Match: *, alone or in a list, and expects no state then', async () => {
       const { renameBoard, controller } = renameSetup();
 
-      await controller.rename(TOKEN, BOARD_ID, '*', { name: 'x' }, responseRecorder().response);
+      for (const ifMatch of ['*', '"old", *']) {
+        await controller.rename(
+          TOKEN,
+          BOARD_ID,
+          ifMatch,
+          { name: 'x' },
+          responseRecorder().response,
+        );
 
-      expect(renameBoard).toHaveBeenCalledWith(TOKEN, BOARD_ID, 'x');
+        expect(renameBoard).toHaveBeenLastCalledWith(TOKEN, BOARD_ID, 'x', undefined);
+      }
+    });
+
+    it("answers 412 with its own message when the backend's write finds another state", async () => {
+      const current = board();
+      const renameBoard = vi.fn().mockRejectedValue(new PreconditionFailedException('other words'));
+      const controller = new PublicBoardsController(
+        backendWith({ getBoard: vi.fn().mockResolvedValue(current), renameBoard }),
+      );
+
+      const error = await controller
+        .rename(TOKEN, BOARD_ID, boardEtag(current), { name: 'x' }, responseRecorder().response)
+        .catch((caught: unknown) => caught);
+
+      expect((error as HttpException).getStatus()).toBe(HttpStatus.PRECONDITION_FAILED);
+      expect((error as HttpException).message).toBe(
+        'The board changed since it was read: read it again.',
+      );
     });
 
     it('needs If-Match (428), before the backend is asked', async () => {

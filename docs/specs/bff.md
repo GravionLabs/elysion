@@ -169,7 +169,8 @@ personal access tokens and integration tokens there only.
   not `[A-Za-z0-9_-]{1,128}` is `404` without a call.
 - **Rename** (`PATCH /boards/:id`): `ETag` is the first 27 characters of the base64url SHA-256 of `[id, name, roomId]`, answered by
   `GET`, `POST`, `PATCH` and duplicate. `If-Match` is required (`428` without), `*` or a list that names the current `ETag`; the BFF
-  reads the board, compares, then renames (`412` for an old one). The check and the rename are two backend calls, not one transaction.
+  reads the board, compares (`412` for an old one), then renames. Unless `If-Match` has `*`, the rename carries the name and room that matched as
+  `expected`, and the business backend checks them in the transaction of the write: a board renamed or moved between the two calls is `412` too.
 - **Pagination** (`pagination.ts`): `?limit=` (1 to 200, default 50) and `?cursor=`. The backend answers the whole list; the BFF
   orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id) and the cursor is
   the base64url JSON of the last item's key, so the next page starts after it. A bad `limit` or a cursor that is not one is `400`.

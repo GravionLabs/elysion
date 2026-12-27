@@ -29,8 +29,17 @@ public sealed record BoardDto(
         From(board) with { LastOpenedAt = state.LastOpenedAt, IsFavorite = state.IsFavorite };
 }
 
-/// <summary>Body for creating and for renaming a board. The name is checked and trimmed by the endpoint.</summary>
+/// <summary>Body for creating a board. The name is checked and trimmed by the endpoint.</summary>
 public sealed record BoardNameRequest(string? Name);
+
+/// <summary>
+/// Body for renaming a board. With <paramref name="Expected"/>, the board is renamed only while it still has that state;
+/// without it, whatever it is called now.
+/// </summary>
+public sealed record RenameBoardRequest(string? Name, ExpectedBoardState? Expected = null);
+
+/// <summary>The name and the room (null: none) a board must still have for a rename, as the caller read them.</summary>
+public sealed record ExpectedBoardState(string? Name, Guid? RoomId);
 
 /// <summary>Body of <c>POST /boards/sample</c>: the interface language (<c>en</c> or <c>de</c>), which names the board.</summary>
 public sealed record SampleBoardRequest(string? Language);

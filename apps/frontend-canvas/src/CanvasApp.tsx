@@ -67,7 +67,11 @@ import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/t
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
 import type { FileStore } from './yjs/files.js';
-import { YjsWebsocketClient, type YjsConnectionStatus } from './yjs/YjsWebsocketClient.js';
+import {
+  YjsWebsocketClient,
+  type BoardRole,
+  type YjsConnectionStatus,
+} from './yjs/YjsWebsocketClient.js';
 import { OfflineWork, type OfflineState } from './yjs/offline-work.js';
 import { createSessionIdentity, withHostIdentity } from './presence/identity';
 import type { PresentUser } from './presence/collaborators';
@@ -263,6 +267,11 @@ export interface CanvasAppProps {
   onError?: (error: Error) => void;
   /** Something the person should be told that is not a failure of the board: the board is full, a change was too large, a library was refused. */
   onNotice?: (message: string) => void;
+  /**
+   * The realtime service said what this person's role is (#1076): after every (re)connect and when it changes. The host
+   * decides what follows from it, e.g. `readOnly`.
+   */
+  onRoleChange?: (role: BoardRole) => void;
   /** "Open as new board" in the History panel made a board (#847): the host navigates to it. */
   onOpenBoard?: (board: OpenedBoard) => void;
   /**
@@ -361,6 +370,7 @@ export function CanvasApp({
   onCommentsChange,
   onError,
   onNotice,
+  onRoleChange,
   onOpenBoard,
   tokenProvider,
   fileStore,
@@ -434,6 +444,8 @@ export function CanvasApp({
   errorCallback.current = onError;
   const noticeCallback = useRef(onNotice);
   noticeCallback.current = onNotice;
+  const roleCallback = useRef(onRoleChange);
+  roleCallback.current = onRoleChange;
   const openBoardCallback = useRef(onOpenBoard);
   openBoardCallback.current = onOpenBoard;
   const localeRef = useRef(locale);
@@ -788,6 +800,7 @@ export function CanvasApp({
         });
         noticeCallback.current?.(tRef.current.restoredNotice(by, time));
       },
+      onRole: (role) => roleCallback.current?.(role),
       onUpdateTooLarge: () => noticeCallback.current?.(tRef.current.updateTooLarge),
       onStatusChange: (status) => {
         statusCallback.current?.(status);

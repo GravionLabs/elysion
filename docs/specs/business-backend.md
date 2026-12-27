@@ -24,7 +24,7 @@ The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) a
 | `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board                                  |
 | `GET /boards`                                | `200`, all boards, newest first                                               |
 | `GET /boards/{id}`                           | `200` or `404`                                                                |
-| `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`                                        |
+| `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`; `412` see "Expected state"            |
 | `POST /boards/{id}/duplicate`                | `201` with the copy and a `Location` header, or `404`                         |
 | `DELETE /boards/{id}`                        | `204` or `404`                                                                |
 | `POST /boards/sample` `{ "language": "de" }` | `201` with the sample board the first time, else `204` (see "First run")      |
@@ -33,6 +33,8 @@ The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) a
 A board is `{ id, name, createdAt, roomId }` (`roomId` is the room it is in, or `null`; see "Rooms"). The name is trimmed and must be 1 to 120 characters; otherwise the answer is `400` with problem details (`errors.name`). A route id that is not a GUID is a `404`. `createdAt` is cut to microseconds, which is what Postgres keeps, so a create and every later read show the same value.
 
 Board access is governed by roles, see "Board authorization" below: the list holds only the boards the caller owns, is a member of, or can reach through a room, and every other board endpoint needs a role on the board.
+
+**Expected state** (#1084). The rename takes an optional `expected: { "name": "...", "roomId": null }`, the board as the caller read it (the BFF sends it for `If-Match` of the public API). The board is then renamed only while it still has that name (compared exactly) and room: one conditional update and the `board.renamed` event in one transaction. Otherwise nothing changes, no event is raised and the answer is `412`; a board that is gone is `404`. Of two renames at the same time with the same expected state and different names, one wins. Without `expected` the board is renamed whatever it is called now.
 
 **Duplicate** creates a board named "&lt;name&gt; (copy)" (the name is cut short, to 120 characters, when the suffix would not fit) and copies the source's stored document byte for byte as a fresh document (version 1), so the two boards are independent from then on. The copy is what was last saved: changes still inside a room's save window (a few seconds) are not in it yet. A board without content gets a copy without a document.
 
@@ -211,7 +213,7 @@ The files of a board (the images drawn on it) are kept in an S3-compatible objec
 | `PUT /boards/{id}/files/{fileId}` | `204`; needs the board's write role. The body is the file, `Content-Type` one of `image/png`, `image/jpeg`, `image/gif`, `image/webp`. `415` for another type, `400` for bytes that are not that image, `413` over `MAX_FILE_BYTES`, `409` when the board holds `MAX_FILES_PER_BOARD` files; an id that is stored already answers `204` and keeps its bytes |
 | `GET /boards/{id}/files/{fileId}` | `200` with the bytes (`Cache-Control: private, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, a sandboxing CSP) or `404`; needs the read role                                                                                                                                                                                             |
 
-The type is checked by the first bytes, not by the header alone. **SVG is refused:** it is a document that can carry script, and the canvas draws the four raster formats. The upload is read into memory up to the limit (10 MiB by default) before it goes to the store, so that the bytes can be checked and the SDK can sign a payload of known length; the BFF in front streams. Deleting a board deletes every object under its prefix, duplicating one copies the prefix (the copy's document refers to the same ids). Endpoints: `Endpoints/BoardFileEndpoints.cs`; the store: `Files/` (`IFileStore`, `S3FileStore` with path-style addressing, `InMemoryFileStore` for the tests).
+The type is checked by the first bytes, not by the header alone. **SVG is refused:** it is a document that can carry script, and the canvas draws the four raster formats. The upload is read into memory up to the limit (10 MiB by default) before it goes to the store, so that the bytes can be checked and the SDK can sign a payload of known length; the BFF in front streams. Deleting a board deletes every object under its prefix, duplicating one copies the prefix (the copy's document refers to the same ids). The file work after the commit does not stop with the request: duplicating a board, opening a version as a new board and deleting a board commit first and then copy or delete the files without the request's cancellation token, so an aborted request (the BFF giving up or losing the connection) does not leave a copy without some of its images or the files of a deleted board behind. The request still waits for that work; a stop of the backend in the middle of it is not covered. Endpoints: `Endpoints/BoardFileEndpoints.cs`; the store: `Files/` (`IFileStore`, `S3FileStore` with path-style addressing, `InMemoryFileStore` for the tests).
 
 At start the service creates the bucket if it is missing and checks that it can list it, retrying for 30 seconds because the store may start after the service; it does not start without a store (a wrong endpoint or key is found at start, not on the first upload). `S3FileStoreTests` runs the real client against a store when `ELYSION_TEST_S3_ENDPOINT` is set (RustFS of `pnpm dev:infra` is `http://localhost:9100`).
 
@@ -454,15 +456,19 @@ staged for the board in the last minute, `actorId` null; a refused save clears i
 actorId, data }`; `data` holds names, roles, ids and a version, never content.
 
 **Delivery** (`WebhookDeliveryService`, a hosted service on every instance, every 2 s). A pass lists up to 20 due rows (`Pending`,
-`NextAttemptAt` reached, no live lease, a switched-on endpoint), takes each with a lease of two minutes (`TryLeaseAsync`: a new
-`LeaseToken` saved at once; an instance that saw the same row gets a concurrency conflict and leaves it), sends them in parallel
-(`IWebhookSender`), then writes the outcomes: `2xx` is `Succeeded` and ends the endpoint's failing period; anything else is tried again
-after `Backoff` (30 s, doubling, at most an hour) until the delivery is 24 hours old (`Failed`), and when the endpoint has failed for 24
-hours it is switched off with the reason and the last error, and what still waits for it fails. Switching an endpoint off by hand
-(`PATCH` with `enabled: false`) fails what waits for it in the same transaction, with a new `LeaseToken` so that an instance sending one
-right now cannot save its outcome over it; a test event or a "send again" for a switched-off endpoint is refused (`409`). A row whose instance died is taken
-again when its lease ends. After a pass each touched endpoint keeps its newest 50 deliveries (pending ones are never removed), and
-`elysion_webhook_outbox_pending` (gauge) and `elysion_webhook_delivery_attempts_total{outcome}` are updated (alert `WebhookOutboxGrowing`).
+`NextAttemptAt` reached, no live lease, a switched-on endpoint), oldest `NextAttemptAt` first, with a **cap of 5 rows per endpoint**
+(`BatchPerEndpoint`): first the oldest 5 due rows of each endpoint compete for the places, then places still free are filled with the
+oldest due rows left, so one busy endpoint cannot hold back the others and still gets a full batch when it is alone. It takes each with
+a lease of two minutes (`TryLeaseAsync`: a new `LeaseToken` saved at once; an instance that saw the same row gets a concurrency conflict
+and leaves it), sends them in parallel (`IWebhookSender`), then writes the outcomes: `2xx` is `Succeeded` and ends the endpoint's
+failing period; anything else is tried again after `Backoff` (30 s, doubling, at most an hour) until the delivery is 24 hours old
+(`Failed`), and when the endpoint has failed for 24 hours it is switched off with the reason and the last error, and what still waits
+for it fails. Switching an endpoint off by hand (`PATCH` with `enabled: false`) fails what waits for it in the same transaction, with a
+new `LeaseToken` so that an instance sending one right now cannot save its outcome over it; a test event or a "send again" for a
+switched-off endpoint is refused (`409`). A row whose instance died is taken again when its lease ends. After a pass each touched
+endpoint keeps its newest 50 deliveries (pending ones are never removed; only the rows to remove are read), and
+`elysion_webhook_outbox_pending` (gauge) and `elysion_webhook_delivery_attempts_total{outcome}` are updated (alert
+`WebhookOutboxGrowing`).
 
 **Sending** (`WebhookSender`, a typed `HttpClient` on `WebhookHttpHandler`): `POST` with the payload, `Elysion-Event`, `Elysion-Event-Id`,
 `Elysion-Delivery` and `Elysion-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">` (`WebhookSecrets.Sign`), a timeout of

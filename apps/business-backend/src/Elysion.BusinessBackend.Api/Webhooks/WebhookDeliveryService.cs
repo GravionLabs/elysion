@@ -37,6 +37,9 @@ public sealed partial class WebhookDeliveryService(
 
     public const int BatchSize = 20;
 
+    /// <summary>How many places of a batch one endpoint takes while others have due deliveries.</summary>
+    public const int BatchPerEndpoint = 5;
+
     private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan LongestRetry = TimeSpan.FromHours(1);
     private static readonly TimeSpan OrphanInterval = TimeSpan.FromMinutes(10);
@@ -99,7 +102,10 @@ public sealed partial class WebhookDeliveryService(
         }
     }
 
-    /// <summary>One pass: sends what is due (at most <see cref="BatchSize"/>), writes the outcomes; returns how many were sent.</summary>
+    /// <summary>
+    /// One pass: sends what is due (at most <see cref="BatchSize"/>, shared between endpoints by <see cref="BatchPerEndpoint"/>),
+    /// writes the outcomes; returns how many were sent.
+    /// </summary>
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
         using var scope = scopes.CreateScope();
@@ -109,7 +115,10 @@ public sealed partial class WebhookDeliveryService(
 
         var now = time.GetUtcNow();
         var taken = new List<WebhookDelivery>();
-        foreach (var delivery in await webhooks.ListDueAsync(now, BatchSize, cancellationToken))
+        foreach (var delivery in await webhooks.ListDueAsync(now,
+                     BatchSize,
+                     BatchPerEndpoint,
+                     cancellationToken))
         {
             if (await webhooks.TryLeaseAsync(delivery, now + Lease, cancellationToken))
             {

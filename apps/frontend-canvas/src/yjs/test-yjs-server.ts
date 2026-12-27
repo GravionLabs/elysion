@@ -10,6 +10,7 @@ import {
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
   MESSAGE_RESTORED,
+  MESSAGE_ROLE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
@@ -33,6 +34,8 @@ export interface TestYjsServer {
   sendVoting: (payload: unknown, framing?: 'string' | 'rest') => void;
   /** Tells every client that a person restored a version (message type 6): the JSON as a length-prefixed string. */
   sendRestored: (payload: unknown) => void;
+  /** Tells every client its role (message type 7): the JSON as a length-prefixed string. */
+  sendRole: (payload: unknown) => void;
 }
 
 interface Room {
@@ -182,6 +185,12 @@ export function startTestYjsServer(): Promise<TestYjsServer> {
         sendRestored: (payload) => {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_RESTORED);
+          encoding.writeVarString(encoder, JSON.stringify(payload));
+          for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
+        },
+        sendRole: (payload) => {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, MESSAGE_ROLE);
           encoding.writeVarString(encoder, JSON.stringify(payload));
           for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
         },

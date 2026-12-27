@@ -42,6 +42,17 @@ public interface IBoardRepository
     /// </summary>
     Task<bool> TryTakeStarterTemplateAsync(Guid id, Guid templateId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Renames the board in one conditional update, only while it is still called <paramref name="expectedName"/> and is in
+    /// <paramref name="expectedRoomId"/> (null: in no room): <c>false</c> when it has another state or is gone. Commits at
+    /// once unless the caller has a transaction open.
+    /// </summary>
+    Task<bool> TryRenameAsync(Guid id,
+        string? expectedName,
+        Guid? expectedRoomId,
+        string name,
+        CancellationToken cancellationToken);
+
     /// <summary>The boards in a room, tracked: used to take them out of the room before it is deleted.</summary>
     Task<IReadOnlyList<Board>> ListInRoomForUpdateAsync(Guid roomId, CancellationToken cancellationToken);
 

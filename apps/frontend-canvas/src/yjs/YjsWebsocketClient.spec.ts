@@ -484,6 +484,26 @@ describe('YjsWebsocketClient', () => {
       client.destroy();
     });
 
+    it('hands the role of a role message (type 7) to the host and ignores one it cannot read (#1076)', async () => {
+      const roles: unknown[] = [];
+      const client = new YjsWebsocketClient(`${server.url}?board=g7-role`, new Y.Doc(), {
+        ...options,
+        onRole: (role) => roles.push(role),
+      });
+      await waitUntil(() => server.connectionUrls().length === 1);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      server.sendRole('nonsense');
+      server.sendRole(null);
+      server.sendRole({ role: 'admin' });
+      server.sendRole({ role: 'viewer' });
+      server.sendRole({ role: 'editor' });
+      await waitUntil(() => roles.length === 2);
+
+      expect(roles).toEqual(['viewer', 'editor']);
+      client.destroy();
+    });
+
     it.each(['string', 'rest'] as const)(
       'hands a voting message (type 5, payload %s-framed) to the host as parsed JSON',
       async (framing) => {

@@ -17,11 +17,12 @@ public sealed class VotingRepository(ElysionDbContext db) : IVotingRepository
             return open;
         }
 
-        var closed = await WithVotes.AsNoTracking()
+        // The limit is on the votings, not on the joined rows: the newest one comes with all its votes.
+        return await WithVotes.AsNoTracking()
             .Where(s => s.BoardId == boardId && s.Status == VotingStatus.Closed)
-            .ToListAsync(cancellationToken);
-        // Ordered in memory: a provider without DateTimeOffset ordering (SQLite in the tests) would refuse it.
-        return closed.OrderByDescending(s => s.ClosedAt ?? s.StartedAt).ThenByDescending(s => s.Id).FirstOrDefault();
+            .OrderByDescending(s => s.ClosedAt ?? s.StartedAt)
+            .ThenByDescending(s => s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public Task<VotingSession?> FindAsync(Guid boardId, Guid votingId, CancellationToken cancellationToken) =>

@@ -28,14 +28,12 @@ public sealed class BoardSnapshotRepository(ElysionDbContext db) : IBoardSnapsho
         FindForUpdateAsync(Guid boardId, Guid snapshotId, CancellationToken cancellationToken) =>
         db.BoardSnapshots.FirstOrDefaultAsync(s => s.BoardId == boardId && s.Id == snapshotId, cancellationToken);
 
-    public async Task<DateTimeOffset?> NewestAtAsync(Guid boardId, CancellationToken cancellationToken)
-    {
-        var times = await db.BoardSnapshots.AsNoTracking()
+    public Task<DateTimeOffset?> NewestAtAsync(Guid boardId, CancellationToken cancellationToken) =>
+        db.BoardSnapshots.AsNoTracking()
             .Where(s => s.BoardId == boardId)
-            .Select(s => s.CreatedAt)
-            .ToListAsync(cancellationToken);
-        return times.Count == 0 ? null : times.Max();
-    }
+            .OrderByDescending(s => s.CreatedAt)
+            .Select(s => (DateTimeOffset?)s.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public Task<int> CountAsync(Guid boardId, bool manual, CancellationToken cancellationToken) =>
         db.BoardSnapshots.CountAsync(s => s.BoardId == boardId && (s.Kind == SnapshotKind.Manual) == manual,
@@ -54,8 +52,11 @@ public sealed class BoardSnapshotRepository(ElysionDbContext db) : IBoardSnapsho
         int take,
         CancellationToken cancellationToken)
     {
-        var all = await db.BoardSnapshots.Where(s => s.Kind != SnapshotKind.Manual).ToListAsync(cancellationToken);
-        return all.Where(s => s.CreatedAt < cutoff).OrderBy(s => s.CreatedAt).Take(take).ToList();
+        return await db.BoardSnapshots
+            .Where(s => s.Kind != SnapshotKind.Manual && s.CreatedAt < cutoff)
+            .OrderBy(s => s.CreatedAt)
+            .Take(take)
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IReadOnlySet<Guid>> IdsAsync(Guid boardId, CancellationToken cancellationToken) =>

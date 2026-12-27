@@ -3502,6 +3502,30 @@
         <target>Das Board ist leer: Es gibt nichts, was als Vorlage gespeichert werden könnte.</target>
       </segment>
     </unit>
+    <unit id="board.notice.role.owner">
+      <segment>
+        <source>Your role changed: you are now an owner of this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Eigentümer dieses Boards.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.editor">
+      <segment>
+        <source>Your role changed: you can now edit this board.</source>
+        <target>Deine Rolle wurde geändert: Du kannst dieses Board jetzt bearbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.ownerToEditor">
+      <segment>
+        <source>Your role changed: you are now an editor and can no longer share this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Bearbeiter und kannst dieses Board nicht mehr teilen.</target>
+      </segment>
+    </unit>
+    <unit id="board.notice.role.viewer">
+      <segment>
+        <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
+        <target>Deine Rolle wurde geändert: Du bist jetzt Betrachter und kannst dieses Board nicht mehr bearbeiten.</target>
+      </segment>
+    </unit>
     <unit id="board.notice.templateSaved">
       <notes>
         <note category="location">src/app/board/board.ts:687</note>

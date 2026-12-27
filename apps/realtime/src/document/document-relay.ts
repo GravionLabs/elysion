@@ -24,8 +24,8 @@ export type DocumentMessage =
   | { readonly type: 'restored'; readonly data: Uint8Array };
 
 export interface DocumentSubscription {
-  /** A message from another instance. */
-  readonly onMessage: (message: DocumentMessage) => void;
+  /** A message from another instance; `from` is that instance's id. */
+  readonly onMessage: (message: DocumentMessage, from: string) => void;
   /** The connection to Valkey came back after an outage: updates may have been missed in both directions. */
   readonly onReconnect: () => void;
 }
@@ -78,12 +78,24 @@ export class DocumentRelay implements OnModuleDestroy {
     await this.pub.publish(this.channelFor(boardId), envelope);
   }
 
-  /** Idempotent: subscribing a board again replaces the earlier subscription. */
+  /** How many instances follow the board's channel right now, this one included when it does. */
+  async subscribers(boardId: string): Promise<number> {
+    const [, count] = await this.pub.pubsub('NUMSUB', this.channelFor(boardId));
+    return Number(count ?? 0);
+  }
+
+  /** Idempotent: subscribing a board again replaces the earlier subscription. A failed subscribe leaves none. */
   async subscribe(boardId: string, subscription: DocumentSubscription): Promise<void> {
     const alreadySubscribed = this.subscriptions.has(boardId);
     this.subscriptions.set(boardId, subscription);
     if (!alreadySubscribed) {
-      await this.sub.subscribe(this.channelFor(boardId));
+      try {
+        await this.sub.subscribe(this.channelFor(boardId));
+      } catch (error) {
+        // Not one that replaced it after an unsubscribe: that one made its own call.
+        if (this.subscriptions.get(boardId) === subscription) this.subscriptions.delete(boardId);
+        throw error;
+      }
     }
   }
 
@@ -115,7 +127,10 @@ export class DocumentRelay implements OnModuleDestroy {
     if (envelope.from === this.instanceId) {
       return;
     }
-    subscription.onMessage({ type: envelope.type as DocumentMessage['type'], data: envelope.data });
+    subscription.onMessage(
+      { type: envelope.type as DocumentMessage['type'], data: envelope.data },
+      envelope.from,
+    );
   }
 
   private readonly warnMalformed = rateLimited(() =>

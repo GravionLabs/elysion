@@ -640,6 +640,10 @@ export class FakeBusinessBackend {
     if (req.method === 'GET') return send(200, board);
     if (req.method === 'PATCH') {
       if (name.length < 1 || name.length > 120) return invalid();
+      const expected = body.expected as { name: string; roomId: string | null } | undefined;
+      if (expected && (expected.name !== board!.name || expected.roomId !== board!.roomId)) {
+        return send(412, { detail: 'The board changed since it was read: read it again.' });
+      }
       board!.name = name;
       return send(200, board);
     }

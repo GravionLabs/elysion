@@ -40,8 +40,9 @@ public static class BoardEndpoints
             .RequireJsonContentType();
         group.MapPatch("/{id:guid}", Rename)
             .WithName("RenameBoard")
-            .Accepts<BoardNameRequest>("application/json")
+            .Accepts<RenameBoardRequest>("application/json")
             .RequireJsonContentType()
+            .ProducesProblem(StatusCodes.Status412PreconditionFailed)
             .RequireAuthorization(BoardPolicies.Write);
         group.MapPost("/{id:guid}/duplicate", Duplicate)
             .WithName("DuplicateBoard")
@@ -124,9 +125,9 @@ public static class BoardEndpoints
         return TypedResults.Created(location, BoardDto.From(board));
     }
 
-    private static async Task<Results<Ok<BoardDto>, NotFound, ValidationProblem>> Rename(
+    private static async Task<Results<Ok<BoardDto>, NotFound, ValidationProblem, ProblemHttpResult>> Rename(
         Guid id,
-        BoardNameRequest? request,
+        RenameBoardRequest? request,
         IBoardRepository boards,
         IUnitOfWork unitOfWork,
         IWebhookEvents webhooks,
@@ -135,6 +136,11 @@ public static class BoardEndpoints
         if (!Board.TryNormalizeName(request?.Name, out var name))
         {
             return InvalidName();
+        }
+
+        if (request!.Expected is { } expected)
+        {
+            return await RenameExpectedAsync(id, name, expected, boards, unitOfWork, webhooks, cancellationToken);
         }
 
         var board = await boards.FindForUpdateAsync(id, cancellationToken);
@@ -155,6 +161,51 @@ public static class BoardEndpoints
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return TypedResults.Ok(BoardDto.From(board));
+    }
+
+    /// <summary>
+    /// A rename with a precondition: the check, the new name and the webhook event are one transaction. <c>412</c> when
+    /// the board has another state at the moment of the write, <c>404</c> when it is gone.
+    /// </summary>
+    private static async Task<Results<Ok<BoardDto>, NotFound, ValidationProblem, ProblemHttpResult>>
+        RenameExpectedAsync(
+            Guid id,
+            string name,
+            ExpectedBoardState expected,
+            IBoardRepository boards,
+            IUnitOfWork unitOfWork,
+            IWebhookEvents webhooks,
+            CancellationToken cancellationToken)
+    {
+        var renamed = await unitOfWork.InTransactionAsync<Board?>(async ct =>
+            {
+                if (!await boards.TryRenameAsync(id, expected.Name, expected.RoomId, name, ct))
+                {
+                    return null;
+                }
+
+                if (expected.Name != name)
+                {
+                    await webhooks.RaiseAsync(WebhookEventTypes.BoardRenamed,
+                        id,
+                        new { name, previousName = expected.Name },
+                        ct);
+                    await unitOfWork.SaveChangesAsync(ct);
+                }
+
+                // Read before the commit: the answer is the state this rename made, not a later one.
+                return await boards.FindAsync(id, ct);
+            },
+            cancellationToken);
+        if (renamed is not null)
+        {
+            return TypedResults.Ok(BoardDto.From(renamed));
+        }
+
+        return await boards.ExistsAsync(id, cancellationToken)
+            ? TypedResults.Problem("The board changed since it was read: read it again.",
+                statusCode: StatusCodes.Status412PreconditionFailed)
+            : TypedResults.NotFound();
     }
 
     /// <summary>
@@ -222,7 +273,8 @@ public static class BoardEndpoints
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         // The images the copy's document refers to (the files of the source, under the same ids).
-        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), cancellationToken);
+        // After the commit the copy is completed even when the request is aborted: nothing would finish it later.
+        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), CancellationToken.None);
         var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{copy.Id}");
         return TypedResults.Created(location, BoardDto.From(copy));
     }
@@ -268,10 +320,10 @@ public static class BoardEndpoints
         await webhooks.RaiseAsync(WebhookEventTypes.BoardDeleted, id, new { name = board.Name }, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        // The files go with the board; they are only reachable through it.
-        await files.DeletePrefixAsync(FileTypes.Prefix(id), cancellationToken);
-        await files.DeletePrefixAsync(FileTypes.ThumbnailKey(id), cancellationToken);
-        await files.DeletePrefixAsync(FileTypes.SnapshotPrefix(id), cancellationToken);
+        // The files go with the board; they are only reachable through it. An aborted request does not stop this.
+        await files.DeletePrefixAsync(FileTypes.Prefix(id), CancellationToken.None);
+        await files.DeletePrefixAsync(FileTypes.ThumbnailKey(id), CancellationToken.None);
+        await files.DeletePrefixAsync(FileTypes.SnapshotPrefix(id), CancellationToken.None);
         return TypedResults.NoContent();
     }
 

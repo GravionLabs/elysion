@@ -18,3 +18,10 @@ export const MESSAGE_VOTING = 5;
  * client that does not know the type ignores it.
  */
 export const MESSAGE_RESTORED = 6;
+/**
+ * The role of the person behind this socket (#1076). Payload: one var string, the JSON `{ role }`. Sent once when the
+ * socket is admitted and again when the membership check changes the role. It only says what the page should show: the
+ * server drops a viewer's writes whatever the client does with it. Server to client only; a client that does not know
+ * the type ignores it.
+ */
+export const MESSAGE_ROLE = 7;

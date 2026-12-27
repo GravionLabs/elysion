@@ -49,14 +49,12 @@ public sealed class WebhookRepository(ElysionDbContext db) : IWebhookRepository
         CancellationToken cancellationToken)
     {
         Guard.Against.NegativeOrZero(count);
-        // Ordered in memory: SQLite (the repository tests) cannot order by DateTimeOffset, and an endpoint keeps few rows.
-        return (await db.WebhookDeliveries.AsNoTracking()
-                .Where(d => d.EndpointId == endpointId)
-                .ToListAsync(cancellationToken))
+        return await db.WebhookDeliveries.AsNoTracking()
+            .Where(d => d.EndpointId == endpointId)
             .OrderByDescending(d => d.CreatedAt)
             .ThenByDescending(d => d.Id)
             .Take(count)
-            .ToList();
+            .ToListAsync(cancellationToken);
     }
 
     public Task<WebhookDelivery?> FindDeliveryAsync(Guid endpointId, Guid id, CancellationToken cancellationToken) =>
@@ -65,17 +63,45 @@ public sealed class WebhookRepository(ElysionDbContext db) : IWebhookRepository
 
     public async Task<IReadOnlyList<WebhookDelivery>> ListDueAsync(DateTimeOffset now,
         int count,
+        int perEndpoint,
         CancellationToken cancellationToken)
     {
         Guard.Against.NegativeOrZero(count);
-        return await db.WebhookDeliveries
-            .Include(d => d.Endpoint)
+        Guard.Against.NegativeOrZero(perEndpoint);
+        var due = db.WebhookDeliveries
             .Where(d => d.Status == WebhookDeliveryStatus.Pending
                         && d.NextAttemptAt <= now
                         && (d.LeaseUntil == null || d.LeaseUntil < now)
-                        && d.Endpoint!.DisabledAt == null)
+                        && d.Endpoint!.DisabledAt == null);
+
+        // First the oldest rows of every endpoint up to the cap, then the places still free for the oldest rows left.
+        // Only ids here; the rows themselves are read once, below.
+        var ids = await due.Select(d => d.EndpointId)
+            .Distinct()
+            .SelectMany(endpointId => due.Where(d => d.EndpointId == endpointId)
+                .OrderBy(d => d.NextAttemptAt)
+                .ThenBy(d => d.Id)
+                .Take(perEndpoint))
             .OrderBy(d => d.NextAttemptAt)
+            .ThenBy(d => d.Id)
             .Take(count)
+            .Select(d => d.Id)
+            .ToListAsync(cancellationToken);
+        if (ids.Count < count)
+        {
+            ids.AddRange(await due.Where(d => !ids.Contains(d.Id))
+                .OrderBy(d => d.NextAttemptAt)
+                .ThenBy(d => d.Id)
+                .Take(count - ids.Count)
+                .Select(d => d.Id)
+                .ToListAsync(cancellationToken));
+        }
+
+        // Still only what is due: a row another instance took since its id was read must not come with its new lease token.
+        return await due.Include(d => d.Endpoint)
+            .Where(d => ids.Contains(d.Id))
+            .OrderBy(d => d.NextAttemptAt)
+            .ThenBy(d => d.Id)
             .ToListAsync(cancellationToken);
     }
 
@@ -117,15 +143,14 @@ public sealed class WebhookRepository(ElysionDbContext db) : IWebhookRepository
     public async Task<int> TrimAsync(Guid endpointId, int keep, CancellationToken cancellationToken)
     {
         Guard.Against.Negative(keep);
-        var rows = await db.WebhookDeliveries
+        // Only the surplus is read: the rows beyond the newest ones, without those that still wait to be sent.
+        var doomed = await db.WebhookDeliveries
             .Where(d => d.EndpointId == endpointId)
-            .ToListAsync(cancellationToken);
-        var doomed = rows
             .OrderByDescending(d => d.CreatedAt)
             .ThenByDescending(d => d.Id)
             .Skip(keep)
             .Where(d => d.Status != WebhookDeliveryStatus.Pending)
-            .ToList();
+            .ToListAsync(cancellationToken);
         if (doomed.Count == 0)
         {
             return 0;

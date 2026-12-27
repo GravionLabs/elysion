@@ -45,6 +45,30 @@ test.afterAll(async () => {
   await b?.context().close();
 });
 
+test('a person who is made a viewer while the board is open cannot edit until made an editor again', async () => {
+  await expect(b.getByText('Connected', { exact: true })).toBeVisible();
+  const draw = b.getByTestId('elysion-tool-rectangle');
+  await expect(draw).toBeVisible();
+  const change = async (role: 'Editor' | 'Viewer') => {
+    await a.getByRole('button', { name: /^Share/ }).click();
+    await a.getByRole('combobox', { name: new RegExp(`^Role of ${USER_B}`) }).selectOption(role);
+    await a.keyboard.press('Escape');
+  };
+
+  // The realtime service rechecks every 15 s.
+  await change('Viewer');
+  await expect(
+    b.getByText('Your role changed: you are now a viewer and can no longer edit this board.'),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(draw).toHaveCount(0);
+
+  await change('Editor');
+  await expect(b.getByText('Your role changed: you can now edit this board.')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(draw).toBeVisible();
+});
+
 test('a person who is removed while the board is open is disconnected and told so', async () => {
   await expect(b.getByText('Connected', { exact: true })).toBeVisible();
 
