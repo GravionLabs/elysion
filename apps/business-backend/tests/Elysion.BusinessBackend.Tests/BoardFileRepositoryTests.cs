@@ -97,6 +97,32 @@ public class BoardFileRepositoryTests
         (await db.BoardFileReports.SingleAsync()).Version.ShouldBe(1);
     }
 
+    [Test]
+    public async Task A_file_marked_used_between_the_check_and_the_delete_keeps_its_row()
+    {
+        await ReportAsync(1, [], "file-aaaa");
+        await using (var db = _database.NewContext())
+        {
+            (await db.BoardFileReports.SingleAsync()).ListedFileIds = [];
+            await db.SaveChangesAsync();
+        }
+
+        _database.Interceptors.Add(new BeforeFirstSave(async () =>
+        {
+            await using var other = _database.NewContext();
+            await new BoardFileRepository(other).MarkUsedIfPresentAsync(BoardId, "file-aaaa", CancellationToken.None);
+        }));
+        await using var removing = _database.NewContext();
+
+        var removed = await new BoardFileRepository(removing).RemoveExpiredAsync(BoardId,
+            "file-aaaa",
+            Now,
+            CancellationToken.None);
+
+        removed.ShouldBeFalse();
+        (await CountUsedAsync()).ShouldBe(1);
+    }
+
     /// <summary>Runs once, between the reads of a save and its commit.</summary>
     private sealed class BeforeFirstSave(Func<Task> action) : SaveChangesInterceptor
     {

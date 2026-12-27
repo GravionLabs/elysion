@@ -83,15 +83,25 @@ describe('restoreSnapshot', () => {
     expect(element(live, 'a').version).toBe(3);
   });
 
-  it('adds the files of the version but keeps the session and the files the board has', () => {
-    const live = docOf({}, { new: { mimeType: 'image/png' } }, { timer: { state: 'running' } });
+  it('adds the files the live images of the version use but keeps the session and the files the board has', () => {
+    const live = docOf({}, { current: { mimeType: 'image/png' } }, { timer: { state: 'running' } });
+    const image = (id: string, fileId: string, isDeleted = false) =>
+      rect(id, 1, { type: 'image', fileId, isDeleted });
     const snapshot = stateOf(
-      docOf({}, { old: { mimeType: 'image/jpeg' } }, { timer: { state: 'stopped' } }),
+      docOf(
+        { a: image('a', 'file-used'), b: image('b', 'file-gone', true) },
+        {
+          'file-used': { mimeType: 'image/jpeg' },
+          'file-gone': { mimeType: 'image/jpeg' },
+          'file-never': { mimeType: 'image/jpeg' },
+        },
+        { timer: { state: 'stopped' } },
+      ),
     );
 
     restoreSnapshot(live, snapshot, 'origin');
 
-    expect(Object.keys(live.getMap('files').toJSON()).sort()).toEqual(['new', 'old']);
+    expect(Object.keys(live.getMap('files').toJSON()).sort()).toEqual(['current', 'file-used']);
     expect(live.getMap('session').toJSON()).toEqual({ timer: { state: 'running' } });
   });
 

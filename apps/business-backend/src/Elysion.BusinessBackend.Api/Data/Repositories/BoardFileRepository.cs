@@ -41,12 +41,113 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
             cancellationToken);
     }
 
+    public Task MarkUsedIfPresentAsync(Guid boardId, string fileId, CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(boardId);
+        Guard.Against.NullOrWhiteSpace(fileId);
+        return CommitAsync(async () =>
+            {
+                var file = await db.BoardFiles.FirstOrDefaultAsync(f => f.BoardId == boardId && f.FileId == fileId,
+                    cancellationToken);
+                if (file is not null)
+                {
+                    file.UnusedSince = null;
+                }
+            },
+            cancellationToken);
+    }
+
+    public Task ForgetAsync(Guid boardId, string fileId, CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(boardId);
+        Guard.Against.NullOrWhiteSpace(fileId);
+        return CommitAsync(async () =>
+            {
+                var file = await db.BoardFiles.FirstOrDefaultAsync(f => f.BoardId == boardId && f.FileId == fileId,
+                    cancellationToken);
+                if (file is not null)
+                {
+                    db.BoardFiles.Remove(file);
+                }
+            },
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> BoardsWithFilesUnusedSinceAsync(DateTimeOffset cutoff,
+        CancellationToken cancellationToken) =>
+        await db.BoardFiles
+            .Where(f => f.UnusedSince != null && f.UnusedSince <= cutoff)
+            .Select(f => f.BoardId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+    public async Task<ExpiredBoardFiles> FindExpiredAsync(Guid boardId,
+        DateTimeOffset cutoff,
+        CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(boardId);
+        var listed = await db.BoardFileReports.AsNoTracking()
+            .Where(r => r.BoardId == boardId)
+            .Select(r => r.ListedFileIds)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (listed is null)
+        {
+            return ExpiredBoardFiles.None;
+        }
+
+        var versions = await db.BoardSnapshots.AsNoTracking()
+            .Where(s => s.BoardId == boardId)
+            .Select(s => s.FileIds)
+            .ToListAsync(cancellationToken);
+        if (versions.Any(list => list is null))
+        {
+            return ExpiredBoardFiles.None;
+        }
+
+        var kept = versions.SelectMany(list => list!).ToHashSet(StringComparer.Ordinal);
+        var unused = await db.BoardFiles.AsNoTracking()
+            .Where(f => f.BoardId == boardId && f.UnusedSince != null && f.UnusedSince <= cutoff)
+            .Select(f => f.FileId)
+            .ToListAsync(cancellationToken);
+        var inMap = listed.ToHashSet(StringComparer.Ordinal);
+        var free = unused.Where(id => !kept.Contains(id)).Order(StringComparer.Ordinal).ToList();
+        return new ExpiredBoardFiles([.. free.Where(inMap.Contains)], [.. free.Where(id => !inMap.Contains(id))]);
+    }
+
+    public async Task<bool> RemoveExpiredAsync(Guid boardId,
+        string fileId,
+        DateTimeOffset cutoff,
+        CancellationToken cancellationToken)
+    {
+        Guard.Against.NullOrWhiteSpace(fileId);
+        // Read first: the delete below only matches the row as it was read here.
+        var file = await db.BoardFiles.FirstOrDefaultAsync(f => f.BoardId == boardId && f.FileId == fileId,
+            cancellationToken);
+        if (file is null || !(await FindExpiredAsync(boardId, cutoff, cancellationToken)).Unlisted.Contains(fileId))
+        {
+            return false;
+        }
+
+        db.BoardFiles.Remove(file);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
     public Task ApplyReportAsync(Guid boardId,
         long version,
         IReadOnlyCollection<string> used,
         IReadOnlyCollection<string> stored,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? listed = null)
     {
         Guard.Against.Default(boardId);
         Guard.Against.NegativeOrZero(version);
@@ -59,15 +160,25 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
                     await db.BoardFileReports.FirstOrDefaultAsync(r => r.BoardId == boardId, cancellationToken);
                 if (report is null)
                 {
-                    db.BoardFileReports.Add(new BoardFileReport { BoardId = boardId, Version = version });
+                    db.BoardFileReports.Add(new BoardFileReport
+                    {
+                        BoardId = boardId, Version = version, ListedFileIds = listed?.ToList(),
+                    });
                 }
                 else if (report.Version >= version)
                 {
+                    // The same stored document again: only what an older sender left unknown is added.
+                    if (report.Version == version)
+                    {
+                        report.ListedFileIds ??= listed?.ToList();
+                    }
+
                     return;
                 }
                 else
                 {
                     report.Version = version;
+                    report.ListedFileIds = listed?.ToList();
                 }
 
                 var files = await db.BoardFiles.Where(f => f.BoardId == boardId).ToListAsync(cancellationToken);

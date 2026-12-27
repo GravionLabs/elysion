@@ -72,6 +72,8 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
         {
             file.HasKey(f => new { f.BoardId, f.FileId });
             file.Property(f => f.FileId).HasMaxLength(FileTypes.MaxFileIdLength);
+            // A row that was used again after it was read is not deleted (the nightly removal).
+            file.Property(f => f.UnusedSince).IsConcurrencyToken();
             // The rows go with their board, as the objects do.
             file.HasOne<Board>().WithMany().HasForeignKey(f => f.BoardId).OnDelete(DeleteBehavior.Cascade);
         });

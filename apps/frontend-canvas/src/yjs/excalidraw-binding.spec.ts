@@ -413,6 +413,23 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
     expect(store.put).not.toHaveBeenCalled();
   });
 
+  it('uploads an image again that is inserted after its file and entry were removed (ADR 0039)', async () => {
+    const doc = new Y.Doc();
+    const { store, stored } = memoryStore();
+    const binding = new ExcalidrawYjsBinding(doc, { fileStore: () => store });
+    const files = { [FILE_ID]: fileData() } as BinaryFiles;
+    binding.onLocalChange([image()], files);
+    await vi.waitFor(() => expect(doc.getMap('files').has(FILE_ID)).toBe(true));
+
+    binding.onLocalChange([{ ...image(), isDeleted: true, version: 2 }], files);
+    doc.getMap('files').delete(FILE_ID);
+    stored.clear();
+    binding.onLocalChange([{ ...image(), version: 3 }], files);
+
+    await vi.waitFor(() => expect(doc.getMap('files').has(FILE_ID)).toBe(true));
+    expect(stored.has(FILE_ID)).toBe(true);
+  });
+
   it('keeps images local when the host gave no file store', () => {
     const doc = new Y.Doc();
     const binding = new ExcalidrawYjsBinding(doc);

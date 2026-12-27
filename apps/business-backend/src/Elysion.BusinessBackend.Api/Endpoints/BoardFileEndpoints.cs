@@ -70,6 +70,9 @@ public static class BoardFileEndpoints
         }
 
         var key = FileTypes.Prefix(id) + fileId;
+        // Before the store is asked (ADR 0039): a removal of this file that is under way is waited for, and none starts now.
+        await files.MarkUsedIfPresentAsync(id, fileId, cancellationToken);
+
         // A stored file is never replaced: the id is the hash of the content, so the same image again is already there
         // and does not count twice, and other bytes under an id that exists would change a picture other people
         // placed, without a trace in the document (the review of #972).
@@ -78,6 +81,9 @@ public static class BoardFileEndpoints
             await files.MarkUsedAsync(id, fileId, cancellationToken);
             return TypedResults.NoContent();
         }
+
+        // A row without an object (a removal that failed half way) counts for nothing.
+        await files.ForgetAsync(id, fileId, cancellationToken);
 
         // The limit counts what the canvas uses (ADR 0039), or every stored file while the board has no report. What
         // is unused is still stored, so there is a second limit on everything together.

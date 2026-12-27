@@ -9,4 +9,10 @@ public class BoardFileReport
 
     /// <summary>The version of the stored document the report was made from.</summary>
     public long Version { get; set; }
+
+    /// <summary>
+    /// The ids the <c>files</c> map of that document lists. Null means the report did not say (an older realtime service),
+    /// and then no file of the board is deleted.
+    /// </summary>
+    public List<string>? ListedFileIds { get; set; }
 }
