@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -25,18 +26,20 @@ function make(overrides: { boardId?: string; canWrite?: boolean; doc?: Y.Doc } =
   const states: OfflineState[] = [];
   const discarded = vi.fn();
   const access = { canWrite: overrides.canWrite ?? true };
+  const failing: boolean[] = [];
   const work = new OfflineWork({
     doc,
     boardId: overrides.boardId ?? 'b1',
     serverOrigin: () => SERVER,
     canWrite: () => access.canWrite,
     onChange: (state) => states.push(state),
+    onSaveFailingChange: (value) => failing.push(value),
     onDiscarded: discarded,
     clearDelayMs: 10,
     now: () => 1000,
   });
   open.push(work);
-  return { doc, work, states, discarded, access };
+  return { doc, work, states, discarded, access, failing };
 }
 
 describe('OfflineWork', () => {
@@ -304,5 +307,124 @@ describe('OfflineWork', () => {
 
     expect(await databases()).toEqual([]);
     expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
+  });
+
+  describe('while the save keeps failing (#1091)', () => {
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 60)); // past the clear delay
+    const mirrored = () =>
+      vi.waitFor(async () => expect(await databases()).toEqual([storeName('b1', 'g1')]));
+    const gone = () => vi.waitFor(async () => expect(await databases()).toEqual([]));
+
+    it('mirrors the document without reporting an outage, and clears it after the save worked', async () => {
+      const { doc, work, states, failing } = make();
+      await work.synced('g1');
+
+      work.saveFailing(true);
+      work.saveFailing(true);
+      doc.getMap('elements').set('a', 1);
+      await mirrored();
+      await pause();
+
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+      expect(states).toEqual([]);
+      work.saveFailing(false);
+      await gone();
+      expect(failing).toEqual([true, false]);
+    });
+
+    it('stores nothing for a viewer', async () => {
+      const { work, failing } = make({ canWrite: false });
+      await work.synced('g1');
+
+      work.saveFailing(true);
+      await pause();
+
+      expect(await databases()).toEqual([]);
+      expect(failing).toEqual([true]);
+    });
+
+    it('brings the changes of a closed tab back and keeps them through the sync until the save works', async () => {
+      const first = make();
+      await first.work.synced('g1');
+      first.work.saveFailing(true);
+      first.doc.getMap('elements').set('sticky', 'Hello');
+      await mirrored();
+      await settle();
+      first.work.destroy();
+      expect(first.failing).toEqual([true, false]);
+
+      const second = make();
+      second.work.saveFailing(true); // told at the admission, before the first sync
+      await second.work.synced('g1');
+      await pause();
+
+      expect(second.doc.getMap('elements').get('sticky')).toBe('Hello');
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+      second.work.saveFailing(false);
+      await gone();
+    });
+
+    it('takes the state back when the connection drops, and keeps the store after a reconnect that is told again', async () => {
+      const { work, failing } = make();
+      await work.synced('g1');
+      work.saveFailing(true);
+      await mirrored();
+
+      work.disconnected();
+      expect(failing).toEqual([true, false]);
+      work.saveFailing(true);
+      await work.synced('g1');
+      await pause();
+
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+    });
+
+    it('clears the store after a reconnect that is told of no failure', async () => {
+      const { work } = make();
+      await work.synced('g1');
+      work.saveFailing(true);
+      await mirrored();
+
+      work.disconnected();
+      await work.synced('g1');
+
+      await gone();
+      expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
+    });
+
+    it('clears a store that was still being opened when the save worked again', async () => {
+      const { work } = make();
+      await work.synced('g1');
+
+      work.saveFailing(true);
+      work.saveFailing(false);
+      await pause();
+
+      await gone();
+      expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
+    });
+
+    it('keeps the new store when the save fails again while the old one is being removed', async () => {
+      const { work } = make();
+      await work.synced('g1');
+      const clearData = IndexeddbPersistence.prototype.clearData;
+      const spy = vi
+        .spyOn(IndexeddbPersistence.prototype, 'clearData')
+        .mockImplementationOnce(function (this: IndexeddbPersistence) {
+          const removal = clearData.call(this);
+          work.saveFailing(true);
+          return removal;
+        });
+      work.saveFailing(true);
+      await mirrored();
+
+      work.saveFailing(false);
+      await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+      await pause();
+
+      expect(await databases()).toEqual([storeName('b1', 'g1')]);
+      expect(localStorage.getItem('elysion.offline-stores')).toContain(storeName('b1', 'g1'));
+      spy.mockRestore();
+    });
   });
 });

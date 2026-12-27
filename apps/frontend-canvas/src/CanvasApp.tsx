@@ -234,6 +234,8 @@ export interface CanvasAppProps {
    * loaded, since when, how many changes this device holds that the board does not, and, once it is back, how many were sent.
    */
   onOfflineChange?: (state: OfflineState) => void;
+  /** The realtime service began or stopped failing to save the board (#1091); only on a change. */
+  onSaveStateChange?: (failing: boolean) => void;
   /**
    * The user switched the theme inside the canvas (Excalidraw's own toggle). Not called when the host
    * sets `theme` or the system preference changes: the host already knows about those.
@@ -370,6 +372,7 @@ export function CanvasApp({
   locale = 'en',
   onStatusChange,
   onOfflineChange,
+  onSaveStateChange,
   onThemeChange,
   onControls,
   onLibraryChange,
@@ -420,6 +423,8 @@ export function CanvasApp({
   // Callbacks are read through refs: the connection below is created once per mount.
   const offlineCallback = useRef(onOfflineChange);
   offlineCallback.current = onOfflineChange;
+  const saveStateCallback = useRef(onSaveStateChange);
+  saveStateCallback.current = onSaveStateChange;
   const statusCallback = useRef(onStatusChange);
   const themeCallback = useRef(onThemeChange);
   statusCallback.current = onStatusChange;
@@ -759,6 +764,7 @@ export function CanvasApp({
       serverOrigin: () => connection.client,
       canWrite: () => !readOnlyRef.current,
       onChange: (state) => offlineCallback.current?.(state),
+      onSaveFailingChange: (failing) => saveStateCallback.current?.(failing),
       onDiscarded: () => noticeCallback.current?.(tRef.current.offlineDiscarded),
     });
     offlineWorkRef.current = offlineWork;
@@ -822,6 +828,7 @@ export function CanvasApp({
         noticeCallback.current?.(tRef.current.restoredNotice(by, time));
       },
       onRole: (role) => roleCallback.current?.(role),
+      onSaveState: (failing) => offlineWork.saveFailing(failing),
       onUpdateTooLarge: () => noticeCallback.current?.(tRef.current.updateTooLarge),
       onStatusChange: (status) => {
         statusCallback.current?.(status);

@@ -384,6 +384,7 @@ class ElysionCanvasElement extends HTMLElement {
         onCommentsChange={(summary) => this.#emit('comments', summary)}
         onError={(error) => this.#emit('error', { message: error.message })}
         onOfflineChange={(state) => this.#emit('offline', state)}
+        onSaveStateChange={(failing) => this.#emit('savestate', { failing })}
         onNotice={(message) => this.#emit('notice', { message })}
         onOpenBoard={(board) => this.#emit('openboard', board)}
         onRoleChange={(role) => this.#emit('role', { role })}

@@ -8,6 +8,10 @@ import type * as Y from 'yjs';
  * board was loaded once) the document is mirrored into IndexedDB (`y-indexeddb`), and the next time the board is open
  * with a connection the stored changes are applied (the normal sync sends them) and the store is removed.
  *
+ * The same is done while the realtime service says that saving the board keeps failing (#1091): the connection is up then,
+ * so nothing is reported as offline, but what is drawn exists only in the memory of the service and in the browsers. The
+ * store is not removed as long as that lasts.
+ *
  * **Keyed by board and generation** ([ADR 0026](../../../../docs/adr/0026-board-document-compaction-and-limits.md)): the
  * database is `elysion-board:<boardId>:<generation>`. A document that was rebuilt while the tab was away has a new
  * generation and new client ids; stored updates of the old one would bring back what the rebuild left out, so a store of
@@ -47,6 +51,8 @@ export interface OfflineWorkOptions {
   /** Whether this canvas may write (a viewer's may not, and stores nothing). */
   canWrite: () => boolean;
   onChange: (state: OfflineState) => void;
+  /** The save of the board began or stopped failing, as far as this canvas knows. */
+  onSaveFailingChange?: (failing: boolean) => void;
   /** A store was thrown away because the document was rebuilt in the meantime. */
   onDiscarded: () => void;
   /** Overrides, for tests. */
@@ -153,6 +159,10 @@ export class OfflineWork {
   #pending = 0;
   #clearTimer: ReturnType<typeof setTimeout> | null = null;
   #destroyed = false;
+  /** Whether the server said last that the save keeps failing; taken back when the connection drops. */
+  #failing = false;
+  /** A store that is being removed: the next one is opened after it, or the removal would take it along. */
+  #removing: Promise<void> | null = null;
   #connecting: Promise<void> | null = null;
 
   constructor(options: OfflineWorkOptions) {
@@ -173,12 +183,26 @@ export class OfflineWork {
 
   /** The connection broke. Before the board was loaded once there is nothing to keep apart from the empty document. */
   disconnected(): void {
-    if (this.#destroyed || !this.#loaded || this.#since !== null) return;
+    if (this.#destroyed) return;
+    this.#setFailing(false); // the offline state counts now; the server tells again after the reconnect
+    if (!this.#loaded || this.#since !== null) return;
     this.#since = this.#now();
     this.#pending = 0;
     this.#cancelClear();
     this.#report(0);
     void this.#attach();
+  }
+
+  /** The server said that the save of the board keeps failing, or works again (#1091). */
+  saveFailing(failing: boolean): void {
+    if (this.#destroyed || failing === this.#failing) return;
+    this.#setFailing(failing);
+    if (failing) {
+      this.#cancelClear();
+      void this.#attach(); // before the first sync there is no generation yet: `synced` makes up for it
+    } else {
+      this.#settle();
+    }
   }
 
   /**
@@ -199,7 +223,8 @@ export class OfflineWork {
 
     if (first) await this.#discardOthers(storeName(this.#options.boardId, generation));
     await this.#restore();
-    if (this.#persistence) this.#scheduleClear();
+    if (this.#failing) await this.#attach();
+    this.#settle();
   }
 
   /**
@@ -208,14 +233,13 @@ export class OfflineWork {
    */
   async writable(): Promise<void> {
     if (this.#destroyed || !this.#loaded) return;
-    if (this.offline) {
+    if (this.offline || this.#failing) {
       await this.#attach(); // opening the store applies what it holds
       this.#restored ||= this.#persistence !== null;
       return;
     }
     await this.#restore();
-    // The connection may have broken while the store was being opened: then it stays.
-    if (this.#persistence && !this.offline) this.#scheduleClear();
+    this.#settle();
   }
 
   /** The document of this tab is out of date (rebuilt on the server): nothing stored for the board may be used. */
@@ -229,6 +253,7 @@ export class OfflineWork {
     this.#destroyed = true;
     this.#options.doc.off('update', this.#onUpdate);
     this.#cancelClear();
+    this.#setFailing(false);
     // Whoever listens would otherwise stay in this outage: nothing after this reports the way back.
     if (this.#since !== null) {
       this.#since = null;
@@ -247,6 +272,17 @@ export class OfflineWork {
     this.#pending += 1;
     this.#report(0);
   };
+
+  #setFailing(failing: boolean): void {
+    if (failing === this.#failing) return;
+    this.#failing = failing;
+    this.#options.onSaveFailingChange?.(failing);
+  }
+
+  /** Removes the store after a while, unless it is still needed: during an outage, or while the save fails. */
+  #settle(): void {
+    if (this.#persistence && !this.offline && !this.#failing) this.#scheduleClear();
+  }
 
   #report(sent: number): void {
     this.#options.onChange({
@@ -274,10 +310,14 @@ export class OfflineWork {
     } finally {
       this.#connecting = null;
     }
+    // What the store was opened for may be over by now: then it goes like any other.
+    this.#settle();
   }
 
   async #open(name: string): Promise<void> {
-    if (!(await indexedDbAvailable()) || this.#destroyed) return;
+    const usable = await indexedDbAvailable();
+    await this.#removing;
+    if (!usable || this.#destroyed) return;
     try {
       // Creating it loads what an earlier outage left (applied to the document) and stores the document as it is now.
       const persistence = new IndexeddbPersistence(name, this.#options.doc);
@@ -339,12 +379,16 @@ export class OfflineWork {
     this.#name = null;
     if (!persistence) return;
     this.#setStored(false);
-    try {
-      if (remove) await persistence.clearData();
-      else await persistence.destroy();
-    } catch {
-      // Nothing to do: the next logout or discard removes it.
-    }
-    if (remove && name) forget(name);
+    const removal = (async () => {
+      try {
+        if (remove) await persistence.clearData();
+        else await persistence.destroy();
+      } catch {
+        // Nothing to do: the next logout or discard removes it.
+      }
+      if (remove && name) forget(name);
+    })();
+    this.#removing = removal;
+    await removal;
   }
 }

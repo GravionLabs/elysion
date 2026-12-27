@@ -19,3 +19,8 @@ export const MESSAGE_RESTORED = 6;
  * is the UTF-8 JSON `{ role }` as a length-prefixed string (`writeVarString`).
  */
 export const MESSAGE_ROLE = 7;
+/**
+ * The save of the board keeps failing, or works again (#1091). The payload is the UTF-8 JSON `{ failing }` as a
+ * length-prefixed string (`writeVarString`); sent when that changes, and at the admission while it is failing.
+ */
+export const MESSAGE_SAVE_STATE = 8;

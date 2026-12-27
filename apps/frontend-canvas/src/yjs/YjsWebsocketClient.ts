@@ -8,6 +8,7 @@ import {
   MESSAGE_BOARD_FULL,
   MESSAGE_RESTORED,
   MESSAGE_ROLE,
+  MESSAGE_SAVE_STATE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
@@ -44,6 +45,12 @@ export type BoardRole = 'owner' | 'editor' | 'viewer';
 function roleOf(payload: unknown): BoardRole | undefined {
   const role = (payload as { role?: unknown } | null | undefined)?.role;
   return role === 'owner' || role === 'editor' || role === 'viewer' ? role : undefined;
+}
+
+/** What a `save state` message's payload says, or `undefined` when it does not say it. */
+function failingOf(payload: unknown): boolean | undefined {
+  const failing = (payload as { failing?: unknown } | null | undefined)?.failing;
+  return typeof failing === 'boolean' ? failing : undefined;
 }
 
 /**
@@ -109,6 +116,11 @@ export interface YjsWebsocketClientOptions {
    * changes. A message that cannot be read, or names an unknown role, is ignored.
    */
   onRole?: (role: BoardRole) => void;
+  /**
+   * The realtime service said that the save of the board keeps failing, or works again (message type 8, #1091). A message
+   * that cannot be read is ignored. A new connection is told only while it is failing.
+   */
+  onSaveState?: (failing: boolean) => void;
   /**
    * The document was rebuilt while this client was away (close code 4409, ADR 0026): this client's `Y.Doc` must not be
    * merged into the new one. The client does not reconnect; the host throws the document away, makes a new client and
@@ -397,6 +409,11 @@ export class YjsWebsocketClient {
     if (messageType === MESSAGE_ROLE) {
       const role = roleOf(readVotingPayload(decoder));
       if (role) this.#options.onRole?.(role);
+      return;
+    }
+    if (messageType === MESSAGE_SAVE_STATE) {
+      const failing = failingOf(readVotingPayload(decoder));
+      if (failing !== undefined) this.#options.onSaveState?.(failing);
       return;
     }
     if (messageType === MESSAGE_BOARD_FULL) {

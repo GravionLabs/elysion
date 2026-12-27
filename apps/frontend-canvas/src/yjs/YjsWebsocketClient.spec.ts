@@ -504,6 +504,26 @@ describe('YjsWebsocketClient', () => {
       client.destroy();
     });
 
+    it('hands a save state message (type 8) to the host and ignores one it cannot read (#1091)', async () => {
+      const states: boolean[] = [];
+      const client = new YjsWebsocketClient(`${server.url}?board=g8-save`, new Y.Doc(), {
+        ...options,
+        onSaveState: (failing) => states.push(failing),
+      });
+      await waitUntil(() => server.connectionUrls().length === 1);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      server.sendSaveState('not json');
+      server.sendSaveState('null');
+      server.sendSaveState('{"failing":"yes"}');
+      server.sendSaveState('{"failing":true}');
+      server.sendSaveState('{"failing":false}');
+      await waitUntil(() => states.length === 2);
+
+      expect(states).toEqual([true, false]);
+      client.destroy();
+    });
+
     it.each(['string', 'rest'] as const)(
       'hands a voting message (type 5, payload %s-framed) to the host as parsed JSON',
       async (framing) => {
