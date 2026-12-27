@@ -13,6 +13,7 @@ import {
   Injectable,
   NotFoundException,
   PayloadTooLargeException,
+  PreconditionFailedException,
   ServiceUnavailableException,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -265,8 +266,17 @@ export class BusinessBackendClient {
     return taken?.templateId ?? null;
   }
 
-  renameBoard(token: string, id: string, name: string): Promise<Board> {
-    return this.request<Board>(token, 'PATCH', backendPath`/boards/${id}`, { name });
+  /**
+   * Renames a board. With `expected`, the backend renames it only while it still has that name and room, and throws
+   * `PreconditionFailedException` otherwise.
+   */
+  renameBoard(
+    token: string,
+    id: string,
+    name: string,
+    expected?: Pick<Board, 'name' | 'roomId'>,
+  ): Promise<Board> {
+    return this.request<Board>(token, 'PATCH', backendPath`/boards/${id}`, { name, expected });
   }
 
   duplicateBoard(token: string, id: string): Promise<Board> {
@@ -1054,6 +1064,10 @@ export class BusinessBackendClient {
     if (response.status === 410) {
       // An invitation link that expired, was revoked or is used up (#734).
       throw new GoneException(await problemDetail(response));
+    }
+    if (response.status === 412) {
+      // The board is not in the state the caller's rename expected.
+      throw new PreconditionFailedException(await problemDetail(response));
     }
     if (response.status === 413) {
       throw new PayloadTooLargeException(await problemDetail(response));

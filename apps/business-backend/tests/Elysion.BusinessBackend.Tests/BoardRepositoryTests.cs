@@ -174,6 +174,25 @@ public class BoardRepositoryTests
     }
 
     [Test]
+    public async Task Renames_only_a_board_that_still_has_the_expected_name_and_room()
+    {
+        var board = NewBoard("Retro");
+        await SeedAsync(board);
+        await using var db = _database.NewContext();
+        var repository = new BoardRepository(db);
+
+        async Task<bool> TryAsync(Guid id, string name, Guid? roomId) =>
+            await repository.TryRenameAsync(id, name, roomId, "New", CancellationToken.None);
+
+        (await TryAsync(board.Id, "Other", null)).ShouldBeFalse();
+        (await TryAsync(board.Id, "Retro", Guid.CreateVersion7())).ShouldBeFalse();
+        (await TryAsync(Guid.CreateVersion7(), "Retro", null)).ShouldBeFalse();
+        (await repository.FindAsync(board.Id, CancellationToken.None))!.Name.ShouldBe("Retro");
+        (await TryAsync(board.Id, "Retro", null)).ShouldBeTrue();
+        (await repository.FindAsync(board.Id, CancellationToken.None))!.Name.ShouldBe("New");
+    }
+
+    [Test]
     public async Task Refuses_an_empty_id_and_a_missing_board_as_programming_errors()
     {
         await using var db = _database.NewContext();

@@ -14,6 +14,7 @@ import {
   Param,
   Patch,
   Post,
+  PreconditionFailedException,
   Put,
   Query,
   Res,
@@ -72,6 +73,8 @@ export function ifMatchAccepts(header: string, etag: string): boolean {
     .map((value) => value.trim())
     .some((value) => value === '*' || value === etag);
 }
+
+const CHANGED_MESSAGE = 'The board changed since it was read: read it again.';
 
 /** The name in a JSON body; its rules (1 to 120 characters) are the business backend's, which answers 400. */
 function nameFrom(body: unknown): string {
@@ -256,12 +259,20 @@ export class PublicBoardsController {
     }
     const current = await this.backend.getBoard(token, id);
     if (!ifMatchAccepts(ifMatch, boardEtag(current))) {
-      throw new HttpException(
-        'The board changed since it was read: read it again.',
-        HttpStatus.PRECONDITION_FAILED,
-      );
+      throw new HttpException(CHANGED_MESSAGE, HttpStatus.PRECONDITION_FAILED);
     }
-    const renamed = await this.backend.renameBoard(token, id, name);
+    // `*` renames the board as it is. Otherwise the backend checks, where it writes, that the board still is as matched here.
+    const expected = ifMatchAccepts(ifMatch, '*')
+      ? undefined
+      : { name: current.name, roomId: current.roomId ?? null };
+    const renamed = await this.backend
+      .renameBoard(token, id, name, expected)
+      .catch((error: unknown) => {
+        if (error instanceof PreconditionFailedException) {
+          throw new HttpException(CHANGED_MESSAGE, HttpStatus.PRECONDITION_FAILED);
+        }
+        throw error;
+      });
     response.setHeader('ETag', boardEtag(renamed));
     return toPublicBoard(renamed);
   }
