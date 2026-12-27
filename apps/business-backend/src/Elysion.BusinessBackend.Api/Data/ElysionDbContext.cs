@@ -1,5 +1,6 @@
 using Elysion.BusinessBackend.Api.AccessTokens;
 using Elysion.BusinessBackend.Api.Entities;
+using Elysion.BusinessBackend.Api.Files;
 using Elysion.BusinessBackend.Api.Webhooks;
 
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
 {
     public DbSet<Board> Boards => Set<Board>();
     public DbSet<BoardDocument> BoardDocuments => Set<BoardDocument>();
+    public DbSet<BoardFile> BoardFiles => Set<BoardFile>();
+    public DbSet<BoardFileReport> BoardFileReports => Set<BoardFileReport>();
     public DbSet<User> Users => Set<User>();
     public DbSet<BoardMembership> BoardMemberships => Set<BoardMembership>();
     public DbSet<Template> Templates => Set<Template>();
@@ -63,6 +66,25 @@ public class ElysionDbContext(DbContextOptions<ElysionDbContext> options) : DbCo
             document.Property(d => d.BoardId).HasMaxLength(BoardDocument.MaxBoardIdLength);
             // The database rejects an UPDATE whose version moved on, even when two requests race.
             document.Property(d => d.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<BoardFile>(file =>
+        {
+            file.HasKey(f => new { f.BoardId, f.FileId });
+            file.Property(f => f.FileId).HasMaxLength(FileTypes.MaxFileIdLength);
+            // The rows go with their board, as the objects do.
+            file.HasOne<Board>().WithMany().HasForeignKey(f => f.BoardId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BoardFileReport>(report =>
+        {
+            report.HasKey(r => r.BoardId);
+            // Of two reports that race, the one that read an outdated version starts over.
+            report.Property(r => r.Version).IsConcurrencyToken();
+            report.HasOne<Board>()
+                .WithOne()
+                .HasForeignKey<BoardFileReport>(r => r.BoardId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Template>(template =>

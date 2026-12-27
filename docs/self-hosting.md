@@ -137,7 +137,8 @@ kubectl -n elysion create secret generic elysion-secrets \
 
 `WS_TOKEN_SECRET` ([identity](specs/identity.md)) and `INTERNAL_API_SECRET` ([ADR 0017](adr/0017-internal-api-authentication.md)) are different values of at least
 32 characters. **Valkey needs a password** in `REDIS_URL` (or an ACL user) and a NetworkPolicy that lets only the realtime pods reach it: the realtime instances trust every message on the relay channels, so whoever can publish there can write into any board ([security review](security.md), F4). The bucket (`objectStore.bucket`, default `elysion-files`) is created at start if it is missing, so the key needs to be allowed to do that; the limits are
-`MAX_FILE_BYTES` (10 MiB) and `MAX_FILES_PER_BOARD` (200). The bucket is state: **back it up like the database**.
+`MAX_FILE_BYTES` (10 MiB) and `MAX_FILES_PER_BOARD` (200). The second counts the images a board's canvas uses; deleted images make room but stay
+stored, and a board stores at most five times that number (1,000), used and unused together. The bucket is state: **back it up like the database**.
 
 ### 5. Install
 
