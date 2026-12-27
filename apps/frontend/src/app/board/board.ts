@@ -490,7 +490,7 @@ export class Board {
    */
   protected readonly imagesEnabled = computed(() => isStoredBoardId(this.boardId()));
 
-  /** An image could not be stored or loaded; the canvas has taken an unsaved one off the board again. */
+  /** An image could not be stored or loaded: a refused one is off the board again, one that is not stored yet stays. */
   onFileError(event: Event): void {
     this.notice.set((event as CustomEvent<{ message: string }>).detail.message);
   }

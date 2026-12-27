@@ -238,6 +238,7 @@ export const en = {
     `The votes per person must be a whole number between 1 and ${max}.`,
   errorImageNotStored: 'The image could not be stored.',
   errorImageNotLoaded: 'An image could not be loaded.',
+  errorImageWaiting: 'An image is not stored yet. It will be tried again.',
   libraryNotAllowed: 'Only libraries from libraries.excalidraw.com can be added.',
   libraryFailed: 'The library could not be added.',
   imageTypeNotSupported: (name: string) =>
@@ -364,6 +365,7 @@ export const de: Messages = {
     `Die Stimmen pro Person müssen eine ganze Zahl zwischen 1 und ${max} sein.`,
   errorImageNotStored: 'Das Bild konnte nicht gespeichert werden.',
   errorImageNotLoaded: 'Ein Bild konnte nicht geladen werden.',
+  errorImageWaiting: 'Ein Bild ist noch nicht gespeichert. Es wird erneut versucht.',
   libraryNotAllowed: 'Es können nur Bibliotheken von libraries.excalidraw.com hinzugefügt werden.',
   libraryFailed: 'Die Bibliothek konnte nicht hinzugefügt werden.',
   imageTypeNotSupported: (name: string) =>

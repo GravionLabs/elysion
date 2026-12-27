@@ -9,6 +9,8 @@ import {
   login,
   openBoard,
   openBoardList,
+  sendFiles as send,
+  sentFile as file,
 } from './helpers.js';
 import { makePng } from './png.js';
 
@@ -25,50 +27,6 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><re
 let a: Page;
 let b: Page;
 let boardUrl: string;
-
-interface Sent {
-  name: string;
-  type: string;
-  base64: string;
-}
-
-const file = (name: string, type: string, bytes: Buffer | string): Sent => ({
-  name,
-  type,
-  base64: Buffer.from(bytes).toString('base64'),
-});
-
-/** Sends a `drop` (at a point of the page) or a `paste` carrying the files, as a browser does. */
-async function send(page: Page, kind: 'drop' | 'paste', files: Sent[], at = { x: 640, y: 400 }) {
-  await page.evaluate(
-    ({ kind: eventKind, files: sent, at: point }) => {
-      const transfer = new DataTransfer();
-      for (const item of sent) {
-        const bytes = Uint8Array.from(atob(item.base64), (c) => c.charCodeAt(0));
-        transfer.items.add(new File([bytes], item.name, { type: item.type }));
-      }
-      if (eventKind === 'drop') {
-        const target = document.elementFromPoint(point.x, point.y) ?? document.body;
-        target.dispatchEvent(
-          new DragEvent('drop', {
-            dataTransfer: transfer,
-            clientX: point.x,
-            clientY: point.y,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      } else {
-        const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
-        // Firefox's constructor copies only the strings of `clipboardData`, not the files (#968): the event gets the
-        // transfer itself, as a real paste has it in every browser.
-        Object.defineProperty(paste, 'clipboardData', { value: transfer });
-        (document.activeElement ?? document.body).dispatchEvent(paste);
-      }
-    },
-    { kind, files, at },
-  );
-}
 
 const images = async (page: Page) =>
   (await boardElements(page)).filter((element) => element.type === 'image');

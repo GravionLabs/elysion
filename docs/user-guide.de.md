@@ -126,6 +126,11 @@ solche Änderungen warten, fragt der Browser nach, bevor der Tab geschlossen wir
 die Leiste **Kopie herunterladen** an, falls du lieber selbst eine Datei behalten willst. Die Kopie auf deinem Gerät wird beim Abmelden gelöscht;
 melde dich auf einem gemeinsam genutzten Rechner ab, wenn du fertig bist.
 
+Ein Bild, das du ohne Verbindung einfügst, bleibt auf deinem Board und wird hochgeladen, sobald die Verbindung wieder da ist; bis dahin sehen die
+anderen an seiner Stelle einen Platzhalter. Dasselbe gilt, wenn das Hochladen trotz Verbindung vorübergehend scheitert: Elysion sagt es und versucht
+es erneut. **Ein Bild, das noch wartet, geht verloren, wenn du den Tab neu lädst oder schließt, bevor es hochgeladen ist**, auch dort, wo deine
+übrigen Änderungen auf diesem Gerät gesichert sind.
+
 ### Hell und dunkel
 
 ![Das dunkle Farbschema](images/16-dark.png)

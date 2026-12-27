@@ -5,7 +5,8 @@ import { firstValueFrom } from 'rxjs';
 /**
  * What the canvas calls to keep the bytes of a board's images (`fileStore` of `<elysion-canvas>`, #702): `put`
  * uploads one under the id Excalidraw gave it, `get` loads one. A failed `put` rejects with a message that is shown to
- * the user as it is.
+ * the user as it is when the upload was refused; one that failed for the moment says `retryable: true`, and the canvas
+ * keeps the image and tries again.
  */
 export interface BoardFileStore {
   put(file: Blob, id: string): Promise<void>;
@@ -29,6 +30,15 @@ export function uploadErrorMessage(error: unknown): string {
   }
 }
 
+/** The refusals that pass: the token ran out (401), the upload took too long (408) or came too often (429). */
+const PASSING_REFUSALS = [401, 408, 429];
+
+/** Whether an upload may succeed later: every failure but a refusal, which is any other 4xx. */
+function isRetryable(error: unknown): boolean {
+  const status = error instanceof HttpErrorResponse ? error.status : 0;
+  return status < 400 || status >= 500 || PASSING_REFUSALS.includes(status);
+}
+
 @Injectable({ providedIn: 'root' })
 export class FilesApi {
   readonly #http = inject(HttpClient);
@@ -44,7 +54,9 @@ export class FilesApi {
             }),
           );
         } catch (error) {
-          throw new Error(uploadErrorMessage(error), { cause: error });
+          throw Object.assign(new Error(uploadErrorMessage(error), { cause: error }), {
+            retryable: isRetryable(error),
+          });
         }
       },
       get: (id) =>

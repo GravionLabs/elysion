@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Page, type Request, type Route, expect, test } from '@playwright/test';
 import {
   USER_A,
   USER_B,
@@ -15,7 +15,10 @@ import {
   waitForApi,
   openBoardList,
   glide,
+  sendFiles,
+  sentFile,
 } from './helpers.js';
+import { makePng } from './png.js';
 
 /**
  * Losing and regaining the connection (#718): the realtime service is stopped while two people are on a board; the
@@ -250,4 +253,51 @@ test('a tab that is reloaded during an outage keeps what was drawn, and sends it
       { timeout: 30_000 },
     )
     .toBe(0);
+});
+
+/** The `fileId` of the board's image elements, as the canvas holds them. */
+const imageIds = async (page: Page) =>
+  (await boardElements(page))
+    .filter((element) => element.type === 'image')
+    .map((element) => element.fileId);
+
+/** The ids of the files whose bytes the canvas has: what its own export holds. */
+const fileIds = (page: Page) =>
+  page.evaluate(async () => {
+    const canvas = document.querySelector('elysion-canvas') as HTMLElement & {
+      exportBoard(format: string): Promise<Blob | null>;
+    };
+    const blob = await canvas.exportBoard('excalidraw');
+    if (!blob) return [];
+    return Object.keys((JSON.parse(await blob.text()) as { files?: object }).files ?? {});
+  });
+
+test('an image inserted during an outage stays and reaches the other person when the service is back (#1078)', async () => {
+  // The uploads go to the BFF, which stays up: they are failed in the browser until the service is back.
+  const uploads = '**/api/boards/*/files/*';
+  const isUpload = (request: Request) =>
+    request.method() === 'PUT' && request.url().includes('/files/');
+  const failUploads = (route: Route) =>
+    isUpload(route.request()) ? route.abort('internetdisconnected') : route.fallback();
+
+  await outage(async () => {
+    await a.route(uploads, failUploads);
+    const failed = a.waitForEvent('requestfailed', isUpload);
+    await sendFiles(a, 'drop', [sentFile('offline.png', 'image/png', makePng(96, 64))], {
+      x: 820,
+      y: 450,
+    });
+    await failed;
+    expect(await imageIds(a)).toHaveLength(1);
+    await expect(a.getByText(/not stored yet/)).toHaveCount(0);
+  });
+
+  const stored = a.waitForResponse((response) => isUpload(response.request()), { timeout: 60_000 });
+  await a.unroute(uploads, failUploads);
+  expect((await stored).ok()).toBe(true);
+
+  const [fileId] = await imageIds(a);
+  await expect.poll(() => imageIds(b), { timeout: 60_000 }).toEqual([fileId]);
+  // The other person has the file too, not only the element.
+  await expect.poll(() => fileIds(b), { timeout: 60_000 }).toContain(fileId);
 });
