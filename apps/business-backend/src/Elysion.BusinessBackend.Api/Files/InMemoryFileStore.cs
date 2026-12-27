@@ -11,6 +11,8 @@ public sealed class InMemoryFileStore : IFileStore
 
     public Task EnsureReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
+    public Task CheckAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
     public async Task PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken)
     {
         using var buffer = new MemoryStream();

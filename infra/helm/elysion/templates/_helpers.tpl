@@ -77,7 +77,8 @@ imagePullSecrets:
 
 {{/*
 A Deployment and its Service for one component. Arguments: root (the chart context), name (frontend, bff, ...),
-image (key in values.images / replicas / resources), port, probe (path), env (a list of environment variables, YAML),
+image (key in values.images / replicas / resources), port, probe (path of liveness), readiness (path of the readiness
+endpoint when the component has one of its own; `probe` otherwise), env (a list of environment variables, YAML),
 runAsUser (the numeric user of the image: Kubernetes cannot check `runAsNonRoot` against a user name), writable (more
 paths than /tmp that the process writes to; the root file system is read-only), startupSeconds (how long the process may take
 to start), grace (seconds the process needs to stop after SIGTERM when the default 30 is too short; the preStop sleep is added).
@@ -148,9 +149,14 @@ spec:
             httpGet: { path: {{ .probe }}, port: http }
             periodSeconds: 2
             failureThreshold: {{ div (.startupSeconds | default 60) 2 }}
-          # Not routed until the service answers, and restarted when it stops answering.
+          # Not routed until the service says it can serve, and restarted when it stops answering. Liveness asks for no
+          # dependency: an outage of one restarts no pod.
           readinessProbe:
-            httpGet: { path: {{ .probe }}, port: http }
+            httpGet: { path: {{ .readiness | default .probe }}, port: http }
+            {{- if .readiness }}
+            # The service gives its dependencies 2 s; the default of 1 s would cut a slow but working check off.
+            timeoutSeconds: 3
+            {{- end }}
             periodSeconds: 5
             failureThreshold: 3
           livenessProbe:

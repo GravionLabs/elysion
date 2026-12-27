@@ -47,10 +47,13 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
         }
 
         // The bucket answers a list: the credentials may read it, which is what every request needs.
-        await _s3.ListObjectsV2Async(
+        await CheckAsync(cancellationToken);
+    }
+
+    public Task CheckAsync(CancellationToken cancellationToken) =>
+        _s3.ListObjectsV2Async(
             new ListObjectsV2Request { BucketName = _bucket, MaxKeys = 1 },
             cancellationToken);
-    }
 
     public async Task PutAsync(string key, Stream content, string contentType, CancellationToken cancellationToken) =>
         await _s3.PutObjectAsync(

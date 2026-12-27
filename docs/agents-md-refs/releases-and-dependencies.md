@@ -14,4 +14,5 @@ Renovate (`.github/renovate.json5`, [ADR 0024](../adr/0024-renovate-for-dependen
 - Add no `groupName` of this repository: it would split the group.
 - A release younger than 7 days is not installed (`minimumReleaseAge` in `pnpm-workspace.yaml`). A security fix younger than that gets an exact-version `minimumReleaseAgeExclude` entry (`cross-spawn@7.1.2`) in the same pull request, removed once it is older.
 - When one update breaks the group, hold it back (`allowedVersions`) or split it out by hand.
+- The base images of the Dockerfiles are pinned by digest. Digests from `mcr.microsoft.com` come without the 7-day wait: that registry publishes no release time.
 - `typescript` stays below 7 and the Docker `node` image below 27: do not accept such an update by hand without changing the rule and its ADR.

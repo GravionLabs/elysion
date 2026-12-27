@@ -303,6 +303,8 @@ export class FakeBusinessBackend {
   }
 
   async #handle(req: IncomingMessage, res: import('node:http').ServerResponse): Promise<void> {
+    // The liveness the BFF's readiness asks for: anonymous, and no part of what a test counts as a call.
+    if (req.url === '/health') return void res.end('ok');
     this.requests += 1;
     this.authorizations.push(req.headers.authorization);
     this.requestIds.push(req.headers['x-request-id'] as string | undefined);

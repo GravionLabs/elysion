@@ -61,7 +61,7 @@ when the answer is `2xx` and returns the BFF's answer (`401`) otherwise.
   the access token against Keycloak's JWKS (signature, `iss`, `aud`, expiry) and answers `200` with `X-Auth-User-Id`
   (the `sub` claim) and `X-Auth-User-Email`, or `401`. The middleware lists these in `authResponseHeaders` so they reach the BFF's route handlers.
 - Protected: the `/api` router (#121). Public: `/` (the Angular app, which must load to start the login),
-  `/health` of each service, and `/yjs`: a WebSocket upgrade carries the WS token in its URL and the realtime
+  `/health` and `/health/ready` of each service, and `/yjs`: a WebSocket upgrade carries the WS token in its URL and the realtime
   service checks it itself, so the edge does not need to.
 - The verify endpoint sits behind the same `/api` route as the rest of the BFF, so it is reachable from outside too;
   that is harmless: it only ever answers about the caller's own token.

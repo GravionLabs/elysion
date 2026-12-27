@@ -70,6 +70,13 @@
       allowedVersions: '<27',
     },
     {
+      // Microsoft's registry publishes no release time, so Renovate could never tell that a digest is 7 days old and
+      // would hold the .NET base image digests back for good: they come without that wait (ADR 0024).
+      matchDatasources: ['docker'],
+      matchPackageNames: ['mcr.microsoft.com/**'],
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+    },
+    {
       // Workflows follow the major tag of the shared workflows on purpose: no digest pin, no major bump.
       matchManagers: ['github-actions'],
       matchPackageNames: ['GravionLabs/ci', 'GravionLabs/ci/**'],

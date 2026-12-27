@@ -7,6 +7,7 @@ using Elysion.BusinessBackend.Api.Endpoints;
 using Elysion.BusinessBackend.Api.Endpoints.Admin;
 using Elysion.BusinessBackend.Api.Files;
 using Elysion.BusinessBackend.Api.Graph;
+using Elysion.BusinessBackend.Api.Health;
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Logging;
 using Elysion.BusinessBackend.Api.Members;
@@ -123,6 +124,7 @@ builder.Services.AddScoped<CurrentUserAccessor>();
 builder.Services.AddScoped<ICurrentUser>(services => services.GetRequiredService<CurrentUserAccessor>());
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ReadinessCheck>();
 
 // The realtime service is told about every change of a voting so the other clients see it at once (ADR 0029).
 builder.Services.AddOptions<RealtimeOptions>()
