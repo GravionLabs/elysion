@@ -73,6 +73,9 @@ own OTLP/HTTP collector, set the variable on the services (`OTEL_EXPORTER_OTLP_T
 requests. The redaction rules of ADR 0025 apply to spans: no token, header value or URL query (the services drop the URL, path, query, header values and client
 address from every span; Traefik's limits are in [the gateway spec](specs/gateway.md#logs-and-metrics)).
 
+In Kubernetes the chart sets these for the three services: `otlp.endpoint` for the collector, `logging.level` and `logging.format` for the lines, and the key
+`OTEL_EXPORTER_OTLP_HEADERS` of the Secret for its credentials (the [chart's README](../infra/helm/elysion/README.md#logs-and-traces)).
+
 ## Alerts
 
 ### ServiceDown
