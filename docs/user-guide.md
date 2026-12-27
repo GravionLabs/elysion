@@ -292,6 +292,7 @@ counts, and names only when the voting was started as named. **Viewers vote too*
 ## Comments
 
 The **Comments** button in the toolbar (or the key **C**, when two elements are not selected to be connected) opens the comments on the right.
+The button shows how many threads are open (not yet resolved), without opening the comments; the number changes when anybody on the board starts, resolves or reopens a thread.
 
 1. Click an **element** or an empty spot of the board: the comment is attached to it. A comment on an element follows the element when it moves; a comment on a spot stays where it is.
 2. Write the comment (up to 2,000 characters) and press **Comment**. Ctrl+Enter sends too. Type **@** to mention someone: the list offers the members of the board
