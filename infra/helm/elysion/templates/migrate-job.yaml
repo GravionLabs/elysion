@@ -11,6 +11,7 @@
   (dict "name" "S3_ENDPOINT" "value" (required "objectStore.endpoint is required" .Values.objectStore.endpoint))
   (dict "name" "S3_BUCKET" "value" .Values.objectStore.bucket)
 -}}
+{{- $env = concat $env (include "elysion.observabilityEnv" . | fromYamlArray) }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -31,7 +32,13 @@ spec:
       labels:
         {{- include "elysion.labels" . | nindent 8 }}
         app.kubernetes.io/component: migrate
+      {{- with include "elysion.podAnnotations" (dict "root" . "image" "businessBackend") | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
     spec:
+      {{- with include "elysion.scheduling" (dict "root" . "image" "businessBackend") | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       restartPolicy: Never
       securityContext:
         runAsNonRoot: true
@@ -45,7 +52,7 @@ spec:
           imagePullPolicy: {{ $img.pullPolicy }}
           args: ["--migrate"]
           env:
-            {{- toYaml $env | nindent 12 }}
+            {{- include "elysion.env" (dict "root" . "image" "businessBackend" "env" $env) | nindent 12 }}
           resources:
             requests: { cpu: 100m, memory: 160Mi }
             limits: { memory: 512Mi }

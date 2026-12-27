@@ -16,27 +16,91 @@ helm lint infra/helm/elysion -f infra/helm/elysion/values-kind.yaml
 
 ## Values you have to set
 
+| Value                    | Meaning                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `oidc.issuerUrl`         | The Keycloak realm URL **as it appears in the tokens** (what the browser logs in at). Required. |
+| `objectStore.endpoint`   | The S3 API that keeps the files (images) of boards. Required.                                   |
+| `secrets.existingSecret` | Name of the Secret below (default `elysion-secrets`); it has to exist.                          |
+
+## All values
+
+The defaults are in [`values.yaml`](values.yaml). [`values-production.example.yaml`](values-production.example.yaml) puts the settings of a real cluster together (two replicas, the job, the autoscaler, the policies, tracing, a TLS Secret, the redirect and HSTS; every host is a `*.example` placeholder).
+
+### Images, replicas and pods
+
+| Value                                                       | Meaning                                                                                                                                                                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `images.<component>.*`                                      | `repository`, `tag` and `pullPolicy` of the four images (`frontend`, `bff`, `realtime`, `businessBackend`; built from the repository's Dockerfiles).                                                        |
+| `imagePullSecrets`                                          | Pull secrets of a private registry (`[{ name: ... }]`), for every pod and the migration job.                                                                                                                |
+| `replicas.<component>`                                      | Replicas per component. With more than one, a PodDisruptionBudget (`minAvailable: 1`) and a spread over nodes are rendered.                                                                                 |
+| `resources.<component>`                                     | Requests and limits of each component.                                                                                                                                                                      |
+| `shutdown.preStopSeconds`                                   | Seconds a stopping pod keeps serving before SIGTERM (5; 0: no sleep).                                                                                                                                       |
+| `extraEnv.<component>`                                      | More environment variables, in the form of a container's `env`. An entry with the name of one the chart sets replaces it. The migration job gets the `businessBackend` ones.                                |
+| `podAnnotations`, `nodeSelector`, `tolerations`, `affinity` | For every pod, the migration job too.                                                                                                                                                                       |
+| `components.<component>.*`                                  | The same four for one component (`businessBackend` includes the migration job). `podAnnotations` are added to the ones for all pods and win on a shared key; the other three replace them, also when empty. |
+
+### Sign-in
+
+| Value                                                   | Meaning                                                                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `oidc.issuerUrl`                                        | The Keycloak realm URL as it appears in the tokens. Required.                                                                    |
+| `oidc.audience`, `oidc.clientId`                        | Audience of the API's tokens and the frontend's client (`elysion-bff`, `elysion-frontend`).                                      |
+| `oidc.idpHint`                                          | Alias of the realm's identity provider: the login goes straight to it.                                                           |
+| `oidc.jwksUri`                                          | Where the services fetch the realm's keys, when that differs from the issuer (cluster-internal URL).                             |
+| `signUp.enabled`                                        | Sign-up from an invitation link (ADR 0035), off by default.                                                                      |
+| `signUp.keycloakUrl`, `signUp.realm`, `signUp.clientId` | Where the BFF reaches Keycloak (without `/realms`; required with `signUp.enabled`), the realm and the BFF's confidential client. |
+
+### Logs and traces
+
+| Value            | Meaning                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `logging.level`  | `LOG_LEVEL` of the BFF, the realtime service and the business backend: `trace` to `fatal` (empty: `info`).                                                                                 |
+| `logging.format` | `LOG_FORMAT`: `json` or `text` (empty: `json` in a container).                                                                                                                             |
+| `otlp.endpoint`  | Base URL of an OpenTelemetry collector that takes OTLP over HTTP (protobuf), without `/v1/...`. Empty: nothing is traced or sent. Credentials: `OTEL_EXPORTER_OTLP_HEADERS` in the Secret. |
+| `otlp.logs`      | Send the log lines to `<endpoint>/v1/logs` too (on); the traces always go to `<endpoint>/v1/traces`.                                                                                       |
+
+### Data and limits
+
+| Value                                                                              | Meaning                                                                                                                                             |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `objectStore.endpoint`, `objectStore.bucket`                                       | The S3 API and bucket (`elysion-files`) for the files of boards; the endpoint is required.                                                          |
+| `objectStore.maxFileBytes`, `objectStore.maxFilesPerBoard`                         | The most a file and a board may hold.                                                                                                               |
+| `migrateOnStartup`                                                                 | The business backend applies its migrations at start (on).                                                                                          |
+| `migrateJob.enabled`                                                               | Migrate with a Helm hook job (`--migrate`) before install and upgrade; the replicas then do not migrate at start. Use it above one backend replica. |
+| `quotas.maxTemplates`, `quotas.maxTemplateCharacters`, `quotas.maxBoards`          | What one person may keep.                                                                                                                           |
+| `onboarding.sampleBoard`                                                           | A new person gets the sample board (on).                                                                                                            |
+| `audit.retentionDays`                                                              | How long the audit log is kept (365).                                                                                                               |
+| `graph.enabled`                                                                    | Read group members from Microsoft Graph (ADR 0027), off by default.                                                                                 |
+| `graph.tenantId`, `graph.clientId`, `graph.syncInterval`                           | The app registration (required with `graph.enabled`; its secret is in the Secret) and the minutes between syncs.                                    |
+| `limits.maxUpdateBytes`, `limits.maxDocumentBytes`, `limits.compactThresholdBytes` | Limits of a board's document in the realtime service (ADR 0026).                                                                                    |
+| `realtime.roomEvictAfterMs`                                                        | `ROOM_EVICT_AFTER_MS`: how long a room stays loaded after its last client left (empty: 30000).                                                      |
+| `realtime.membershipRecheckMs`                                                     | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
+
+### Edge and security
+
 | Value                                    | Meaning                                                                                                                                                                                           |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oidc.issuerUrl`                         | The Keycloak realm URL **as it appears in the tokens** (what the browser logs in at). Required.                                                                                                   |
-| `oidc.jwksUri`                           | Where the services fetch the realm's keys, when that differs from the issuer (cluster-internal URL).                                                                                              |
-| `objectStore.endpoint`                   | The S3 API that keeps the files (images) of boards. Required; bucket and limits have defaults.                                                                                                    |
-| `images.*`                               | Repository, tag and pull policy of the four images (built from the repository's Dockerfiles).                                                                                                     |
+| `edge.enabled`                           | Render the Traefik routes and middlewares (on).                                                                                                                                                   |
 | `edge.host`                              | Host name the routes answer for (empty: any).                                                                                                                                                     |
 | `edge.entryPoints`, `edge.tlsSecretName` | The entry point of the routes (`[websecure]` in production) and the `kubernetes.io/tls` Secret that terminates TLS there (made by cert-manager or your PKI; the chart never does ACME, ADR 0028). |
 | `edge.redirectToHttps`                   | A second route on `web` that redirects to HTTPS permanently; needs `entryPoints` without `web` and a `tlsSecretName`. Off by default.                                                             |
-| `security.hstsMaxAge`                    | `Strict-Transport-Security` in seconds (frontend and API); start with `604800` (one week) and raise it to `31536000`: a browser keeps it.                                                         |
 | `edge.corsAllowedOrigins`                | Origins that get CORS headers on `/api` and `/yjs`.                                                                                                                                               |
-| `secrets.existingSecret`                 | Name of the Secret below (default `elysion-secrets`).                                                                                                                                             |
+| `edge.rateLimit.*`                       | `average` and `burst` of the edge's rate limit.                                                                                                                                                   |
+| `edge.publicApi.*`                       | Limits of the public API (`/public/v1`): `rateLimitPerMinute` per token, `ipRateLimit.average` and `.burst` per address, `maxRequestBodyBytes`.                                                   |
+| `edge.signUp.rateLimit.*`                | `average` and `burst` of the sign-up route per address.                                                                                                                                           |
+| `security.cspMode`                       | The frontend's Content-Security-Policy: `off`, `report` or `enforce` (default).                                                                                                                   |
+| `security.hstsMaxAge`                    | `Strict-Transport-Security` in seconds (frontend and API); start with `604800` (one week) and raise it to `31536000`: a browser keeps it.                                                         |
 
-| `replicas.*` | Replicas per component. With more than one, a PodDisruptionBudget (`minAvailable: 1`) and a spread over nodes are rendered. |
-| `migrateJob.enabled` | Migrate with a Helm hook job (`--migrate`) before install and upgrade; the replicas then do not migrate at start. Use it above one backend replica. |
-| `autoscaling.realtime.*` | An HPA for the realtime service on CPU (`cpuTarget`) and, with the Prometheus adapter, connections per pod (`connectionsTarget`). |
-| `networkPolicy.*` | Ingress NetworkPolicies per component (`traefikNamespace`, `monitoringNamespace`). |
-| `monitoring.serviceMonitor.*` | A Prometheus Operator `ServiceMonitor` for the BFF, the realtime service and the business backend. |
+### Cluster
 
-Everything else (resources, rate limit, entry points, TLS secret) has a default in `values.yaml`. [`values-production.example.yaml`](values-production.example.yaml)
-puts the settings of a real cluster together (two replicas, the job, the autoscaler, the policies, a TLS Secret, the redirect and HSTS; every host is a `*.example` placeholder).
+| Value                                                                                          | Meaning                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `autoscaling.realtime.*`                                                                       | An HPA for the realtime service (`enabled`, `minReplicas`, `maxReplicas`) on CPU (`cpuTarget`) and, with the Prometheus adapter, connections per pod (`connectionsTarget`). |
+| `networkPolicy.enabled`, `networkPolicy.traefikNamespace`, `networkPolicy.monitoringNamespace` | Ingress NetworkPolicies per component. Egress stays open, so the services reach the OTLP endpoint and the other external services.                                          |
+| `monitoring.serviceMonitor.*`                                                                  | A Prometheus Operator `ServiceMonitor` (`enabled`, `interval`, `labels`) for the BFF, the realtime service and the business backend.                                        |
+| `keycloakTheme.enabled`                                                                        | The login theme as a ConfigMap for your Keycloak.                                                                                                                           |
+| `secrets.existingSecret`                                                                       | Name of the Secret below.                                                                                                                                                   |
+| `secrets.create`, `secrets.values`                                                             | Render the Secret from `values`, for throwaway installs only.                                                                                                               |
 
 ## Availability
 
@@ -48,7 +112,7 @@ puts the settings of a real cluster together (two replicas, the job, the autosca
   `elysion_realtime_websocket_connections` as a pod metric; CPU alone is the default.
 - **Network policies** need a network plugin that enforces them. They limit **ingress** only: Traefik (its namespace) reaches the frontend, the BFF and the realtime
   service; the business backend only the BFF and the realtime service; the monitoring namespace the three services. They work per port, not per path, so
-  `/internal` of the business backend (never routed at the edge) is still protected by its secret, not by the policy. Egress is open: the external services are yours.
+  `/internal` of the business backend (never routed at the edge) is still protected by its secret, not by the policy. Egress is open: the external services are yours, and so the services reach the `otlp.endpoint` without a rule of its own (a default-deny egress policy of your namespace has to allow it, as it has to allow Postgres).
 - **Your Traefik's logs and traces:** an invitation link carries its secret in the path (`/invite/<token>`, `/api/invitations/<token>/accept`). The chart
   renders those two routes without tracing (`observability.tracing: false`, Traefik 3.1 or later); configure the access log of your Traefik to drop
   `RequestPath` and the query (`accessLog.fields.names`), as the compose stack's does (`docs/security.md`, #972).
@@ -65,6 +129,8 @@ kubectl -n elysion create secret generic elysion-secrets \
   --from-literal=REDIS_URL='redis://:<password>@valkey.example:6379' \
   --from-literal=S3_ACCESS_KEY='...' \
   --from-literal=S3_SECRET_KEY='...'
+# only when your OpenTelemetry collector asks for credentials (otlp.endpoint):
+#   --from-literal=OTEL_EXPORTER_OTLP_HEADERS='authorization=Bearer%20...'
 ```
 
 `WS_TOKEN_SECRET` (BFF and realtime) and `INTERNAL_API_SECRET` (realtime and business backend) are different values of

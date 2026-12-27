@@ -6,8 +6,17 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-render() { helm template elysion elysion -f "elysion/$1" --namespace elysion; }
-declare -A cases=([kind]=values-kind.yaml [production]=values-production.example.yaml)
+# Each case is a list of values files, the later ones on top.
+render() {
+  local file args=()
+  for file in $1; do args+=(-f "$file"); done
+  helm template elysion elysion "${args[@]}" --namespace elysion
+}
+declare -A cases=(
+  [kind]=elysion/values-kind.yaml
+  [production]=elysion/values-production.example.yaml
+  [options]="elysion/values-kind.yaml snapshot-values/options.yaml"
+)
 
 status=0
 for name in "${!cases[@]}"; do
