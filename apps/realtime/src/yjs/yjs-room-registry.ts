@@ -481,6 +481,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         return false;
       }
       const rebuilt = rebuildDocument(room.doc);
+      const files = this.filesOf(room);
       if (rebuilt === null || rebuilt.byteLength * 2 > current.byteLength) {
         return false;
       }
@@ -505,6 +506,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         .catch((error: unknown) =>
           this.logger.warn(`Document reset failed for board ${room.boardId}: ${String(error)}`),
         );
+      // The backend removes unused files only while the last report is of the stored version (ADR 0039).
+      this.queueFileReport(room.boardId, files, result.version);
       return true;
     } catch (error) {
       this.logger.warn(`Rebuilding board ${room.boardId} failed: ${String(error)}`);

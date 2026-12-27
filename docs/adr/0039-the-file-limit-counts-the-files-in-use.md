@@ -36,14 +36,15 @@ as automatic versions are kept.
 **Removal** (#1161). The answer to a report names the `files` entries whose file has expired; the realtime service removes them
 (only those no live element uses), because a client uploads no file the map lists. For the same reason it names
 entries whose file is not stored, such as those of a board opened from an old version. A nightly job then deletes the files the map
-no longer lists. Doubt keeps a file: a missing report, a report without the map's ids or a version with an unknown list deletes
+no longer lists. Doubt keeps a file: a missing report, a report of another version than the stored document's (the one of the last
+save failed or is late; a compaction reports too), a report without the map's ids or a version with an unknown list deletes
 nothing of the board.
 
 **Three parts.**
 
 1. (#1082) The report and the count. Nothing is deleted.
 2. (#1160) Record which files a kept version refers to.
-3. (#1161) Delete the files that neither the canvas nor a kept version has used for the grace period.
+3. (#1161) Delete the files that have been unused on the canvas for the grace period and that no kept version refers to.
 
 ## Consequences
 

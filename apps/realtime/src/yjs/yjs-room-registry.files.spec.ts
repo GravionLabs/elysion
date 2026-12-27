@@ -130,6 +130,34 @@ describe('YjsRoomRegistry file reports (ADR 0039)', () => {
     expect(report.mock.calls).toEqual([['b', 1, ['file-aaaa'], []]]);
   });
 
+  it('reports the version a compaction saved, with the lists of the document', async () => {
+    registry = new YjsRoomRegistry(
+      presence,
+      store,
+      inertDocumentRelay(),
+      { ...OPTIONS, compactAboveBytes: 1_000 },
+      undefined,
+      undefined,
+      { report, reportSnapshot } as unknown as FileReferenceReporter,
+      versions,
+    );
+    const room = await registry.getOrLoad('b');
+    image(room.doc, 'e', 'file-aaaa');
+    room.doc.getMap('files').set('file-aaaa', entry);
+    room.doc.getMap('files').set('file-bbbb', entry);
+    for (let i = 0; i < 1_000; i++) room.doc.getMap('elements').set(`x${i % 2}`, i);
+    await saved();
+    await registry.release(room);
+    await vi.advanceTimersByTimeAsync(OPTIONS.evictAfterMs + 1);
+    await registry.fileReportsSettled();
+
+    expect(store.documents.get('b')?.version).toBe(2);
+    expect(report.mock.calls).toEqual([
+      ['b', 1, ['file-aaaa'], ['file-aaaa', 'file-bbbb']],
+      ['b', 2, ['file-aaaa'], ['file-aaaa', 'file-bbbb']],
+    ]);
+  });
+
   it('keeps the save when a report fails, and reports again with the next save', async () => {
     report.mockRejectedValueOnce(new Error('the backend is away'));
     const room = await registry.getOrLoad('b');

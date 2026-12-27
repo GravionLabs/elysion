@@ -4,8 +4,8 @@ using Elysion.BusinessBackend.Api.Data.Repositories;
 namespace Elysion.BusinessBackend.Api.Files;
 
 /// <summary>
-/// Once a night (ADR 0039): deletes the files that neither the canvas nor a kept version of their board has used for
-/// <see cref="UnusedRetention"/> and that the <c>files</c> map no longer lists. Every instance may run it.
+/// Once a night (ADR 0039): deletes the files that the canvas of their board has not used for
+/// <see cref="UnusedRetention"/>, that no kept version refers to and that the <c>files</c> map no longer lists. Every instance may run it.
 /// </summary>
 public sealed partial class BoardFileCleanupService(
     IServiceScopeFactory scopes,

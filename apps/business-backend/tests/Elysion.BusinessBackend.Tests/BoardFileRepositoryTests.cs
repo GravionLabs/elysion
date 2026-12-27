@@ -104,6 +104,7 @@ public class BoardFileRepositoryTests
         await using (var db = _database.NewContext())
         {
             (await db.BoardFileReports.SingleAsync()).ListedFileIds = [];
+            db.Add(new BoardDocument { BoardId = BoardId.ToString(), State = [1], Version = 1 });
             await db.SaveChangesAsync();
         }
 

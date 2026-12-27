@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
+using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Files;
 
@@ -57,6 +58,32 @@ public class BoardFileCleanupTests
         return (await client.PutAsync($"/boards/{boardId}/files/{fileId}", content)).StatusCode;
     }
 
+    /// <summary>The document of the board as it is after the save that gave it <paramref name="version"/>.</summary>
+    private async Task SaveDocumentAsync(Guid boardId, long version)
+    {
+        await using var db = _database.NewContext();
+        var id = boardId.ToString();
+        var document = await db.BoardDocuments.SingleOrDefaultAsync(d => d.BoardId == id);
+        if (document is null)
+        {
+            document = new BoardDocument { BoardId = id, State = [1, 2, 3] };
+            db.BoardDocuments.Add(document);
+        }
+
+        document.Version = version;
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>A save and its report, as the realtime service sends them.</summary>
+    private async Task<FileReferencesResponse> SaveAndReportAsync(Guid boardId,
+        long version,
+        string[] used,
+        string[]? listed)
+    {
+        await SaveDocumentAsync(boardId, version);
+        return await ReportAsync(boardId, version, used, listed);
+    }
+
     private async Task<FileReferencesResponse> ReportAsync(Guid boardId, long version, string[] used, string[]? listed)
     {
         using var realtime = _factory.CreateInternalClient();
@@ -71,7 +98,7 @@ public class BoardFileCleanupTests
     {
         var board = await CreateBoardAsync();
         (await UploadAsync(_client, board, fileId)).ShouldBe(HttpStatusCode.NoContent);
-        await ReportAsync(board, 1, [], []);
+        await SaveAndReportAsync(board, 1, [], []);
         return board;
     }
 
@@ -130,7 +157,7 @@ public class BoardFileCleanupTests
     public async Task A_file_that_the_last_report_names_is_kept()
     {
         var board = await BoardWithUnusedFileAsync();
-        await ReportAsync(board, 2, [Unused], []);
+        await SaveAndReportAsync(board, 2, [Unused], []);
         _time.Now = Start.AddDays(31);
 
         (await RunAsync()).ShouldBe(0);
@@ -142,14 +169,14 @@ public class BoardFileCleanupTests
     public async Task A_file_that_the_files_map_lists_is_kept_and_its_entry_is_named_after_30_days()
     {
         var board = await BoardWithUnusedFileAsync();
-        (await ReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
+        (await SaveAndReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
         _time.Now = Start.AddDays(31);
 
-        (await ReportAsync(board, 3, [], [Unused])).RemovableFileIds.ShouldBe([Unused]);
+        (await SaveAndReportAsync(board, 3, [], [Unused])).RemovableFileIds.ShouldBe([Unused]);
         (await RunAsync()).ShouldBe(0);
         Stored(board).ShouldBeTrue();
 
-        await ReportAsync(board, 4, [], []);
+        await SaveAndReportAsync(board, 4, [], []);
         (await RunAsync()).ShouldBe(1);
     }
 
@@ -160,8 +187,8 @@ public class BoardFileCleanupTests
         await AddVersionAsync(board, [Unused]);
         _time.Now = Start.AddDays(3650);
 
-        (await ReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
-        await ReportAsync(board, 3, [], []);
+        (await SaveAndReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
+        await SaveAndReportAsync(board, 3, [], []);
         (await RunAsync()).ShouldBe(0);
 
         Stored(board).ShouldBeTrue();
@@ -175,8 +202,8 @@ public class BoardFileCleanupTests
         await AddVersionAsync(board, null);
         _time.Now = Start.AddDays(31);
 
-        (await ReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
-        await ReportAsync(board, 3, [], []);
+        (await SaveAndReportAsync(board, 2, [], [Unused])).RemovableFileIds.ShouldBeEmpty();
+        await SaveAndReportAsync(board, 3, [], []);
         (await RunAsync()).ShouldBe(0);
 
         Stored(board).ShouldBeTrue();
@@ -186,13 +213,13 @@ public class BoardFileCleanupTests
     public async Task A_report_that_does_not_list_the_files_map_deletes_nothing_until_the_same_version_lists_it()
     {
         var board = await BoardWithUnusedFileAsync();
-        await ReportAsync(board, 2, [], null);
+        await SaveAndReportAsync(board, 2, [], null);
         _time.Now = Start.AddDays(31);
 
         (await RunAsync()).ShouldBe(0);
         Stored(board).ShouldBeTrue();
 
-        await ReportAsync(board, 2, [], []);
+        await SaveAndReportAsync(board, 2, [], []);
         (await RunAsync()).ShouldBe(1);
     }
 
@@ -206,6 +233,39 @@ public class BoardFileCleanupTests
         (await RunAsync()).ShouldBe(0);
 
         Stored(board).ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task While_the_report_of_the_last_save_is_missing_no_file_of_the_board_is_deleted()
+    {
+        var board = await BoardWithUnusedFileAsync();
+        await SaveDocumentAsync(board, 2);
+        _time.Now = Start.AddDays(31);
+
+        (await RunAsync()).ShouldBe(0);
+        Stored(board).ShouldBeTrue();
+
+        await ReportAsync(board, 2, [], []);
+        (await RunAsync()).ShouldBe(1);
+    }
+
+    [Test]
+    public async Task A_save_after_the_job_picked_the_files_keeps_those_that_are_left()
+    {
+        var board = await CreateBoardAsync();
+        await UploadAsync(_client, board, Unused);
+        await UploadAsync(_client, board, Other);
+        await SaveAndReportAsync(board, 1, [], []);
+        _time.Now = Start.AddDays(31);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var files = scope.ServiceProvider.GetRequiredService<IBoardFileRepository>();
+        var cutoff = Start.AddDays(1);
+        (await files.FindExpiredAsync(board, cutoff, CancellationToken.None)).Unlisted.ShouldBe([Other, Unused]);
+
+        await SaveDocumentAsync(board, 2);
+
+        (await files.RemoveExpiredAsync(board, Unused, cutoff, CancellationToken.None)).ShouldBeFalse();
+        (await HasRowAsync(board)).ShouldBeTrue();
     }
 
     [Test]
@@ -289,15 +349,6 @@ public class BoardFileCleanupTests
     {
         var board = await BoardWithUnusedFileAsync();
         (await UploadAsync(_client, board, Other)).ShouldBe(HttpStatusCode.NoContent);
-        using var realtime = _factory.CreateInternalClient();
-        var content = new ByteArrayContent([1, 2, 3]);
-        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
-        using var save = new HttpRequestMessage(HttpMethod.Put, $"/internal/boards/{board}/document")
-        {
-            Content = content,
-        };
-        save.Headers.TryAddWithoutValidation("If-None-Match", "*");
-        (await realtime.SendAsync(save)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var saved = await _client.PostAsJsonAsync($"/boards/{board}/snapshots", new { name = "Kickoff" });
         var version = (await saved.Content.ReadFromJsonAsync<SnapshotDto>())!;
         // The version's document lists both files, but no live element of it uses the deleted one.
@@ -307,17 +358,17 @@ public class BoardFileCleanupTests
             await db.SaveChangesAsync();
         }
 
-        await ReportAsync(board, 2, [Other], [Other]);
+        await SaveAndReportAsync(board, 2, [Other], [Other]);
         _time.Now = Start.AddDays(31);
         (await RunAsync()).ShouldBe(1);
         var opened = await _client.PostAsync($"/boards/{board}/snapshots/{version.Id}/copy", null);
         var copy = (await opened.Content.ReadFromJsonAsync<BoardDto>())!.Id;
 
-        (await ReportAsync(copy, 1, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
+        (await SaveAndReportAsync(copy, 1, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
         // Told again until the map no longer lists it, also while a version of the copy is unknown.
         await AddVersionAsync(copy, null);
-        (await ReportAsync(copy, 2, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
-        (await ReportAsync(copy, 3, [Other], [Other])).RemovableFileIds.ShouldBeEmpty();
+        (await SaveAndReportAsync(copy, 2, [Other], [Other, Unused])).RemovableFileIds.ShouldBe([Unused]);
+        (await SaveAndReportAsync(copy, 3, [Other], [Other])).RemovableFileIds.ShouldBeEmpty();
         Stored(copy, Other).ShouldBeTrue();
     }
 

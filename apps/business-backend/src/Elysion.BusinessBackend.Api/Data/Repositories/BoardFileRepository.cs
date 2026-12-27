@@ -86,11 +86,11 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
         CancellationToken cancellationToken)
     {
         Guard.Against.Default(boardId);
-        var listed = await db.BoardFileReports.AsNoTracking()
+        var report = await db.BoardFileReports.AsNoTracking()
             .Where(r => r.BoardId == boardId)
-            .Select(r => r.ListedFileIds)
+            .Select(r => new { r.Version, r.ListedFileIds })
             .FirstOrDefaultAsync(cancellationToken);
-        if (listed is null)
+        if (report?.ListedFileIds is not { } listed)
         {
             return ExpiredBoardFiles.None;
         }
@@ -118,8 +118,13 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
         var unused = rows.Where(f => f.UnusedSince <= cutoff).Select(f => f.FileId);
         var inMap = listed.ToHashSet(StringComparer.Ordinal);
         var free = unused.Where(id => !kept.Contains(id)).Order(StringComparer.Ordinal).ToList();
+        // The report of the last save may be missing or late: then the stored document can use a file the lists do not name.
+        // Read last, so that a save that commits during the reads above counts.
+        var documentId = boardId.ToString();
+        var reported = await db.BoardDocuments.AnyAsync(d => d.BoardId == documentId && d.Version == report.Version,
+            cancellationToken);
         return new ExpiredBoardFiles([.. missing, .. free.Where(inMap.Contains)],
-            [.. free.Where(id => !inMap.Contains(id))]);
+            reported ? [.. free.Where(id => !inMap.Contains(id))] : []);
     }
 
     public async Task<bool> RemoveExpiredAsync(Guid boardId,

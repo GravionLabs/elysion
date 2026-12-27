@@ -5,7 +5,7 @@ namespace Elysion.BusinessBackend.Api.Data.Repositories;
 /// <c>files</c> map of the last report lists them.
 /// </summary>
 /// <param name="Listed">Their entry has to go before the file may; also the listed ids that have no stored file.</param>
-/// <param name="Unlisted">May be deleted.</param>
+/// <param name="Unlisted">May be deleted; empty while the last report is not of the stored document's version.</param>
 public sealed record ExpiredBoardFiles(IReadOnlyList<string> Listed, IReadOnlyList<string> Unlisted)
 {
     public static readonly ExpiredBoardFiles None = new([], []);
