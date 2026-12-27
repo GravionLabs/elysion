@@ -14,6 +14,10 @@ helm upgrade --install elysion infra/helm/elysion -n elysion \
 helm lint infra/helm/elysion -f infra/helm/elysion/values-kind.yaml
 ```
 
+[`values.schema.json`](values.schema.json) describes every value with its type: `helm install`, `upgrade`, `template` and `lint` fail on a
+name the chart does not know (a typo) and on a value of the wrong type (`replicas.bff: two`, a quoted `'true'` for a switch). Free are only the
+keys of `secrets.values` and `monitoring.serviceMonitor.labels`. A new value goes into `values.yaml` and into the schema.
+
 ## Values you have to set
 
 | Value                                    | Meaning                                                                                                                                                                                           |
