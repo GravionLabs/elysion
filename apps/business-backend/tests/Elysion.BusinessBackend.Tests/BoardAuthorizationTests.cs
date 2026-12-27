@@ -218,9 +218,11 @@ public class BoardAuthorizationTests
     {
         using var client = _factory.CreateAuthenticatedClient(actor);
 
-        var membership = await client.GetFromJsonAsync<MembershipDto>($"/boards/{_board.Id}/membership/me");
+        var membership = await client.GetFromJsonAsync<MyMembershipDto>($"/boards/{_board.Id}/membership/me");
+        var userId =
+            await InDatabaseAsync(db => db.Users.Where(u => u.Subject == actor).Select(u => u.Id).SingleAsync());
 
-        membership.ShouldBe(new MembershipDto(_board.Id, role));
+        membership.ShouldBe(new MyMembershipDto(_board.Id, role, userId));
     }
 
     [Test]

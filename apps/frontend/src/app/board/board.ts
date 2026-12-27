@@ -209,7 +209,7 @@ export class Board {
         this.#roleRetry.pipe(
           startWith(undefined),
           exhaustMap((_, attempt) =>
-            this.#api.myRole(id).pipe(
+            this.#api.myMembership(id).pipe(
               catchError(() => of(ROLE_FAILED)),
               startWith(attempt === 0 ? ROLE_PENDING : ROLE_RETRYING),
             ),
@@ -226,11 +226,21 @@ export class Board {
     computation: () => null,
   });
 
-  /** The role as the BFF said it, or `null`. */
-  readonly #lookedUpRole = computed(() => {
-    const role = this.#roleLookup();
-    return role === ROLE_PENDING || role === ROLE_FAILED || role === ROLE_RETRYING ? null : role;
+  /** The membership as the BFF said it, or `null`. */
+  readonly #membership = computed(() => {
+    const lookup = this.#roleLookup();
+    // Anything else is one of the states above: pending, failed or retrying.
+    return typeof lookup === 'string' ? null : lookup;
   });
+
+  /** The role as the BFF said it, or `null`. */
+  readonly #lookedUpRole = computed(() => this.#membership()?.role ?? null);
+
+  /**
+   * The user's id in the business backend, which the canvas needs to know a mention of them (#1120), or `null` when
+   * the membership does not say it.
+   */
+  readonly memberId = computed(() => this.#membership()?.userId ?? null);
 
   /**
    * The user's role, or `null` while it loads, when it could not be read and for a room without a board record. A change

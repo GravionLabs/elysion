@@ -116,7 +116,7 @@ Resource-based authorization over `BoardMembership` (`Authorization/`). Three na
 
 **A caller with no role on a board gets `404`, not `403`**, and so does a board that does not exist: otherwise anyone could probe ids to learn which boards exist. `BoardAuthorizationResultHandler` turns that one failure into 404; a member whose role is too low (an Editor deleting, a Viewer renaming) gets `403`, a missing token `401`. This is deliberate; do not "fix" it.
 
-`GET /boards/{id}/membership/me` answers `{ boardId, role }` (`Owner`, `Editor` or `Viewer`) for the BFF's WS token check (#120), `404` for non-members.
+`GET /boards/{id}/membership/me` answers `{ boardId, role, userId }` (`Owner`, `Editor` or `Viewer`; `userId` is the caller's own user id, the `userId` of the member list) for the BFF's WS token check (#120) and for the canvas to know mentions of the caller (#1120), `404` for non-members. The internal access route of the realtime service answers `{ boardId, role }`.
 
 **Boards from before users existed have no owner** and no membership, so nobody has a role on them: they are invisible (404) and not listed. In a development database give such a board to a user with `UPDATE "Boards" SET "OwnerId" = '<user id>' WHERE "Id" = '<board id>'` (users appear in `"Users"` after their first request). Sharing and invitations are #245.
 

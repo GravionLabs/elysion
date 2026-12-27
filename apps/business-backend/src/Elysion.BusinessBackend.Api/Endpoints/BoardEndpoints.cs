@@ -81,15 +81,20 @@ public static class BoardEndpoints
         return TypedResults.Ok(BoardDto.From(board, personal.GetValueOrDefault(id)));
     }
 
-    /// <summary>The caller's role on the board in the route, for the BFF's WS token check (#120). 404 for non-members.</summary>
-    private static async Task<Results<Ok<MembershipDto>, NotFound>> MyMembership(
+    /// <summary>
+    /// The caller's role on the board in the route, for the BFF's WS token check (#120), and their user id, for the canvas
+    /// to know the mentions of them (#1120). 404 for non-members.
+    /// </summary>
+    private static async Task<Results<Ok<MyMembershipDto>, NotFound>> MyMembership(
         Guid id,
         IBoardRepository boards,
         ICurrentUser user,
         CancellationToken cancellationToken)
     {
         var role = await boards.GetRoleAsync(id, user.Id, cancellationToken);
-        return role is null ? TypedResults.NotFound() : TypedResults.Ok(new MembershipDto(id, role.Value.ToString()));
+        return role is null
+            ? TypedResults.NotFound()
+            : TypedResults.Ok(new MyMembershipDto(id, role.Value.ToString(), user.Id));
     }
 
     private static async Task<Results<Created<BoardDto>, ValidationProblem, ProblemHttpResult>> Create(

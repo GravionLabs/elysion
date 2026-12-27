@@ -114,6 +114,22 @@
   opacity: 0.8;
 }
 
+/* A message of the thread mentions the person who looks (#1120). */
+.elysion-canvas .elysion-comment-mark {
+  float: right;
+  margin-left: 6px;
+  padding: 0 6px;
+  color: var(--c-on-primary, #fff);
+  font-size: var(--text-s);
+  font-weight: 700;
+  background: var(--c-primary);
+  border-radius: var(--radius-m);
+}
+
+.elysion-canvas .elysion-comment-filter {
+  margin: 4px 0;
+}
+
 .elysion-canvas .elysion-comment-where {
   display: block;
   max-width: 100%;

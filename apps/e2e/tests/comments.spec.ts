@@ -97,6 +97,50 @@ test('a viewer can mention a person who has not commented, found through the peo
   await expect(b.getByRole('option')).toHaveCount(0);
 });
 
+test('a person mentioned from the people search finds the thread marked and alone under the filter', async () => {
+  // B finds the owner through the people search (the business backend's id) and mentions them.
+  await markers(b).first().click();
+  const reply = panel(b).getByPlaceholder('Reply…').first();
+  await reply.fill('Ask @dev');
+  await b.getByRole('option', { name: USER_A, exact: true }).click();
+  await panel(b).getByRole('button', { name: 'Reply', exact: true }).first().click();
+  await expect(markers(a).first()).toHaveAttribute('aria-label', '2 comments');
+
+  // Then a second thread without a mention, for the filter to hide. Only now: once the owner is an author, `@` would offer
+  // them with the id of an author, not the one the search answers.
+  await openComments(a);
+  const box = (await a.locator('elysion-canvas').boundingBox())!;
+  await a.mouse.click(box.x + 300, box.y + 250);
+  await panel(a)
+    .getByPlaceholder(/^Write a comment/)
+    .fill('Nothing for anybody');
+  await panel(a).getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(markers(b)).toHaveCount(2);
+
+  const filter = panel(a).getByRole('button', { name: 'Mentions me (1)' });
+  await expect(panel(a).getByRole('img', { name: 'Mentions you' })).toHaveCount(1);
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel(a).locator('[data-comment-thread]:visible')).toHaveCount(1);
+  await expect(panel(a).getByText('Is this the right order?')).toBeVisible();
+  await expectAccessible(a, 'the comments filtered by mentions');
+
+  // Put the board back as the next tests expect it: one thread with one message, and the panel without the filter.
+  await filter.click();
+  await panel(a)
+    .locator('[data-comment-thread]')
+    .filter({ hasText: 'Nothing for anybody' })
+    .getByRole('button', { name: /^Delete the comment of/ })
+    .click();
+  await panel(b)
+    .getByRole('button', { name: /^Delete the comment of/ })
+    .last()
+    .click();
+  await expect(markers(a)).toHaveCount(1);
+  await expect(markers(a).first()).toHaveAttribute('aria-label', '1 comment');
+  await panel(a).getByRole('button', { name: 'Close the comments' }).click();
+});
+
 test('the owner replies with a mention, resolves the thread and the viewer sees that', async () => {
   await markers(a).first().click();
   await expect(panel(a).getByText('Is this the right order?')).toBeVisible();

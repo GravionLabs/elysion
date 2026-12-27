@@ -315,6 +315,14 @@ export function canDeleteMessage(
   return moderate || message.authorId === userId;
 }
 
+/**
+ * Whether a message of a thread mentions a person (#1120). A person has more than one id: a mention of an earlier author
+ * stores the token's `sub`, one picked from the host's people stores the business backend's user id.
+ */
+export function mentionsPerson(thread: CommentThread, ids: readonly string[]): boolean {
+  return thread.messages.some((message) => message.mentions.some((id) => ids.includes(id)));
+}
+
 /** Everything the interface needs to know about the threads at a glance. */
 export function countThreads(threads: readonly CommentThread[]): {
   total: number;

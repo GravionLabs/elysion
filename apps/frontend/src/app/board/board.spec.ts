@@ -1321,6 +1321,33 @@ describe('Board', () => {
       fixture.detectChanges();
     };
 
+    it("tells the canvas the user's id in the business backend, to know mentions of them", async () => {
+      fixture.componentRef.setInput('boardId', uuid);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      http
+        .expectOne(`/api/boards/${uuid}`)
+        .flush({ id: uuid, name: 'Retro', createdAt: '', path: '' });
+      http
+        .expectOne(`/api/boards/${uuid}/membership/me`)
+        .flush({ boardId: uuid, role: 'editor', userId: 'm-1' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(canvas()!.getAttribute('member-id')).toBe('m-1');
+    });
+
+    it('gives the canvas no member id without one, or without a membership', async () => {
+      await openAs('editor');
+      expect(canvas()!.hasAttribute('member-id')).toBe(false);
+
+      fixture.componentRef.setInput('boardId', 'default');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(canvas()!.hasAttribute('member-id')).toBe(false);
+    });
+
     it('gives an owner the Share button, and the dialog when it is pressed', async () => {
       await openAs('owner');
       expect(bar().querySelector('.share-button')).toBeTruthy();

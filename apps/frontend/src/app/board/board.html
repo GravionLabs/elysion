@@ -201,6 +201,7 @@
       [attr.user-name]="session.user()?.name"
       [attr.user-id]="session.user()?.id"
       [attr.user-color]="session.user()?.color"
+      [attr.member-id]="memberId()"
       (ready)="onCanvasReady()"
       (error)="onCanvasError()"
       (notice)="onCanvasNotice($event)"

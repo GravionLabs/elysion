@@ -114,36 +114,43 @@ describe('BoardApi', () => {
     await expect(result).rejects.toMatchObject({ status: 404 });
   });
 
-  describe('myRole', () => {
+  describe('myMembership', () => {
     it("asks the BFF for the user's role on a stored board", async () => {
-      const result = firstValueFrom(api.myRole(id));
+      const result = firstValueFrom(api.myMembership(id));
 
       const request = http.expectOne(`/api/boards/${id}/membership/me`);
       expect(request.request.method).toBe('GET');
-      request.flush({ boardId: id, role: 'viewer' });
+      request.flush({ boardId: id, role: 'viewer', userId: 'm-1' });
 
-      expect(await result).toBe('viewer');
+      expect(await result).toEqual({ role: 'viewer', userId: 'm-1' });
+    });
+
+    it('has no user id when the BFF does not say it', async () => {
+      const result = firstValueFrom(api.myMembership(id));
+      http.expectOne(`/api/boards/${id}/membership/me`).flush({ boardId: id, role: 'editor' });
+
+      expect(await result).toEqual({ role: 'editor', userId: null });
     });
 
     it("is null without a role (404) and for an id that is no stored board's", async () => {
-      const none = firstValueFrom(api.myRole(id));
+      const none = firstValueFrom(api.myMembership(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 404, statusText: 'Not Found' });
       expect(await none).toBeNull();
 
-      expect(await firstValueFrom(api.myRole('default'))).toBeNull();
+      expect(await firstValueFrom(api.myMembership('default'))).toBeNull();
       http.expectNone('/api/boards/default/membership/me');
     });
 
     it('fails when the BFF does, or cannot be reached', async () => {
-      const failing = firstValueFrom(api.myRole(id));
+      const failing = firstValueFrom(api.myMembership(id));
       http
         .expectOne(`/api/boards/${id}/membership/me`)
         .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await expect(failing).rejects.toMatchObject({ status: 502 });
 
-      const offline = firstValueFrom(api.myRole(id));
+      const offline = firstValueFrom(api.myMembership(id));
       http.expectOne(`/api/boards/${id}/membership/me`).error(new ProgressEvent('error'));
       await expect(offline).rejects.toMatchObject({ status: 0 });
     });
