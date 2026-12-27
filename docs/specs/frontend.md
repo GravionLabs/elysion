@@ -327,7 +327,7 @@ The app is available in English (the source language) and German ([#738](https:/
 - **Canvas.** The shell sets the attribute `locale` (`en` or `de`) on `<elysion-canvas>`; the canvas has its own dictionary for its strings and gives Excalidraw its `langCode` (see `apps/frontend-canvas/AGENTS.md`).
 - **Dates and numbers** go through Angular's pipes or `Intl` with the language of the app, never a fixed format.
 - **Adding a text:** mark it, run `i18n:extract`, add the German text to `messages.de.xlf`, run `pnpm --filter @elysion/frontend test`.
-- The user guide stays English; [a German page](../user-guide.de.md) covers the basics.
+- The user guide is in [English](../user-guide.md) and [German](../user-guide.de.md) with the same sections; `.github/scripts/user-guides.test.mjs` (`pnpm test:repo`) fails when the levels or the order of their headings differ.
 
 ## Headers
 

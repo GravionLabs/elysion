@@ -1,6 +1,6 @@
 # User guide
 
-How to use Elysion (a short German version: [Benutzerhandbuch](./user-guide.de.md)): boards and rooms, working together on a canvas, sharing, and running a workshop with the agenda, the timer and the dot voting.
+How to use Elysion (in German: [Benutzerhandbuch](./user-guide.de.md)): boards and rooms, working together on a canvas, sharing, going back to earlier versions, and running a workshop with the agenda, the timer and the dot voting.
 To run Elysion first see [self-hosting](./self-hosting.md) or the demo in the [README](../README.md#demo). The screenshots are from the demo
 stack with two people, `guest` and `dev`, working on a retrospective board.
 
@@ -10,6 +10,20 @@ Open Elysion in the browser (<http://localhost> in the demo). You are sent to th
 the users `dev`, `dev1` and `dev2`, and the password is the username. Somebody has to log in once before they can be added to a board or a
 room by their e-mail address.
 
+## Sign up from an invitation
+
+Somebody can send you a link that lets you into a board or a room (see [Sharing a board](#sharing-a-board)). Open it: if you are not signed
+in, the page offers **Sign in** and **Create an account**. Sign in if you have an account. If you have none, **Create an account** asks for
+your first name, last name, e-mail address and a password of at least 8 characters; then sign in with the new account and you land on the
+board or room of the link. There is no other way to register: without a valid link nobody can create an account. An address that has an
+account already is refused (sign in with it instead). A link that has expired, was revoked or has been used as often as it allows says so: ask for a new one.
+Where the operator has not switched sign-up on (for example where everybody signs in with a company account), the form says so.
+
+## Language
+
+Elysion opens in the language your browser asks for (German or English, otherwise English). To change it, open the menu under your name at
+the top right and choose **English** or **Deutsch**; the page loads again, the choice is kept in your browser and holds for every page. The address does not change.
+
 ## Boards and rooms
 
 ![The board overview](images/01-boards.png)
@@ -17,6 +31,7 @@ room by their e-mail address.
 The start page lists **your boards**: the ones you made and the ones shared with you. A card shows a small picture of the board (made when someone who can edit it last left it; the board's initials until then), its name and the date
 it was made; the room it is in is shown as a small label.
 
+- The first time, the list has a board **Welcome to Elysion** (unless your operator switched that off), made for you to show sticky notes, voting and the timer; delete it like any other.
 - **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, and your own,
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
@@ -39,8 +54,10 @@ it was made; the room it is in is shown as a small label.
 A board is an endless canvas (drawn by [Excalidraw](https://excalidraw.com)) that everybody on it edits at the same time. **Connected** in the top
 bar means your changes are being sent; if the connection drops, Elysion reconnects by itself and merges what happened meanwhile.
 
-**Top bar, from the left:** _All boards_, the board's name (click to rename), the connection state, **Import** (an `.excalidraw` file into this
-board), **Templates**, **Export**, **Timer**, **Voting**, then **Share**, the people on the board, **Library**, the theme and your account menu.
+**Top bar, from the left:** _All boards_, the board's name (click to rename), the favorite star, the connection state; then **Timer**,
+**Voting**, **Agenda** and **Present** in the middle; then the people on the board, **Share** (for owners), the **Board** menu and your account menu.
+The **Board** menu holds **Import**, **Templates**, **Export**, **Library**, **History** and the **Light** / **Dark** switch; a viewer finds only
+**Export**, **History** and the theme there, and has no **Present** button.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
 drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
@@ -68,8 +85,18 @@ Select exactly two shapes and a **Connect** button appears that joins them.
 
 ![Another person's cursor](images/06-presence.png)
 
-Everybody on the board has a color. You see **their cursor with their name**, and their initial next to **Share** in the top bar. Changes
-by different people are merged without conflicts, even when two people edit the same board at the same moment.
+Everybody on the board has a color. You see **their cursor with their name**, and their initials next to **Share** in the top bar (three at
+most, then a number). Changes by different people are merged without conflicts, even when two people edit the same board at the same moment.
+
+### Following and presenting
+
+**Follow** somebody by clicking their initials in the top bar: your view shows what they see and moves with them, with a frame in their color
+and the note **Following &lt;name&gt; — Esc to stop**. Press **Esc**, or pan or zoom yourself, to stop.
+
+**Present** (owners and editors) takes everybody along. **Start presenting** in its menu makes everybody on the board follow your view, viewers
+too. Anybody can step out with **Esc**, pan or zoom; a note **&lt;name&gt; is presenting** with **Follow presenter** brings them back. You end it
+with **Stop presenting** (an owner can end anybody's presentation, and then start their own). **Bring everyone to me**
+moves everybody's view to yours once, without following.
 
 ### When the connection is lost
 
@@ -85,14 +112,14 @@ is removed when you log out; on a shared computer, log out when you are done.
 
 ![The dark theme](images/16-dark.png)
 
-**Dark** / **Light** in the top bar switches the theme. Without a choice Elysion follows your system setting. The choice is kept in your browser.
+**Dark** / **Light** in the **Board** menu switches the theme. Without a choice Elysion follows your system setting. The choice is kept in your browser.
 In the dark theme the canvas is darkened and sticky notes are drawn in the colors of the dark palette (a yellow note stays a yellow note, in a deep shade). The color a note has in the board does not change: everybody else sees it in their own theme.
 
 ### The shape library
 
 ![The shape library](images/14-library.png)
 
-**Library** opens Excalidraw's library next to the canvas. It starts empty: select something on the board to add it, and click an item later to place it again, or press **Browse libraries** to install a public one.
+**Library** in the **Board** menu opens Excalidraw's library next to the canvas. It starts empty: select something on the board to add it, and click an item later to place it again, or press **Browse libraries** to install a public one.
 
 ## Sharing a board
 
@@ -114,7 +141,7 @@ A room has the same section and gives access to all its boards.
 
 A **room** can also be shared with a **group** (for example a department from your company's sign-in): in the room's **Members** window, search the **Groups** section by name, choose a group, give it a role and press **Add**. Everybody in the group gets that role on every board in the room. The window of a board that is in a room tells you who else has access through the room.
 
-**History** (at the bottom of the window, for owners) shows the last 20 changes of the board or room: who gave whom which role, who took access
+**History** (at the bottom of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
 away, which links were made, revoked or used. Open it to load it.
 
 Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. For a whole team
@@ -133,6 +160,8 @@ People who administer the instance (they have the role `elysion-admin` at the id
   still sign in there. **Reactivate** brings everything back.
 - **Hand over:** for a deactivated person who owns boards or rooms, **Hand over** gives all of them to somebody else, who becomes their owner; the person who left
   keeps nothing, and you get no role either.
+- **Access tokens:** every personal access token of the instance, with owner, scopes and last use; **Revoke** ends one.
+- **Webhooks:** webhooks that hear about every board (at most 10, see [webhooks](./webhooks.md)).
 - **Audit:** who gave or took away access, newest first, with the person who did it. Click a board, room, group or person in a row to
   filter by it, or choose a time span. An entry holds ids, names, roles and counts, never what is on a board. Entries are kept for a year
   (`AUDIT_RETENTION_DAYS`).
@@ -143,23 +172,25 @@ Everybody else who types the address sees "You are not an administrator".
 
 ![The templates menu](images/12-templates.png)
 
-**Templates** adds a template to the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
+**Templates** (in the **Board** menu) adds a template to the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
 _Retrospective_ (went well, to improve, actions). **Save board as template…** and **Save selection as template…** keep your own for later; they
-show in this menu and in the **New board** form. Viewers do not see the menu.
+show in this menu and in the **New board** form. Viewers do not see it.
 
 ## Export and import
 
 ![The export menu](images/13-export.png)
 
-**Export** saves the board as a **PNG** or **SVG** image, a **PDF** document or an **Excalidraw file** (`.excalidraw`). With **Selection only**
+**Export** (in the **Board** menu) saves the board as a **PNG** or **SVG** image, a **PDF** document or an **Excalidraw file** (`.excalidraw`). With **Selection only**
 (when something is selected) only that part is exported.
 
 The **Options** below the formats are remembered in your browser: for a **PDF**, whether a board that has frames makes **one page per frame** (in the
 order of the frames' names when they are numbered, like the pages of an imported PDF, otherwise from the top left to the bottom right; each page has
 the frame's name as its title and as a bookmark) or puts the whole board on one page, the **page size** (the size of the content, A4 or Letter) and the
 **orientation**; for every format the **colors** (as on the screen, light or dark), the **background** (off leaves it transparent) and, for a **PNG**,
-the **scale** (1×, 2× or 3×). With **Selection only** and frames selected, only those frames become pages. Images on the board are part of the file. **Import** takes an `.excalidraw` file into the board you have open.
-(when something is selected) only that part is exported. **Import** takes an `.excalidraw` file into the board you have open (it replaces what is on the board, and asks first) or a PDF (below).
+the **scale** (1×, 2× or 3×). With **Selection only** and frames selected, only those frames become pages. Images on the board are part of the file.
+
+**Import** (in the **Board** menu) takes into the board you have open an `.excalidraw` file (it replaces what is on the board, and asks first), a
+PDF (below) or a CSV file of sticky notes (below).
 
 ### Export a room as one PDF
 
@@ -177,12 +208,28 @@ others see them a moment later, and **Undo** takes all of them off again in one 
 pictures of the pages are stored. A PDF that is protected by a password, larger than 10 MB or not a PDF is refused with a message, and the progress of a long
 PDF is shown per page and can be canceled.
 
-### Sticky notes from Miro or Mural
+### Import sticky notes from a CSV file
 
-Choose a `.csv` file with **Import**: the sticky-note export of Miro or Mural, or a plain file with one column of text (one note per line). Every row
+The CSV import brings sticky notes over. Choose a `.csv` file with **Import**: the sticky-note export of Miro or Mural, or a plain file with one column of text (one note per line). Every row
 becomes a sticky note in a grid in the middle of what you see, colored like the file's color column (the nearest of the eight note colors; yellow when there is
 none), and **Undo** takes all of them off again in one step. Nothing on the board is replaced, so nothing is asked first. A file has at most 500 notes; a file
 whose header is neither export, or a file without notes, is refused with a message. The file is read in your browser.
+
+## Versions and the History panel
+
+Elysion keeps earlier states of a board, so you can go back. Open the **History** panel from the **Board** menu, from the canvas menu (**⋯**, **History**)
+or with **Alt+H**. It lists the versions grouped by day, newest first, each with a preview picture (without images), its name or kind, the time,
+the author, the number of elements and the size.
+
+- **Save version** (owners and editors) keeps the board as it is now, with a name of up to 120 characters if you like.
+- Elysion also saves **automatic versions** while the board changes, at most about one an hour, and keeps a **Before restore** version every time somebody restores.
+- A board keeps up to 100 saved versions. Of the automatic and Before restore versions it keeps the newest 50, and none older than 30 days.
+- **Rename** (owners and editors, saved versions only) and **Delete** (owners) are on each entry.
+- **Restore** (owners) puts the board back to a version, for everybody at once; the state before is kept as **Before restore**, and the others are
+  told who restored what.
+- **Open as new board** (everybody, viewers too) makes a new board of your own from a version, with its images, and leaves this one as it is.
+
+Viewers can open the panel and look; they cannot save, rename, delete or restore.
 
 ## Running a workshop
 
@@ -191,7 +238,7 @@ The agenda, the timer and the voting are for the people who lead a session. Ever
 ### The agenda
 
 The **agenda** plans a workshop step by step and runs it. Open it from the canvas menu (**⋯** at the end of the toolbar, under
-**Facilitation**, **Agenda**) or with **Alt+A**; it sits on the right, where the comments and the history do.
+**Facilitation**, **Agenda**), with the **Agenda** button in the top bar or with **Alt+A**; it sits on the right, where the comments and the history do.
 
 1. **Add** the steps: a title (up to 200 characters) and the planned minutes. Rename a step or change its minutes in place; reorder by dragging a
    step, with the arrow buttons, or with **Alt+Arrow Up** and **Alt+Arrow Down** on it; the **×** deletes it. The bottom line has the total and
@@ -257,6 +304,15 @@ The button shows how many threads are open (not yet resolved), without opening t
 **Viewers can comment** (it is the one thing they can do on a board). The comments belong to the board and are saved with it; they do not appear in a PNG, an SVG or an `.excalidraw` export, and **Ctrl+Z** does not undo them.
 To put them in a PDF, choose **Comments in a PDF** in the Export menu: they are added as text pages at the end, the open threads first. The option is off by default.
 Note that who wrote a message is a rule of the interface: it keeps people from deleting each other's messages, but anybody with access to the board's data could write as someone else.
+
+## Access tokens and webhooks
+
+To use Elysion from a script, open the menu under your name, **Access tokens**: give the token a name and the scopes it needs, choose how long
+it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
+active tokens. What a token can do is in [the public API](./api.md).
+
+To be told when something happens on a board, its owner adds a **webhook** in the **Webhooks** section of the **Share** window (a board has at
+most 10). See [webhooks](./webhooks.md).
 
 ## Tips
 
