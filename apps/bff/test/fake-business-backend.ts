@@ -178,17 +178,32 @@ export class FakeBusinessBackend {
   /** The last request to a board's webhook route: method, path and parsed body. */
   lastWebhookRequest: { method: string; path: string; body: unknown } | null = null;
   #server: Server | null = null;
+  #unreachable = false;
 
   get url(): string {
     return `http://127.0.0.1:${(this.#server!.address() as AddressInfo).port}`;
   }
 
   async start(): Promise<void> {
+    this.#unreachable = false;
     this.#server = createServer((req, res) => void this.#handle(req, res));
+    this.#server.on('connection', (socket) => {
+      if (this.#unreachable) socket.destroy();
+    });
     await new Promise<void>((resolve) => this.#server!.listen(0, '127.0.0.1', resolve));
   }
 
-  /** Safe to call twice: a test may stop the server itself to simulate an outage. */
+  /**
+   * Simulates an outage: open connections are cut and new ones destroyed. The server stays bound, so
+   * that no other server (the test server of the BFF, on a random port) can get its port until
+   * `stop()`.
+   */
+  becomeUnreachable(): void {
+    this.#unreachable = true;
+    this.#server?.closeAllConnections();
+  }
+
+  /** The clean-up of a test, safe to call twice. To simulate an outage use `becomeUnreachable()`. */
   async stop(): Promise<void> {
     const server = this.#server;
     if (!server) return;
