@@ -222,7 +222,8 @@ public static class BoardEndpoints
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         // The images the copy's document refers to (the files of the source, under the same ids).
-        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), cancellationToken);
+        // After the commit the copy is completed even when the request is aborted: nothing would finish it later.
+        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), CancellationToken.None);
         var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{copy.Id}");
         return TypedResults.Created(location, BoardDto.From(copy));
     }
@@ -268,10 +269,10 @@ public static class BoardEndpoints
         await webhooks.RaiseAsync(WebhookEventTypes.BoardDeleted, id, new { name = board.Name }, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        // The files go with the board; they are only reachable through it.
-        await files.DeletePrefixAsync(FileTypes.Prefix(id), cancellationToken);
-        await files.DeletePrefixAsync(FileTypes.ThumbnailKey(id), cancellationToken);
-        await files.DeletePrefixAsync(FileTypes.SnapshotPrefix(id), cancellationToken);
+        // The files go with the board; they are only reachable through it. An aborted request does not stop this.
+        await files.DeletePrefixAsync(FileTypes.Prefix(id), CancellationToken.None);
+        await files.DeletePrefixAsync(FileTypes.ThumbnailKey(id), CancellationToken.None);
+        await files.DeletePrefixAsync(FileTypes.SnapshotPrefix(id), CancellationToken.None);
         return TypedResults.NoContent();
     }
 

@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Endpoints;
+using Elysion.BusinessBackend.Api.Files;
 
 using Shouldly;
 
@@ -156,4 +157,37 @@ public class DuplicateBoardApiTests
 
         second.Name.ShouldBe("Retro (copy) (copy)");
     }
+
+    [Test]
+    public async Task Duplicate_copies_every_file_when_the_request_is_aborted_after_the_commit()
+    {
+        var source = await CreateAsync("Retro");
+        await PutFileAsync(FileTypes.Prefix(source.Id) + "a");
+        await PutFileAsync(FileTypes.Prefix(source.Id) + "b");
+
+        await FileWorkStore.AbortWhenFileWorkStartsAsync(_factory,
+            _client.DefaultRequestHeaders.Authorization!,
+            HttpMethod.Post,
+            $"/boards/{source.Id}/duplicate");
+
+        var copy = (await _client.GetFromJsonAsync<List<BoardDto>>("/boards"))!.Single(b => b.Id != source.Id);
+        _factory.Files.Keys.Where(k => k.StartsWith(FileTypes.Prefix(copy.Id), StringComparison.Ordinal))
+            .ShouldBe([FileTypes.Prefix(copy.Id) + "a", FileTypes.Prefix(copy.Id) + "b"], ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task Duplicate_answers_500_when_the_store_fails_to_copy()
+    {
+        var source = await CreateAsync("Retro");
+        await using var server = FileWorkStore.Failing(_factory);
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
+
+        var response = await client.PostAsync($"/boards/{source.Id}/duplicate", content: null);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    }
+
+    private Task PutFileAsync(string key) =>
+        _factory.Files.PutAsync(key, new MemoryStream([1]), "image/png", CancellationToken.None);
 }

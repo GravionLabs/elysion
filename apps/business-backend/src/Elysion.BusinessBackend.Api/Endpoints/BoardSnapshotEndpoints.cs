@@ -193,7 +193,8 @@ public static class BoardSnapshotEndpoints
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         // The images the version's document refers to (the files of the source, under the same ids).
-        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), cancellationToken);
+        // After the commit the copy is completed even when the request is aborted: nothing would finish it later.
+        await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), CancellationToken.None);
         var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{copy.Id}");
         return TypedResults.Created(location, BoardDto.From(copy));
     }
