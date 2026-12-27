@@ -28,6 +28,55 @@ resources:
   realtime: { requests: { cpu: 250m, memory: 256Mi }, limits: { memory: 512Mi } }
   businessBackend: { requests: { cpu: 100m, memory: 160Mi }, limits: { memory: 512Mi } }
 
+# Extra environment variables, a list per component in the form of a container's `env` (`value` or `valueFrom`). An entry
+# with the name of a variable the chart sets replaces the chart's. The migration job gets the business backend's.
+extraEnv:
+  frontend: []
+  bff: []
+  realtime: []
+  businessBackend: []
+
+# Pull secrets of a private registry, for every pod: [{ name: registry-credentials }].
+imagePullSecrets: []
+
+# Where the pods go and what they are annotated with, for every pod (the migration job too); `components.<name>` differs per component.
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Per component, each with any of podAnnotations, nodeSelector, tolerations and affinity (the migration job follows
+# businessBackend). podAnnotations are added to the ones above (the component's win on the same key); the other three
+# replace the one above, also when empty (`nodeSelector: {}` places that component anywhere).
+components:
+  frontend: {}
+  bff: {}
+  realtime: {}
+  businessBackend: {}
+
+# The log lines of the BFF, the realtime service and the business backend (ADR 0025). Empty: the services' defaults.
+logging:
+  # trace, debug, info (default), warn, error or fatal
+  level: ''
+  # json (default in a container) or text
+  format: ''
+
+# An OpenTelemetry collector that takes OTLP over HTTP (protobuf). Empty: nothing is traced or sent. The BFF, the realtime
+# service and the business backend send their traces to <endpoint>/v1/traces and their logs to <endpoint>/v1/logs. Credentials are the optional key
+# OTEL_EXPORTER_OTLP_HEADERS of the Secret (`name=value,name2=value2`), never a value here.
+otlp:
+  # The base URL, without /v1/...: http://otel-collector.monitoring.svc:4318
+  endpoint: ''
+  # false for a collector that takes traces only; stdout is written either way.
+  logs: true
+
+# Timings of the realtime service (docs/specs/realtime.md), in milliseconds. Empty: the service's default.
+realtime:
+  # How long a room stays loaded after its last client left (default 30000).
+  roomEvictAfterMs: ''
+  # How often the roles behind open connections are asked again (default 15000; 0: never).
+  membershipRecheckMs: ''
+
 # The identity provider (Keycloak, ADR 0014) is external: where tokens come from and what they are for.
 oidc:
   # The issuer exactly as it appears in the tokens (the address the browser logs in at).
@@ -140,6 +189,7 @@ secrets:
   #   REDIS_URL                    redis://:<password>@host:6379 of the Valkey instance (realtime); it MUST carry a password or an ACL user (#775)
   #   S3_ACCESS_KEY, S3_SECRET_KEY  credentials of the object store (business backend); read and write on the bucket, and creating it
   #   GRAPH_CLIENT_SECRET          only with graph.enabled: the client secret of the app registration that reads the groups from Microsoft Graph
+  #   OTEL_EXPORTER_OTLP_HEADERS   optional, with otlp.endpoint: the headers (credentials) the collector asks for
   #   KEYCLOAK_CLIENT_SECRET       only with signUp.enabled: the secret of the BFF's client in the realm (ELYSION_BFF_CLIENT_SECRET of the realm import)
   existingSecret: elysion-secrets
   # For throwaway installs only: render the Secret from `values` (which then sit in the release). Off by default.

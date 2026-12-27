@@ -1,0 +1,37 @@
+# Only for infra/helm/snapshot.sh, on top of values-kind.yaml: every optional value of the chart set to something, so that
+# the snapshot shows what each one renders. Not an example to install.
+logging: { level: debug, format: text }
+otlp:
+  # The trailing slash is dropped from the signal URLs.
+  endpoint: http://collector.example:4318/
+  logs: true
+# 0 is a setting of its own (never ask again); a large number must not turn into 3.6e+06.
+realtime: { roomEvictAfterMs: 3600000, membershipRecheckMs: 0 }
+
+extraEnv:
+  frontend: [{ name: CSP_MODE, value: report }] # replaces the chart's
+  bff: [{ name: EXTRA_BFF, value: 'bff' }]
+  realtime: [{ name: EXTRA_REALTIME, valueFrom: { fieldRef: { fieldPath: metadata.name } } }]
+  businessBackend: [{ name: LOG_LEVEL, value: warn }] # wins over logging.level, also in the migration job
+
+imagePullSecrets: [{ name: registry-credentials }]
+podAnnotations: { example.com/team: boards, example.com/tier: all }
+nodeSelector: { kubernetes.io/os: linux }
+tolerations: [{ key: dedicated, operator: Equal, value: elysion, effect: NoSchedule }]
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference: { matchExpressions: [{ key: example.com/pool, operator: In, values: [apps] }] }
+
+components:
+  # Its own placement, and the empty ones clear what is set for all.
+  frontend: { nodeSelector: {}, tolerations: [], affinity: {} }
+  realtime:
+    podAnnotations: { example.com/tier: realtime }
+    nodeSelector: { example.com/pool: realtime }
+  businessBackend:
+    tolerations: [{ operator: Exists }]
+
+migrateJob: { enabled: true }
+networkPolicy: { enabled: true }
