@@ -30,6 +30,9 @@ public interface IRoomRepository
     /// <summary>One room, or null, tracked: a change to it is saved by the next commit.</summary>
     Task<Room?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>How many rooms a user owns (rooms they are only a member of do not count).</summary>
+    Task<int> CountOwnedAsync(Guid userId, CancellationToken cancellationToken);
+
     void Add(Room room);
 
     void Remove(Room room);

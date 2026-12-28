@@ -5,15 +5,18 @@ using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Identity;
+using Elysion.BusinessBackend.Api.Quotas;
 
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
 
 namespace Elysion.BusinessBackend.Api.Endpoints;
 
 /// <summary>
 /// Rooms (ADR 0019): shared spaces that group boards. Listing and creating need only a signed-in user (creating
-/// makes the caller the room's Owner), renaming needs Editor, deleting Owner; a caller with no role in a room gets
+/// makes the caller the room's Owner; over the
+/// quota of owned rooms it is a 409), renaming needs Editor, deleting Owner; a caller with no role in a room gets
 /// 404, not 403, as for boards. Moving a board into or out of a room is <c>PUT /boards/{id}/room</c>. Reached
 /// through the BFF only.
 /// </summary>
@@ -54,18 +57,28 @@ public static class RoomEndpoints
         return TypedResults.Ok<IReadOnlyList<RoomDto>>(all.Select(r => RoomDto.From(r.Room, r.Role)).ToList());
     }
 
-    private static async Task<Results<Created<RoomDto>, ValidationProblem>> Create(
+    private static async Task<Results<Created<RoomDto>, ValidationProblem, ProblemHttpResult>> Create(
         RoomNameRequest? request,
         HttpRequest http,
         IRoomRepository rooms,
         IUnitOfWork unitOfWork,
         ICurrentUser user,
+        IOptions<QuotaOptions> quotas,
         TimeProvider time,
         CancellationToken cancellationToken)
     {
         if (!Room.TryNormalizeName(request?.Name, out var name))
         {
             return InvalidName();
+        }
+
+        var limit = quotas.Value.MaxRooms;
+        if (!QuotaRules.AllowsAnother(await rooms.CountOwnedAsync(user.Id, cancellationToken), limit))
+        {
+            return TypedResults.Problem(
+                $"You own {limit} or more rooms, the most you may keep. Delete one to make another.",
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Room quota reached");
         }
 
         var now = TruncateToMicroseconds(time.GetUtcNow());

@@ -3059,7 +3059,7 @@
     </unit>
     <unit id="boards.sidebar.error.nameRequired">
       <notes>
-        <note category="location">src/app/board-list/room-sidebar.ts:93</note>
+        <note category="location">src/app/board-list/room-sidebar.ts:100</note>
       </notes>
       <segment>
         <source>Give the room a name.</source>
@@ -3067,15 +3067,23 @@
     </unit>
     <unit id="boards.sidebar.error.nameLength">
       <notes>
-        <note category="location">src/app/board-list/room-sidebar.ts:98</note>
+        <note category="location">src/app/board-list/room-sidebar.ts:106</note>
       </notes>
       <segment>
         <source>The name can have up to <ph id="0" equiv="max" disp="MAX_ROOM_NAME_LENGTH"/> characters.</source>
       </segment>
     </unit>
+    <unit id="boards.sidebar.error.quota">
+      <notes>
+        <note category="location">src/app/board-list/room-sidebar.ts:122</note>
+      </notes>
+      <segment>
+        <source>You already own as many rooms as you may. Delete one to create another.</source>
+      </segment>
+    </unit>
     <unit id="boards.sidebar.error.create">
       <notes>
-        <note category="location">src/app/board-list/room-sidebar.ts:114</note>
+        <note category="location">src/app/board-list/room-sidebar.ts:125</note>
       </notes>
       <segment>
         <source>The room could not be created. Try again.</source>
@@ -3582,7 +3590,7 @@
     </unit>
     <unit id="saveState.restored">
       <notes>
-        <note category="location">src/app/board/save-state-bar.html:12,15</note>
+        <note category="location">src/app/board/save-state-bar.html:13,15</note>
       </notes>
       <segment>
         <source>Changes to this board are stored again.</source>

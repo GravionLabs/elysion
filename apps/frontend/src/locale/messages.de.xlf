@@ -3131,6 +3131,15 @@
         <target>Der Raum konnte nicht erstellt werden. Versuche es erneut.</target>
       </segment>
     </unit>
+    <unit id="boards.sidebar.error.quota">
+      <notes>
+        <note category="location">src/app/board-list/room-sidebar.ts:122</note>
+      </notes>
+      <segment>
+        <source>You already own as many rooms as you may. Delete one to create another.</source>
+        <target>Du besitzt bereits so viele Räume wie erlaubt. Lösche einen, um einen neuen zu erstellen.</target>
+      </segment>
+    </unit>
     <unit id="board.notFound.title">
       <notes>
         <note category="location">src/app/board/board.html:4,5</note>

@@ -115,6 +115,8 @@ quotas:
   maxTemplateCharacters: 20000000
   # Boards a person owns; boards shared with them do not count.
   maxBoards: 1000
+  # Rooms a person owns; rooms they are only a member of do not count.
+  maxRooms: 100
 
 # The first run of a new person (docs/specs/business-backend.md, "First run"): false gives nobody the sample board "Welcome to Elysion".
 onboarding:
