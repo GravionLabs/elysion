@@ -11,6 +11,7 @@ import * as Y from 'yjs';
 import type { ClientOptions, RawData } from 'ws';
 import { WebSocket } from 'ws';
 import { AppModule } from '../src/app.module.js';
+import { CONNECTION_OPTIONS } from '../src/yjs/connection-options.js';
 import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { MembershipSource } from '../src/membership/membership-source.js';
 import { MEMBERSHIP_OPTIONS } from '../src/membership/membership-watcher.js';
@@ -103,6 +104,8 @@ export async function startInstance(
   membership?: { source: MembershipSource; intervalMs: number },
   /** Where the bytes of a version come from for a restore (ADR 0032). */
   snapshots: SnapshotSource = new InMemorySnapshotSource(),
+  /** The pings are off unless a test turns them on. */
+  connections: { pingIntervalMs: number } = { pingIntervalMs: 0 },
 ): Promise<{ app: INestApplication; url: string }> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DocumentStore)
@@ -113,6 +116,8 @@ export async function startInstance(
     .useValue(logStream)
     .overrideProvider(MembershipSource)
     .useValue(membership?.source ?? { rolesOf: () => Promise.reject(new Error('not used')) })
+    .overrideProvider(CONNECTION_OPTIONS)
+    .useValue(connections)
     .overrideProvider(MEMBERSHIP_OPTIONS)
     .useValue({ intervalMs: membership?.intervalMs ?? 0 })
     .overrideProvider(PERSISTENCE_OPTIONS)

@@ -21,6 +21,7 @@ import type { RawData, WebSocket } from 'ws';
 import { InvalidWsTokenError, WsTokenVerifier } from '../auth/ws-token-verifier.js';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
+import { ConnectionWatcher } from './connection-watcher.js';
 import { readGeneration } from './generation.js';
 import { roleMessage, saveStateMessage, syncStep1Message } from './messages.js';
 import { MESSAGE_AWARENESS, MESSAGE_BOARD_FULL, MESSAGE_SYNC, MESSAGE_VOTING } from './protocol.js';
@@ -73,6 +74,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly presence: PresenceRelay,
     private readonly tokens: WsTokenVerifier,
     @Optional() private readonly metrics?: SaveMetrics,
+    @Optional() private readonly watcher?: ConnectionWatcher,
   ) {}
 
   handleConnection(client: WebSocket, request: IncomingMessage): void {
@@ -80,6 +82,8 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // or asks of the business backend carries it, so one id follows a board from the socket to a failed save.
     const context = createConnectionContext(request);
     this.contextByClient.set(client, context);
+    // Before the token is checked: a connection that is not admitted yet is pinged too.
+    this.watcher?.watch(client, request.socket, context);
     // The connect's span (#891), below Traefik's: the token check and loading the board are its children. It ends once
     // the connection is let in or refused; the messages that follow are not part of it.
     const span = startConnectSpan(request, context);
@@ -227,6 +231,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   handleDisconnect(client: WebSocket): void {
+    this.watcher?.unwatch(client);
     const context = this.contextByClient.get(client);
     this.contextByClient.delete(client);
     if (context) {
@@ -271,13 +276,16 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Whatever the reason a socket went away (a clean close, a network drop, a killed browser), the
    * collaborators it announced are gone too: remove them here, from Valkey (the awareness listener of
-   * {@link YjsRoomRegistry} does that) and tell every other client, locally and on other instances.
+   * {@link YjsRoomRegistry} does that) and tell every other client, locally and on other instances. An id that another
+   * open socket of the room has announced too stays: the person is connected again, and the old socket ended late.
    */
   private removeAwarenessOf(room: YjsRoom, client: WebSocket): void {
     const owned = room.awarenessIdsBySocket.get(client);
     room.awarenessIdsBySocket.delete(client);
-    const clientIds = [...(owned ?? [])].filter((clientId) =>
-      room.awareness.getStates().has(clientId),
+    const others = [...room.awarenessIdsBySocket.values()];
+    const clientIds = [...(owned ?? [])].filter(
+      (clientId) =>
+        room.awareness.getStates().has(clientId) && !others.some((ids) => ids.has(clientId)),
     );
     if (clientIds.length === 0) {
       return;

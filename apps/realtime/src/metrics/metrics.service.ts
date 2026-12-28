@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Gauge, Registry, collectDefaultMetrics } from '@prometheus-io/client';
 import { YjsRoomRegistry } from '../yjs/yjs-room-registry.js';
+import { ConnectionMetrics } from './connection-metrics.js';
 import { SaveMetrics } from './save-metrics.js';
 
 /**
@@ -15,6 +16,7 @@ export class MetricsService {
   constructor(
     rooms: YjsRoomRegistry,
     private readonly saveMetrics: SaveMetrics,
+    private readonly connectionMetrics: ConnectionMetrics,
   ) {
     collectDefaultMetrics({ register: this.registry });
     // oxlint-disable-next-line no-new -- a gauge registers itself in `registers` and is read by its `collect`
@@ -38,6 +40,10 @@ export class MetricsService {
   }
 
   render(): Promise<string> {
-    return Registry.merge([this.registry, this.saveMetrics.registry]).metrics();
+    return Registry.merge([
+      this.registry,
+      this.saveMetrics.registry,
+      this.connectionMetrics.registry,
+    ]).metrics();
   }
 }

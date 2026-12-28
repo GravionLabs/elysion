@@ -11,6 +11,7 @@ import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
+import type { ConnectionWatcher } from './connection-watcher.js';
 import { MESSAGE_ROLE, MESSAGE_SAVE_STATE } from './protocol.js';
 import { MAX_DROPPED_VIEWER_WRITES, YjsGateway } from './yjs.gateway.js';
 import { type YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
@@ -513,4 +514,70 @@ describe('YjsGateway limits and generations (ADR 0026)', () => {
 
     expect(client.close).not.toHaveBeenCalled();
   });
+});
+
+describe('YjsGateway and connections that are gone', () => {
+  const presence = () =>
+    ({
+      publish: vi.fn().mockResolvedValue(undefined),
+      subscribe: vi.fn().mockResolvedValue(undefined),
+      snapshot: vi.fn().mockResolvedValue([]),
+    }) as unknown as PresenceRelay;
+
+  it('has a connection watched before its token is checked, and no longer after it closed', () => {
+    const watcher = { watch: vi.fn(), unwatch: vi.fn() };
+    const verifier = { verify: vi.fn(() => new Promise(() => undefined)) };
+    const gateway = new YjsGateway(
+      {} as YjsRoomRegistry,
+      presence(),
+      verifier as unknown as WsTokenVerifier,
+      undefined,
+      watcher as unknown as ConnectionWatcher,
+    );
+    const client = socket();
+
+    gateway.handleConnection(client, request('board-1'));
+    expect(watcher.watch).toHaveBeenCalledWith(client, undefined, expect.any(Object));
+
+    gateway.handleDisconnect(client);
+    expect(watcher.unwatch).toHaveBeenCalledWith(client);
+  });
+
+  it.each([
+    ['the old', 0],
+    ['the new', 1],
+  ])(
+    'keeps the presence another socket has announced too when %s socket closes first',
+    async (_, first) => {
+      const joined = room('board-1');
+      const relay = presence();
+      const gateway = new YjsGateway(
+        {
+          getOrLoad: async () => joined,
+          release: vi.fn().mockResolvedValue(undefined),
+        } as unknown as YjsRoomRegistry,
+        relay,
+        allowing('board-1'),
+      );
+      const sockets = [socket(), socket()];
+      for (const client of sockets) gateway.handleConnection(client, request('board-1'));
+      await flush();
+      joined.awareness.setLocalState({ name: 'Ada' });
+      const shared = joined.doc.clientID;
+      for (const client of sockets) joined.awarenessIdsBySocket.set(client, new Set([shared]));
+      const [closed, open] = [sockets[first], sockets[1 - first]];
+      vi.mocked(open.send).mockClear();
+
+      gateway.handleDisconnect(closed);
+
+      expect(joined.awareness.getStates().has(shared)).toBe(true);
+      expect(open.send).not.toHaveBeenCalled();
+      expect(relay.publish).not.toHaveBeenCalled();
+
+      gateway.handleDisconnect(open);
+
+      expect(joined.awareness.getStates().has(shared)).toBe(false);
+      expect(relay.publish).toHaveBeenCalledTimes(1);
+    },
+  );
 });

@@ -88,7 +88,8 @@
       "additionalProperties": false,
       "properties": {
         "roomEvictAfterMs": { "$ref": "#/definitions/optionalMilliseconds" },
-        "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" }
+        "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" },
+        "pingIntervalMs": { "$ref": "#/definitions/optionalMilliseconds" }
       }
     },
     "oidc": {

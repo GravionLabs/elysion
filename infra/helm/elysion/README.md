@@ -80,6 +80,7 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 | `limits.maxUpdateBytes`, `limits.maxDocumentBytes`, `limits.compactThresholdBytes`           | Limits of a board's document in the realtime service (ADR 0026).                                                                                    |
 | `realtime.roomEvictAfterMs`                                                                  | `ROOM_EVICT_AFTER_MS`: how long a room stays loaded after its last client left (empty: 30000).                                                      |
 | `realtime.membershipRecheckMs`                                                               | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
+| `realtime.pingIntervalMs`                                                                    | `WS_PING_INTERVAL_MS`: how often open connections are pinged, two unanswered end one (empty: 30000; `0`: never).                                    |
 
 ### Edge and security
 

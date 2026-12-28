@@ -76,6 +76,8 @@ realtime:
   roomEvictAfterMs: ''
   # How often the roles behind open connections are asked again (default 15000; 0: never).
   membershipRecheckMs: ''
+  # How often every open connection is pinged; one that leaves two pings unanswered is ended (default 30000; 0: never).
+  pingIntervalMs: ''
 
 # The identity provider (Keycloak, ADR 0014) is external: where tokens come from and what they are for.
 oidc:
