@@ -25,6 +25,7 @@ import { InternalVotingController } from './voting/internal-voting.controller.js
 import { InternalSaveController } from './persistence/internal-save.controller.js';
 import { InternalRestoreController } from './persistence/internal-restore.controller.js';
 import { InternalElementsController } from './persistence/internal-elements.controller.js';
+import { ClientSender } from './yjs/client-sender.js';
 import { CONNECTION_OPTIONS, connectionOptionsFromEnv } from './yjs/connection-options.js';
 import { ConnectionWatcher } from './yjs/connection-watcher.js';
 import { YjsGateway } from './yjs/yjs.gateway.js';
@@ -51,6 +52,7 @@ import {
     SaveMetrics,
     ConnectionMetrics,
     ConnectionWatcher,
+    ClientSender,
     YjsGateway,
     YjsRoomRegistry,
     PresenceRelay,

@@ -11,7 +11,11 @@ import * as Y from 'yjs';
 import type { ClientOptions, RawData } from 'ws';
 import { WebSocket } from 'ws';
 import { AppModule } from '../src/app.module.js';
-import { CONNECTION_OPTIONS } from '../src/yjs/connection-options.js';
+import {
+  CONNECTION_OPTIONS,
+  type ConnectionOptions,
+  DEFAULT_MAX_BUFFERED_BYTES,
+} from '../src/yjs/connection-options.js';
 import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { MembershipSource } from '../src/membership/membership-source.js';
 import { MEMBERSHIP_OPTIONS } from '../src/membership/membership-watcher.js';
@@ -75,6 +79,15 @@ export class SyncClient {
     });
   }
 
+  /** Stops reading from the network, as a client that cannot keep up does. */
+  pause(): void {
+    this.socket.pause();
+  }
+
+  resume(): void {
+    this.socket.resume();
+  }
+
   close(): void {
     this.socket.close();
   }
@@ -104,8 +117,8 @@ export async function startInstance(
   membership?: { source: MembershipSource; intervalMs: number },
   /** Where the bytes of a version come from for a restore (ADR 0032). */
   snapshots: SnapshotSource = new InMemorySnapshotSource(),
-  /** The pings are off unless a test turns them on. */
-  connections: { pingIntervalMs: number } = { pingIntervalMs: 0 },
+  /** The pings are off unless a test turns them on; the limit of waiting output is the default one. */
+  connections: Partial<ConnectionOptions> = {},
 ): Promise<{ app: INestApplication; url: string }> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DocumentStore)
@@ -117,7 +130,7 @@ export async function startInstance(
     .overrideProvider(MembershipSource)
     .useValue(membership?.source ?? { rolesOf: () => Promise.reject(new Error('not used')) })
     .overrideProvider(CONNECTION_OPTIONS)
-    .useValue(connections)
+    .useValue({ pingIntervalMs: 0, maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES, ...connections })
     .overrideProvider(MEMBERSHIP_OPTIONS)
     .useValue({ intervalMs: membership?.intervalMs ?? 0 })
     .overrideProvider(PERSISTENCE_OPTIONS)

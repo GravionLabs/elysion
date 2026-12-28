@@ -85,6 +85,14 @@ and the ending off; such a connection then stays until TCP gives up. The counter
 are normal (laptops that sleep, lost networks); the `info` line `WebSocket connection ended: it did not answer the pings` names the `requestId` and `userId`. A rate
 that rises for many people at once points at the network or the proxy between them and the service.
 
+## Clients that do not keep up
+
+The realtime service closes a WebSocket connection with code `1013` when more than `WS_MAX_BUFFERED_BYTES` (chart: `realtime.maxBufferedBytes`; default 16777216) wait to be sent to it, so that a client that reads slower than its board changes cannot fill the replica's memory
+([realtime spec](specs/realtime.md#limits-of-a-connection)). The canvas connects again by itself. The limit has to be larger than `MAX_DOCUMENT_BYTES` (chart:
+`limits.maxDocumentBytes`), or a slow client could never finish opening a large board; `0` switches it off. The counter
+`elysion_realtime_connections_closed_total{reason="slow"}` counts the closes, and the `warn` line `WebSocket connection closed: more output waits than the limit`
+names the `requestId` and the bytes that waited. The same person closed again and again points at a slow network and a limit that is too low for it.
+
 ## Logs and traces
 
 The services log JSON lines on stdout with a `requestId` ([ADR 0025](adr/0025-structured-logging-and-log-viewer.md)); `docker compose logs <service>` reads them, and

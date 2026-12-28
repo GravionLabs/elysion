@@ -261,6 +261,31 @@ describe('YjsWebsocketClient', () => {
       client.destroy();
     });
 
+    it('connects again without an error after 1013: the server closed a connection that did not keep up', async () => {
+      const errors: Error[] = [];
+      const statuses: string[] = [];
+      const client = new YjsWebsocketClient(server.url, new Y.Doc(), {
+        WebSocketImpl,
+        reconnectDelayMs: 30,
+        onError: (error) => errors.push(error),
+        onStatusChange: (status) => statuses.push(status),
+      });
+      await waitUntil(() => client.isSynced);
+
+      server.closeConnections(1013);
+      await waitUntil(() => server.connectionUrls().length === 2 && client.isSynced);
+
+      expect(statuses).toEqual([
+        'connecting',
+        'connected',
+        'disconnected',
+        'connecting',
+        'connected',
+      ]);
+      expect(errors).toEqual([]);
+      client.destroy();
+    });
+
     it('does not call it a failure when the connection just drops or the caller leaves', async () => {
       const errors: Error[] = [];
       const statuses: string[] = [];

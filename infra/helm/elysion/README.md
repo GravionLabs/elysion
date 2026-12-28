@@ -81,6 +81,7 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 | `realtime.roomEvictAfterMs`                                                                  | `ROOM_EVICT_AFTER_MS`: how long a room stays loaded after its last client left (empty: 30000).                                                      |
 | `realtime.membershipRecheckMs`                                                               | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
 | `realtime.pingIntervalMs`                                                                    | `WS_PING_INTERVAL_MS`: how often open connections are pinged, two unanswered end one (empty: 30000; `0`: never).                                    |
+| `realtime.maxBufferedBytes`                                                                  | `WS_MAX_BUFFERED_BYTES`: a connection with more output waiting is closed; larger than `limits.maxDocumentBytes` (empty: 16777216; `0`: no limit).   |
 
 ### Edge and security
 

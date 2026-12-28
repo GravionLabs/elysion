@@ -21,6 +21,7 @@ import type { RawData, WebSocket } from 'ws';
 import { InvalidWsTokenError, WsTokenVerifier } from '../auth/ws-token-verifier.js';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
+import { ClientSender } from './client-sender.js';
 import { ConnectionWatcher } from './connection-watcher.js';
 import { readGeneration } from './generation.js';
 import { roleMessage, saveStateMessage, syncStep1Message } from './messages.js';
@@ -75,6 +76,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly tokens: WsTokenVerifier,
     @Optional() private readonly metrics?: SaveMetrics,
     @Optional() private readonly watcher?: ConnectionWatcher,
+    @Optional() private readonly sender: ClientSender = new ClientSender(),
   ) {}
 
   handleConnection(client: WebSocket, request: IncomingMessage): void {
@@ -82,6 +84,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // or asks of the business backend carries it, so one id follows a board from the socket to a failed save.
     const context = createConnectionContext(request);
     this.contextByClient.set(client, context);
+    this.sender.register(client, context);
     // Before the token is checked: a connection that is not admitted yet is pinged too.
     this.watcher?.watch(client, request.socket, context);
     // The connect's span (#891), below Traefik's: the token check and loading the board are its children. It ends once
@@ -208,11 +211,11 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log({ boardId: room.boardId, role: member.role }, 'WebSocket connection admitted');
     room.clients.add(client);
     this.roomByClient.set(client, room);
-    this.send(client, syncStep1Message(room.doc));
+    this.sender.send(client, syncStep1Message(room.doc));
     // Also at a reconnect: a role that changed during an outage arrives with it (#1076).
-    this.send(client, roleMessage(member.role));
+    this.sender.send(client, roleMessage(member.role));
     // Before the client's sync is answered, so that it knows before it would clear its device store (#1091).
-    if (room.saveFailing) this.send(client, saveStateMessage(true));
+    if (room.saveFailing) this.sender.send(client, saveStateMessage(true));
 
     // Subscribe first and wait for it, then read the snapshot. Every announcement is recorded in Valkey
     // before it is published, so one published before the subscription is active is in the snapshot, and one
@@ -359,7 +362,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         // readSyncMessage only writes a reply for step1/step2, never for a
         // lone update — encoder holding just the type tag means "nothing to say back".
         if (encoding.length(encoder) > 1) {
-          this.send(client, encoding.toUint8Array(encoder));
+          this.sender.send(client, encoding.toUint8Array(encoder));
         }
         break;
       }
@@ -414,7 +417,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private sendBoardFull(client: WebSocket): void {
     const encoder = encoding.createEncoder();
     encoding.writeVarUint(encoder, MESSAGE_BOARD_FULL);
-    this.send(client, encoding.toUint8Array(encoder));
+    this.sender.send(client, encoding.toUint8Array(encoder));
   }
 
   /** Drops a viewer's write, and closes the connection when the viewer keeps trying (4403, the contract's "forbidden"). */
@@ -434,20 +437,14 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const encoder = encoding.createEncoder();
       encoding.writeVarUint(encoder, MESSAGE_AWARENESS);
       encoding.writeVarUint8Array(encoder, update);
-      this.send(client, encoding.toUint8Array(encoder));
-    }
-  }
-
-  private send(client: WebSocket, message: Uint8Array): void {
-    if (client.readyState === client.OPEN) {
-      client.send(message);
+      this.sender.send(client, encoding.toUint8Array(encoder));
     }
   }
 
   private broadcast(room: YjsRoom, message: Uint8Array, exclude: WebSocket): void {
     for (const client of room.clients) {
       if (client !== exclude) {
-        this.send(client, message);
+        this.sender.send(client, message);
       }
     }
   }
@@ -455,7 +452,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /** Like {@link broadcast}, but with no local exclusion — used for messages relayed in from another instance via Redis. */
   private broadcastToRoom(room: YjsRoom, message: Uint8Array): void {
     for (const client of room.clients) {
-      this.send(client, message);
+      this.sender.send(client, message);
     }
   }
 }

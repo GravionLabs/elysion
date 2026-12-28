@@ -1,6 +1,14 @@
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import type { WebSocket } from 'ws';
+import { ClientSender } from '../yjs/client-sender.js';
 import { roleMessage, syncStep1Message } from '../yjs/messages.js';
 import { type YjsRoom, YjsRoomRegistry } from '../yjs/yjs-room-registry.js';
 import { MembershipSource } from './membership-source.js';
@@ -51,6 +59,7 @@ export class MembershipWatcher implements OnModuleInit, OnModuleDestroy {
     private readonly registry: YjsRoomRegistry,
     private readonly source: MembershipSource,
     @Inject(MEMBERSHIP_OPTIONS) private readonly options: MembershipOptions,
+    @Optional() private readonly sender: ClientSender = new ClientSender(),
   ) {}
 
   onModuleInit(): void {
@@ -150,13 +159,10 @@ export class MembershipWatcher implements OnModuleInit, OnModuleDestroy {
 
   /** A send that fails is logged and left at that: the role stands, and the other sockets are still checked. */
   private tell(room: YjsRoom, socket: WebSocket, from: BoardRole, to: BoardRole): void {
-    if (socket.readyState !== socket.OPEN) {
-      return;
-    }
     try {
-      socket.send(roleMessage(to));
+      this.sender.send(socket, roleMessage(to));
       if (from === 'viewer') {
-        socket.send(syncStep1Message(room.doc));
+        this.sender.send(socket, syncStep1Message(room.doc));
       }
     } catch (error) {
       this.logger.warn({ boardId: room.boardId }, `Sending the new role failed: ${String(error)}`);

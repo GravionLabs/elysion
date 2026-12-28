@@ -89,7 +89,8 @@
       "properties": {
         "roomEvictAfterMs": { "$ref": "#/definitions/optionalMilliseconds" },
         "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" },
-        "pingIntervalMs": { "$ref": "#/definitions/optionalMilliseconds" }
+        "pingIntervalMs": { "$ref": "#/definitions/optionalMilliseconds" },
+        "maxBufferedBytes": { "$ref": "#/definitions/optionalBytes" }
       }
     },
     "oidc": {
@@ -299,6 +300,7 @@
       }
     },
     "optionalMilliseconds": { "type": ["integer", "string"], "pattern": "^[0-9]*$" },
+    "optionalBytes": { "type": ["integer", "string"], "pattern": "^[0-9]*$" },
     "image": {
       "type": "object",
       "additionalProperties": false,
