@@ -177,6 +177,9 @@ public class HealthApiTests
         public Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
             ((IFileStore)_inner).ListAsync(prefix, cancellationToken);
 
+        public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken) =>
+            _inner.ListObjectsAsync(prefix, cancellationToken);
+
         public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
             _inner.DeleteAsync(key, cancellationToken);
 

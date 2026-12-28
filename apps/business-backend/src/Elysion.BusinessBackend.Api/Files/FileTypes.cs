@@ -47,13 +47,19 @@ public static class FileTypes
         id.Length is >= 8 and <= MaxFileIdLength && id.All(c =>
             c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '-' or '_');
 
-    public static string Prefix(Guid boardId) => $"boards/{boardId}/";
+    /// <summary>What the keys of all board files start with.</summary>
+    public const string BoardsPrefix = "boards/";
+
+    /// <summary>What the keys of all preview pictures start with.</summary>
+    public const string ThumbnailsPrefix = "thumbnails/";
+
+    public static string Prefix(Guid boardId) => $"{BoardsPrefix}{boardId}/";
 
     /// <summary>
     /// The key of a board's preview picture. Outside the board's prefix on purpose: the files of a board are counted by that prefix
     /// (<c>MAX_FILES_PER_BOARD</c>) and copied by it, and the picture is neither an image of the board nor served as one.
     /// </summary>
-    public static string ThumbnailKey(Guid boardId) => $"thumbnails/{boardId}.png";
+    public static string ThumbnailKey(Guid boardId) => $"{ThumbnailsPrefix}{boardId}.png";
 
     /// <summary>Where the snapshots of a board are (ADR 0032); outside <see cref="Prefix"/>, so the files count and copy stay as they are.</summary>
     public static string SnapshotPrefix(Guid boardId) => $"snapshots/{boardId}/";
