@@ -226,7 +226,13 @@ describe('elysion-canvas custom element', () => {
     await waitFor(() =>
       expect(el.querySelector('[data-testid="elysion-tool-comments"]')).toBeTruthy(),
     );
-    fireEvent.keyDown(document.body, { key: 'h', code: 'KeyH', altKey: true });
+    // The canvas registers its Alt+H handler in an effect that can run after the comments button is in the DOM, so a key
+    // sent too early is lost. The handler calls preventDefault() when it takes the key: fireEvent returns false then.
+    // Send again until it is taken; a second take would close the panel, so stop at the first one.
+    await waitFor(() => {
+      const notTaken = fireEvent.keyDown(document.body, { key: 'h', code: 'KeyH', altKey: true });
+      expect(notTaken).toBe(false);
+    });
     await waitFor(() => expect(el.querySelector('aside.elysion-history')).toBeTruthy());
     expect(within(el).getByRole('heading', { name: 'History' })).toBeTruthy();
     document.body.removeChild(el);
