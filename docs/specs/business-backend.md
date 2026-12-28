@@ -145,14 +145,14 @@ Resource-based authorization over `BoardMembership` (`Authorization/`). Three na
 
 Rooms group boards ([ADR 0019](../adr/0019-grouping-boards.md): shared spaces, as in Mural). `Room` (`Id`, `Name` 1 to 120 characters as for a board, `CreatedAt`, `OwnerId`) and `RoomMembership` (`RoomId`, `UserId`, `Role`, the same `Owner`, `Editor`, `Viewer` as a board's) are in `Entities/`, `Board.RoomId` is nullable, and `IRoomRepository` and `IRoomMembershipRepository` follow the board repositories. A board is in at most one room; boards made outside a room, and every board from before rooms, have `RoomId = null` and behave exactly as before.
 
-| Request                                              | Result                                                                                                                                  |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /rooms`                                         | `200`, `[{ id, name, createdAt, role }]`: the rooms the caller owns or is a member of, by name; `role` is the caller's role in the room |
-| `POST /rooms` `{ "name": "..." }`                    | `201` with a `Location` header and the room; the caller is its Owner (creator and an explicit Owner membership); `400` for a bad name   |
-| `PATCH /rooms/{id}` `{ "name": "..." }`              | `200` with the room (needs Editor); `400` for a bad name                                                                                |
-| `DELETE /rooms/{id}`                                 | `204` (needs Owner); the room and its memberships go, **its boards stay** and leave the room (`RoomId` becomes null)                    |
-| `PUT /boards/{id}/room` `{ "roomId": guid \| null }` | `200` with the board: puts it in a room, or takes it out with `null`                                                                    |
-| `/rooms/{id}/members` (list, add, change, remove)    | The rules of the board member API ("Board members"), behind the Owner policy of the room; the messages say "room"                       |
+| Request                                              | Result                                                                                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /rooms`                                         | `200`, `[{ id, name, createdAt, role }]`: the rooms the caller owns or is a member of, by name; `role` is the caller's role in the room                                |
+| `POST /rooms` `{ "name": "..." }`                    | `201` with a `Location` header and the room; the caller is its Owner (creator and an explicit Owner membership); `400` for a bad name; `409` over the quota ("Quotas") |
+| `PATCH /rooms/{id}` `{ "name": "..." }`              | `200` with the room (needs Editor); `400` for a bad name                                                                                                               |
+| `DELETE /rooms/{id}`                                 | `204` (needs Owner); the room and its memberships go, **its boards stay** and leave the room (`RoomId` becomes null)                                                   |
+| `PUT /boards/{id}/room` `{ "roomId": guid \| null }` | `200` with the board: puts it in a room, or takes it out with `null`                                                                                                   |
+| `/rooms/{id}/members` (list, add, change, remove)    | The rules of the board member API ("Board members"), behind the Owner policy of the room; the messages say "room"                                                      |
 
 A caller with **no role in a room gets `404`, not `403`**, for the same reason as for boards (room ids cannot be probed); a role that is too low is `403`. `RoomPolicies` (`RoomRead`, `RoomWrite`, `RoomAdminister`) and `RoomAuthorizationHandler` mirror the board policies and reuse `BoardPolicies.Rank`. **Moving a board** needs `BoardWrite` on the board (the policy) and Editor in the target room; a room the caller has no role in is `404` ("The room does not exist."), a Viewer there `403`, a body without `roomId` `400`. Taking a board out of a room needs `BoardWrite` only.
 
@@ -266,7 +266,11 @@ The content is the built-in template "Welcome to Elysion" (`Templates/welcome.ex
 
 ## Quotas
 
-What one person may keep is limited (finding F6 of the [security review](../security.md), #777), so that one account cannot store boards and templates until the database is full. A request over a quota is answered **`409`** with a problem (`Template quota reached`, `Board quota reached`) that says what to delete. `MAX_TEMPLATES_PER_USER` (100 templates of their own), `MAX_TEMPLATE_CHARACTERS_PER_USER` (20,000,000 characters of scenes together; one scene is at most 5,000,000) and `MAX_BOARDS_PER_USER` (1,000 boards they own; a copy of a board counts, boards shared with them do not). Compose, `.env.example` and the chart's `quotas.*` set them; the built-in templates never count. Rooms have no quota yet.
+What one person may keep is limited (finding F6 of the [security review](../security.md), #777), so that one account cannot store boards, templates and rooms until the database is full. A request over a quota is answered **`409`** with a problem (`Template quota reached`, `Board quota reached`, `Room quota reached`) that says what to delete. `MAX_TEMPLATES_PER_USER` (100 templates of their own), `MAX_TEMPLATE_CHARACTERS_PER_USER` (20,000,000 characters of scenes together; one scene is at most 5,000,000) and `MAX_BOARDS_PER_USER` (1,000 boards they own; a copy of a board counts, boards shared with them do not). Compose, `.env.example` and the chart's `quotas.*` set them; the built-in templates never count. `MAX_ROOMS_PER_USER` (100 rooms they own, #1110; rooms they are only a member of do not count; the chart's value is `quotas.maxRooms`) limits `POST /rooms`; the shell shows its own message in the New room form, in the interface language.
+
+- WHEN a person who owns fewer rooms than the limit creates a room, THEN it is created (`201`).
+- WHEN a person who owns as many rooms as the limit, or more, creates a room, THEN the answer is `409` (`Room quota reached`) and nothing is stored; the rooms they own stay as they are.
+- WHEN an administrator hands rooms over to a person (`POST /admin/boards/transfer`), THEN the quota does not refuse it, also when the receiver then owns more rooms than the limit.
 
 ## Administration
 

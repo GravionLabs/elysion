@@ -66,20 +66,20 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 
 ### Data and limits
 
-| Value                                                                              | Meaning                                                                                                                                             |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `objectStore.endpoint`, `objectStore.bucket`                                       | The S3 API and bucket (`elysion-files`) for the files of boards; the endpoint is required.                                                          |
-| `objectStore.maxFileBytes`, `objectStore.maxFilesPerBoard`                         | The most a file and a board may hold.                                                                                                               |
-| `migrateOnStartup`                                                                 | The business backend applies its migrations at start (on).                                                                                          |
-| `migrateJob.enabled`                                                               | Migrate with a Helm hook job (`--migrate`) before install and upgrade; the replicas then do not migrate at start. Use it above one backend replica. |
-| `quotas.maxTemplates`, `quotas.maxTemplateCharacters`, `quotas.maxBoards`          | What one person may keep.                                                                                                                           |
-| `onboarding.sampleBoard`                                                           | A new person gets the sample board (on).                                                                                                            |
-| `audit.retentionDays`                                                              | How long the audit log is kept (365).                                                                                                               |
-| `graph.enabled`                                                                    | Read group members from Microsoft Graph (ADR 0027), off by default.                                                                                 |
-| `graph.tenantId`, `graph.clientId`, `graph.syncInterval`                           | The app registration (required with `graph.enabled`; its secret is in the Secret) and the minutes between syncs.                                    |
-| `limits.maxUpdateBytes`, `limits.maxDocumentBytes`, `limits.compactThresholdBytes` | Limits of a board's document in the realtime service (ADR 0026).                                                                                    |
-| `realtime.roomEvictAfterMs`                                                        | `ROOM_EVICT_AFTER_MS`: how long a room stays loaded after its last client left (empty: 30000).                                                      |
-| `realtime.membershipRecheckMs`                                                     | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
+| Value                                                                                        | Meaning                                                                                                                                             |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `objectStore.endpoint`, `objectStore.bucket`                                                 | The S3 API and bucket (`elysion-files`) for the files of boards; the endpoint is required.                                                          |
+| `objectStore.maxFileBytes`, `objectStore.maxFilesPerBoard`                                   | The most a file and a board may hold.                                                                                                               |
+| `migrateOnStartup`                                                                           | The business backend applies its migrations at start (on).                                                                                          |
+| `migrateJob.enabled`                                                                         | Migrate with a Helm hook job (`--migrate`) before install and upgrade; the replicas then do not migrate at start. Use it above one backend replica. |
+| `quotas.maxTemplates`, `quotas.maxTemplateCharacters`, `quotas.maxBoards`, `quotas.maxRooms` | What one person may keep; `maxRooms` (default 100) limits the rooms a person owns.                                                                  |
+| `onboarding.sampleBoard`                                                                     | A new person gets the sample board (on).                                                                                                            |
+| `audit.retentionDays`                                                                        | How long the audit log is kept (365).                                                                                                               |
+| `graph.enabled`                                                                              | Read group members from Microsoft Graph (ADR 0027), off by default.                                                                                 |
+| `graph.tenantId`, `graph.clientId`, `graph.syncInterval`                                     | The app registration (required with `graph.enabled`; its secret is in the Secret) and the minutes between syncs.                                    |
+| `limits.maxUpdateBytes`, `limits.maxDocumentBytes`, `limits.compactThresholdBytes`           | Limits of a board's document in the realtime service (ADR 0026).                                                                                    |
+| `realtime.roomEvictAfterMs`                                                                  | `ROOM_EVICT_AFTER_MS`: how long a room stays loaded after its last client left (empty: 30000).                                                      |
+| `realtime.membershipRecheckMs`                                                               | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
 
 ### Edge and security
 

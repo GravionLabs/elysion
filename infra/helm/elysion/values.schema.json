@@ -124,7 +124,8 @@
       "properties": {
         "maxTemplates": { "type": "integer" },
         "maxTemplateCharacters": { "type": "integer" },
-        "maxBoards": { "type": "integer" }
+        "maxBoards": { "type": "integer" },
+        "maxRooms": { "type": "integer" }
       }
     },
     "onboarding": {

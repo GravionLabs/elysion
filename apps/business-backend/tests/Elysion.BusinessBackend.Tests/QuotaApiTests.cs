@@ -27,6 +27,7 @@ public class QuotaApiTests
             builder.UseSetting(QuotaOptions.MaxTemplatesSetting, "2");
             builder.UseSetting(QuotaOptions.MaxTemplateCharactersSetting, (Scene.Length * 4).ToString());
             builder.UseSetting(QuotaOptions.MaxBoardsSetting, "2");
+            builder.UseSetting(QuotaOptions.MaxRoomsSetting, "2");
         });
     }
 
@@ -117,4 +118,23 @@ public class QuotaApiTests
         (await third.Content.ReadAsStringAsync()).ShouldContain("Board quota reached");
         copy.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
+
+    [Test]
+    public async Task A_room_over_the_quota_is_refused_with_a_problem_and_not_stored()
+    {
+        using var client = ClientFor("quota-rooms");
+        (await CreateRoom(client, "one")).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await CreateRoom(client, "two")).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var third = await CreateRoom(client, "three");
+
+        third.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        third.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+        (await third.Content.ReadAsStringAsync()).ShouldContain("Room quota reached");
+        var kept = await client.GetFromJsonAsync<RoomDto[]>("/rooms");
+        kept!.Select(r => r.Name).ShouldBe(["one", "two"]);
+    }
+
+    private static Task<HttpResponseMessage> CreateRoom(HttpClient client, string name) =>
+        client.PostAsJsonAsync("/rooms", new RoomNameRequest(name));
 }

@@ -54,6 +54,25 @@ public class RoomRepositoryTests
     }
 
     [Test]
+    public async Task Counts_the_rooms_the_user_owns_and_not_those_they_are_a_member_of()
+    {
+        var ada = NewUser("ada");
+        var bea = NewUser("bea");
+        var shared = NewRoom("Customer X", bea.Id);
+        await SeedAsync(ada,
+            bea,
+            NewRoom("Workshops", ada.Id),
+            NewRoom("Backlog", ada.Id),
+            shared,
+            RoomMembership.Create(shared.Id, ada.Id, BoardRole.Owner, Now));
+        await using var db = _database.NewContext();
+
+        var count = await new RoomRepository(db).CountOwnedAsync(ada.Id, CancellationToken.None);
+
+        count.ShouldBe(2);
+    }
+
+    [Test]
     public async Task The_role_is_the_membership_and_the_creator_is_an_owner_without_one()
     {
         var creator = NewUser("creator");

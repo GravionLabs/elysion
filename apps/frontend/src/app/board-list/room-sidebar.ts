@@ -1,4 +1,5 @@
 import type { ElementRef } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   effect,
@@ -108,12 +109,15 @@ export class RoomSidebar {
       },
       error: (error: unknown) => {
         this.saving.set(false);
+        // The backend refuses a room only over the quota with 409; its text is English, so the shell has its own.
         this.error.set(
-          describeError(
-            error,
-            $localize`:@@boards.sidebar.error.create:The room could not be created. Try again.`,
-            'room',
-          ),
+          error instanceof HttpErrorResponse && error.status === 409
+            ? $localize`:@@boards.sidebar.error.quota:You already own as many rooms as you may. Delete one to create another.`
+            : describeError(
+                error,
+                $localize`:@@boards.sidebar.error.create:The room could not be created. Try again.`,
+                'room',
+              ),
         );
       },
     });

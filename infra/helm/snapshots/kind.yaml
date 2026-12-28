@@ -270,6 +270,8 @@ spec:
               value: "20000000"
             - name: MAX_BOARDS_PER_USER
               value: "1000"
+            - name: MAX_ROOMS_PER_USER
+              value: "100"
             - name: SAMPLE_BOARD_ENABLED
               value: "true"
             - name: AUDIT_RETENTION_DAYS

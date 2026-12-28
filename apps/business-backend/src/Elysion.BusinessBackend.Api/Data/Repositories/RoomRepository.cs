@@ -73,6 +73,12 @@ public sealed class RoomRepository(ElysionDbContext db) : IRoomRepository
         return await db.Rooms.FirstOrDefaultAsync(room => room.Id == id, cancellationToken);
     }
 
+    public async Task<int> CountOwnedAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(userId);
+        return await db.Rooms.AsNoTracking().CountAsync(room => room.OwnerId == userId, cancellationToken);
+    }
+
     public void Add(Room room) => db.Rooms.Add(Guard.Against.Null(room));
 
     public void Remove(Room room) => db.Rooms.Remove(Guard.Against.Null(room));
