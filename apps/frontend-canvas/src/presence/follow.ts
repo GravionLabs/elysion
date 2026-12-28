@@ -89,6 +89,8 @@ export class FollowController {
   #mode: { kind: 'person'; id: string } | { kind: 'presenter' } | null = null;
   /** The `startedAt` of the presentation this client stepped out of. */
   #steppedOutOf: number | null = null;
+  /** The `startedAt` of the presentation this tab started last; the cleanup never takes it for a leftover. */
+  #startedHere: number | null = null;
   #applied: { view: ViewTransform; size: { width: number; height: number } } | null = null;
   #appliedTarget: Viewport | null = null;
   #state: FollowState = NOT_FOLLOWING;
@@ -103,7 +105,10 @@ export class FollowController {
       observeKey(
         deps.doc,
         () => readPresenter(deps.doc),
-        () => this.refresh(),
+        (presenter, local) => {
+          if (local && presenter) this.#startedHere = presenter.startedAt;
+          this.refresh();
+        },
       ),
       observeKey(
         deps.doc,
@@ -169,7 +174,8 @@ export class FollowController {
 
   /**
    * The first sync of the board is done: the summon found now is the baseline (somebody who joins after a summon never
-   * jumps), and a presentation of this person that no other tab of them keeps alive is a leftover and is removed.
+   * jumps), and a presentation of this person that this tab did not start and no other tab of them keeps alive is a
+   * leftover and is removed.
    */
   synced(): void {
     if (this.#summonSeen === undefined) this.#summonSeen = readSummon(this.#deps.doc)?.id ?? null;
@@ -260,6 +266,7 @@ export class FollowController {
     if (this.#destroyed || !this.#deps.canWrite()) return;
     const entry = readPresenter(this.#deps.doc);
     if (!entry || entry.userId !== this.#deps.me()) return;
+    if (entry.startedAt === this.#startedHere) return;
     if (this.#clientsOf(entry.userId).length > 0) return; // another tab of the presenter is there: it goes on
     stopPresenting(this.#deps.doc);
   }
