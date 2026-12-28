@@ -81,7 +81,8 @@ A pod that is not ready gets no requests. If all replicas are not ready, the cau
 
 The realtime service pings every WebSocket connection each `WS_PING_INTERVAL_MS` (chart: `realtime.pingIntervalMs`; default 30000 ms) and ends one that leaves two
 pings in a row unanswered, at the latest three intervals after its last sign of life ([realtime spec](specs/realtime.md#limits-of-a-connection)). `0` switches the pings
-and the ending off; such a connection then stays until TCP gives up. The counter `elysion_realtime_connections_closed_total{reason="silent"}` counts the ends. Some
+and the ending off; such a connection then stays until TCP gives up. With every ping the canvas gets a heartbeat message; one that hears nothing for two and a half
+intervals shows Offline and connects again, and with `0` it does not notice a silent server by itself. The counter `elysion_realtime_connections_closed_total{reason="silent"}` counts the ends. Some
 are normal (laptops that sleep, lost networks); the `info` line `WebSocket connection ended: it did not answer the pings` names the `requestId` and `userId`. A rate
 that rises for many people at once points at the network or the proxy between them and the service.
 

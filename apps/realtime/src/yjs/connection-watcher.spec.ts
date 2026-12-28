@@ -3,8 +3,10 @@ import { Logger } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as decoding from 'lib0/decoding';
 import { WebSocket, WebSocketServer } from 'ws';
 import { ConnectionMetrics } from '../metrics/connection-metrics.js';
+import { ClientSender } from './client-sender.js';
 import { connectionOptionsFromEnv } from './connection-options.js';
 import { ConnectionWatcher, gaveSignOfLife } from './connection-watcher.js';
 
@@ -18,10 +20,19 @@ function fakeConnection() {
     readyState: 1,
     bufferedAmount: 0,
     ping: vi.fn(),
+    send: vi.fn(),
     terminate: vi.fn(),
   };
   return { connection, socket, ws: socket as unknown as WebSocket };
 }
+
+/** The heartbeats (message type 9) a fake socket was sent, as their JSON. */
+const heartbeats = ({ send }: ReturnType<typeof fakeConnection>['socket']) =>
+  send.mock.calls.map(([data]) => {
+    const decoder = decoding.createDecoder(data as Uint8Array);
+    expect(decoding.readVarUint(decoder)).toBe(9);
+    return JSON.parse(decoding.readVarString(decoder)) as unknown;
+  });
 
 describe('gaveSignOfLife', () => {
   const last = { bytesRead: 10, bytesWaiting: 50, bytesQueued: 30 };
@@ -47,12 +58,13 @@ describe('ConnectionWatcher', () => {
     )?.[1];
 
   function start(pingIntervalMs = INTERVAL_MS): void {
-    watcher = new ConnectionWatcher(metrics, {
+    const options = {
       pingIntervalMs,
       maxBufferedBytes: 0,
       presenceMessagesPerSecond: 0,
       documentMessagesPerSecond: 0,
-    });
+    };
+    watcher = new ConnectionWatcher(metrics, options, new ClientSender(metrics, options));
     watcher.onModuleInit();
   }
 
@@ -176,6 +188,66 @@ describe('ConnectionWatcher', () => {
     expect(socket.terminate).not.toHaveBeenCalled();
   });
 
+  it('sends a heartbeat with the interval at the admission and then with every ping', () => {
+    start();
+    const { socket, connection, ws } = watched();
+    socket.ping.mockImplementation(() => (connection.bytesRead += 6));
+
+    watcher.admit(ws);
+    expect(heartbeats(socket)).toEqual([{ intervalMs: 1000 }]);
+    rounds(2);
+
+    expect(socket.ping).toHaveBeenCalledTimes(2);
+    expect(heartbeats(socket)).toEqual([
+      { intervalMs: 1000 },
+      { intervalMs: 1000 },
+      { intervalMs: 1000 },
+    ]);
+  });
+
+  it('pings a connection that is not admitted without a heartbeat', () => {
+    start();
+    const { socket } = watched();
+
+    rounds(1);
+
+    expect(socket.ping).toHaveBeenCalledTimes(1);
+    expect(socket.send).not.toHaveBeenCalled();
+  });
+
+  it('sends no heartbeat when the pings are switched off', () => {
+    start(0);
+    const { socket, ws } = watched();
+
+    watcher.admit(ws);
+    rounds(10);
+
+    expect(socket.send).not.toHaveBeenCalled();
+  });
+
+  it('sends no heartbeat to a socket that closed before its admission', () => {
+    start();
+    const { socket, ws } = watched();
+    watcher.unwatch(ws);
+
+    watcher.admit(ws);
+    rounds(1);
+
+    expect(socket.send).not.toHaveBeenCalled();
+  });
+
+  it('ends a silent connection also when it gets heartbeats', () => {
+    start();
+    const { socket, ws } = watched();
+    // What was sent waits until the peer takes it: it must not look like output that drains.
+    socket.send.mockImplementation(() => (socket.bufferedAmount += 20));
+
+    watcher.admit(ws);
+    rounds(3);
+
+    expect(socket.terminate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not keep the process alive', () => {
     const unref = vi.fn();
     vi.spyOn(globalThis, 'setInterval').mockReturnValue({ unref } as unknown as NodeJS.Timeout);
@@ -243,12 +315,16 @@ describe('connectionOptionsFromEnv', () => {
 describe('ConnectionWatcher with a real socket', () => {
   it('keeps a connection that is slowly taking one large message', async () => {
     const message = Buffer.alloc(16 * 1024 * 1024);
-    const watcher = new ConnectionWatcher(new ConnectionMetrics(), {
-      pingIntervalMs: 500,
-      maxBufferedBytes: 0,
-      presenceMessagesPerSecond: 0,
-      documentMessagesPerSecond: 0,
-    });
+    const watcher = new ConnectionWatcher(
+      new ConnectionMetrics(),
+      {
+        pingIntervalMs: 500,
+        maxBufferedBytes: 0,
+        presenceMessagesPerSecond: 0,
+        documentMessagesPerSecond: 0,
+      },
+      new ClientSender(),
+    );
     const server = new WebSocketServer({ port: 0 });
     server.on('connection', (socket, request) => {
       watcher.watch(socket, request.socket, createConnectionContext(request));

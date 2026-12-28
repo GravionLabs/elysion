@@ -2,7 +2,9 @@ import { type ConnectionContext, runInConnection } from '@elysion/node-logging';
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { WebSocket } from 'ws';
 import { ConnectionMetrics } from '../metrics/connection-metrics.js';
+import { ClientSender } from './client-sender.js';
 import { CONNECTION_OPTIONS, type ConnectionOptions } from './connection-options.js';
+import { heartbeatMessage } from './messages.js';
 
 /** A connection with this many pings in a row unanswered is ended. */
 const MAX_UNANSWERED_PINGS = 2;
@@ -46,6 +48,8 @@ interface Watched {
   /** The reading at the last ping; unset until the first one. */
   atPing?: ConnectionReading;
   unanswered: number;
+  /** Let into its board: it gets the heartbeats. */
+  admitted: boolean;
 }
 
 /**
@@ -53,6 +57,9 @@ interface Watched {
  * its person stays on the board for the others. So every open socket is pinged each
  * {@link ConnectionOptions.pingIntervalMs}, and one that gave no sign of life for two pings in a row is terminated: at
  * the latest three intervals after its last sign of life. Its `close` event then runs as for any lost connection.
+ *
+ * The page does not see the pings, so an admitted client also gets a heartbeat message with each of them, from which it
+ * notices a server that went silent (#1204).
  */
 @Injectable()
 export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
@@ -63,6 +70,7 @@ export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly metrics: ConnectionMetrics,
     @Inject(CONNECTION_OPTIONS) private readonly options: ConnectionOptions,
+    private readonly sender: ClientSender,
   ) {}
 
   onModuleInit(): void {
@@ -77,7 +85,16 @@ export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
   }
 
   watch(socket: WebSocket, connection: Connection, context: ConnectionContext): void {
-    this.sockets.set(socket, { connection, context, unanswered: 0 });
+    this.sockets.set(socket, { connection, context, unanswered: 0, admitted: false });
+  }
+
+  /** The socket was let into its board: it gets its first heartbeat now and the next ones with the pings. */
+  admit(socket: WebSocket): void {
+    const watched = this.sockets.get(socket);
+    if (watched && this.options.pingIntervalMs > 0) {
+      watched.admitted = true;
+      this.sendHeartbeat(socket);
+    }
   }
 
   unwatch(socket: WebSocket): void {
@@ -116,8 +133,15 @@ export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
       return;
     }
     socket.ping();
-    // Read after the ping, so that the ping's own bytes do not count as output that waits and then drains.
+    if (watched.admitted) {
+      this.sendHeartbeat(socket);
+    }
+    // Read after both, so that their own bytes do not count as output that waits and then drains.
     watched.atPing = this.read(socket, watched);
+  }
+
+  private sendHeartbeat(socket: WebSocket): void {
+    this.sender.send(socket, heartbeatMessage(this.options.pingIntervalMs));
   }
 
   private read(socket: WebSocket, watched: Watched): ConnectionReading {

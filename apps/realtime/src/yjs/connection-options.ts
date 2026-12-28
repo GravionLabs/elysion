@@ -1,5 +1,8 @@
 export interface ConnectionOptions {
-  /** How often every open connection is pinged; `0` switches the pings and the ending of silent connections off. */
+  /**
+   * How often every open connection is pinged and every admitted one gets a heartbeat; `0` switches the pings, the
+   * heartbeats and the ending of silent connections off.
+   */
   readonly pingIntervalMs: number;
   /** A connection with more output waiting than this is closed instead of being sent more; `0` is no limit. */
   readonly maxBufferedBytes: number;

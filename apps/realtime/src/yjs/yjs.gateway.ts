@@ -266,6 +266,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.sender.send(client, roleMessage(member.role));
     // Before the client's sync is answered, so that it knows before it would clear its device store (#1091).
     if (room.saveFailing) this.sender.send(client, saveStateMessage(true));
+    this.watcher?.admit(client);
 
     // Subscribe first and wait for it, then read the snapshot. Every announcement is recorded in Valkey
     // before it is published, so one published before the subscription is active is in the snapshot, and one

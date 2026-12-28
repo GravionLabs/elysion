@@ -24,3 +24,9 @@ export const MESSAGE_ROLE = 7;
  * length-prefixed string (`writeVarString`); sent when that changes, and at the admission while it is failing.
  */
 export const MESSAGE_SAVE_STATE = 8;
+/**
+ * The server is still there (#1204): sent when the socket is admitted and then with every ping of the service, which the
+ * browser does not show to the page. The payload is the UTF-8 JSON `{ intervalMs }`, how often it comes, as a
+ * length-prefixed string (`writeVarString`). A service whose pings are off sends none.
+ */
+export const MESSAGE_HEARTBEAT = 9;

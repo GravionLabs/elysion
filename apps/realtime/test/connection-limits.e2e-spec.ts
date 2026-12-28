@@ -7,7 +7,7 @@ import * as Y from 'yjs';
 import { type RawData, WebSocket } from 'ws';
 import { InMemoryDocumentStore } from '../src/persistence/in-memory-document-store.js';
 import { MESSAGE_AWARENESS } from '../src/yjs/protocol.js';
-import { startInstance, waitUntil } from './helpers.js';
+import { startInstance, SyncClient, waitUntil } from './helpers.js';
 import { boardUrl } from './ws-token.js';
 
 /**
@@ -84,6 +84,25 @@ describe('a connection that is gone (e2e)', () => {
     }
     return { socket, awareness, closed };
   }
+
+  it('is noticed by the client too: it gets a heartbeat at its admission and with every ping', async () => {
+    const client = new SyncClient(boardUrl(url, 'heartbeat', { sub: 'listener' }));
+
+    await waitUntil(() => client.heartbeats.length >= 3);
+
+    expect(client.heartbeats.slice(0, 3)).toEqual([
+      { intervalMs: 100 },
+      { intervalMs: 100 },
+      { intervalMs: 100 },
+    ]);
+    client.close();
+    await client.closed;
+    // The next test counts the rooms.
+    const start = Date.now();
+    while ((await metric('elysion_realtime_rooms')) > 0 && Date.now() - start < 3000) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  });
 
   it('is ended: the others are told, the gauge goes down and the room is unloaded; one that answers stays', async () => {
     expect(await metric(SILENT_ENDS)).toBe(0);
