@@ -13,19 +13,35 @@ export interface ConnectionReading {
   readonly bytesRead: number;
   /** The output that still waits to be sent. */
   readonly bytesWaiting: number;
+  /** What of the write in progress the operating system has not taken yet. */
+  readonly bytesQueued: number;
+}
+
+/**
+ * The network connection under a socket. `_handle` is internal to Node, which reads `writeQueueSize` itself to keep a
+ * socket that is still writing from timing out; without it, only whole writes show as progress.
+ */
+export interface Connection {
+  readonly bytesRead: number;
+  readonly _handle?: { readonly writeQueueSize?: number } | null;
 }
 
 /**
  * Whether something happened on the connection between two readings: bytes arrived (a pong, or a part of a large
- * message that is still arriving) or the peer took some of what waited (a large download).
+ * message that is still arriving) or the peer took some of what waited (a large download). `ws` writes a message in one
+ * piece, so `bytesWaiting` stands still until all of it is out; `bytesQueued` falls while it goes.
  */
 export function gaveSignOfLife(last: ConnectionReading, current: ConnectionReading): boolean {
-  return current.bytesRead > last.bytesRead || current.bytesWaiting < last.bytesWaiting;
+  return (
+    current.bytesRead > last.bytesRead ||
+    current.bytesWaiting < last.bytesWaiting ||
+    current.bytesQueued < last.bytesQueued
+  );
 }
 
 interface Watched {
   /** The network connection under the socket: the `socket` of the upgrade request. */
-  readonly connection: { readonly bytesRead: number };
+  readonly connection: Connection;
   readonly context: ConnectionContext;
   /** The reading at the last ping; unset until the first one. */
   atPing?: ConnectionReading;
@@ -60,11 +76,7 @@ export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
     clearInterval(this.timer);
   }
 
-  watch(
-    socket: WebSocket,
-    connection: { readonly bytesRead: number },
-    context: ConnectionContext,
-  ): void {
+  watch(socket: WebSocket, connection: Connection, context: ConnectionContext): void {
     this.sockets.set(socket, { connection, context, unanswered: 0 });
   }
 
@@ -109,6 +121,11 @@ export class ConnectionWatcher implements OnModuleInit, OnModuleDestroy {
   }
 
   private read(socket: WebSocket, watched: Watched): ConnectionReading {
-    return { bytesRead: watched.connection.bytesRead, bytesWaiting: socket.bufferedAmount };
+    return {
+      bytesRead: watched.connection.bytesRead,
+      bytesWaiting: socket.bufferedAmount,
+      // oxlint-disable-next-line no-underscore-dangle -- the name of Node's internal socket handle
+      bytesQueued: watched.connection._handle?.writeQueueSize ?? 0,
+    };
   }
 }

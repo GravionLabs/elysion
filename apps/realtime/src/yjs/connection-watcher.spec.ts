@@ -1,8 +1,9 @@
 import { createConnectionContext, currentRequestId } from '@elysion/node-logging';
 import { Logger } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WebSocket } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 import { ConnectionMetrics } from '../metrics/connection-metrics.js';
 import { connectionOptionsFromEnv } from './connection-options.js';
 import { ConnectionWatcher, gaveSignOfLife } from './connection-watcher.js';
@@ -23,13 +24,14 @@ function fakeConnection() {
 }
 
 describe('gaveSignOfLife', () => {
-  const last = { bytesRead: 10, bytesWaiting: 50 };
+  const last = { bytesRead: 10, bytesWaiting: 50, bytesQueued: 30 };
 
   it.each([
-    ['bytes arrived', { bytesRead: 11, bytesWaiting: 50 }, true],
-    ['waiting output became less', { bytesRead: 10, bytesWaiting: 49 }, true],
-    ['nothing moved', { bytesRead: 10, bytesWaiting: 50 }, false],
-    ['more output waits', { bytesRead: 10, bytesWaiting: 80 }, false],
+    ['bytes arrived', { ...last, bytesRead: 11 }, true],
+    ['waiting output became less', { ...last, bytesWaiting: 49 }, true],
+    ['the write in progress went on', { ...last, bytesQueued: 29 }, true],
+    ['nothing moved', { ...last }, false],
+    ['more output waits', { ...last, bytesWaiting: 80, bytesQueued: 60 }, false],
   ])('%s', (_, current, alive) => {
     expect(gaveSignOfLife(last, current)).toBe(alive);
   });
@@ -63,8 +65,9 @@ describe('ConnectionWatcher', () => {
 
   afterEach(() => {
     watcher?.onModuleDestroy();
-    vi.useRealTimers();
+    // In this order: restoring a spy on a faked timer after the real ones are back would put the fake one back.
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('keeps a connection that answers every ping', async () => {
@@ -204,4 +207,41 @@ describe('connectionOptionsFromEnv', () => {
 
     expect(connectionOptionsFromEnv().pingIntervalMs).toBe(expected);
   });
+});
+
+describe('ConnectionWatcher with a real socket', () => {
+  it('keeps a connection that is slowly taking one large message', async () => {
+    const message = Buffer.alloc(16 * 1024 * 1024);
+    const watcher = new ConnectionWatcher(new ConnectionMetrics(), { pingIntervalMs: 500 });
+    const server = new WebSocketServer({ port: 0 });
+    server.on('connection', (socket, request) => {
+      watcher.watch(socket, request.socket, createConnectionContext(request));
+      socket.send(message);
+    });
+    watcher.onModuleInit();
+    const client = new WebSocket(`ws://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    // One piece every 10 ms: the message takes seconds, and the pong waits behind it.
+    client.once('upgrade', ({ socket }) => {
+      // After `open`: `ws` listens to the socket by then, so no piece gets past it.
+      client.once('open', () => {
+        socket.on('data', () => {
+          socket.pause();
+          setTimeout(() => socket.resume(), 10);
+        });
+      });
+    });
+
+    try {
+      const received = await new Promise<number>((resolve, reject) => {
+        client.once('message', (data: Buffer) => resolve(data.length));
+        client.once('close', (code) => reject(new Error(`ended with ${code} in the download`)));
+      });
+
+      expect(received).toBe(message.length);
+    } finally {
+      watcher.onModuleDestroy();
+      client.terminate();
+      server.close();
+    }
+  }, 30_000);
 });
