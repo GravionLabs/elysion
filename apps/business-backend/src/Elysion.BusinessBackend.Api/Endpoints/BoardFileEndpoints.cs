@@ -1,11 +1,8 @@
-using System.Net.Mime;
-
 using Elysion.BusinessBackend.Api.Authorization;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Files;
 
 using Microsoft.Extensions.Options;
-using Microsoft.Net.Http.Headers;
 
 namespace Elysion.BusinessBackend.Api.Endpoints;
 
@@ -38,35 +35,25 @@ public static class BoardFileEndpoints
         CancellationToken cancellationToken)
     {
         var limits = options.Value;
-        if (!FileTypes.IsValidFileId(fileId))
+        var refusal = BoardFileUploadRules.CheckRequest(fileId,
+            request.ContentType,
+            request.ContentLength,
+            limits.MaxFileBytes,
+            out var type);
+        if (refusal is not null)
         {
-            return Invalid("fileId", "The file id must be 8 to 64 letters, digits, '-' or '_'.");
+            return Answer(refusal);
         }
 
-        var declared = MediaTypeHeaderValue.TryParse(request.ContentType, out var parsed)
-            ? parsed.MediaType.Value
-            : null;
-        if (!FileTypes.IsAllowed(declared))
-        {
-            return TypedResults.StatusCode(StatusCodes.Status415UnsupportedMediaType);
-        }
-
-        if (request.ContentLength > limits.MaxFileBytes)
-        {
-            return TooLarge(limits.MaxFileBytes);
-        }
-
-        // Up to the limit and one byte more, to tell a file that fits from one that does not whatever the headers said.
+        // Up to the limit and one byte more, see CheckContent; the rest is not read.
         using var buffer = new MemoryStream();
-        var read = await request.Body.CopyToLimitAsync(buffer, limits.MaxFileBytes + 1, cancellationToken);
-        if (read > limits.MaxFileBytes)
+        await request.Body.CopyToLimitAsync(buffer, limits.MaxFileBytes + 1, cancellationToken);
+        refusal = BoardFileUploadRules.CheckContent(buffer.GetBuffer().AsSpan(0, (int)buffer.Length),
+            type,
+            limits.MaxFileBytes);
+        if (refusal is not null)
         {
-            return TooLarge(limits.MaxFileBytes);
-        }
-
-        if (buffer.Length == 0 || FileTypes.Sniff(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)) != declared)
-        {
-            return Invalid("content", $"The content is not a {declared} image.");
+            return Answer(refusal);
         }
 
         var key = FileTypes.Prefix(id) + fileId;
@@ -88,19 +75,16 @@ public static class BoardFileEndpoints
         // The limit counts what the canvas uses (ADR 0039), or every stored file while the board has no report. What
         // is unused is still stored, so there is a second limit on everything together.
         var stored = await store.CountAsync(FileTypes.Prefix(id), cancellationToken);
-        var mostStored = limits.MaxFilesPerBoard * Files.FileOptions.StoredFilesPerUsedFile;
-        if (stored >= mostStored)
+        refusal = BoardFileUploadRules.CheckStored(stored, limits.MaxFilesPerBoard)
+                  ?? BoardFileUploadRules.CheckUsed(await files.CountUsedAsync(id, cancellationToken) ?? stored,
+                      limits.MaxFilesPerBoard);
+        if (refusal is not null)
         {
-            return Full($"A board stores at most {mostStored} files, used and unused together.");
-        }
-
-        if ((await files.CountUsedAsync(id, cancellationToken) ?? stored) >= limits.MaxFilesPerBoard)
-        {
-            return Full($"A board holds at most {limits.MaxFilesPerBoard} files.");
+            return Answer(refusal);
         }
 
         buffer.Position = 0;
-        await store.PutAsync(key, buffer, declared!, cancellationToken);
+        await store.PutAsync(key, buffer, type, cancellationToken);
         await files.MarkUsedAsync(id, fileId, cancellationToken);
         return TypedResults.NoContent();
     }
@@ -120,14 +104,16 @@ public static class BoardFileEndpoints
         return file is null ? TypedResults.NotFound() : new FileResult(file);
     }
 
-    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult Full(string message) =>
-        TypedResults.Problem(message, statusCode: StatusCodes.Status409Conflict);
-
-    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult TooLarge(long limit) =>
-        TypedResults.Problem($"A file is at most {limit} bytes.", statusCode: StatusCodes.Status413PayloadTooLarge);
-
-    private static Microsoft.AspNetCore.Http.HttpResults.ValidationProblem Invalid(string field, string message) =>
-        TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
+    private static IResult Answer(UploadRefusal refusal) => refusal.Problem switch
+    {
+        UploadProblem.Invalid => TypedResults.ValidationProblem(
+            new Dictionary<string, string[]> { [refusal.Field] = [refusal.Message] }),
+        UploadProblem.UnsupportedType => TypedResults.StatusCode(StatusCodes.Status415UnsupportedMediaType),
+        UploadProblem.TooLarge => TypedResults.Problem(refusal.Message,
+            statusCode: StatusCodes.Status413PayloadTooLarge),
+        UploadProblem.BoardFull => TypedResults.Problem(refusal.Message, statusCode: StatusCodes.Status409Conflict),
+        _ => throw new InvalidOperationException($"No answer for {refusal.Problem}."),
+    };
 
     /// <summary>
     /// The object as the body. The id is a hash of the content, so a file never changes: browsers keep it for a year, but

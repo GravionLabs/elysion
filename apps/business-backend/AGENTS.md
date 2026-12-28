@@ -8,7 +8,7 @@ See `docs/specs/business-backend.md` and `docs/adr/0003-net10-business-backend.m
 
 - `Elysion.BusinessBackend.slnx` — solution file
 - `src/Elysion.BusinessBackend.Api/` — the Web API project
-- `tests/Elysion.BusinessBackend.Tests/` — NUnit tests (`dotnet test`). Unit tests cover the rules of invitations, access tokens and votings (`InvitationRules`, `AccessTokenRules`, `VotingRules`); host tests (`WebApplicationFactory<Program>` with the in-memory EF provider, see `ApiFactory`) cover the flows, with a success and a refusal for these three, and the rules of the other endpoints; repository tests use SQLite ([ADR 0015](../../docs/adr/0015-business-backend-repositories.md), amendment)
+- `tests/Elysion.BusinessBackend.Tests/` — NUnit tests (`dotnet test`). Unit tests cover the rules of invitations, access tokens, votings, webhook attempts and board file uploads (`InvitationRules`, `AccessTokenRules`, `VotingRules`, `WebhookAttemptRules`, `BoardFileUploadRules`); host tests (`WebApplicationFactory<Program>` with the in-memory EF provider, see `ApiFactory`) cover the flows, with a success and a refusal for the first three, and the rules of the other endpoints; repository tests use SQLite ([ADR 0015](../../docs/adr/0015-business-backend-repositories.md), amendment)
 - `Directory.Packages.props` — **all** package versions: add `<PackageVersion Include="..." Version="..." />` here, then `<PackageReference Include="..." />` (no version) in the `.csproj`.
 - `Directory.Build.props` — shared TFM/nullable/warnings-as-errors settings for every project under this directory.
 - `dotnet-tools.json` — local tool manifest. Use `dotnet tool run dotnet-ef ...`, not a global install.

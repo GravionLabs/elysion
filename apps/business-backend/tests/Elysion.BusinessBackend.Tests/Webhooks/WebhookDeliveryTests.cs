@@ -40,15 +40,6 @@ public class WebhookDeliveryTests : WebhookTestBase
     private void ReceiverFails() =>
         Factory.WebhookSender.Answer = _ => new WebhookAttempt(false, 500, 40, "HTTP 500.");
 
-    [TestCase(1, 30)]
-    [TestCase(2, 60)]
-    [TestCase(3, 120)]
-    [TestCase(7, 1920)]
-    [TestCase(8, 3600)] // at most an hour
-    [TestCase(30, 3600)]
-    public void The_wait_doubles_from_thirty_seconds_up_to_an_hour(int attempts, int seconds) =>
-        WebhookDeliveryService.Backoff(attempts).ShouldBe(TimeSpan.FromSeconds(seconds));
-
     [Test]
     public async Task A_failed_attempt_is_tried_again_after_the_backoff_and_not_before()
     {
@@ -71,57 +62,14 @@ public class WebhookDeliveryTests : WebhookTestBase
         (await RunWorkerAsync()).ShouldBe(1);
         (await Reload(delivery.Id)).NextAttemptAt.ShouldBe(Start.AddSeconds(30 + 60));
         (await Endpoint()).FailingSince.ShouldBe(Start);
-    }
 
-    [Test]
-    public async Task A_success_after_failures_ends_the_failing_period()
-    {
-        ReceiverFails();
-        var delivery = await StageTestAsync();
-        await RunWorkerAsync();
         Factory.WebhookSender.Answer = _ => new WebhookAttempt(true, 204, 5, null);
-        Time.Advance(TimeSpan.FromSeconds(30));
-
-        await RunWorkerAsync();
-
-        var after = await Reload(delivery.Id);
+        Time.Advance(TimeSpan.FromSeconds(60));
+        (await RunWorkerAsync()).ShouldBe(1);
+        after = await Reload(delivery.Id);
         after.Status.ShouldBe(WebhookDeliveryStatus.Succeeded);
-        after.Attempts.ShouldBe(2);
         after.Error.ShouldBeNull();
         (await Endpoint()).FailingSince.ShouldBeNull();
-    }
-
-    [Test]
-    public async Task After_a_day_of_failures_the_delivery_fails_and_the_endpoint_is_switched_off_with_the_reason()
-    {
-        ReceiverFails();
-        var first = await StageTestAsync();
-        var attempts = 0;
-        while ((await Reload(first.Id)).Status == WebhookDeliveryStatus.Pending)
-        {
-            Time.Advance(TimeSpan.FromSeconds(1) + ((await Reload(first.Id)).NextAttemptAt - Time.GetUtcNow()));
-            await RunWorkerAsync();
-            attempts++;
-            attempts.ShouldBeLessThan(100);
-        }
-
-        var failed = await Reload(first.Id);
-        failed.Status.ShouldBe(WebhookDeliveryStatus.Failed);
-        (failed.LastAttemptAt!.Value - failed.CreatedAt).ShouldBeGreaterThanOrEqualTo(TimeSpan.FromHours(24));
-        (failed.LastAttemptAt!.Value - failed.CreatedAt).ShouldBeLessThan(TimeSpan.FromHours(26));
-        var endpoint = await Endpoint();
-        endpoint.DisabledAt.ShouldNotBeNull();
-        endpoint.DisabledReason.ShouldNotBeNull().ShouldContain("no delivery succeeded for 24 hours");
-        endpoint.DisabledReason.ShouldContain("HTTP 500.");
-
-        using var owner = As("owner");
-        var shown = await owner.GetFromJsonAsync<JsonElement>($"/boards/{Board.Id}/webhooks/{_webhook}", Web);
-        shown.GetProperty("enabled").GetBoolean().ShouldBeFalse();
-        shown.GetProperty("disabledReason").GetString().ShouldBe(endpoint.DisabledReason);
-
-        // Switched off: nothing new is staged for it, and the worker does not send what was staged before.
-        (await owner.PatchAsync($"/boards/{Board.Id}", Json(new { name = "Unheard" }))).EnsureSuccessStatusCode();
-        (await Deliveries()).Count(d => d.EventType == "board.renamed").ShouldBe(0);
     }
 
     [Test]
@@ -146,6 +94,17 @@ public class WebhookDeliveryTests : WebhookTestBase
         var waiting = await Reload(second.Id);
         waiting.Status.ShouldBe(WebhookDeliveryStatus.Failed);
         waiting.Error.ShouldBe("Not sent: the endpoint was switched off.");
+
+        var endpoint = await Endpoint();
+        endpoint.DisabledAt.ShouldNotBeNull();
+        using var owner = As("owner");
+        var shown = await owner.GetFromJsonAsync<JsonElement>($"/boards/{Board.Id}/webhooks/{_webhook}", Web);
+        shown.GetProperty("enabled").GetBoolean().ShouldBeFalse();
+        shown.GetProperty("disabledReason").GetString().ShouldBe(endpoint.DisabledReason.ShouldNotBeNull());
+
+        // Switched off: nothing new is staged for it.
+        (await owner.PatchAsync($"/boards/{Board.Id}", Json(new { name = "Unheard" }))).EnsureSuccessStatusCode();
+        (await Deliveries()).Count(d => d.EventType == "board.renamed").ShouldBe(0);
     }
 
     private async Task SwitchAsync(bool enabled)
@@ -242,7 +201,7 @@ public class WebhookDeliveryTests : WebhookTestBase
         var row = await Reload(survivor.Id);
         row.Attempts.ShouldBe(1);
         row.LeaseUntil.ShouldBeNull();
-        row.NextAttemptAt.ShouldBe(Start + WebhookDeliveryService.Backoff(1));
+        row.NextAttemptAt.ShouldBe(Start + WebhookAttemptRules.Backoff(1));
         Factory.WebhookSender.Sent.Count(m => m.DeliveryId == survivor.Id).ShouldBe(1);
     }
 

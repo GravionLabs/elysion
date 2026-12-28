@@ -11,9 +11,8 @@ namespace Elysion.BusinessBackend.Api.Webhooks;
 
 /// <summary>
 /// The worker of the outbox (ADR 0033, #853): every <see cref="WebhookOptions.PollInterval"/> it takes the due deliveries, posts
-/// them (<see cref="IWebhookSender"/>, 10 s timeout, signed) and writes how it went. A failure is tried again after an exponential
-/// backoff (<see cref="Backoff"/>) for <see cref="RetryWindow"/>; an endpoint where nothing has succeeded for
-/// <see cref="DisableAfter"/> is switched off, with the reason for its owners. Every instance of the backend runs it: a delivery is
+/// them (<see cref="IWebhookSender"/>, 10 s timeout, signed) and writes how it went; what follows an attempt is decided by
+/// <see cref="WebhookAttemptRules"/>. Every instance of the backend runs it: a delivery is
 /// taken with a lease (<see cref="IWebhookRepository.TryLeaseAsync"/>), so two instances never send the same row at the same time,
 /// and a row whose instance died is taken again when the lease ends.
 /// </summary>
@@ -26,12 +25,6 @@ public sealed partial class WebhookDeliveryService(
     /// <summary>How many finished deliveries an endpoint keeps for its owners.</summary>
     public const int KeptPerEndpoint = 50;
 
-    /// <summary>How long a delivery is retried.</summary>
-    public static readonly TimeSpan RetryWindow = TimeSpan.FromHours(24);
-
-    /// <summary>How long an endpoint may fail before it is switched off.</summary>
-    public static readonly TimeSpan DisableAfter = TimeSpan.FromHours(24);
-
     /// <summary>How long an instance holds a row it sends: well over the timeout.</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(2);
 
@@ -40,8 +33,6 @@ public sealed partial class WebhookDeliveryService(
     /// <summary>How many places of a batch one endpoint takes while others have due deliveries.</summary>
     public const int BatchPerEndpoint = 5;
 
-    private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan LongestRetry = TimeSpan.FromHours(1);
     private static readonly TimeSpan OrphanInterval = TimeSpan.FromMinutes(10);
 
     private static readonly Gauge Pending = Prometheus.Metrics.CreateGauge(
@@ -54,14 +45,6 @@ public sealed partial class WebhookDeliveryService(
         new CounterConfiguration { LabelNames = ["outcome"] });
 
     private DateTimeOffset _orphansCheckedAt = DateTimeOffset.MinValue;
-
-    /// <summary>The wait after the <paramref name="attempts"/>th failed attempt: 30 s, doubling, at most an hour.</summary>
-    public static TimeSpan Backoff(int attempts)
-    {
-        var exponent = Math.Clamp(attempts - 1, 0, 20);
-        var wait = FirstRetry * Math.Pow(2, exponent);
-        return wait < LongestRetry ? wait : LongestRetry;
-    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -223,50 +206,46 @@ public sealed partial class WebhookDeliveryService(
     {
         var endpoint = delivery.Endpoint!;
         delivery.Attempts++;
+        var outcome = WebhookAttemptRules.After(attempt,
+            delivery.Attempts,
+            delivery.CreatedAt,
+            endpoint.FailingSince,
+            now);
         delivery.LastAttemptAt = now;
         delivery.ResponseStatus = attempt.ResponseStatus;
         delivery.DurationMs = attempt.DurationMs;
-        delivery.Error = attempt.Error is { Length: > WebhookDelivery.MaxErrorLength }
-            ? attempt.Error[..WebhookDelivery.MaxErrorLength]
-            : attempt.Error;
+        delivery.Error = outcome.Error;
         delivery.LeaseUntil = null;
+        delivery.Status = outcome.Status;
+        endpoint.FailingSince = outcome.FailingSince;
 
-        if (attempt.Succeeded)
+        if (outcome.Status == WebhookDeliveryStatus.Succeeded)
         {
-            delivery.Status = WebhookDeliveryStatus.Succeeded;
-            endpoint.FailingSince = null;
             Attempts.WithLabels("succeeded").Inc();
             return;
         }
 
-        endpoint.FailingSince ??= now;
         AttemptFailed(logger,
             endpoint.Id,
             WebhookUrl.HostOf(endpoint.Url),
             delivery.EventType,
             delivery.Attempts,
             attempt.Error ?? "");
-        if (now - endpoint.FailingSince.Value >= DisableAfter)
+        if (outcome.DisabledReason is not null)
         {
-            delivery.Status = WebhookDeliveryStatus.Failed;
             endpoint.DisabledAt = now;
-            var reason =
-                $"Switched off on {now:yyyy-MM-dd HH:mm} UTC: no delivery succeeded for 24 hours. The last attempt: {attempt.Error}";
-            endpoint.DisabledReason = reason.Length > WebhookEndpoint.MaxReasonLength
-                ? reason[..WebhookEndpoint.MaxReasonLength]
-                : reason;
+            endpoint.DisabledReason = outcome.DisabledReason;
             disabled.Add(endpoint);
             Attempts.WithLabels("failed").Inc();
             EndpointDisabled(logger, endpoint.Id, WebhookUrl.HostOf(endpoint.Url));
         }
-        else if (now - delivery.CreatedAt >= RetryWindow)
+        else if (outcome.Status == WebhookDeliveryStatus.Failed)
         {
-            delivery.Status = WebhookDeliveryStatus.Failed;
             Attempts.WithLabels("failed").Inc();
         }
         else
         {
-            delivery.NextAttemptAt = now + Backoff(delivery.Attempts);
+            delivery.NextAttemptAt = outcome.NextAttemptAt!.Value;
             Attempts.WithLabels("retry").Inc();
         }
     }
