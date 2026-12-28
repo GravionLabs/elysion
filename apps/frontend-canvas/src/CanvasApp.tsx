@@ -546,6 +546,8 @@ export function CanvasApp({
   // The board opens fitted into the view once, on the first sync (#954); a reconnect or a replaced document keeps the view.
   const openFitted = useRef(false);
   const bindingRef = useRef<ExcalidrawYjsBinding | null>(null);
+  /** Whether Excalidraw has put its initial (empty) scene in place, which it does after it handed over its API. */
+  const sceneInitialized = useRef(false);
   const presenceRef = useRef<PresenceSync | null>(null);
   const followRef = useRef<FollowController | null>(null);
   // Whom this client follows, for the frame and the pill.
@@ -1541,6 +1543,7 @@ export function CanvasApp({
           onLibraryChange={(items) => LIBRARY_ADAPTER.save({ libraryItems: items })}
           excalidrawAPI={(api) => {
             apiRef.current = api;
+            sceneInitialized.current = false;
             setExcalidrawApi(api);
             // The size the document gave before the canvas was there (the initial state has the default one).
             if (gridRef.current.size !== DEFAULT_GRID.size) {
@@ -1694,6 +1697,12 @@ export function CanvasApp({
           onPointerUpdate={(update) => presenceRef.current?.pointerMoved(update)}
           onChange={(elements, appState, files) => {
             bindingRef.current?.onLocalChange(elements, files);
+            // The first change is the initial scene, which replaced what the binding had put in: a board that was synced
+            // before the canvas was there would stay empty, so it is brought in again.
+            if (!sceneInitialized.current && apiRef.current) {
+              sceneInitialized.current = true;
+              bindingRef.current?.attach(apiRef.current);
+            }
             presenceRef.current?.selectionChanged(appState.selectedElementIds);
             {
               const view = {

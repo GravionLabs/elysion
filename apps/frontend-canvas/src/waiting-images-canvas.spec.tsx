@@ -1,12 +1,31 @@
 import 'fake-indexeddb/auto';
 import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
+import type * as ExcalidrawModule from '@excalidraw/excalidraw';
 import type { BinaryFileData } from '@excalidraw/excalidraw/types';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { useEffect, useState } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CanvasApp } from './CanvasApp';
 import type { FileStore } from './yjs/files';
 import { startTestYjsServer, type TestYjsServer } from './yjs/test-yjs-server';
 import { IndexedDbImageStorage } from './yjs/waiting-image-storage';
+
+/** When Excalidraw is mounted: at once, unless a test holds it back (as a slow language file does). */
+const excalidraw = vi.hoisted(() => ({ mayMount: Promise.resolve() }));
+vi.mock('@excalidraw/excalidraw', async (importOriginal) => {
+  const actual = await importOriginal<typeof ExcalidrawModule>();
+  const Excalidraw: typeof actual.Excalidraw = Object.assign(
+    (props: React.ComponentProps<typeof actual.Excalidraw>) => {
+      const [mounted, setMounted] = useState(false);
+      useEffect(() => {
+        void excalidraw.mayMount.then(() => setMounted(true));
+      }, []);
+      return mounted ? <actual.Excalidraw {...props} /> : null;
+    },
+    actual.Excalidraw,
+  );
+  return { ...actual, Excalidraw };
+});
 
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -22,7 +41,10 @@ describe('a board whose waiting image an earlier tab left on the device (#1151)'
     device.close();
     await server.close();
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    excalidraw.mayMount = Promise.resolve();
+  });
 
   /** The server has the element, the device has the bytes, and nobody has the file. */
   async function leftBehind() {
@@ -70,6 +92,20 @@ describe('a board whose waiting image an earlier tab left on the device (#1151)'
     );
     expect(put).toHaveBeenCalledOnce();
     await waitFor(async () => expect(await device.list(board)).toEqual([]));
+  });
+
+  it('uploads it also when the board is synced before Excalidraw is there', async () => {
+    const { files, put, synced, canvas } = await leftBehind();
+    let mount = () => {};
+    excalidraw.mayMount = new Promise((resolve) => (mount = resolve));
+    render(canvas(false));
+    await waitFor(() => expect(synced).toHaveBeenCalled());
+    expect(put).not.toHaveBeenCalled();
+
+    mount();
+
+    await waitFor(() => expect(files.has(FILE_ID)).toBe(true));
+    expect(put).toHaveBeenCalledOnce();
   });
 
   it('uploads nothing while the canvas is read-only, and does once it may write', async () => {
