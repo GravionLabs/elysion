@@ -3,7 +3,15 @@
 // container.yml.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -186,11 +194,59 @@ describe('container.yml', () => {
     });
   });
 
+  describe('the run before a release', () => {
+    const { browsers, version, images, release } = jobs;
+
+    it('is called by ci.yml on a push to main, and version, images and release wait for it', () => {
+      assert.equal(browsers.uses, './.github/workflows/container.yml');
+      assert.equal(browsers.if, version.if);
+      assert.deepEqual(browsers.with, { release: true });
+      assert.equal(container.on.workflow_call.inputs.release.default, false);
+      assert.ok(version.needs.includes('browsers'));
+      assert.ok([images.needs].flat().includes('version'));
+      assert.ok(release.needs.includes('images'));
+      for (const job of [version, images, release]) assert.doesNotMatch(job.if ?? '', /always|!/);
+    });
+
+    it('grants what the jobs of container.yml ask for, or GitHub refuses to start ci.yml', () => {
+      for (const job of Object.values(container.jobs)) {
+        for (const [scope, access] of Object.entries(job.permissions ?? {})) {
+          assert.ok(['write', access].includes(browsers.permissions[scope]), scope);
+        }
+      }
+    });
+
+    it('starts the browser tests alone', () => {
+      const step = container.jobs.changes.steps.find(({ id }) => id === 'diff');
+
+      assert.equal(step.env.RELEASE, '${{ inputs.release }}');
+      assert.equal(run(step, { RELEASE: 'true' }), 'stack=false\nkind=false\nbrowser=all\n');
+    });
+
+    it('is the only run that asks for every browser test', () => {
+      assert.equal(
+        container.jobs.demo.env.E2E_ALL_BROWSERS,
+        "${{ inputs.release && 'true' || '' }}",
+      );
+      const folder = join(root, '.github/workflows');
+      const mentions = readdirSync(folder).flatMap((file) =>
+        readFileSync(join(folder, file), 'utf8')
+          .split('\n')
+          .filter((line) => /E2E_ALL_BROWSERS:|^\s+release: true/.test(line))
+          .map((line) => `${file}: ${line.trim()}`),
+      );
+      assert.deepEqual(mentions.toSorted(), [
+        'ci.yml: release: true',
+        "container.yml: E2E_ALL_BROWSERS: ${{ inputs.release && 'true' || '' }}",
+      ]);
+    });
+  });
+
   describe('the browser tests', () => {
     const step = container.jobs.demo.steps.find(({ name }) => name === 'Browser tests');
-    const testRun = (whole, tests) => {
+    const testRun = (whole, tests, all = '') => {
       fake('pnpm');
-      run(step, { WHOLE_STACK: whole, BROWSER_TESTS: tests });
+      run(step, { WHOLE_STACK: whole, BROWSER_TESTS: tests, E2E_ALL_BROWSERS: all });
       return calls();
     };
 
@@ -200,6 +256,16 @@ describe('container.yml', () => {
       assert.deepEqual(testRun('false', 'tests/a.spec.ts tests/b.spec.ts'), [
         'test:browser --project=chromium tests/a.spec.ts tests/b.spec.ts',
       ]);
+    });
+
+    it('run all in every browser before a release, which installs the three', () => {
+      assert.deepEqual(testRun('false', 'all', 'true'), ['test:browser']);
+      const install = container.jobs.demo.steps.find(
+        ({ name }) => name === 'Install the browser tests',
+      );
+      fake('pnpm');
+      run(install, { WHOLE_STACK: 'false', E2E_ALL_BROWSERS: 'true' });
+      assert.match(calls().at(-1), /playwright install --with-deps chromium firefox webkit$/);
     });
   });
 

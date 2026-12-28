@@ -305,7 +305,8 @@ describe('ci.yml', () => {
   });
 
   it('releases only after changes and every check, so a skipped one stops the release', () => {
-    assert.deepEqual(jobs.version.needs, jobs.ci.needs);
+    // And after all browser tests, which run before a release only (#1185).
+    assert.deepEqual(jobs.version.needs, [...jobs.ci.needs, 'browsers']);
     assert.doesNotMatch(jobs.version.if, /always\(\)|cancelled\(\)|failure\(\)/);
   });
 });

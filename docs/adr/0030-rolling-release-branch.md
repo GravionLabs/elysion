@@ -108,3 +108,15 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
 - The price: a pull request into `release/next` could restore a cache that the push run of `release/next` had saved, but not one of the run
   of the release pull request. After a change of the lockfile these pull requests download the packages until the next release. The times of
   `verify` and `e2e` with and without a matching cache are in the pull request of #1172; they showed no clear difference.
+
+## Amendment (#1185): Firefox and WebKit run the main paths, all browser tests run before a release
+
+- All browser tests ran in Chromium, Firefox and WebKit: 416 runs in a job of about 31 minutes, on the release pull request after every
+  merge into `release/next`. In the last 45 failed runs of `container.yml` no fault of the app was found by Firefox or WebKit alone.
+- Chromium runs all specs. Firefox and WebKit run the main paths and what depends on the engine, named in one list in
+  `apps/e2e/playwright.config.ts`. A new spec runs in Chromium only unless it is entered there.
+- On a push to `main`, `ci.yml` calls `container.yml` for all specs in all three browsers, and `version`, `images` and `release` wait for it.
+  A red run publishes nothing. Only that run sets `E2E_ALL_BROWSERS`.
+- The price: a fault that one engine shows outside the list is found when the code is already in `main`, and the release waits for the
+  correction. A flaky test can hold up a release. A release takes about 23 minutes longer.
+- Rejected: running all specs in all three on the release pull request (the time it saves after every merge is the point).

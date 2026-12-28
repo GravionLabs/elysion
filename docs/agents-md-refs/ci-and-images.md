@@ -25,6 +25,7 @@ A pull request into `main` sets all three whatever files changed, and so do `ci.
 | `browser` | `demo`, shortened         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                            |
 
 - **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge cancels the older run. A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
+- **After the merge into `main`**, `ci.yml` calls `container.yml` (`workflow_call`, input `release`) for the browser tests alone: all specs in all three browsers ([e2e-browsers.md](e2e-browsers.md)). `version`, `images` and `release` wait for it. The calling job grants every permission a job of `container.yml` asks for, skipped ones too, or `ci.yml` does not start.
 - For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
 - A new file that goes into an image besides the source, or that a job of `container.yml` reads, belongs in the lists of the script; a folder a Dockerfile copies belongs in `NODE_IMAGES` (a test compares them).
 

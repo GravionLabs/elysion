@@ -7,15 +7,17 @@ Playwright tests with two browsers on one board (user A and user B). They are **
 ```sh
 pnpm demo                                   # or: docker compose up -d --build (the stack, on http://localhost)
 pnpm --filter @elysion/e2e exec playwright install chromium firefox webkit   # once
-pnpm test:browser                           # all three browsers; --project=firefox for one
+pnpm test:browser                           # Chromium all specs, Firefox and WebKit the listed ones; --project=firefox for one
+E2E_ALL_BROWSERS=true pnpm test:browser     # all specs in all three, as before a release
 ```
 
 - `E2E_USER_A` / `E2E_USER_B` (default `dev1` and `dev2`; the password is the username).
 - `E2E_BASE_URL` and `E2E_KEYCLOAK_URL` (default: the stack of this checkout, `http://localhost` and `http://localhost:8081` unless `ELYSION_STACK` and `ELYSION_PORT_OFFSET` in the environment or the root `.env` name a second stack, #890, `tests/stack.ts`), `E2E_CHROME_PATH` (a browser of the machine instead of Playwright's own, Chromium only).
-- CI runs them in `container.yml` after `scripts/demo-smoke.sh`: all three browsers on the release pull request and for a change of the stack, only the changed specs in Chromium for a pull request that changes `apps/e2e`, none for a change of an app's source (#1167). A failure uploads the Playwright report as an artifact. In CI the run stops after 5 failed tests (`maxFailures: 5` in `playwright.config.ts`; unlimited locally), a failed test is retried once and the timeout is 90 s. A test that passes only on the retry is listed as flaky and fails the run (`failOnFlakyTests`, #1108).
+- CI runs them in `container.yml` after `scripts/demo-smoke.sh`: on the release pull request and for a change of the stack all specs in Chromium and the listed ones in Firefox and WebKit, only the changed specs in Chromium for a pull request that changes `apps/e2e`, none for a change of an app's source (#1167). After the merge into `main`, all specs run in all three, and a red run publishes nothing (#1185). A failure uploads the Playwright report as an artifact. In CI the run stops after 5 failed tests (`maxFailures: 5` in `playwright.config.ts`; unlimited locally), a failed test is retried once and the timeout is 90 s. A test that passes only on the retry is listed as flaky and fails the run (`failOnFlakyTests`, #1108).
 
 ## Writing tests
 
+- A new spec runs in Chromium only. When to enter it in `CROSS_BROWSER_SPECS` of `playwright.config.ts`: [e2e-browsers.md](../../docs/agents-md-refs/e2e-browsers.md).
 - The tests of a file run in order on one board that the first test makes and the last one deletes. The canvas is drawn on a `<canvas>`:
   check what shows in the page (the top bar, the results dialog), and click the notes by the coordinates of the Retrospective template in a
   1280x800 window (`FIRST_NOTE`).
