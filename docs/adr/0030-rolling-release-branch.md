@@ -1,6 +1,6 @@
 # ADR 0030: A rolling release branch, release milestones and a roadmap of the order
 
-- Status: Accepted, amended by #888 (no `+semver: minor` commit and no `Minor` increment: the bump comes from the Conventional Commits)
+- Status: Accepted, amended by #888 (no `+semver: minor` commit and no `Minor` increment: the bump comes from the Conventional Commits) and #1180 (the runs of the release pull request are not cancelled)
 - Date: 2026-10-31
 - Amends: [ADR 0021](0021-versioning-and-releases.md)
 - Builds on: the release model of [GravionLabs/skills](https://github.com/GravionLabs/skills) (`github-release`, `deliver`)
@@ -108,6 +108,16 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
 - The price: a pull request into `release/next` could restore a cache that the push run of `release/next` had saved, but not one of the run
   of the release pull request. After a change of the lockfile these pull requests download the packages until the next release. The times of
   `verify` and `e2e` with and without a matching cache are in the pull request of #1172; they showed no clear difference.
+
+## Amendment (#1180): the runs of the release pull request run to their end
+
+- `ci.yml` and `container.yml` cancelled the older run of a pull request, so every merge into `release/next` cancelled the checks of the
+  merge before it. On 2026-12-27, 03:30 to 17:00 UTC, 12 of 17 runs of `container.yml` (about 35 minutes each) for the release pull request
+  were cancelled, and 8 of 17 of `ci.yml`: while merges follow each other faster than a run takes, nobody learns whether the base is green.
+- A push to `release/next` no longer cancels the running run of the release pull request. Of the waiting runs GitHub keeps the newest. It
+  runs every job, so it covers the commits in between. Every other pull request cancels its older run as before. This replaces "a newer
+  merge cancels the older run" of the amendment #1167.
+- The price: the result for the newest commit can wait up to one run of `container.yml`, also right before a release.
 
 ## Amendment (#1185): Firefox and WebKit run the main paths, all browser tests run before a release
 

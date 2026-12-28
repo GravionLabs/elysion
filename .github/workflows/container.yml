@@ -23,10 +23,15 @@ on:
 permissions:
   contents: read
 
-# The run before a release has a group of its own: a manual run for `main` must not cancel it.
+# A newer push to a pull request cancels the older run, but not the one of the release pull request (`release/next` of this
+# repository): merges follow each other faster than a run takes, so no run would end (#1180). One run goes on, and of the
+# waiting ones GitHub keeps the newest. The run before a release has a group of its own and is not cancelled: a manual run
+# for `main` must not cancel it.
 concurrency:
   group: container-${{ github.ref }}${{ inputs.release && '-release' || '' }}
-  cancel-in-progress: ${{ !inputs.release }}
+  cancel-in-progress: >-
+    ${{ !inputs.release &&
+    (github.head_ref != 'release/next' || github.event.pull_request.head.repo.full_name != github.repository) }}
 
 jobs:
   changes:
@@ -239,7 +244,7 @@ jobs:
 
   # Most faults of the stack are found on `release/next` and not on the pull request that brought them (#1167), and a red
   # check of the release pull request is easy to miss: a red run opens a Bug, or comments on the open one, and a green run
-  # closes it. A run that a newer merge has cancelled says nothing (`!cancelled()`); a job that ran into its timeout does.
+  # closes it. A cancelled run says nothing (`!cancelled()`); a job that ran into its timeout does.
   report:
     name: Issue for a red release/next
     needs: [changes, demo, kind, upgrade, stack]
