@@ -81,6 +81,10 @@ realtime:
   # A connection with more bytes waiting than this is closed (default 16777216; 0: no limit). Keep it larger than
   # limits.maxDocumentBytes.
   maxBufferedBytes: ''
+  # Presence messages a second one connection may send before they are dropped (default 100; 0: no limit).
+  presenceMessagesPerSecond: ''
+  # Other messages a second one connection may send before it is closed (default 300; 0: no limit).
+  documentMessagesPerSecond: ''
 
 # The identity provider (Keycloak, ADR 0014) is external: where tokens come from and what they are for.
 oidc:

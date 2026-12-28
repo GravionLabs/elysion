@@ -12,6 +12,8 @@ realtime:
     membershipRecheckMs: 0,
     pingIntervalMs: 45000,
     maxBufferedBytes: 33554432,
+    presenceMessagesPerSecond: 0,
+    documentMessagesPerSecond: 600,
   }
 
 extraEnv:

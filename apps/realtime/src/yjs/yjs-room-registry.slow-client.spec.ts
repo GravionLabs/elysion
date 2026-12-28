@@ -30,7 +30,12 @@ describe('YjsRoomRegistry with a client that does not keep up', () => {
       undefined,
       undefined,
       undefined,
-      new ClientSender(undefined, { pingIntervalMs: 0, maxBufferedBytes: 100 }),
+      new ClientSender(undefined, {
+        pingIntervalMs: 0,
+        maxBufferedBytes: 100,
+        presenceMessagesPerSecond: 0,
+        documentMessagesPerSecond: 0,
+      }),
     );
     const room = await registry.getOrLoad('board');
     // The slow one first: what happens to it must not end the loop.

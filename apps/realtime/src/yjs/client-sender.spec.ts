@@ -34,7 +34,12 @@ describe('ClientSender', () => {
     );
 
   const senderWith = (maxBufferedBytes: number) =>
-    new ClientSender(metrics, { pingIntervalMs: 0, maxBufferedBytes });
+    new ClientSender(metrics, {
+      pingIntervalMs: 0,
+      maxBufferedBytes,
+      presenceMessagesPerSecond: 0,
+      documentMessagesPerSecond: 0,
+    });
 
   beforeEach(() => {
     metrics = new ConnectionMetrics();

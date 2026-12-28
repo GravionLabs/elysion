@@ -3,6 +3,10 @@ export interface ConnectionOptions {
   readonly pingIntervalMs: number;
   /** A connection with more output waiting than this is closed instead of being sent more; `0` is no limit. */
   readonly maxBufferedBytes: number;
+  /** The presence messages a second one connection may send before they are dropped; `0` is no limit. */
+  readonly presenceMessagesPerSecond: number;
+  /** The other messages a second one connection may send before it is closed; `0` is no limit. */
+  readonly documentMessagesPerSecond: number;
 }
 
 export const CONNECTION_OPTIONS = Symbol('CONNECTION_OPTIONS');
@@ -11,6 +15,12 @@ export const DEFAULT_PING_INTERVAL_MS = 30_000;
 
 /** Twice the largest board (`MAX_DOCUMENT_BYTES`): its first load fits, with the edits of the others meanwhile. */
 export const DEFAULT_MAX_BUFFERED_BYTES = 16 * 1024 * 1024;
+
+/** Far above what the canvas sends (at most 20 pointer steps a second with two messages, 10 for the viewport). */
+export const DEFAULT_PRESENCE_MESSAGES_PER_SECOND = 100;
+
+/** Above one update per animation frame of a drag on a 240 Hz display. */
+export const DEFAULT_DOCUMENT_MESSAGES_PER_SECOND = 300;
 
 /** Node runs a timer with a longer delay every millisecond instead. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -23,8 +33,8 @@ function numberFromEnv(name: string): number | undefined {
 }
 
 /**
- * The defaults, with `WS_PING_INTERVAL_MS` (milliseconds, `0` is off) and `WS_MAX_BUFFERED_BYTES` (`0` is no limit)
- * overriding them.
+ * The defaults, with `WS_PING_INTERVAL_MS` (milliseconds, `0` is off), `WS_MAX_BUFFERED_BYTES`,
+ * `WS_PRESENCE_MESSAGES_PER_SECOND` and `WS_DOCUMENT_MESSAGES_PER_SECOND` (`0` is no limit) overriding them.
  */
 export function connectionOptionsFromEnv(): ConnectionOptions {
   return {
@@ -33,5 +43,9 @@ export function connectionOptionsFromEnv(): ConnectionOptions {
       MAX_TIMER_MS,
     ),
     maxBufferedBytes: numberFromEnv('WS_MAX_BUFFERED_BYTES') ?? DEFAULT_MAX_BUFFERED_BYTES,
+    presenceMessagesPerSecond:
+      numberFromEnv('WS_PRESENCE_MESSAGES_PER_SECOND') ?? DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+    documentMessagesPerSecond:
+      numberFromEnv('WS_DOCUMENT_MESSAGES_PER_SECOND') ?? DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
   };
 }
