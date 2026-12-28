@@ -8,7 +8,8 @@
   "scripts": {
     "build": "pnpm -r --if-present run build && pnpm build:dotnet",
     "build:dotnet": "node apps/business-backend/run-dotnet.mjs build",
-    "test": "pnpm -r --if-present run test && pnpm test:dotnet && pnpm test:repo",
+    "test": "pnpm test:without-dotnet && pnpm test:dotnet",
+    "test:without-dotnet": "pnpm -r --if-present run test && pnpm test:repo",
     "test:dotnet": "node apps/business-backend/run-dotnet.mjs test",
     "check:changed": "node scripts/check-changed.mjs",
     "test:repo": "node --test \".github/scripts/*.test.mjs\"",

@@ -1,6 +1,6 @@
 # ADR 0030: A rolling release branch, release milestones and a roadmap of the order
 
-- Status: Accepted, amended by #888 (no `+semver: minor` commit and no `Minor` increment: the bump comes from the Conventional Commits) and #1180 (the runs of the release pull request are not cancelled)
+- Status: Accepted, amended by #888 (no `+semver: minor` commit and no `Minor` increment: the bump comes from the Conventional Commits), #1180 (the runs of the release pull request are not cancelled) and #1188 (the .NET suite runs in one job)
 - Date: 2026-10-31
 - Amends: [ADR 0021](0021-versioning-and-releases.md)
 - Builds on: the release model of [GravionLabs/skills](https://github.com/GravionLabs/skills) (`github-release`, `deliver`)
@@ -130,3 +130,13 @@ branch `release/next`, a GitHub milestone per release, and a ruleset whose requi
 - The price: a fault that one engine shows outside the list is found when the code is already in `main`, and the release waits for the
   correction. A flaky test can hold up a release. A release takes about 23 minutes longer.
 - Rejected: running all specs in all three on the release pull request (the time it saves after every merge is the point).
+
+## Amendment (#1188): the .NET suite runs once
+
+- A pull request ran the .NET suite twice: in `Format, lint, test, build` through `pnpm test` and in `.NET coverage`. It now runs in
+  `.NET coverage` alone, so only when a change can affect it. A red test fails that job and so `CI`; the coverage is uploaded then too.
+- The jobs of `ci.yml` that build or test code: `Format, lint, test, build` (every test but the .NET suite; lints and builds the C#),
+  `.NET coverage` (the .NET suite), `BFF and realtime e2e, coverage`.
+- `pnpm test` still runs everything; the job runs `pnpm test:without-dotnet`.
+- The price: a file that the .NET tests depend on and `.github/scripts/ci-changes.mjs` does not know reaches `release/next` without them.
+  The release pull request into `main` runs them all.

@@ -110,8 +110,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
-      # Also runs the .NET tests and the repo scripts' tests (see the root package.json).
-      - run: pnpm test
+      # Also runs the repo scripts' tests (see the root package.json). The .NET tests run in `dotnet-coverage` alone (#1188);
+      # `lint` and `build` here check the C# too.
+      - run: pnpm test:without-dotnet
       - run: pnpm build
       # The Helm chart (ADR 0018) renders and lints with the kind values; the deploy script parses.
       # Pinned: the snapshots below are byte-for-byte renderings, and Helm 4 lays them out differently from Helm 3.
@@ -138,6 +139,7 @@ jobs:
       - run: jq . infra/observability/dashboard.json > /dev/null
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config -q
 
+  # The one job that runs the .NET tests (#1188).
   dotnet-coverage:
     name: .NET coverage
     needs: changes
@@ -154,7 +156,9 @@ jobs:
           dotnet test Elysion.BusinessBackend.slnx
           --collect:"XPlat Code Coverage"
           --results-directory ../../coverage/dotnet
+      # Also after a red test: the coverage of that run is wanted too.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
         with:
           name: coverage-dotnet
           path: coverage/dotnet/**/coverage.cobertura.xml

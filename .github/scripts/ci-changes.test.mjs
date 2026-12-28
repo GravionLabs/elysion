@@ -75,6 +75,13 @@ describe('classify', () => {
     assert.equal(classify(['Directory.Build.props']).dotnet, true);
   });
 
+  it('runs the .NET suite for the root files that dotnet reads, not for those of another app', () => {
+    for (const file of ['.editorconfig', 'global.json', 'NuGet.config', 'nuget.config']) {
+      assert.equal(classify([file]).dotnet, true, file);
+    }
+    assert.equal(classify(['apps/frontend/.editorconfig']).dotnet, false);
+  });
+
   it('counts the dotfiles of an app or a package', () => {
     assert.equal(classify(['apps/business-backend/.editorconfig']).dotnet, true);
     assert.deepEqual(classify(['apps/business-backend/.dockerignore']).images, [
@@ -302,6 +309,43 @@ describe('ci.yml', () => {
       jobs.scan.strategy.matrix.image,
       `\${{ fromJSON(needs.changes.outputs.images || '${JSON.stringify(IMAGES)}') }}`,
     );
+  });
+
+  /** The commands of `command`, each `pnpm <script>` of the root package.json replaced by what it runs. */
+  const { scripts } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const commands = (command) =>
+    command.split(/&&|\n/).flatMap((part) => {
+      const script = scripts[/^pnpm (?:run )?([\w:-]+)$/.exec(part.trim())?.[1]];
+      return script ? commands(script) : [part.trim()];
+    });
+  const commandsOf = (job) => (job.steps ?? []).flatMap(({ run }) => commands(run ?? ''));
+  const DOTNET_SUITE = /\bdotnet test\b|run-dotnet\.mjs test\b/;
+
+  it('runs the .NET suite in exactly one job', () => {
+    const running = Object.keys(jobs).filter((id) =>
+      commandsOf(jobs[id]).some((command) => DOTNET_SUITE.test(command)),
+    );
+    assert.deepEqual(running, ['dotnet-coverage']);
+  });
+
+  it('keeps every other test, the lint and the build in verify, and everything in pnpm test', () => {
+    const verify = commandsOf(jobs.verify);
+    for (const script of ['test:repo', 'lint:dotnet', 'build:dotnet']) {
+      assert.ok(verify.includes(scripts[script]), script);
+    }
+    assert.ok(verify.includes('pnpm -r --if-present run test'));
+    const local = commands('pnpm test');
+    assert.ok(local.some((command) => DOTNET_SUITE.test(command)));
+    assert.ok(local.includes(scripts['test:repo']));
+    assert.ok(local.includes('pnpm -r --if-present run test'));
+  });
+
+  it('uploads the coverage of a red .NET run, and lets that run fail the job', () => {
+    const job = jobs['dotnet-coverage'];
+    const upload = job.steps.find(({ uses }) => uses?.startsWith('actions/upload-artifact@'));
+    assert.equal(upload.if, '${{ !cancelled() }}');
+    assert.ok([job, ...job.steps].every((part) => part['continue-on-error'] === undefined));
+    assert.ok(jobs.ci.needs.includes('dotnet-coverage'));
   });
 
   it('releases only after changes and every check, so a skipped one stops the release', () => {
