@@ -355,6 +355,8 @@ services:
       MAX_UPDATE_BYTES: ${MAX_UPDATE_BYTES:-2097152}
       MAX_DOCUMENT_BYTES: ${MAX_DOCUMENT_BYTES:-8388608}
       COMPACT_THRESHOLD_BYTES: ${COMPACT_THRESHOLD_BYTES:-1048576}
+      # How often open connections are pinged; two unanswered pings end one (docs/specs/realtime.md). 0: never.
+      WS_PING_INTERVAL_MS: ${WS_PING_INTERVAL_MS:-30000}
       # Board documents are stored by the business backend (ADR 0011); without it no board opens.
       BUSINESS_BACKEND_URL: http://business-backend:8080
       # Verifies the WS tokens the BFF issues; the same value as the BFF's. Development value only.

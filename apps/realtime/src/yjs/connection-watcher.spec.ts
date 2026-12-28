@@ -1,0 +1,207 @@
+import { createConnectionContext, currentRequestId } from '@elysion/node-logging';
+import { Logger } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WebSocket } from 'ws';
+import { ConnectionMetrics } from '../metrics/connection-metrics.js';
+import { connectionOptionsFromEnv } from './connection-options.js';
+import { ConnectionWatcher, gaveSignOfLife } from './connection-watcher.js';
+
+const INTERVAL_MS = 1000;
+
+/** A socket and the network connection under it, with everything the watcher reads and does. */
+function fakeConnection() {
+  const connection = { bytesRead: 100 };
+  const socket = {
+    OPEN: 1,
+    readyState: 1,
+    bufferedAmount: 0,
+    ping: vi.fn(),
+    terminate: vi.fn(),
+  };
+  return { connection, socket, ws: socket as unknown as WebSocket };
+}
+
+describe('gaveSignOfLife', () => {
+  const last = { bytesRead: 10, bytesWaiting: 50 };
+
+  it.each([
+    ['bytes arrived', { bytesRead: 11, bytesWaiting: 50 }, true],
+    ['waiting output became less', { bytesRead: 10, bytesWaiting: 49 }, true],
+    ['nothing moved', { bytesRead: 10, bytesWaiting: 50 }, false],
+    ['more output waits', { bytesRead: 10, bytesWaiting: 80 }, false],
+  ])('%s', (_, current, alive) => {
+    expect(gaveSignOfLife(last, current)).toBe(alive);
+  });
+});
+
+describe('ConnectionWatcher', () => {
+  let metrics: ConnectionMetrics;
+  let watcher: ConnectionWatcher;
+  const rounds = (count: number) => vi.advanceTimersByTime(count * INTERVAL_MS);
+  const silentEnds = async () =>
+    (await metrics.registry.metrics()).match(
+      /elysion_realtime_connections_closed_total\{reason="silent"\} (\d+)/,
+    )?.[1];
+
+  function start(pingIntervalMs = INTERVAL_MS): void {
+    watcher = new ConnectionWatcher(metrics, { pingIntervalMs });
+    watcher.onModuleInit();
+  }
+
+  function watched(requestId = 'conn-12345678') {
+    const fake = fakeConnection();
+    const upgrade = { headers: { 'x-request-id': requestId } } as unknown as IncomingMessage;
+    watcher.watch(fake.ws, fake.connection, createConnectionContext(upgrade));
+    return fake;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    metrics = new ConnectionMetrics();
+  });
+
+  afterEach(() => {
+    watcher?.onModuleDestroy();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a connection that answers every ping', async () => {
+    start();
+    const { socket, connection } = watched();
+    socket.ping.mockImplementation(() => setTimeout(() => (connection.bytesRead += 6), 1));
+
+    rounds(10);
+
+    expect(socket.ping).toHaveBeenCalledTimes(10);
+    expect(socket.terminate).not.toHaveBeenCalled();
+    expect(await silentEnds()).toBe('0');
+  });
+
+  it('keeps a connection with one unanswered ping, and starts over when it answers', () => {
+    start();
+    const { socket, connection } = watched();
+
+    rounds(2); // the first ping went unanswered
+    connection.bytesRead += 6;
+    rounds(2);
+
+    expect(socket.terminate).not.toHaveBeenCalled();
+  });
+
+  it('ends a connection once, after two unanswered pings, and counts and logs it', async () => {
+    let requestId: string | undefined;
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {
+      requestId = currentRequestId();
+    });
+    start();
+    const { socket } = watched();
+
+    rounds(2);
+    expect(socket.terminate).not.toHaveBeenCalled();
+    rounds(5);
+
+    expect(socket.ping).toHaveBeenCalledTimes(2);
+    expect(socket.terminate).toHaveBeenCalledTimes(1);
+    expect(await silentEnds()).toBe('1');
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(requestId).toBe('conn-12345678');
+  });
+
+  it('keeps a connection whose waiting output drains, without a pong', () => {
+    start();
+    const { socket } = watched();
+    socket.bufferedAmount = 10_000;
+
+    for (let i = 0; i < 6; i++) {
+      rounds(1);
+      socket.bufferedAmount -= 100;
+    }
+
+    expect(socket.terminate).not.toHaveBeenCalled();
+  });
+
+  it('leaves a socket that is closing already alone', () => {
+    start();
+    const { socket } = watched();
+    socket.readyState = 2;
+
+    rounds(5);
+
+    expect(socket.ping).not.toHaveBeenCalled();
+    expect(socket.terminate).not.toHaveBeenCalled();
+  });
+
+  it('goes on with the other sockets when one fails, and logs it', () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    start();
+    const broken = watched();
+    broken.socket.ping.mockImplementation(() => {
+      throw new Error('broken');
+    });
+    const other = watched();
+
+    rounds(1);
+
+    expect(other.socket.ping).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith('Checking a WebSocket connection failed: Error: broken');
+  });
+
+  it('forgets a socket that closed', () => {
+    start();
+    const { socket, ws } = watched();
+
+    watcher.unwatch(ws);
+    rounds(5);
+
+    expect(socket.ping).not.toHaveBeenCalled();
+  });
+
+  it('neither pings nor ends anything when it is switched off', () => {
+    start(0);
+    const { socket } = watched();
+
+    rounds(10);
+
+    expect(socket.ping).not.toHaveBeenCalled();
+    expect(socket.terminate).not.toHaveBeenCalled();
+  });
+
+  it('does not keep the process alive', () => {
+    const unref = vi.fn();
+    vi.spyOn(globalThis, 'setInterval').mockReturnValue({ unref } as unknown as NodeJS.Timeout);
+
+    start();
+
+    expect(unref).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops its rounds when the service stops', () => {
+    start();
+    const { socket } = watched();
+
+    watcher.onModuleDestroy();
+    rounds(5);
+
+    expect(socket.ping).not.toHaveBeenCalled();
+  });
+});
+
+describe('connectionOptionsFromEnv', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    [undefined, 30_000],
+    ['', 30_000],
+    ['soon', 30_000],
+    ['-1', 30_000],
+    ['0', 0],
+    [' 5000 ', 5000],
+    ['1e12', 2 ** 31 - 1],
+  ])('reads WS_PING_INTERVAL_MS=%j as %d ms', (value, expected) => {
+    vi.stubEnv('WS_PING_INTERVAL_MS', value);
+
+    expect(connectionOptionsFromEnv().pingIntervalMs).toBe(expected);
+  });
+});

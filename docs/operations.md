@@ -77,6 +77,14 @@ probe and `/health` for start-up and liveness.
 
 A pod that is not ready gets no requests. If all replicas are not ready, the cause is the shared dependency: look for `Not ready` in the logs, not at the pods.
 
+## Connections that are gone
+
+The realtime service pings every WebSocket connection each `WS_PING_INTERVAL_MS` (chart: `realtime.pingIntervalMs`; default 30000 ms) and ends one that leaves two
+pings in a row unanswered, at the latest three intervals after its last sign of life ([realtime spec](specs/realtime.md#limits-of-a-connection)). `0` switches the pings
+and the ending off; such a connection then stays until TCP gives up. The counter `elysion_realtime_connections_closed_total{reason="silent"}` counts the ends. Some
+are normal (laptops that sleep, lost networks); the `info` line `WebSocket connection ended: it did not answer the pings` names the `requestId` and `userId`. A rate
+that rises for many people at once points at the network or the proxy between them and the service.
+
 ## Logs and traces
 
 The services log JSON lines on stdout with a `requestId` ([ADR 0025](adr/0025-structured-logging-and-log-viewer.md)); `docker compose logs <service>` reads them, and
