@@ -70,7 +70,7 @@ otlp:
   # false for a collector that takes traces only; stdout is written either way.
   logs: true
 
-# Timings of the realtime service (docs/specs/realtime.md), in milliseconds. Empty: the service's default.
+# Settings of the realtime service (docs/specs/realtime.md): timings in milliseconds. Empty: the service's default.
 realtime:
   # How long a room stays loaded after its last client left (default 30000).
   roomEvictAfterMs: ''
@@ -78,6 +78,9 @@ realtime:
   membershipRecheckMs: ''
   # How often every open connection is pinged; one that leaves two pings unanswered is ended (default 30000; 0: never).
   pingIntervalMs: ''
+  # A connection with more bytes waiting than this is closed (default 16777216; 0: no limit). Keep it larger than
+  # limits.maxDocumentBytes.
+  maxBufferedBytes: ''
 
 # The identity provider (Keycloak, ADR 0014) is external: where tokens come from and what they are for.
 oidc:

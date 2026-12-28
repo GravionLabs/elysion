@@ -24,6 +24,7 @@ import {
   summarizeComments,
 } from './comment-diff.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
+import { ClientSender } from './client-sender.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { MESSAGE_RESTORED, MESSAGE_SYNC } from './protocol.js';
@@ -238,6 +239,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     @Optional() private readonly commentEvents?: CommentEventReporter,
     @Optional() private readonly fileReferenceReporter?: FileReferenceReporter,
     @Optional() private readonly snapshotSource?: SnapshotSource,
+    @Optional() private readonly sender: ClientSender = new ClientSender(),
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -825,7 +827,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     const message = saveStateMessage(failing);
     for (const client of room.clients) {
       try {
-        if (client.readyState === client.OPEN) client.send(message);
+        this.sender.send(client, message);
       } catch (error) {
         // A client that cannot be told changes nothing about the save.
         this.logger.warn(`Save state of board ${room.boardId} could not be sent: ${String(error)}`);
@@ -839,16 +841,14 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     encoding.writeVarString(encoder, new TextDecoder().decode(data));
     const message = encoding.toUint8Array(encoder);
     for (const client of room.clients) {
-      if (client.readyState === client.OPEN) client.send(message);
+      this.sender.send(client, message);
     }
   }
 
   private sendVotingToClients(room: YjsRoom, data: Uint8Array): void {
     const message = encodeVotingMessage(new TextDecoder().decode(data));
     for (const client of room.clients) {
-      if (client.readyState === client.OPEN) {
-        client.send(message);
-      }
+      this.sender.send(client, message);
     }
   }
 
@@ -896,8 +896,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       const message = encoding.toUint8Array(encoder);
 
       for (const client of room.clients) {
-        if (client !== origin && client.readyState === client.OPEN) {
-          client.send(message);
+        if (client !== origin) {
+          this.sender.send(client, message);
         }
       }
     });

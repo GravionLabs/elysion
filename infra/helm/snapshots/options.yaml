@@ -746,6 +746,8 @@ spec:
               value: "0"
             - name: ROOM_EVICT_AFTER_MS
               value: "3600000"
+            - name: WS_MAX_BUFFERED_BYTES
+              value: "33554432"
             - name: WS_PING_INTERVAL_MS
               value: "45000"
             - name: EXTRA_REALTIME

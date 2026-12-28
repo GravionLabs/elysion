@@ -357,6 +357,8 @@ services:
       COMPACT_THRESHOLD_BYTES: ${COMPACT_THRESHOLD_BYTES:-1048576}
       # How often open connections are pinged; two unanswered pings end one (docs/specs/realtime.md). 0: never.
       WS_PING_INTERVAL_MS: ${WS_PING_INTERVAL_MS:-30000}
+      # A connection with more output waiting than this is closed; larger than MAX_DOCUMENT_BYTES. 0: no limit.
+      WS_MAX_BUFFERED_BYTES: ${WS_MAX_BUFFERED_BYTES:-16777216}
       # Board documents are stored by the business backend (ADR 0011); without it no board opens.
       BUSINESS_BACKEND_URL: http://business-backend:8080
       # Verifies the WS tokens the BFF issues; the same value as the BFF's. Development value only.

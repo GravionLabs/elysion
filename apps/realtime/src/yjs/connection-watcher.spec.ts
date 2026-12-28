@@ -47,7 +47,7 @@ describe('ConnectionWatcher', () => {
     )?.[1];
 
   function start(pingIntervalMs = INTERVAL_MS): void {
-    watcher = new ConnectionWatcher(metrics, { pingIntervalMs });
+    watcher = new ConnectionWatcher(metrics, { pingIntervalMs, maxBufferedBytes: 0 });
     watcher.onModuleInit();
   }
 
@@ -207,12 +207,28 @@ describe('connectionOptionsFromEnv', () => {
 
     expect(connectionOptionsFromEnv().pingIntervalMs).toBe(expected);
   });
+
+  it.each([
+    [undefined, 16_777_216],
+    ['', 16_777_216],
+    ['lots', 16_777_216],
+    ['-1', 16_777_216],
+    ['0', 0],
+    [' 1024 ', 1024],
+  ])('reads WS_MAX_BUFFERED_BYTES=%j as %d bytes', (value, expected) => {
+    vi.stubEnv('WS_MAX_BUFFERED_BYTES', value);
+
+    expect(connectionOptionsFromEnv().maxBufferedBytes).toBe(expected);
+  });
 });
 
 describe('ConnectionWatcher with a real socket', () => {
   it('keeps a connection that is slowly taking one large message', async () => {
     const message = Buffer.alloc(16 * 1024 * 1024);
-    const watcher = new ConnectionWatcher(new ConnectionMetrics(), { pingIntervalMs: 500 });
+    const watcher = new ConnectionWatcher(new ConnectionMetrics(), {
+      pingIntervalMs: 500,
+      maxBufferedBytes: 0,
+    });
     const server = new WebSocketServer({ port: 0 });
     server.on('connection', (socket, request) => {
       watcher.watch(socket, request.socket, createConnectionContext(request));
