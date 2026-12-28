@@ -10,7 +10,7 @@ import {
   runInConnection,
   startConnectSpan,
 } from '@elysion/node-logging';
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway } from '@nestjs/websockets';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
@@ -19,11 +19,19 @@ import * as syncProtocol from 'y-protocols/sync';
 import type { IncomingMessage } from 'node:http';
 import type { RawData, WebSocket } from 'ws';
 import { InvalidWsTokenError, WsTokenVerifier } from '../auth/ws-token-verifier.js';
+import { ConnectionMetrics } from '../metrics/connection-metrics.js';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
-import { ClientSender } from './client-sender.js';
+import { ClientSender, WS_CLOSE_TRY_AGAIN_LATER } from './client-sender.js';
+import {
+  CONNECTION_OPTIONS,
+  type ConnectionOptions,
+  DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+  DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+} from './connection-options.js';
 import { ConnectionWatcher } from './connection-watcher.js';
 import { readGeneration } from './generation.js';
+import { MessageBudget, messageKind } from './message-budget.js';
 import { roleMessage, saveStateMessage, syncStep1Message } from './messages.js';
 import { MESSAGE_AWARENESS, MESSAGE_BOARD_FULL, MESSAGE_SYNC, MESSAGE_VOTING } from './protocol.js';
 import { viewerMayApply } from './viewer-writes.js';
@@ -59,7 +67,8 @@ function toUint8Array(data: RawData): Uint8Array {
  * issued (docs/specs/identity.md), verified locally at the handshake and bound to the connection. Presence/awareness messages are relayed
  * verbatim, unread, to every other client in the room — both local (via
  * in-memory broadcast) and on other `realtime` instances (via
- * {@link PresenceRelay}'s Redis pub/sub).
+ * {@link PresenceRelay}'s Redis pub/sub). A connection that sends more messages than its {@link MessageBudget} has
+ * its presence dropped, or is closed.
  */
 @Injectable()
 @WebSocketGateway({ path: '/yjs', maxPayload: MAX_MESSAGE_BYTES })
@@ -77,6 +86,8 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @Optional() private readonly metrics?: SaveMetrics,
     @Optional() private readonly watcher?: ConnectionWatcher,
     @Optional() private readonly sender: ClientSender = new ClientSender(),
+    @Optional() private readonly connectionMetrics?: ConnectionMetrics,
+    @Optional() @Inject(CONNECTION_OPTIONS) private readonly options?: ConnectionOptions,
   ) {}
 
   handleConnection(client: WebSocket, request: IncomingMessage): void {
@@ -113,9 +124,36 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     let queue: Promise<void> = this.admit(client, boardId, token, generation).finally(() =>
       admitted(this.roomByClient.has(client)),
     );
+    // The budget and what was reported about it belong to this connection and go with it.
+    const budget = new MessageBudget(
+      {
+        presence: this.options?.presenceMessagesPerSecond ?? DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+        document: this.options?.documentMessagesPerSecond ?? DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+      },
+      performance.now(),
+    );
+    let overRate = false;
+    let presenceDropLogged = false;
     // A socket's callbacks run outside the context they were registered in: enter the connection's again.
     client.on('message', (data: RawData) => {
       runInConnection(context, () => {
+        // `ws` hands over messages after `close()` until the peer answers it.
+        if (overRate) return;
+        const kind = messageKind(toUint8Array(data));
+        if (!budget.take(kind, performance.now())) {
+          if (kind === 'presence') {
+            this.connectionMetrics?.presenceDropped();
+            if (!presenceDropLogged) {
+              presenceDropLogged = true;
+              this.logger.warn({ boardId }, 'Presence messages dropped: more than the budget');
+            }
+          } else {
+            overRate = true;
+            // Behind the queue: the messages within the budget are handled first, also those that wait for the admission.
+            queue = queue.finally(() => this.closeOverRate(client, boardId));
+          }
+          return;
+        }
         queue = queue.then(async () => {
           const room = this.roomByClient.get(client);
           if (room) {
@@ -124,6 +162,18 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         });
       });
     });
+  }
+
+  private closeOverRate(client: WebSocket, boardId: string): void {
+    if (client.readyState !== client.OPEN) {
+      return; // refused or gone meanwhile, and counted by whoever ended it
+    }
+    this.connectionMetrics?.closed('rate');
+    this.logger.warn(
+      { boardId, closeCode: WS_CLOSE_TRY_AGAIN_LATER },
+      'WebSocket connection closed: more messages than the budget',
+    );
+    client.close(WS_CLOSE_TRY_AGAIN_LATER, 'Too many messages');
   }
 
   /**

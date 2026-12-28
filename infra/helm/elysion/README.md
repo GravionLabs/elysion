@@ -82,6 +82,8 @@ The defaults are in [`values.yaml`](values.yaml). [`values-production.example.ya
 | `realtime.membershipRecheckMs`                                                               | `MEMBERSHIP_RECHECK_MS`: how often the roles behind open connections are asked again (empty: 15000; `0`: never).                                    |
 | `realtime.pingIntervalMs`                                                                    | `WS_PING_INTERVAL_MS`: how often open connections are pinged, two unanswered end one (empty: 30000; `0`: never).                                    |
 | `realtime.maxBufferedBytes`                                                                  | `WS_MAX_BUFFERED_BYTES`: a connection with more output waiting is closed; larger than `limits.maxDocumentBytes` (empty: 16777216; `0`: no limit).   |
+| `realtime.presenceMessagesPerSecond`                                                         | `WS_PRESENCE_MESSAGES_PER_SECOND`: presence a connection may send before it is dropped (empty: 100; `0`: no limit).                                 |
+| `realtime.documentMessagesPerSecond`                                                         | `WS_DOCUMENT_MESSAGES_PER_SECOND`: other messages before the connection is closed (empty: 300; `0`: no limit).                                      |
 
 ### Edge and security
 

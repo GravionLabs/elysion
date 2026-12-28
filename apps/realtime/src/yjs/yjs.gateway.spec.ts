@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { IncomingMessage } from 'node:http';
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import * as awarenessProtocol from 'y-protocols/awareness';
 import * as Y from 'yjs';
@@ -7,11 +8,11 @@ import type { WebSocket } from 'ws';
 import { InvalidWsTokenError, type WsTokenVerifier } from '../auth/ws-token-verifier.js';
 import type { PresenceRelay } from '../presence/presence-relay.js';
 import { InMemoryDocumentStore } from '../persistence/in-memory-document-store.js';
+import { ConnectionMetrics } from '../metrics/connection-metrics.js';
 import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
-import { ConnectionMetrics } from '../metrics/connection-metrics.js';
 import { ClientSender } from './client-sender.js';
 import { ConnectionWatcher } from './connection-watcher.js';
 import { MESSAGE_HEARTBEAT, MESSAGE_ROLE, MESSAGE_SAVE_STATE } from './protocol.js';
@@ -169,7 +170,12 @@ describe('YjsGateway admitting a connection', () => {
       const sender = new ClientSender();
       const watcher = new ConnectionWatcher(
         new ConnectionMetrics(),
-        { pingIntervalMs, maxBufferedBytes: 0 },
+        {
+          pingIntervalMs,
+          maxBufferedBytes: 0,
+          presenceMessagesPerSecond: 0,
+          documentMessagesPerSecond: 0,
+        },
         sender,
       );
       const gateway = new YjsGateway(
@@ -619,4 +625,136 @@ describe('YjsGateway and connections that are gone', () => {
       expect(relay.publish).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe('YjsGateway and the message budget of a connection', () => {
+  /** Ten seconds' worth: ten presence messages and ten others. */
+  const options = {
+    pingIntervalMs: 0,
+    maxBufferedBytes: 0,
+    presenceMessagesPerSecond: 1,
+    documentMessagesPerSecond: 1,
+  };
+
+  async function connect(getOrLoadGate: Promise<void> = Promise.resolve()) {
+    const joined = room('board-1');
+    const publish = vi.fn().mockResolvedValue(undefined);
+    const metrics = new ConnectionMetrics();
+    const sender = { register: vi.fn(), send: vi.fn() } as unknown as ClientSender;
+    const gateway = new YjsGateway(
+      {
+        getOrLoad: async () => {
+          await getOrLoadGate;
+          return joined;
+        },
+        release: vi.fn().mockResolvedValue(undefined),
+        limits: { maxUpdateBytes: 1024, maxDocumentBytes: 1024 * 1024 },
+        fits: () => true,
+        grew: () => undefined,
+      } as unknown as YjsRoomRegistry,
+      {
+        subscribe: vi.fn().mockResolvedValue(undefined),
+        snapshot: vi.fn().mockResolvedValue([]),
+        publish,
+      } as unknown as PresenceRelay,
+      allowing('board-1'),
+      undefined,
+      undefined,
+      sender,
+      metrics,
+      options,
+    );
+    const other = socket();
+    joined.clients.add(other);
+    const client = socket();
+    gateway.handleConnection(client, request('board-1'));
+    await flush();
+    const counted = async (sample: string) =>
+      (await metrics.registry.metrics()).split('\n').find((line) => line.startsWith(`${sample} `));
+    const sentToOther = () =>
+      vi.mocked(sender.send).mock.calls.filter(([to]) => to === other).length;
+    return { client, joined, publish, counted, sentToOther };
+  }
+
+  const presenceMessage = (() => {
+    const awareness = new awarenessProtocol.Awareness(new Y.Doc());
+    awareness.setLocalState({ name: 'Ada' });
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, 1); // MESSAGE_AWARENESS
+    encoding.writeVarUint8Array(
+      encoder,
+      awarenessProtocol.encodeAwarenessUpdate(awareness, [awareness.clientID]),
+    );
+    awareness.destroy();
+    return Buffer.from(encoding.toUint8Array(encoder));
+  })();
+
+  /** An update that sets `key` in the elements, from a client of its own. */
+  function updateMessage(key: string): Buffer {
+    const doc = new Y.Doc();
+    doc.getMap('elements').set(key, key);
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, 0); // MESSAGE_SYNC
+    syncProtocol.writeUpdate(encoder, Y.encodeStateAsUpdate(doc));
+    return Buffer.from(encoding.toUint8Array(encoder));
+  }
+
+  const PRESENCE_DROPPED = 'elysion_realtime_presence_messages_dropped_total';
+  const RATE_CLOSES = 'elysion_realtime_connections_closed_total{reason="rate"}';
+
+  it('drops presence over the budget, and keeps the connection and its document messages', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const { client, joined, publish, counted, sentToOther } = await connect();
+    expect(await counted(PRESENCE_DROPPED)).toBe(`${PRESENCE_DROPPED} 0`);
+    expect(await counted(RATE_CLOSES)).toBe(`${RATE_CLOSES} 0`);
+
+    for (let i = 0; i < 13; i += 1) client.emit('message', presenceMessage);
+    client.emit('message', updateMessage('a'));
+    await flush();
+
+    expect(publish).toHaveBeenCalledTimes(10);
+    expect(sentToOther()).toBe(10);
+    expect(await counted(PRESENCE_DROPPED)).toBe(`${PRESENCE_DROPPED} 3`);
+    expect(joined.doc.getMap('elements').get('a')).toBe('a');
+    expect(client.close).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      { boardId: 'board-1' },
+      'Presence messages dropped: more than the budget',
+    );
+    warn.mockRestore();
+  });
+
+  it('closes a connection over the document budget once, with the messages before it applied', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const { client, joined, publish, counted } = await connect();
+
+    for (let i = 0; i < 14; i += 1) client.emit('message', updateMessage(`k${i}`));
+    client.emit('message', presenceMessage);
+    await flush();
+
+    expect([...joined.doc.getMap('elements').keys()]).toHaveLength(10);
+    expect(joined.doc.getMap('elements').has('k10')).toBe(false);
+    expect(publish).not.toHaveBeenCalled();
+    expect(client.close).toHaveBeenCalledExactlyOnceWith(1013, expect.any(String));
+    expect(await counted(RATE_CLOSES)).toBe(`${RATE_CLOSES} 1`);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      { boardId: 'board-1', closeCode: 1013 },
+      'WebSocket connection closed: more messages than the budget',
+    );
+    warn.mockRestore();
+  });
+
+  it('counts messages before the admission, and handles those within the budget before it closes', async () => {
+    let load!: () => void;
+    const { client, joined } = await connect(new Promise<void>((resolve) => (load = resolve)));
+
+    for (let i = 0; i < 11; i += 1) client.emit('message', updateMessage(`k${i}`));
+    await flush();
+    expect(client.close).not.toHaveBeenCalled();
+    load();
+    await flush();
+
+    expect([...joined.doc.getMap('elements').keys()]).toHaveLength(10);
+    expect(client.close).toHaveBeenCalledExactlyOnceWith(1013, expect.any(String));
+  });
 });

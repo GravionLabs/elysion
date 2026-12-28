@@ -58,7 +58,12 @@ describe('ConnectionWatcher', () => {
     )?.[1];
 
   function start(pingIntervalMs = INTERVAL_MS): void {
-    const options = { pingIntervalMs, maxBufferedBytes: 0 };
+    const options = {
+      pingIntervalMs,
+      maxBufferedBytes: 0,
+      presenceMessagesPerSecond: 0,
+      documentMessagesPerSecond: 0,
+    };
     watcher = new ConnectionWatcher(metrics, options, new ClientSender(metrics, options));
     watcher.onModuleInit();
   }
@@ -292,6 +297,19 @@ describe('connectionOptionsFromEnv', () => {
 
     expect(connectionOptionsFromEnv().maxBufferedBytes).toBe(expected);
   });
+
+  it.each([
+    ['WS_PRESENCE_MESSAGES_PER_SECOND', 'presenceMessagesPerSecond', 100],
+    ['WS_DOCUMENT_MESSAGES_PER_SECOND', 'documentMessagesPerSecond', 300],
+  ] as const)('reads %s, and takes %s as %d when it is not set', (name, option, byDefault) => {
+    const read = (value: string | undefined) => {
+      vi.stubEnv(name, value);
+      return connectionOptionsFromEnv()[option];
+    };
+
+    expect([undefined, '', 'many', '-1'].map(read)).toEqual(Array(4).fill(byDefault));
+    expect(['0', ' 25 ', '0.5'].map(read)).toEqual([0, 25, 0.5]);
+  });
 });
 
 describe('ConnectionWatcher with a real socket', () => {
@@ -299,7 +317,12 @@ describe('ConnectionWatcher with a real socket', () => {
     const message = Buffer.alloc(16 * 1024 * 1024);
     const watcher = new ConnectionWatcher(
       new ConnectionMetrics(),
-      { pingIntervalMs: 500, maxBufferedBytes: 0 },
+      {
+        pingIntervalMs: 500,
+        maxBufferedBytes: 0,
+        presenceMessagesPerSecond: 0,
+        documentMessagesPerSecond: 0,
+      },
       new ClientSender(),
     );
     const server = new WebSocketServer({ port: 0 });

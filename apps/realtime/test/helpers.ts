@@ -14,7 +14,9 @@ import { AppModule } from '../src/app.module.js';
 import {
   CONNECTION_OPTIONS,
   type ConnectionOptions,
+  DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
   DEFAULT_MAX_BUFFERED_BYTES,
+  DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
 } from '../src/yjs/connection-options.js';
 import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { MembershipSource } from '../src/membership/membership-source.js';
@@ -126,7 +128,7 @@ export async function startInstance(
   membership?: { source: MembershipSource; intervalMs: number },
   /** Where the bytes of a version come from for a restore (ADR 0032). */
   snapshots: SnapshotSource = new InMemorySnapshotSource(),
-  /** The pings are off unless a test turns them on; the limit of waiting output is the default one. */
+  /** The pings are off unless a test turns them on; the limits of a connection are the default ones. */
   connections: Partial<ConnectionOptions> = {},
 ): Promise<{ app: INestApplication; url: string }> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
@@ -139,7 +141,13 @@ export async function startInstance(
     .overrideProvider(MembershipSource)
     .useValue(membership?.source ?? { rolesOf: () => Promise.reject(new Error('not used')) })
     .overrideProvider(CONNECTION_OPTIONS)
-    .useValue({ pingIntervalMs: 0, maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES, ...connections })
+    .useValue({
+      pingIntervalMs: 0,
+      maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES,
+      presenceMessagesPerSecond: DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+      documentMessagesPerSecond: DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+      ...connections,
+    })
     .overrideProvider(MEMBERSHIP_OPTIONS)
     .useValue({ intervalMs: membership?.intervalMs ?? 0 })
     .overrideProvider(PERSISTENCE_OPTIONS)
