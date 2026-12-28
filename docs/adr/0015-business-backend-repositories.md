@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-05
+- Amended: 2026-12-28 by #1184: unit tests cover the rules and a few host tests the flow, see [Amendment](#amendment-2026-12-28-where-behavior-is-tested)
 - Issues: #461, #462, #463 (Feature #460); implemented in #468
 - Builds on: [ADR 0003](0003-net10-business-backend.md), [ADR 0011](0011-board-document-persistence.md), [ADR 0012](0012-minimal-apis-in-the-business-backend.md)
 
@@ -102,7 +103,7 @@ authorization queries (#117) would otherwise be repeated in every handler.
   "newest first" query orders by `DateTimeOffset`, which SQLite cannot, so its test needs a converter in the test
   model or a Postgres test.
 - Handlers become easy to unit-test with a substitute repository, but the existing
-  `WebApplicationFactory` tests stay the main safety net; they are unchanged by this refactoring (#468).
+  `WebApplicationFactory` tests stay the main safety net; they are unchanged by this refactoring (#468). _Amended 2026-12-28: see the [Amendment](#amendment-2026-12-28-where-behavior-is-tested)._
 
 ## Implementation note
 
@@ -117,3 +118,28 @@ recover from the failed insert.
 
 Accepted by the product owner on 2026-10-05: **option B, hand-written repositories**, as recommended above. #468 implements
 it; Ardalis.Specification is revisited under the conditions in point 5.
+
+## Amendment (2026-12-28): where behavior is tested
+
+The `WebApplicationFactory` tests are no longer meant to cover every case (#1184). Many of them checked a plain rule that only a
+request could reach, which made the suite slow.
+
+- **Unit tests cover the rules.** A rule is decided by a type that takes and returns values (the request, the numbers read, the time)
+  and refers to no `HttpContext`, `IResult` or `ElysionDbContext`: `InvitationRules`, `AccessTokenRules` and `VotingRules`, beside
+  the services of their area. Their tests cover every limit, several errors at once, defaults, trimming and refusals.
+- **A few host tests cover the flow**: per flow at least one success and one refusal, which show that route, authorization, storage
+  and answer work together, and which check comes first. A new case of a rule gets a unit test, not a host test.
+- Other endpoints still hold their rules; they move the same way when somebody changes them.
+
+**What only a real Postgres could show.** No test runs on Postgres; the hosts use the EF in-memory provider, the repository and model
+tests SQLite. Not shown by either:
+
+- the **unique key for one open voting per board**: the partial index (`"Status" = 0`) under two starts that race, and that the loser
+  gets the `409`;
+- the **lease of a webhook delivery**: that of two instances only one takes a row (`LeaseToken` as a concurrency token under real
+  concurrent transactions);
+- the **migrations**: that they apply to an empty and to an existing database and give the schema the model expects;
+- the other concurrency rules under real parallel transactions (`Invitation.Uses` and `SignUps`, the version of a board document,
+  `UnusedSince` of a file);
+- what depends on the SQL Postgres runs: ordering and precision of `DateTimeOffset` (microseconds), `text[]` columns, filtered
+  indexes and case-insensitive search.

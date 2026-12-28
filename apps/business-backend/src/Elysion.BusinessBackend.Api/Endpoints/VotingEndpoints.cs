@@ -61,27 +61,14 @@ public static class VotingEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        var errors = new Dictionary<string, string[]>();
-        var name = (request?.Name ?? "").Trim();
-        if (name.Length > VotingSession.MaxNameLength)
-        {
-            errors["name"] = [$"The name can have up to {VotingSession.MaxNameLength} characters."];
-        }
-
-        if (request?.VotesPerPerson is not (>= 1 and <= VotingSession.MaxVotesPerPerson))
-        {
-            errors["votesPerPerson"] =
-                [$"The votes per person must be a whole number from 1 to {VotingSession.MaxVotesPerPerson}."];
-        }
-
-        if (errors.Count > 0)
+        if (!VotingRules.TryRead(request, out var asked, out var errors))
         {
             return TypedResults.ValidationProblem(errors);
         }
 
         if (await votings.HasOpenAsync(id, cancellationToken))
         {
-            return AlreadyOpen();
+            return Conflict(VotingRules.AlreadyOpen);
         }
 
         var now = time.GetUtcNow();
@@ -89,10 +76,10 @@ public static class VotingEndpoints
         {
             Id = Guid.NewGuid(),
             BoardId = id,
-            Name = name.Length == 0 ? VotingSession.DefaultName : name,
-            VotesPerPerson = request!.VotesPerPerson!.Value,
+            Name = asked.Name,
+            VotesPerPerson = asked.VotesPerPerson,
             Status = VotingStatus.Open,
-            Named = request.Named == true,
+            Named = asked.Named,
             StartedBySubject = user.Subject,
             StartedByName = user.DisplayName,
             StartedAt = Truncate(now),
@@ -105,7 +92,7 @@ public static class VotingEndpoints
         catch (DbUpdateException)
         {
             // Two starts raced: the unique index of open votings let only one through.
-            return AlreadyOpen();
+            return Conflict(VotingRules.AlreadyOpen);
         }
 
         await notifier.NotifyAsync(id, VotingEvents.Start, VotingViews.Broadcast(session), cancellationToken);
@@ -122,14 +109,9 @@ public static class VotingEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        var elementId = request?.ElementId?.Trim() ?? "";
-        if (elementId.Length is 0 or > VotingSession.MaxElementIdLength)
+        if (!VotingRules.TryReadElement(request, out var elementId, out var errors))
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["elementId"] =
-                    [$"The element id must be between 1 and {VotingSession.MaxElementIdLength} characters."],
-            });
+            return TypedResults.ValidationProblem(errors);
         }
 
         var session = await votings.FindAsync(id, votingId, cancellationToken);
@@ -138,17 +120,9 @@ public static class VotingEndpoints
             return TypedResults.NotFound();
         }
 
-        if (session.Status != VotingStatus.Open)
+        if (VotingRules.RefuseVote(session, user.Id) is { } refusal)
         {
-            return Closed();
-        }
-
-        if (session.Votes.Count(v => v.UserId == user.Id) >= session.VotesPerPerson)
-        {
-            return TypedResults.Problem(
-                $"You have placed all {session.VotesPerPerson} of your votes. Take one back to vote elsewhere.",
-                statusCode: StatusCodes.Status409Conflict,
-                title: "No votes left");
+            return Conflict(refusal);
         }
 
         var vote = new Vote
@@ -184,9 +158,9 @@ public static class VotingEndpoints
             return TypedResults.NotFound();
         }
 
-        if (session.Status != VotingStatus.Open)
+        if (VotingRules.RefuseChange(session) is { } refusal)
         {
-            return Closed();
+            return Conflict(refusal);
         }
 
         var mine = session.Votes.Where(v => v.UserId == user.Id && v.ElementId == elementId)
@@ -247,15 +221,8 @@ public static class VotingEndpoints
         return TypedResults.NoContent();
     }
 
-    private static ProblemHttpResult AlreadyOpen() =>
-        TypedResults.Problem("A voting is already open on this board. Close it before starting another.",
-            statusCode: StatusCodes.Status409Conflict,
-            title: "Voting already open");
-
-    private static ProblemHttpResult Closed() =>
-        TypedResults.Problem("This voting is closed.",
-            statusCode: StatusCodes.Status409Conflict,
-            title: "Voting closed");
+    private static ProblemHttpResult Conflict(VotingRefusal refusal) =>
+        TypedResults.Problem(refusal.Detail, statusCode: StatusCodes.Status409Conflict, title: refusal.Title);
 
     // Postgres keeps microseconds; the response to a change must show what a later read shows.
     private static DateTimeOffset Truncate(DateTimeOffset value) => new(value.Ticks - value.Ticks % 10, value.Offset);
