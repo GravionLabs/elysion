@@ -29,6 +29,9 @@ public interface IFileStore
     /// <summary>The keys of the objects whose key starts with <paramref name="prefix"/>.</summary>
     Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken);
 
+    /// <summary>The same objects with the time each was last written, for a cleanup that spares the young ones.</summary>
+    Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken);
+
     /// <summary>Removes one object; no error when there is none.</summary>
     Task DeleteAsync(string key, CancellationToken cancellationToken);
 
@@ -37,6 +40,9 @@ public interface IFileStore
     /// <summary>Copies every object under <paramref name="sourcePrefix"/> to the same name under <paramref name="targetPrefix"/>.</summary>
     Task CopyPrefixAsync(string sourcePrefix, string targetPrefix, CancellationToken cancellationToken);
 }
+
+/// <summary>An object of a list: its key and when it was last written, <c>null</c> when the store does not say.</summary>
+public sealed record StoredObject(string Key, DateTimeOffset? LastModified);
 
 /// <summary>An object being read: its bytes as a stream, and what the store knows about it.</summary>
 public sealed class StoredFile(Stream content, string contentType, long length, string? etag) : IAsyncDisposable

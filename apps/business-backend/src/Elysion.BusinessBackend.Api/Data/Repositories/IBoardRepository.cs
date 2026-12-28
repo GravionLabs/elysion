@@ -33,6 +33,9 @@ public interface IBoardRepository
     /// <summary>Whether a board with this id exists.</summary>
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>The ids of all boards: what the cleanup of the object store compares its keys with.</summary>
+    Task<IReadOnlySet<Guid>> AllIdsAsync(CancellationToken cancellationToken);
+
     /// <summary>One board, or null, tracked: a change to it is saved by the next commit.</summary>
     Task<Board?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);
 

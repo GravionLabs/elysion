@@ -119,6 +119,9 @@ public sealed class BoardRepository(ElysionDbContext db) : IBoardRepository
         return await db.Boards.AnyAsync(board => board.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlySet<Guid>> AllIdsAsync(CancellationToken cancellationToken) =>
+        await db.Boards.AsNoTracking().Select(board => board.Id).ToHashSetAsync(cancellationToken);
+
     public async Task<Board?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken)
     {
         Guard.Against.Default(id);

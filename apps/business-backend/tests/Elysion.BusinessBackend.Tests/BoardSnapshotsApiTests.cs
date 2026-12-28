@@ -907,6 +907,9 @@ public class BoardSnapshotsApiTests
         public Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([]);
 
+        public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StoredObject>>([]);
+
         public Task DeleteAsync(string key, CancellationToken cancellationToken) => Task.CompletedTask;
         public Task DeletePrefixAsync(string prefix, CancellationToken cancellationToken) => Task.CompletedTask;
 

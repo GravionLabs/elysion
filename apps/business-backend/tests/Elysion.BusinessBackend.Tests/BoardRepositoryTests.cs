@@ -119,6 +119,19 @@ public class BoardRepositoryTests
     }
 
     [Test]
+    public async Task The_ids_of_all_boards_include_those_without_an_owner()
+    {
+        var ada = NewUser("ada");
+        var owned = Board.Create(Guid.CreateVersion7(), "owned", Now, ada.Id);
+        var ownerless = NewBoard("ownerless");
+        await SeedAsync(ada, owned, ownerless);
+        await using var db = _database.NewContext();
+
+        (await new BoardRepository(db).AllIdsAsync(CancellationToken.None))
+            .ShouldBe([owned.Id, ownerless.Id], ignoreOrder: true);
+    }
+
+    [Test]
     public async Task A_board_from_FindAsync_is_not_tracked_so_changing_it_saves_nothing()
     {
         var board = NewBoard("Retro");

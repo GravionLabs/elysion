@@ -101,6 +101,9 @@ public sealed class FileWorkStore(
     public Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
         inner.ListAsync(prefix, cancellationToken);
 
+    public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken) =>
+        inner.ListObjectsAsync(prefix, cancellationToken);
+
     public async Task DeleteAsync(string key, CancellationToken cancellationToken)
     {
         if (beforeDelete is not null)
