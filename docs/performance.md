@@ -109,6 +109,10 @@ To see why a save failed, read the report's sections **Failed saves** (time, boa
 largest of each replica), **Slow propagation samples** (above `slowMs` of the scenario, default 1 s, with their times) and **Business backend:
 document save requests** (count and durations by status), and match them by time.
 
+The section **Limits on connections** says how many connections the limits closed (`silent`, `slow`, `rate`) and how many presence messages
+were dropped, over the run and all replicas. A run fails when one of these numbers is above 0, because the load clients behave; with an older
+realtime image the section says "not available" and does not fail the run.
+
 The short `smoke` scenario also runs weekly in CI (`.github/workflows/load.yml`) on a hosted runner, which is slower than the machine above:
 its threshold (`maxP95Ms` in `apps/load/scenarios/smoke.json`, 500 ms) is far above what it measures here (4 ms), so that it fires for a
 regression and not for a slow runner. The runs of this page are the reports in `apps/load/reports/` of the day they were made.

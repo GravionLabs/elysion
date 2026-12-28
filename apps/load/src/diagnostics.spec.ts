@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   type Diagnostics,
   type Lag,
+  type LimitCounts,
   type SaveRequests,
   addLagSample,
+  addLimitGrowth,
   addSaveRequestGrowth,
   failureReason,
+  limitHits,
+  parseLimits,
   parseSaveFailures,
   parseSaveRequests,
   renderDiagnostics,
@@ -112,32 +116,113 @@ describe('business backend save requests', () => {
   });
 });
 
-describe('renderDiagnostics', () => {
-  const empty: Diagnostics = {
-    failures: [],
-    unreadLogs: [],
-    countedFailures: 0,
-    replicas: ['r1'],
-    lag: new Map(),
-    slow: [],
-    slowMs: 1000,
-    saveRequests: null,
+const emptyDiagnostics: Diagnostics = {
+  failures: [],
+  unreadLogs: [],
+  countedFailures: 0,
+  replicas: ['r1'],
+  lag: new Map(),
+  slow: [],
+  slowMs: 1000,
+  saveRequests: null,
+  limits: null,
+};
+
+const limitMetrics = (silent: number, slow: number, rate: number, dropped: number) =>
+  [
+    '# HELP elysion_realtime_connections_closed_total x',
+    '# TYPE elysion_realtime_connections_closed_total counter',
+    `elysion_realtime_connections_closed_total{reason="silent"} ${silent}`,
+    `elysion_realtime_connections_closed_total{reason="slow"} ${slow}`,
+    `elysion_realtime_connections_closed_total{reason="rate"} ${rate}`,
+    `elysion_realtime_presence_messages_dropped_total ${dropped}`,
+  ].join('\n');
+
+describe('limits on connections', () => {
+  const grow = (pairs: [string | null, string][]): LimitCounts => {
+    const total: LimitCounts = { closed: new Map(), presenceDropped: 0 };
+    for (const [before, after] of pairs)
+      addLimitGrowth(total, before === null ? undefined : parseLimits(before), parseLimits(after)!);
+    return total;
   };
 
+  it('reads the closed connections by reason and the dropped presence messages', () => {
+    expect(parseLimits(limitMetrics(1, 2, 3, 4))).toEqual({
+      closed: new Map([
+        ['silent', 1],
+        ['slow', 2],
+        ['rate', 3],
+      ]),
+      presenceDropped: 4,
+    });
+  });
+
+  it('has nothing for a service without the counters', () => {
+    expect(parseLimits('elysion_realtime_websocket_connections 3\n')).toBeNull();
+    expect(parseLimits('')).toBeNull();
+    expect(limitHits(null)).toEqual([]);
+  });
+
+  it('adds the growth of all replicas, and what a restarted one has since', () => {
+    const total = grow([
+      [limitMetrics(5, 1, 0, 10), limitMetrics(7, 1, 0, 12)],
+      [limitMetrics(5, 4, 0, 10), limitMetrics(1, 0, 0, 3)],
+      [null, limitMetrics(0, 0, 1, 0)],
+    ]);
+
+    expect(total).toEqual({
+      closed: new Map([
+        ['silent', 3],
+        ['slow', 0],
+        ['rate', 1],
+      ]),
+      presenceDropped: 5,
+    });
+  });
+
+  it('names what is above 0, and nothing when the limits did nothing', () => {
+    const before = limitMetrics(2, 2, 2, 2);
+
+    expect(limitHits(grow([[before, before]]))).toEqual([]);
+    expect(limitHits(grow([[before, limitMetrics(3, 2, 4, 9)]]))).toEqual([
+      'connections closed: silent (1)',
+      'connections closed: rate (2)',
+      'presence messages dropped (7)',
+    ]);
+  });
+
+  it('renders the section, or says that it is not available', () => {
+    const report = renderDiagnostics({
+      ...emptyDiagnostics,
+      limits: parseLimits(limitMetrics(1, 0, 0, 4)),
+    });
+
+    expect(report).toContain('## Limits on connections');
+    expect(report).toContain('| connections closed: silent | 1 |');
+    expect(report).toContain('| connections closed: slow | 0 |');
+    expect(report).toContain('| connections closed: rate | 0 |');
+    expect(report).toContain('| presence messages dropped | 4 |');
+    expect(renderDiagnostics(emptyDiagnostics)).toContain('Not available');
+  });
+});
+
+describe('renderDiagnostics', () => {
   it('says what is not there', () => {
-    const report = renderDiagnostics(empty);
+    const report = renderDiagnostics(emptyDiagnostics);
 
     expect(report).toContain('No failed save in the log lines.');
     expect(report).toContain('| r1 | n/a | n/a |');
     expect(report).toContain('0 sample(s) above 1000 ms.');
     expect(report).toContain('could not be read');
-    expect(renderDiagnostics({ ...empty, saveRequests: new Map() })).toContain('show no `PUT');
+    expect(renderDiagnostics({ ...emptyDiagnostics, saveRequests: new Map() })).toContain(
+      'show no `PUT',
+    );
   });
 
   it('lists failures, lag, slow samples and save durations', () => {
     const at = Date.parse('2026-01-01T10:00:09.500Z');
     const report = renderDiagnostics({
-      ...empty,
+      ...emptyDiagnostics,
       failures: [{ at: 'T2', replica: 'r1', boardId: 'b1', reason: 'timeout' }],
       unreadLogs: ['r2'],
       countedFailures: 2,
@@ -162,7 +247,7 @@ describe('renderDiagnostics', () => {
       ms: 1001 + i,
       boardId: 'b',
     }));
-    const report = renderDiagnostics({ ...empty, slow });
+    const report = renderDiagnostics({ ...emptyDiagnostics, slow });
 
     expect(report).toContain('150 sample(s) above 1000 ms; the 100 slowest:');
     expect(report).not.toContain('| 1050 ms |');

@@ -6,10 +6,14 @@ import { LoadClient, readDocument } from './client.js';
 import {
   type Diagnostics,
   type Lag,
+  type LimitCounts,
   type SaveRequests,
   type SlowSample,
   addLagSample,
+  addLimitGrowth,
   addSaveRequestGrowth,
+  limitHits,
+  parseLimits,
   parseSaveFailures,
   parseSaveRequests,
   renderDiagnostics,
@@ -228,6 +232,12 @@ async function main(): Promise<number> {
   const requireNoLoss = scenario.requireNoLoss ?? true;
   const p95 = latency.percentile(0.95);
   const grown = growth(before, after);
+  let limits: LimitCounts | null = null;
+  for (const [name, now] of after) {
+    if (!now.limits) continue;
+    limits ??= { closed: new Map(), presenceDropped: 0 };
+    addLimitGrowth(limits, before.get(name)?.limits, now.limits);
+  }
   let saveRequests: Map<string, SaveRequests> | null = null;
   for (const [name, now] of backendAfter) {
     saveRequests ??= new Map();
@@ -250,6 +260,7 @@ async function main(): Promise<number> {
       slow,
       slowMs,
       saveRequests,
+      limits,
     },
     valkeyCommands: valkeyAfter - valkeyBefore,
     seconds: (Date.now() - runStarted) / 1000,
@@ -277,6 +288,11 @@ async function main(): Promise<number> {
     );
     failed = true;
   }
+  const hits = limitHits(limits);
+  if (hits.length > 0) {
+    console.error(`FAILED: a limit hit a client of the run: ${hits.join(', ')}`);
+    failed = true;
+  }
   return failed ? 1 : 0;
 }
 
@@ -295,9 +311,17 @@ interface Scrape {
   bytesCount: number;
 }
 
+/** One reading of a replica; the limit counters are apart, `growth` does not sum them. */
+interface ReplicaScrape extends Scrape {
+  limits: LimitCounts | null;
+}
+
 /** The counters of every realtime container by name; a container that is down has nothing to scrape. */
-async function scrape(names: string[], lag?: Map<string, Lag>): Promise<Map<string, Scrape>> {
-  const result = new Map<string, Scrape>();
+async function scrape(
+  names: string[],
+  lag?: Map<string, Lag>,
+): Promise<Map<string, ReplicaScrape>> {
+  const result = new Map<string, ReplicaScrape>();
   for (const name of names) {
     try {
       const text = await realtimeMetrics(name);
@@ -311,6 +335,7 @@ async function scrape(names: string[], lag?: Map<string, Lag>): Promise<Map<stri
         refused: metricValue(text, 'elysion_realtime_document_updates_refused_total'),
         bytesSum: metricValue(text, 'elysion_realtime_document_size_bytes_sum'),
         bytesCount: metricValue(text, 'elysion_realtime_document_size_bytes_count'),
+        limits: parseLimits(text),
       });
     } catch {
       // A replica that is down has nothing to scrape.

@@ -1,6 +1,7 @@
 /**
- * What the report says about why saves failed and what happened around them (#1089): the parsing of the realtime
- * service's log lines and of the metrics, and the sections made of it. No I/O, `run.ts` reads the containers.
+ * What the report says about why saves failed and what happened around them (#1089), and about what the limits on
+ * connections did (#1205): the parsing of the realtime service's log lines and of the metrics, and the sections made of
+ * it. No I/O, `run.ts` reads the containers.
  */
 
 export interface SaveFailure {
@@ -156,6 +157,72 @@ function bucketBound(requests: SaveRequests, fraction: number): string {
   return `≤ ${bounds[index] * 1000} ms`;
 }
 
+/** What the limits on connections of the realtime service did. */
+export interface LimitCounts {
+  /** Connections closed by a limit, by reason (`silent`, `slow`, `rate`). */
+  closed: Map<string, number>;
+  presenceDropped: number;
+}
+
+const CLOSED_METRIC = /^elysion_realtime_connections_closed_total\{(.*)\} (\S+)/;
+const DROPPED_METRIC = /^elysion_realtime_presence_messages_dropped_total(?:\{.*\})? (\S+)/;
+
+/** The limit counters of a realtime replica's `/metrics`; `null` when it has none (an older image). */
+export function parseLimits(metrics: string): LimitCounts | null {
+  const limits: LimitCounts = { closed: new Map(), presenceDropped: 0 };
+  let found = false;
+  for (const line of metrics.split('\n')) {
+    const closed = CLOSED_METRIC.exec(line);
+    const dropped = DROPPED_METRIC.exec(line);
+    if (closed) {
+      const reason = [...closed[1].matchAll(LABEL)].find((label) => label[1] === 'reason')?.[2];
+      if (reason === undefined) continue;
+      limits.closed.set(reason, (limits.closed.get(reason) ?? 0) + Number(closed[2]));
+    } else if (dropped) limits.presenceDropped += Number(dropped[1]);
+    else continue;
+    found = true;
+  }
+  return found ? limits : null;
+}
+
+/**
+ * Adds to `total` what one replica's limit counters grew by between two readings; a counter that is below its earlier
+ * value was restarted from 0, so its growth is what it has now.
+ */
+export function addLimitGrowth(
+  total: LimitCounts,
+  before: LimitCounts | null | undefined,
+  after: LimitCounts,
+): void {
+  const grown = (was: number, now: number) => (was <= now ? now - was : now);
+  for (const [reason, now] of after.closed)
+    total.closed.set(
+      reason,
+      (total.closed.get(reason) ?? 0) + grown(before?.closed.get(reason) ?? 0, now),
+    );
+  total.presenceDropped += grown(before?.presenceDropped ?? 0, after.presenceDropped);
+}
+
+/** Each reason with its number, the three known ones first, then the dropped presence messages. */
+function limitNumbers(limits: LimitCounts): [string, number][] {
+  const reasons = new Set(['silent', 'slow', 'rate', ...limits.closed.keys()]);
+  return [
+    ...[...reasons].map((reason): [string, number] => [
+      `connections closed: ${reason}`,
+      limits.closed.get(reason) ?? 0,
+    ]),
+    ['presence messages dropped', limits.presenceDropped],
+  ];
+}
+
+/** What fails the run: the numbers above 0, named; nothing when the counters are not available. */
+export function limitHits(limits: LimitCounts | null): string[] {
+  if (limits === null) return [];
+  return limitNumbers(limits)
+    .filter(([, count]) => count > 0)
+    .map(([what, count]) => `${what} (${count})`);
+}
+
 export interface Diagnostics {
   failures: SaveFailure[];
   /** Replicas whose log could not be read: their failures are not in the list. */
@@ -168,6 +235,8 @@ export interface Diagnostics {
   slowMs: number;
   /** `null` when the metrics of the business backend could not be read. */
   saveRequests: Map<string, SaveRequests> | null;
+  /** `null` when no replica has the limit counters. */
+  limits: LimitCounts | null;
 }
 
 /** How many of the slow samples the report lists. */
@@ -255,7 +324,26 @@ ${table(['Status', 'Requests', 'Mean', 'p95', 'Slowest'], rows)}
 `;
 }
 
-/** The sections of the report about failed saves and what happened around them. */
+function renderLimits(d: Diagnostics): string {
+  const head = '## Limits on connections';
+  if (d.limits === null)
+    return `${head}\n\nNot available: no realtime replica gave the counters of the limits.\n`;
+  const rows = limitNumbers(d.limits).map(([what, count]) => [what, `${count}`]);
+  return `${head}
+
+What the limits did in the run, over all replicas. A number above 0 fails the run.
+
+${table(['What', 'Count'], rows)}
+`;
+}
+
+/** The sections of the report about failed saves, what happened around them and the limits on connections. */
 export function renderDiagnostics(d: Diagnostics): string {
-  return [renderFailures(d), renderLag(d), renderSlow(d), renderSaveRequests(d)].join('\n');
+  return [
+    renderFailures(d),
+    renderLag(d),
+    renderSlow(d),
+    renderSaveRequests(d),
+    renderLimits(d),
+  ].join('\n');
 }
