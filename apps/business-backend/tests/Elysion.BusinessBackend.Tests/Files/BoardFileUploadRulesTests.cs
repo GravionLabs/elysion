@@ -33,9 +33,10 @@ public class BoardFileUploadRulesTests
     [TestCase("space space space")]
     [TestCase("a123456789b123456789c123456789d123456789e123456789f123456789g1234")]
     public void A_file_id_that_is_not_an_id_is_invalid(string fileId) =>
-        CheckRequest(fileId, "text/html", Limit + 1).ShouldBe(new UploadRefusal(UploadProblem.Invalid,
-            "The file id must be 8 to 64 letters, digits, '-' or '_'.",
-            "fileId"));
+        CheckRequest(fileId, "text/html", Limit + 1)
+            .ShouldBe(new UploadRefusal(UploadProblem.Invalid,
+                "The file id must be 8 to 64 letters, digits, '-' or '_'.",
+                "fileId"));
 
     [TestCase(null)]
     [TestCase("")]
@@ -78,8 +79,9 @@ public class BoardFileUploadRulesTests
     public void A_board_stores_up_to_five_times_the_limit()
     {
         BoardFileUploadRules.CheckStored(14, 3).ShouldBeNull();
-        BoardFileUploadRules.CheckStored(15, 3).ShouldBe(new UploadRefusal(UploadProblem.BoardFull,
-            "A board stores at most 15 files, used and unused together."));
+        BoardFileUploadRules.CheckStored(15, 3)
+            .ShouldBe(new UploadRefusal(UploadProblem.BoardFull,
+                "A board stores at most 15 files, used and unused together."));
     }
 
     [Test]
