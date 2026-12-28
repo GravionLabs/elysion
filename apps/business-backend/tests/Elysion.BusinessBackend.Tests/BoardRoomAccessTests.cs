@@ -148,6 +148,67 @@ public class BoardRoomAccessTests
     }
 
     [Test]
+    public async Task The_roles_of_several_people_follow_the_same_rules_as_the_role_of_one()
+    {
+        var roomOwner = NewUser("room-owner");
+        var both = NewUser("both");
+        var viaGroups = NewUser("via-groups");
+        var deactivated = NewUser("deactivated");
+        deactivated.DeactivatedAt = Now;
+        var room = Room.Create(Guid.CreateVersion7(), "Other", Now, roomOwner.Id);
+        var board = Board.Create(Guid.CreateVersion7(), "Retro", Now, _bea.Id);
+        board.RoomId = room.Id;
+        var low = Group.Create(Guid.CreateVersion7(), "Low", Now);
+        var high = Group.Create(Guid.CreateVersion7(), "High", Now);
+        await SeedAsync(roomOwner,
+            both,
+            viaGroups,
+            deactivated,
+            room,
+            board,
+            low,
+            high,
+            BoardMembership.Create(board.Id, both.Id, BoardRole.Viewer, Now),
+            RoomMembership.Create(room.Id, both.Id, BoardRole.Editor, Now),
+            RoomMembership.Create(room.Id, viaGroups.Id, BoardRole.Viewer, Now),
+            RoomGroupMembership.Create(room.Id, low.Id, BoardRole.Viewer, Now),
+            RoomGroupMembership.Create(room.Id, high.Id, BoardRole.Editor, Now),
+            GroupMembership.Create(low.Id, viaGroups.Id, Now),
+            GroupMembership.Create(high.Id, viaGroups.Id, Now),
+            BoardMembership.Create(board.Id, deactivated.Id, BoardRole.Owner, Now),
+            RoomMembership.Create(_room.Id, _ada.Id, BoardRole.Owner, Now)); // another room gives nothing here
+        await using var db = _database.NewContext();
+
+        var roles = await new BoardRepository(db).GetRolesBySubjectAsync(board.Id,
+            ["bea", "room-owner", "both", "via-groups", "deactivated", "ada", "nobody"],
+            CancellationToken.None);
+
+        roles.ShouldBe(new Dictionary<string, BoardRole>
+            {
+                ["bea"] = BoardRole.Owner,
+                ["room-owner"] = BoardRole.Owner,
+                ["both"] = BoardRole.Editor,
+                ["via-groups"] = BoardRole.Editor
+            },
+            ignoreOrder: true);
+    }
+
+    [Test]
+    public async Task The_roles_of_several_people_on_a_board_without_a_room_are_the_boards_own()
+    {
+        var board = Board.Create(Guid.CreateVersion7(), "Alone", Now, _bea.Id);
+        await SeedAsync(board, BoardMembership.Create(board.Id, _ada.Id, BoardRole.Viewer, Now));
+        await using var db = _database.NewContext();
+        var repository = new BoardRepository(db);
+
+        (await repository.GetRolesBySubjectAsync(board.Id, ["ada", "bea"], CancellationToken.None)).ShouldBe(
+            new Dictionary<string, BoardRole> { ["ada"] = BoardRole.Viewer, ["bea"] = BoardRole.Owner },
+            ignoreOrder: true);
+        (await repository.GetRolesBySubjectAsync(Guid.CreateVersion7(), ["ada", "bea"], CancellationToken.None))
+            .ShouldBeEmpty();
+    }
+
+    [Test]
     public async Task A_board_is_listed_once_when_the_user_has_several_ways_to_it()
     {
         await AddRoomMembershipAsync(_ada, BoardRole.Viewer);

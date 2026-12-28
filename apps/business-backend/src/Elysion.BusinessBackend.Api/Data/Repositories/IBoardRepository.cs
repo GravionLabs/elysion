@@ -24,6 +24,14 @@ public interface IBoardRepository
     /// </summary>
     Task<BoardRole?> GetRoleAsync(Guid boardId, Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The roles on a board of the people with these identity-provider subjects, by the rules of <see cref="GetRoleAsync"/>, in a
+    /// fixed number of queries. A subject that is not in the answer has none: no role, unknown, deactivated (#668), or no such board.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, BoardRole>> GetRolesBySubjectAsync(Guid boardId,
+        IReadOnlyCollection<string> subjects,
+        CancellationToken cancellationToken);
+
     /// <summary>One board, or null. A copy that is not tracked: changes to it are not saved.</summary>
     Task<Board?> FindAsync(Guid id, CancellationToken cancellationToken);
 
@@ -32,6 +40,9 @@ public interface IBoardRepository
 
     /// <summary>Whether a board with this id exists.</summary>
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>The ids of all boards: what the cleanup of the object store compares its keys with.</summary>
+    Task<IReadOnlySet<Guid>> AllIdsAsync(CancellationToken cancellationToken);
 
     /// <summary>One board, or null, tracked: a change to it is saved by the next commit.</summary>
     Task<Board?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken);

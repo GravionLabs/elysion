@@ -62,6 +62,12 @@ public class S3FileStoreTests
         (await _store.ExistsAsync(_prefix + "a", CancellationToken.None)).ShouldBeTrue();
         (await _store.ExistsAsync(_prefix + "zzz", CancellationToken.None)).ShouldBeFalse();
         (await _store.CountAsync(_prefix, CancellationToken.None)).ShouldBe(2);
+        foreach (var listed in await _store.ListObjectsAsync(_prefix, CancellationToken.None))
+        {
+            // The real store names the time of a write; the tolerance is for its clock.
+            listed.LastModified.ShouldNotBeNull().ShouldBe(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(5));
+        }
+
         await using (var file = await _store.GetAsync(_prefix + "a", CancellationToken.None))
         {
             file.ShouldNotBeNull();

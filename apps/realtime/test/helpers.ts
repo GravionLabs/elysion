@@ -112,7 +112,7 @@ export async function startInstance(
     .overrideProvider(LOG_STREAM)
     .useValue(logStream)
     .overrideProvider(MembershipSource)
-    .useValue(membership?.source ?? { roleOf: () => Promise.reject(new Error('not used')) })
+    .useValue(membership?.source ?? { rolesOf: () => Promise.reject(new Error('not used')) })
     .overrideProvider(MEMBERSHIP_OPTIONS)
     .useValue({ intervalMs: membership?.intervalMs ?? 0 })
     .overrideProvider(PERSISTENCE_OPTIONS)

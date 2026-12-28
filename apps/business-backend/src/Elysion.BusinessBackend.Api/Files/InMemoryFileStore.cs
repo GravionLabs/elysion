@@ -3,9 +3,12 @@ using System.Collections.Concurrent;
 namespace Elysion.BusinessBackend.Api.Files;
 
 /// <summary>An <see cref="IFileStore"/> in memory, for the tests (the S3 one needs a running store).</summary>
-public sealed class InMemoryFileStore : IFileStore
+public sealed class InMemoryFileStore(TimeProvider? time = null) : IFileStore
 {
-    private readonly ConcurrentDictionary<string, (byte[] Bytes, string ContentType)> _objects = new();
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    private readonly ConcurrentDictionary<string, (byte[] Bytes, string ContentType, DateTimeOffset LastModified)>
+        _objects = new();
 
     public IReadOnlyCollection<string> Keys => _objects.Keys.ToList();
 
@@ -17,7 +20,7 @@ public sealed class InMemoryFileStore : IFileStore
     {
         using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer, cancellationToken);
-        _objects[key] = (buffer.ToArray(), contentType);
+        _objects[key] = (buffer.ToArray(), contentType, _time.GetUtcNow());
     }
 
     public Task<StoredFile?> GetAsync(string key, CancellationToken cancellationToken) =>
@@ -37,6 +40,12 @@ public sealed class InMemoryFileStore : IFileStore
     public Task<IReadOnlyList<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<string>>(
             _objects.Keys.Where(key => key.StartsWith(prefix, StringComparison.Ordinal)).Order().ToList());
+
+    public Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<StoredObject>>(
+            _objects.Where(pair => pair.Key.StartsWith(prefix, StringComparison.Ordinal))
+                .Select(pair => new StoredObject(pair.Key, pair.Value.LastModified))
+                .ToList());
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken)
     {
@@ -59,7 +68,7 @@ public sealed class InMemoryFileStore : IFileStore
         foreach (var (key, value) in _objects.Where(pair => pair.Key.StartsWith(sourcePrefix, StringComparison.Ordinal))
                      .ToList())
         {
-            _objects[targetPrefix + key[sourcePrefix.Length..]] = value;
+            _objects[targetPrefix + key[sourcePrefix.Length..]] = value with { LastModified = _time.GetUtcNow() };
         }
 
         return Task.CompletedTask;
