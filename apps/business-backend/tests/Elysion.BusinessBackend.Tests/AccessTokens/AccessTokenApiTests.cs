@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using Elysion.BusinessBackend.Api.AccessTokens;
 using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
@@ -138,52 +139,18 @@ public class AccessTokenApiTests
         first.Token.ShouldNotBe(second.Token);
     }
 
-    [TestCase(null, Description = "no name")]
-    [TestCase("   ", Description = "a blank name")]
-    public async Task A_token_needs_a_name(string? name)
-    {
-        var response = await Person("ada")
-            .PostAsync("/access-tokens",
-                Json(new { name, scopes = ReadScope, expiresInDays = 30 }));
-
-        await ShouldBeValidationProblem(response, "name");
-    }
-
     [Test]
-    public async Task A_name_over_a_hundred_characters_is_refused_and_one_of_a_hundred_is_kept()
+    public async Task A_wrong_request_names_every_field_and_makes_no_token()
     {
-        var response = await Person("ada").PostAsync("/access-tokens", Json(Body(name: new string('n', 101))));
-        await ShouldBeValidationProblem(response, "name");
+        var response = await Person("ada").PostAsync("/access-tokens", Json(Body(name: "", scopes: [], days: 0)));
 
-        (await CreateAsync(body: Body(name: new string('n', 100)))).Name.Length.ShouldBe(100);
-    }
-
-    [Test]
-    public async Task A_token_needs_at_least_one_known_scope()
-    {
-        var none = await Person("ada").PostAsync("/access-tokens", Json(Body(scopes: [])));
-        await ShouldBeValidationProblem(none, "scopes");
-
-        var unknown = await Person("ada").PostAsync("/access-tokens", Json(Body(scopes: ["boards:read", "admin"])));
-        await ShouldBeValidationProblem(unknown, "scopes");
-    }
-
-    [TestCase(null)]
-    [TestCase(0)]
-    [TestCase(366)]
-    [TestCase(-1)]
-    public async Task A_token_needs_an_expiry_of_at_most_a_year(int? days)
-    {
-        var response = await Person("ada").PostAsync("/access-tokens", Json(Body(days: days)));
-
-        await ShouldBeValidationProblem(response, "expiresInDays");
-    }
-
-    [Test]
-    public async Task A_token_of_one_day_and_one_of_a_year_are_made()
-    {
-        (await CreateAsync(body: Body(days: 1))).ExpiresAt.ShouldBe(Start.AddDays(1));
-        (await CreateAsync(body: Body(days: 365))).ExpiresAt.ShouldBe(Start.AddDays(365));
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("errors")
+            .EnumerateObject()
+            .Select(e => e.Name)
+            .ShouldBe(["name", "scopes", "expiresInDays"]);
+        (await InDb(db => db.AccessTokens.CountAsync())).ShouldBe(0);
     }
 
     [Test]
@@ -197,14 +164,30 @@ public class AccessTokenApiTests
     [Test]
     public async Task A_person_with_fifty_active_tokens_must_revoke_one_first()
     {
-        for (var i = 0; i < AccessToken.MaxActivePerOwner; i++)
+        await CreateAsync();
+        var ada = await InDb(db => db.Users.SingleAsync(u => u.Subject == "ada"));
+        using (var scope = _factory.Services.CreateScope())
         {
-            await CreateAsync();
+            var db = scope.ServiceProvider.GetRequiredService<ElysionDbContext>();
+            db.AddRange(Enumerable.Range(1, AccessToken.MaxActivePerOwner - 1)
+                .Select(i => AccessToken.Create(
+                    Guid.CreateVersion7(),
+                    ada.Id,
+                    $"seeded {i}",
+                    "elp_seeded",
+                    AccessTokenSecrets.Hash($"seeded-{i}"),
+                    ReadScope,
+                    Start,
+                    Start.AddDays(1))));
+            await db.SaveChangesAsync();
         }
 
         var response = await Person("ada").PostAsync("/access-tokens", Json(Body()));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        // The request is checked before the limit.
+        (await Person("ada").PostAsync("/access-tokens", Json(Body(days: 0)))).StatusCode
+            .ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Test]
@@ -463,12 +446,5 @@ public class AccessTokenApiTests
             .ShouldBe(HttpStatusCode.Forbidden);
         (await Person("root", admin: true).DeleteAsync($"/admin/access-tokens/{Guid.CreateVersion7()}")).StatusCode
             .ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    private static async Task ShouldBeValidationProblem(HttpResponseMessage response, string field)
-    {
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
-        problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
     }
 }

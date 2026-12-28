@@ -194,7 +194,13 @@ The model for the identity epic (#91); no endpoint uses it yet.
 
 ## Tests
 
-`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly). They run the real pipeline through `WebApplicationFactory<Program>` with the EF in-memory provider instead of Postgres, so no infrastructure is needed. In-memory is not Postgres: behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres. The exception is the users and memberships model (`MembershipModelTests`): unique indexes and foreign keys are not enforced by the in-memory provider, so those tests use SQLite in memory, which is relational.
+`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly); no infrastructure is needed. Where behavior is tested ([ADR 0015](../adr/0015-business-backend-repositories.md), amendment of 2026-12-28):
+
+- **Rules**, by unit tests without a host: what may be asked for when an invitation link is made and the maximum of active links (`InvitationRules`, `Invitations/InvitationRulesTests`); who manages access tokens, what may be asked for and the maximum of active tokens (`AccessTokenRules`, `AccessTokens/AccessTokenRulesTests`); starting a voting and placing a vote: limits, defaults, votes per person, a closed voting (`VotingRules`, `Voting/VotingRulesTests`).
+- **Flows**, by host tests that run the real pipeline through `WebApplicationFactory<Program>` with the EF in-memory provider: route, authorization, storage, the answer and which check comes first. For the three areas above a flow has a success and a refusal there, not every case of the rule. Rules of other endpoints are still tested through the host.
+- **Storage**, by repository and model tests on SQLite in memory, which is relational: the in-memory provider enforces no unique index or foreign key.
+
+Nothing runs on Postgres. Behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres; the ADR lists what only Postgres could show.
 
 ## Open questions
 

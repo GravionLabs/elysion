@@ -146,29 +146,47 @@ public class InvitationApiTests
         (await As(actor).DeleteAsync(BoardUrl($"/{Guid.NewGuid()}"))).StatusCode.ShouldBe(revoke);
     }
 
-    [TestCase("Owner")]
-    [TestCase("Admin")]
-    [TestCase("")]
-    public async Task A_link_gives_editor_or_viewer_only(string role) =>
-        (await As("owner").PostAsync(BoardUrl(), Json(Body(role)))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    [Test]
+    public async Task A_wrong_request_names_every_field_and_makes_no_link()
+    {
+        var response = await As("owner").PostAsync(BoardUrl(), Json(Body("Owner", 0, 0)));
 
-    [TestCase(0, null)]
-    [TestCase(721, null)]
-    [TestCase(24, 0)]
-    [TestCase(24, 1001)]
-    public async Task The_expiry_and_the_uses_have_limits(int hours, int? maxUses) =>
-        (await As("owner").PostAsync(BoardUrl(), Json(Body("Viewer", hours, maxUses)))).StatusCode
-        .ShouldBe(HttpStatusCode.BadRequest);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("errors")
+            .EnumerateObject()
+            .Select(e => e.Name)
+            .ShouldBe(["role", "expiresInHours", "maxUses"]);
+        (await As("owner").GetFromJsonAsync<InvitationDto[]>(BoardUrl()))!.ShouldBeEmpty();
+    }
 
     [Test]
     public async Task A_board_has_at_most_fifty_active_links()
     {
-        for (var i = 0; i < Invitation.MaxActivePerTarget; i++)
+        using (var scope = _factory.Services.CreateScope())
         {
-            await CreateAsync(BoardUrl());
+            var db = scope.ServiceProvider.GetRequiredService<ElysionDbContext>();
+            db.AddRange(Enumerable.Range(0, Invitation.MaxActivePerTarget)
+                .Select(i => new Invitation
+                {
+                    Id = Guid.CreateVersion7(),
+                    TokenHash = InvitationTokens.Hash($"seeded-{i}"),
+                    BoardId = _board.Id,
+                    Role = BoardRole.Viewer,
+                    ExpiresAt = Start.AddHours(1),
+                    CreatedByUserId = _users["owner"].Id,
+                    CreatedAt = Start,
+                }));
+            await db.SaveChangesAsync();
         }
 
-        (await As("owner").PostAsync(BoardUrl(), Json(Body()))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var response = await As("owner").PostAsync(BoardUrl(), Json(Body()));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("title").GetString().ShouldBe("Invitation limit reached");
+        // The request is checked before the limit.
+        (await As("owner").PostAsync(BoardUrl(), Json(Body("Owner")))).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         // The limit is per board or room.
         await CreateAsync(RoomUrl());
     }
