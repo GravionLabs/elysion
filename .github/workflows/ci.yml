@@ -284,10 +284,23 @@ jobs:
   # release is created with notes from the Conventional Commits. The version has a pre-release label (0.1.0-beta.N)
   # until GitVersion.yml says otherwise, and then the release is marked as a pre-release and the images get no `latest`.
 
+  # All browser tests in all three browsers, against the stack that container.yml starts (ADR 0030, amendment #1185). A
+  # called workflow gets no more than its caller grants, and GitHub checks this for its skipped jobs too.
+  browsers:
+    name: All browser tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/container.yml
+    with:
+      release: true
+    permissions:
+      contents: read
+      packages: read # the job `upgrade`, skipped here
+      issues: write # the job `report`, skipped here
+
   version:
     name: Version
     # A skipped job skips this one, so a release needs every check to have run and passed.
-    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit]
+    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit, browsers]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
