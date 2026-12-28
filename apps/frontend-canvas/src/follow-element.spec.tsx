@@ -100,8 +100,9 @@ describe('following and presenting through the element (#848)', () => {
     const ada = await mount(board, { 'user-id': 'ada' });
     const ed = await mount(board, { 'user-id': 'ed' });
     const owner = await mount(board, { 'user-id': 'olga', 'can-moderate': '' });
-    await waitFor(async () => {
-      await ada.el.startPresenting();
+    // Started once: a second start still on its way would survive the owner's ending of the first.
+    await waitFor(() => ada.el.startPresenting());
+    await waitFor(() => {
       expect(ed.last()?.presenter).toMatchObject({ id: 'ada' });
       expect(owner.last()?.presenter).toMatchObject({ id: 'ada' });
     });

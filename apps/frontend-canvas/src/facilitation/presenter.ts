@@ -10,7 +10,7 @@ import { parseViewport, type Viewport } from '../presence/viewport';
  *
  * - `presenter` (`{ userId, startedAt }`): everybody follows this person's viewport while they are in the awareness. The
  *   entry alone proves nothing (the person may have closed the tab hours ago), so a client ignores one whose person is not
- *   in the awareness and the presenter's own tab deletes a stale one when it loads (see `FollowController`).
+ *   in the awareness and the presenter's own tab deletes a stale one it did not start itself when it loads (see `FollowController`).
  * - `summon` (`{ id, userId, viewport, at }`): "bring everyone to me", a one-off jump. A client remembers the `id` it found
  *   when it loaded and acts only on a different one later, so no clock is compared and a late joiner never jumps.
  */
@@ -111,21 +111,22 @@ export function summonEveryone(
 
 /**
  * Calls `onChange` when the stored value under `key` changes, on this client or another, with what `read` makes of the
- * session map (a change of another key or a rewrite with the same value is not announced).
+ * session map (a change of another key or a rewrite with the same value is not announced). `local` says whether this
+ * client wrote the change itself; one that arrives from the server or from the device's store is not local.
  */
 export function observeKey<T>(
   doc: Y.Doc,
   read: () => T,
-  onChange: (value: T) => void,
+  onChange: (value: T, local: boolean) => void,
 ): { destroy(): void } {
   const map = sessionMap(doc);
   let last = JSON.stringify(read());
-  const observer = () => {
+  const observer = (_event: unknown, transaction: Y.Transaction) => {
     const value = read();
     const json = JSON.stringify(value);
     if (json === last) return;
     last = json;
-    onChange(value);
+    onChange(value, transaction.local);
   };
   map.observe(observer);
   return { destroy: () => map.unobserve(observer) };
