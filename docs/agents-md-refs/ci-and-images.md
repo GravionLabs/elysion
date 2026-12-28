@@ -9,8 +9,10 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 | Output   | Jobs              | True for                                                                    |
 | -------- | ----------------- | --------------------------------------------------------------------------- |
 | `code`   | `verify`, `e2e`   | any file that is not docs or config (the list is in the script)             |
-| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml`  |
+| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*`, root `.editorconfig` (and more)  |
 | `images` | `scan`            | a list of the images whose Dockerfile or dependencies changed; `[]` is none |
+
+**The .NET tests run in `dotnet-coverage` alone** (#1188): `verify` runs `pnpm test:without-dotnet` and still lints and builds the C#. `dotnet` is true for `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml` and the root `.editorconfig`, `global.json` and `NuGet.config`. A file outside the backend that a .NET test starts to read belongs in that rule.
 
 A pull request into `main` sets all three whatever files changed, and so do `ci.yml`, the script itself, a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
 

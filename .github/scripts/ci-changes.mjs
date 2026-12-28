@@ -20,9 +20,15 @@ const CODE_IN_DOCS = ['docs/api/openapi.v1.json'];
 // A change of these can change what any job of ci.yml does.
 const RUN_ALL = ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs'];
 const LOCKFILE = 'pnpm-lock.yaml';
+// Outside the backend, but read when its tests are built and run: `dotnet` and MSBuild look for them in the folders above
+// (apps/business-backend/.editorconfig has `root = false`). No test reads another file outside apps/business-backend/.
+const DOTNET_ROOT_FILES = ['.editorconfig', 'global.json', '[Nn]u[Gg]et.config'];
+const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
 // Directories are matched by prefix: the `**` of matchesGlob does not match a name that starts with a dot.
 const isDotnet = (file) =>
-  file.startsWith('apps/business-backend/') || basename(file).startsWith('Directory.');
+  file.startsWith('apps/business-backend/') ||
+  basename(file).startsWith('Directory.') ||
+  matches(file, DOTNET_ROOT_FILES);
 
 // What an image is made of besides the source of its app: the Dockerfile (it pins the base images), what shapes the build
 // context, and the dependencies.
@@ -38,8 +44,6 @@ const BACKEND_IMAGE_FILES = [
   'apps/business-backend/src/**/{*.csproj,Directory.*}',
 ];
 const IMAGES = [...Object.keys(NODE_IMAGES), 'business-backend'];
-
-const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
 
 /** Whether `file` is one of those the image `name` is made of, besides the source of its app. */
 const shapesImage = (file, name) =>
