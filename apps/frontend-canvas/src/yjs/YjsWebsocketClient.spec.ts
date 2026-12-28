@@ -1,13 +1,55 @@
 import * as encoding from 'lib0/encoding';
+import * as awarenessProtocol from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import { WebSocket as NodeWebSocketClient } from 'ws';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MESSAGE_SYNC } from './protocol.js';
+import { MESSAGE_AWARENESS, MESSAGE_HEARTBEAT, MESSAGE_SYNC } from './protocol.js';
 import { startTestYjsServer, waitUntil, type TestYjsServer } from './test-yjs-server.js';
 import { YjsWebsocketClient } from './YjsWebsocketClient.js';
 
 const WebSocketImpl = NodeWebSocketClient as unknown as typeof WebSocket;
+
+/** A socket that does nothing by itself: the test says when it syncs and when it closes. */
+class FakeSocket extends EventTarget {
+  static readonly OPEN = 1;
+  static opened: FakeSocket[] = [];
+  binaryType = 'blob';
+  readyState = 0;
+
+  constructor() {
+    super();
+    FakeSocket.opened.push(this);
+  }
+
+  send(): void {}
+
+  close(code = 1006): void {
+    this.readyState = 3;
+    this.dispatchEvent(Object.assign(new Event('close'), { code }));
+  }
+
+  sync(): void {
+    this.readyState = FakeSocket.OPEN;
+    this.dispatchEvent(new Event('open'));
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_SYNC);
+    syncProtocol.writeSyncStep2(encoder, new Y.Doc());
+    this.receive(encoder);
+  }
+
+  receive(encoder: encoding.Encoder): void {
+    const data = new Uint8Array(encoding.toUint8Array(encoder)).buffer;
+    this.dispatchEvent(Object.assign(new Event('message'), { data }));
+  }
+
+  heartbeat(json = '{"intervalMs":1000}'): void {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_HEARTBEAT);
+    encoding.writeVarString(encoder, json);
+    this.receive(encoder);
+  }
+}
 
 describe('YjsWebsocketClient', () => {
   let server: TestYjsServer;
@@ -590,36 +632,6 @@ describe('YjsWebsocketClient', () => {
   });
 
   describe('the delay between attempts', () => {
-    /** A socket that does nothing by itself: the test says when it syncs and when it closes. */
-    class FakeSocket extends EventTarget {
-      static readonly OPEN = 1;
-      static opened: FakeSocket[] = [];
-      binaryType = 'blob';
-      readyState = 0;
-
-      constructor() {
-        super();
-        FakeSocket.opened.push(this);
-      }
-
-      send(): void {}
-
-      close(code = 1006): void {
-        this.readyState = 3;
-        this.dispatchEvent(Object.assign(new Event('close'), { code }));
-      }
-
-      sync(): void {
-        this.readyState = FakeSocket.OPEN;
-        this.dispatchEvent(new Event('open'));
-        const encoder = encoding.createEncoder();
-        encoding.writeVarUint(encoder, MESSAGE_SYNC);
-        syncProtocol.writeSyncStep2(encoder, new Y.Doc());
-        const data = new Uint8Array(encoding.toUint8Array(encoder)).buffer;
-        this.dispatchEvent(Object.assign(new Event('message'), { data }));
-      }
-    }
-
     const fake = FakeSocket as unknown as typeof WebSocket;
     const attempts = () => FakeSocket.opened.length;
     const socket = () => FakeSocket.opened.at(-1)!;
@@ -776,5 +788,228 @@ describe('YjsWebsocketClient', () => {
       await vi.advanceTimersByTimeAsync(999);
       expect(attempts()).toBe(1);
     });
+  });
+
+  describe('a server that went silent (#1204)', () => {
+    /** A dead connection: `close()` is taken, but the browser raises no event for it. */
+    class DeadSocket extends FakeSocket {
+      override close(): void {
+        this.readyState = 2;
+      }
+    }
+
+    const socket = () => FakeSocket.opened.at(-1)!;
+    const attempts = () => FakeSocket.opened.length;
+    let client: YjsWebsocketClient;
+    let statuses: string[];
+    const onError = vi.fn();
+    const onStaleCopy = vi.fn();
+
+    function start(WebSocketClass: typeof FakeSocket = DeadSocket) {
+      client = new YjsWebsocketClient('ws://x/yjs', new Y.Doc(), {
+        WebSocketImpl: WebSocketClass as unknown as typeof WebSocket,
+        onStatusChange: (status) => statuses.push(status),
+        onError,
+        onStaleCopy,
+      });
+      socket().sync();
+    }
+
+    /** An update of another client that sets `key`, as the server sends it. */
+    function updateMessage(key: string): encoding.Encoder {
+      const other = new Y.Doc();
+      other.getMap('board').set(key, 1);
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, MESSAGE_SYNC);
+      syncProtocol.writeUpdate(encoder, Y.encodeStateAsUpdate(other));
+      return encoder;
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(Math, 'random').mockReturnValue(1); // the longest wait
+      FakeSocket.opened = [];
+      statuses = [];
+      onError.mockClear();
+      onStaleCopy.mockClear();
+    });
+
+    afterEach(() => {
+      client.destroy();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('drops the connection after 2.5 intervals without a close event, and connects again after the usual delay', async () => {
+      start();
+      socket().heartbeat();
+
+      await vi.advanceTimersByTimeAsync(2499);
+      expect(statuses).toEqual(['connecting', 'connected']);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(statuses).toEqual(['connecting', 'connected', 'disconnected']);
+      expect(client.isSynced).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(attempts()).toBe(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(attempts()).toBe(2);
+      expect(FakeSocket.opened[0].readyState).toBe(2); // told to close
+      expect(onError).not.toHaveBeenCalled();
+    });
+
+    it('forgets the others on the board and keeps its own state', async () => {
+      start();
+      client.awareness.setLocalState({ name: 'Ada' });
+      const other = new awarenessProtocol.Awareness(new Y.Doc());
+      other.setLocalState({ name: 'Linus' });
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, MESSAGE_AWARENESS);
+      encoding.writeVarUint8Array(
+        encoder,
+        awarenessProtocol.encodeAwarenessUpdate(other, [other.clientID]),
+      );
+      other.destroy();
+      socket().receive(encoder);
+      expect(client.awareness.getStates().size).toBe(2);
+      socket().heartbeat();
+
+      await vi.advanceTimersByTimeAsync(2500);
+
+      expect([...client.awareness.getStates().values()]).toEqual([{ name: 'Ada' }]);
+    });
+
+    it.each([
+      ['an update', () => socket().receive(updateMessage('a'))],
+      ['a heartbeat', () => socket().heartbeat()],
+      ['a heartbeat that cannot be read', () => socket().heartbeat('not json')],
+    ])('starts the wait over with %s', async (_, receive) => {
+      start();
+      socket().heartbeat();
+      await vi.advanceTimersByTimeAsync(2000);
+      receive();
+
+      await vi.advanceTimersByTimeAsync(2499);
+      expect(statuses.at(-1)).toBe('connected');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(statuses.at(-1)).toBe('disconnected');
+    });
+
+    it.each([
+      'not json',
+      'null',
+      '{}',
+      '{"intervalMs":"1000"}',
+      '{"intervalMs":0}',
+      '{"intervalMs":-1}',
+      '{"intervalMs":1e999}',
+    ])('does not watch after a heartbeat with %s', async (json) => {
+      start();
+      socket().heartbeat(json);
+
+      await vi.advanceTimersByTimeAsync(600_000);
+
+      expect(statuses).toEqual(['connecting', 'connected']);
+    });
+
+    it('does not watch a connection that got no heartbeat, also after one that did', async () => {
+      start();
+      socket().heartbeat();
+      await vi.advanceTimersByTimeAsync(3500);
+      socket().sync();
+
+      await vi.advanceTimersByTimeAsync(600_000);
+
+      expect(attempts()).toBe(2);
+      expect(statuses.at(-1)).toBe('connected');
+    });
+
+    it('ignores what the abandoned socket still raises', async () => {
+      start();
+      const old = socket();
+      old.heartbeat();
+      await vi.advanceTimersByTimeAsync(3500);
+      socket().sync();
+      const before = [...statuses];
+
+      old.receive(updateMessage('late'));
+      old.heartbeat();
+      old.dispatchEvent(new Event('open'));
+      old.dispatchEvent(new Event('error'));
+      for (const code of [1006, 1011, 4409]) {
+        old.dispatchEvent(Object.assign(new Event('close'), { code }));
+      }
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(client.doc.getMap('board').has('late')).toBe(false);
+      expect(statuses).toEqual(before);
+      expect(client.isSynced).toBe(true);
+      expect(attempts()).toBe(2);
+      expect(onError).not.toHaveBeenCalled();
+      expect(onStaleCopy).not.toHaveBeenCalled();
+    });
+
+    it('reports one loss once when the close event of the old socket comes during the wait', async () => {
+      start();
+      const old = socket();
+      old.heartbeat();
+      await vi.advanceTimersByTimeAsync(2500);
+
+      old.dispatchEvent(Object.assign(new Event('close'), { code: 1006 }));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(statuses).toEqual(['connecting', 'connected', 'disconnected', 'connecting']);
+      expect(attempts()).toBe(2);
+    });
+
+    it('reports one loss once when the browser noticed it first', async () => {
+      start(FakeSocket);
+      socket().heartbeat();
+      socket().close();
+
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(statuses).toEqual(['connecting', 'connected', 'disconnected', 'connecting']);
+      expect(attempts()).toBe(2);
+    });
+
+    it.each([
+      ['destroy()', () => client.destroy(), 0],
+      ['a stale copy', () => socket().close(4409), 0],
+      ['a normal close', () => socket().close(1000), 1], // the next attempt
+    ])('leaves no timer of the watch after %s', (_, end, left) => {
+      start(FakeSocket);
+      client.awareness.destroy(); // it has a timer of its own
+      expect(vi.getTimerCount()).toBe(0);
+      socket().heartbeat();
+      expect(vi.getTimerCount()).toBe(1);
+
+      end();
+
+      expect(vi.getTimerCount()).toBe(left);
+    });
+  });
+
+  it('brings what was drawn after the connection went silent to the board after the reconnect (#1204)', async () => {
+    const statuses: string[] = [];
+    const client = new YjsWebsocketClient(`${server.url}?board=silent`, new Y.Doc(), {
+      WebSocketImpl,
+      reconnectDelayMs: 30,
+      onStatusChange: (status) => statuses.push(status),
+    });
+    await waitUntil(() => client.isSynced);
+    server.sendHeartbeat('{"intervalMs":100}');
+    server.silenceConnections();
+
+    client.doc.getMap('board').set('drawn', 'in the silence');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(statuses.at(-1)).toBe('connected');
+    expect(server.docOf('silent').getMap('board').has('drawn')).toBe(false);
+
+    await waitUntil(() => server.docOf('silent').getMap('board').has('drawn'));
+    expect(server.docOf('silent').getMap('board').get('drawn')).toBe('in the silence');
+    expect(statuses.slice(0, 4)).toEqual(['connecting', 'connected', 'disconnected', 'connecting']);
+    client.destroy();
+    server.dropConnections();
   });
 });

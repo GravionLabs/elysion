@@ -9,6 +9,7 @@ import { WebSocketServer, type WebSocket as NodeWebSocket } from 'ws';
 import {
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
+  MESSAGE_HEARTBEAT,
   MESSAGE_RESTORED,
   MESSAGE_ROLE,
   MESSAGE_SAVE_STATE,
@@ -23,6 +24,11 @@ export interface TestYjsServer {
   awarenessMessagesReceived: () => number;
   /** Drops every connection without a close handshake, like a network failure. */
   dropConnections: () => void;
+  /**
+   * Neither reads from the open connections nor sends to them any more, without closing them, like a network that is gone.
+   * End them with `dropConnections` before `close`, which waits for them.
+   */
+  silenceConnections: () => void;
   /** Closes every socket with a close code, like the gateway does when it cannot load a board (1011). */
   closeConnections: (code: number) => void;
   /** The URL of every connection the server has accepted, in order (to see which token each one carried). */
@@ -39,6 +45,8 @@ export interface TestYjsServer {
   sendRole: (payload: unknown) => void;
   /** Tells every client the save state (message type 8): the text as a length-prefixed string. */
   sendSaveState: (json: string) => void;
+  /** Sends every client a heartbeat (message type 9): the text as a length-prefixed string. */
+  sendHeartbeat: (json: string) => void;
   /** Sends every client a message of a type no client knows. */
   sendUnknownType: () => void;
 }
@@ -174,6 +182,10 @@ export function startTestYjsServer(): Promise<TestYjsServer> {
         dropConnections: () => {
           for (const client of wss.clients) client.terminate();
         },
+        silenceConnections: () => {
+          for (const client of wss.clients) client.pause();
+          for (const room of rooms.values()) room.clients.clear();
+        },
         connectionUrls: () => [...connectionUrls],
         closeConnections: (code) => {
           for (const client of wss.clients) client.close(code);
@@ -202,6 +214,12 @@ export function startTestYjsServer(): Promise<TestYjsServer> {
         sendSaveState: (json) => {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_SAVE_STATE);
+          encoding.writeVarString(encoder, json);
+          for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
+        },
+        sendHeartbeat: (json) => {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, MESSAGE_HEARTBEAT);
           encoding.writeVarString(encoder, json);
           for (const client of wss.clients) client.send(encoding.toUint8Array(encoder));
         },
