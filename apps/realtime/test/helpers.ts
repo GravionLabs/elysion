@@ -21,7 +21,12 @@ import { MembershipSource } from '../src/membership/membership-source.js';
 import { MEMBERSHIP_OPTIONS } from '../src/membership/membership-watcher.js';
 import { DocumentStore } from '../src/persistence/document-store.js';
 import { InMemorySnapshotSource, SnapshotSource } from '../src/persistence/snapshot-source.js';
-import { MESSAGE_RESTORED, MESSAGE_ROLE, MESSAGE_SYNC } from '../src/yjs/protocol.js';
+import {
+  MESSAGE_HEARTBEAT,
+  MESSAGE_RESTORED,
+  MESSAGE_ROLE,
+  MESSAGE_SYNC,
+} from '../src/yjs/protocol.js';
 import { PERSISTENCE_OPTIONS } from '../src/yjs/yjs-room-registry.js';
 
 /** Helpers shared by the e2e suites that drive the real app with real WebSocket clients. */
@@ -40,6 +45,8 @@ export class SyncClient {
   readonly restored: unknown[] = [];
   /** The role messages (type 7) this client received. */
   readonly roles: unknown[] = [];
+  /** The heartbeats (type 9) this client received. */
+  readonly heartbeats: unknown[] = [];
   private readonly socket: WebSocket;
 
   constructor(url: string, options?: ClientOptions) {
@@ -56,6 +63,8 @@ export class SyncClient {
       const type = decoding.readVarUint(decoder);
       if (type === MESSAGE_RESTORED)
         this.restored.push(JSON.parse(decoding.readVarString(decoder)));
+      if (type === MESSAGE_HEARTBEAT)
+        this.heartbeats.push(JSON.parse(decoding.readVarString(decoder)));
       if (type === MESSAGE_ROLE) this.roles.push(JSON.parse(decoding.readVarString(decoder)));
       if (type !== MESSAGE_SYNC) return;
       const encoder = encoding.createEncoder();

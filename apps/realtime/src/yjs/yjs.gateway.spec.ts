@@ -11,8 +11,10 @@ import { inertDocumentRelay } from '../testing/fake-document-relay.js';
 import * as decoding from 'lib0/decoding';
 import * as encoding from 'lib0/encoding';
 import * as syncProtocol from 'y-protocols/sync';
-import type { ConnectionWatcher } from './connection-watcher.js';
-import { MESSAGE_ROLE, MESSAGE_SAVE_STATE } from './protocol.js';
+import { ConnectionMetrics } from '../metrics/connection-metrics.js';
+import { ClientSender } from './client-sender.js';
+import { ConnectionWatcher } from './connection-watcher.js';
+import { MESSAGE_HEARTBEAT, MESSAGE_ROLE, MESSAGE_SAVE_STATE } from './protocol.js';
 import { MAX_DROPPED_VIEWER_WRITES, YjsGateway } from './yjs.gateway.js';
 import { type YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
 
@@ -157,6 +159,43 @@ describe('YjsGateway admitting a connection', () => {
       .map((decoder) => JSON.parse(decoding.readVarString(decoder)) as unknown);
     expect(roles).toEqual([{ role: 'viewer' }]);
   });
+
+  it.each([
+    [30_000, [{ intervalMs: 30_000 }]],
+    [0, []],
+  ])(
+    'sends the admitted socket one heartbeat with pings every %d ms, a refused one none',
+    async (pingIntervalMs, expected) => {
+      const sender = new ClientSender();
+      const watcher = new ConnectionWatcher(
+        new ConnectionMetrics(),
+        { pingIntervalMs, maxBufferedBytes: 0 },
+        sender,
+      );
+      const gateway = new YjsGateway(
+        { getOrLoad: async () => room('board-1') } as unknown as YjsRoomRegistry,
+        presence,
+        allowing('board-1'),
+        undefined,
+        watcher,
+        sender,
+      );
+      const heartbeats = (client: WebSocket) =>
+        vi
+          .mocked(client.send)
+          .mock.calls.map(([data]) => decoding.createDecoder(data as Uint8Array))
+          .filter((decoder) => decoding.readVarUint(decoder) === MESSAGE_HEARTBEAT)
+          .map((decoder) => JSON.parse(decoding.readVarString(decoder)) as unknown);
+      const [admitted, refused] = [socket(), socket()];
+
+      gateway.handleConnection(admitted, request('board-1'));
+      gateway.handleConnection(refused, request('board-2'));
+      await flush();
+
+      expect(heartbeats(admitted)).toEqual(expected);
+      expect(heartbeats(refused)).toEqual([]);
+    },
+  );
 
   it('closes with 4401, without loading the board, when the token is missing or invalid', async () => {
     const rejecting = {
