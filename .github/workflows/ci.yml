@@ -13,10 +13,14 @@ permissions:
   contents: read
 
 # A newer push to a pull request makes the running checks obsolete. A push to main is not cancelled: it may be in the
-# middle of a release (images published, tag not yet made), and a release must run to its end.
+# middle of a release (images published, tag not yet made), and a release must run to its end. Nor is the run of the release
+# pull request (`release/next` of this repository): merges follow each other faster than a run takes, so no run would end
+# (#1180). One run goes on, and of the waiting ones GitHub keeps the newest.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' &&
+    (github.head_ref != 'release/next' || github.event.pull_request.head.repo.full_name != github.repository) }}
 
 jobs:
   # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides. A pull request into
