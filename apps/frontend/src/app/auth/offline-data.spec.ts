@@ -28,7 +28,7 @@ describe('clearOfflineStores', () => {
     globalThis.indexedDB = real as IDBFactory;
   });
 
-  it('deletes the stores of every board, those the browser lists and those the index knows, and nothing else', async () => {
+  it('deletes the stores of every board, those the browser lists and those the index knows, and the waiting images, and nothing else', async () => {
     localStorage.setItem('elysion.offline-stores', JSON.stringify(['elysion-board:b3:g9']));
 
     await clearOfflineStores();
@@ -37,6 +37,7 @@ describe('clearOfflineStores', () => {
       'elysion-board:b1:g1',
       'elysion-board:b2:-',
       'elysion-board:b3:g9',
+      'elysion-waiting-images',
     ]);
     expect(localStorage.getItem('elysion.offline-stores')).toBeNull();
   });

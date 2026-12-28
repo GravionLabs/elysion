@@ -109,8 +109,10 @@ without a question. After five minutes the bar offers **Download a copy** of the
 is removed when you log out; on a shared computer, log out when you are done.
 
 An image you add while the connection is down stays on your board and is uploaded when the connection is back; until then the others see a placeholder
-in its place. The same happens when the upload fails for the moment while you are connected: Elysion says so and tries again. **An image that is still
-waiting is lost if you reload or close the tab before it is uploaded**, also where your other changes are saved on this device.
+in its place. The same happens when the upload fails for the moment while you are connected: Elysion says so and tries again. An image that is still
+waiting is **saved on this device** too: if you reload or close the tab, open the board again on the same device when you are online, and the image is
+there and is uploaded. It is removed from the device once it is uploaded, when you delete it and when you log out. Where the browser does not let Elysion
+store anything, a waiting image is lost if you reload or close the tab before it is uploaded.
 
 ### When changes cannot be stored
 

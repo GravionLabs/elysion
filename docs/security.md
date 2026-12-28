@@ -210,7 +210,8 @@ development secrets and routes neither `/admin` nor the master realm.
 - **The local copy of a board for working offline (#735).** While the connection is down the canvas keeps the board's document in the browser's IndexedDB
   (`elysion-board:<boardId>:<generation>`) so that a closed tab loses nothing. It holds what the person was allowed to read, never a token, it is removed once the
   changes are sent and **at logout**, and a read-only canvas stores nothing. On a shared computer it is data on the device until then: log out when you leave
-  (the same is true of the browser's own cache).
+  (the same is true of the browser's own cache). An image that waits for its upload is kept the same way (`elysion-waiting-images`, #1151): its bytes and no
+  token, removed once it is uploaded or deleted and at logout.
 - **The people search shows names and emails to everybody who has logged in (#663).** `GET /users?query=` answers up to 10 people whose name or
   email contains at least two typed characters; it cannot list the directory and needs a login. Within one instance that is what a Share dialog needs, but it
   also tells every signed-in person which colleagues have an account. A deployment that wants less narrows the one query behind it
