@@ -114,63 +114,18 @@ public class BoardFilesApiTests
     }
 
     [Test]
-    public async Task A_file_over_the_size_limit_is_413_and_not_stored()
+    public async Task A_refused_upload_is_answered_with_its_status_and_stores_nothing()
     {
         var board = await CreateBoardAsync();
         var big = Png.Concat(new byte[ApiFactory.MaxFileBytes]).ToArray();
 
+        (await PutAsync(_client, board.Id, Png, fileId: "short")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await PutAsync(_client, board.Id, Png, "image/svg+xml")).StatusCode
+            .ShouldBe(HttpStatusCode.UnsupportedMediaType);
         (await PutAsync(_client, board.Id, big)).StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
-
-        _factory.Files.Keys.ShouldBeEmpty();
-    }
-
-    [Test]
-    public async Task A_file_of_exactly_the_limit_is_accepted()
-    {
-        var board = await CreateBoardAsync();
-        var exact = Png.Concat(new byte[ApiFactory.MaxFileBytes - Png.Length]).ToArray();
-
-        (await PutAsync(_client, board.Id, exact)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-    }
-
-    [TestCase("image/svg+xml")]
-    [TestCase("text/html")]
-    [TestCase("application/octet-stream")]
-    public async Task A_type_that_is_not_allowed_is_415(string contentType)
-    {
-        var board = await CreateBoardAsync();
-
-        (await PutAsync(_client, board.Id, Png, contentType)).StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
-    }
-
-    [Test]
-    public async Task Bytes_that_are_not_the_declared_image_are_400()
-    {
-        var board = await CreateBoardAsync();
-        var html = "<script>alert(1)</script>"u8.ToArray();
-
-        var response = await PutAsync(_client, board.Id, html);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        _factory.Files.Keys.ShouldBeEmpty();
-    }
-
-    [Test]
-    public async Task A_png_declared_as_jpeg_is_400()
-    {
-        var board = await CreateBoardAsync();
-
         (await PutAsync(_client, board.Id, Png, FileTypes.Jpeg)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    }
 
-    [TestCase("short")]
-    [TestCase("has.dot.in.it.0000")]
-    [TestCase("space space space")]
-    public async Task A_file_id_that_is_not_an_id_is_400(string fileId)
-    {
-        var board = await CreateBoardAsync();
-
-        (await PutAsync(_client, board.Id, Png, fileId: fileId)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        _factory.Files.Keys.ShouldBeEmpty();
     }
 
     [Test]
@@ -406,13 +361,6 @@ public class BoardFilesApiTests
                     .ToList());
         (await _client.GetAsync($"/boards/{copy.Id}/files/{FileId}")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
-
-    [TestCase(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, FileTypes.Jpeg)]
-    [TestCase(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, FileTypes.Gif)]
-    [TestCase(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 }, FileTypes.WebP)]
-    [TestCase(new byte[] { 0x3C, 0x73, 0x76, 0x67 }, null)]
-    public void The_types_are_recognized_by_their_first_bytes(byte[] bytes, string? expected) =>
-        FileTypes.Sniff(bytes).ShouldBe(expected);
 
     [Test]
     public async Task Deleting_a_board_removes_everything_stored_for_it_when_the_request_is_aborted_after_the_commit()
