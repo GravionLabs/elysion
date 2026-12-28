@@ -61,6 +61,19 @@ describe('InternalTokenSigner', () => {
     expect(first).not.toBe(second);
   });
 
+  it('keeps the current token while a call can still use it, then signs another', async () => {
+    const keeping = new InternalTokenSigner(SECRET);
+    const at = (seconds: number) => keeping.current(new Date(NOW.getTime() + seconds * 1000));
+
+    const first = await at(0);
+
+    expect(await at(39)).toBe(first);
+    const second = await at(40);
+    expect(decodeJwt(second).iat).toBe(NOW.getTime() / 1000 + 40);
+    // A clock that was set back: the kept token would be from the future.
+    expect(decodeJwt(await at(10)).iat).toBe(NOW.getTime() / 1000 + 10);
+  });
+
   it('is not the WS token: another issuer and audience, so one cannot be used as the other', async () => {
     const payload = decodeJwt(await signer.sign(NOW));
 

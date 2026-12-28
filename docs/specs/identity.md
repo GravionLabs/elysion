@@ -90,8 +90,8 @@ A short-lived JWT, signed by the BFF and verified by the realtime service with a
   can end up in logs, the token is short-lived and only good for one board; nothing else is in it.
 - **Checked at the handshake, and again while the socket is open (#772).** An open connection outlives its token, so
   the realtime service asks the business backend every `MEMBERSHIP_RECHECK_MS` (15 s by default, `0` is off) what role
-  each person has on each board of the instance (`GET /internal/boards/{id}/access?sub=`, the service token of
-  ADR 0017, one call per person and board however many sockets they have). **No role any more** (removed, the board
+  each person has on each board of the instance (`POST /internal/boards/{id}/access`, the service token of
+  ADR 0017, one call per board with the people who have a socket on it). **No role any more** (removed, the board
   deleted): the person's sockets are closed with `4403`, and the client's reconnect asks the BFF for a new token and
   is told no. **Another role:** it applies to the open sockets at once (a viewer's writes are dropped from then on).
   **The backend cannot be reached:** nothing changes and the next round tries again. So a revoked membership ends

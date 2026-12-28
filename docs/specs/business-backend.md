@@ -116,7 +116,7 @@ Resource-based authorization over `BoardMembership` (`Authorization/`). Three na
 
 **A caller with no role on a board gets `404`, not `403`**, and so does a board that does not exist: otherwise anyone could probe ids to learn which boards exist. `BoardAuthorizationResultHandler` turns that one failure into 404; a member whose role is too low (an Editor deleting, a Viewer renaming) gets `403`, a missing token `401`. This is deliberate; do not "fix" it.
 
-`GET /boards/{id}/membership/me` answers `{ boardId, role, userId }` (`Owner`, `Editor` or `Viewer`; `userId` is the caller's own user id, the `userId` of the member list) for the BFF's WS token check (#120) and for the canvas to know mentions of the caller (#1120), `404` for non-members. The internal access route of the realtime service answers `{ boardId, role }`.
+`GET /boards/{id}/membership/me` answers `{ boardId, role, userId }` (`Owner`, `Editor` or `Viewer`; `userId` is the caller's own user id, the `userId` of the member list) for the BFF's WS token check (#120) and for the canvas to know mentions of the caller (#1120), `404` for non-members. The access routes for the realtime service are under ["Who has a role now"](#who-has-a-role-now-internal).
 
 **Boards from before users existed have no owner** and no membership, so nobody has a role on them: they are invisible (404) and not listed. In a development database give such a board to a user with `UPDATE "Boards" SET "OwnerId" = '<user id>' WHERE "Id" = '<board id>'` (users appear in `"Users"` after their first request). Sharing and invitations are #245.
 
@@ -210,6 +210,17 @@ Nothing runs on Postgres. Behavior that depends on the provider (ordering, preci
 
 `GET/PUT/DELETE /internal/boards/{boardId}/document` store the Yjs state of a board for the realtime service, one full snapshot per board with a version (ADR 0011; protocol in docs/specs/realtime.md). `boardId` is a string of at most 200 characters (not necessarily a GUID); states up to 32 MB are accepted. The endpoints are minimal APIs in `Endpoints/BoardDocumentEndpoints.cs` and are not routed at the edge.
 
+### Who has a role now (internal)
+
+`POST /internal/boards/{boardId}/access` (`Endpoints/BoardAccessEndpoints.cs`, the service token of the document API, #1090) tells the realtime service the roles of several people on a board in one call, for the check of open sockets ([realtime spec](realtime.md)). Body: `{ "subjects": ["<identity-provider subject>", ...] }`.
+
+- **`200`** `{ "roles": [{ "subject": "...", "role": "Owner" | "Editor" | "Viewer" | null }] }` names every subject asked about, a repeated one once. `null` is no role and is always written: the realtime service closes sockets on it, and on nothing else. A person without a role, an unknown subject and a deactivated person (#668) all have `null`.
+- **A board that does not exist** (or an id that is no UUID) is a `200` with `null` for each, not a `404`, which the caller takes for a backend without the route.
+- `400` without a list of subjects or with a `null` in it, `401` without the service token, `415` without a JSON content type.
+- The roles follow the rules of "Board authorization" (owner, membership, room, the groups of the room; the highest wins), read by `IBoardRepository.GetRolesBySubjectAsync` in at most three queries however many people are asked about.
+
+`GET /internal/boards/{boardId}/access?sub=<subject>` answers for one person (`200 { boardId, role }`, or `404` for none). The realtime service of the version before calls it; it stays while both versions may run side by side.
+
 ## Board files (images)
 
 The files of a board (the images drawn on it) are kept in an S3-compatible object store, never in the shared document (#702): the document holds a reference, `{ fileId, mimeType, created }`, and the bytes live under the key `boards/{boardId}/{fileId}`. `fileId` is the id Excalidraw gives a file, a hash of its content, so the same image is stored once per board.
@@ -278,7 +289,7 @@ All lists are paged: `?page=` (from 1) and `?pageSize=` (default 25, at most 100
 
 `User.DeactivatedAt` (migration `AddUserDeactivation`) switches a person off **in Elysion**; the identity provider is not told (Elysion has no administrator access to it), so the account has to be disabled there too. What it does:
 
-- **Refusal in the pipeline.** `UserProvisioningMiddleware` answers **`403`** to every authenticated request of a deactivated person, with a problem whose `code` is `account-deactivated` (the BFF passes the code on and the shell shows a page for it). This holds for `membership/me` as well, so the BFF's WS token check refuses the person; the group sync of the sign-in is skipped for them. Anonymous endpoints and the realtime service's internal API are not user requests: `GET /internal/boards/{id}/access` answers `404` (no role) for a deactivated person, so an **open socket is closed at the realtime service's next membership check** (`MEMBERSHIP_RECHECK_MS`, 15 seconds by default), not only at the next reconnect.
+- **Refusal in the pipeline.** `UserProvisioningMiddleware` answers **`403`** to every authenticated request of a deactivated person, with a problem whose `code` is `account-deactivated` (the BFF passes the code on and the shell shows a page for it). This holds for `membership/me` as well, so the BFF's WS token check refuses the person; the group sync of the sign-in is skipped for them. Anonymous endpoints and the realtime service's internal API are not user requests: `POST /internal/boards/{id}/access` answers `"role": null` (and `GET`, for one person, `404`) for a deactivated person, so an **open socket is closed at the realtime service's next membership check** (`MEMBERSHIP_RECHECK_MS`, 15 seconds by default), not only at the next reconnect.
 - **Pickers and lists.** `GET /users?query=` and the lookup by email do not find a deactivated person, and adding one by id or email is `404` like an unknown person; adding one to a local group is `409`. The people already in a member list stay there: `MemberDto` and `AdminMemberDto` carry `IsDeactivated` / `DeactivatedAt`, and the admin user list says who is deactivated.
 - **Reactivating** clears the date; everything the person had is as it was.
 - **Hand-over** (`UserLifecycleService.TransferAsync`, one transaction): for every board and room the giver created (`OwnerId`) or holds an Owner membership on, the receiver becomes the creator/owner (`OwnerId` moves, an existing membership row of the receiver is raised to Owner, else an Owner row is added when the receiver is not the creator) and the giver's rows go: the previous owner keeps nothing. The administrator who does it gets no role on anything. The recipient's quotas are not checked (an administrator action). All or nothing; a person who owns nothing is `{ boards: 0, rooms: 0 }`.

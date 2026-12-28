@@ -98,6 +98,52 @@ public class BoardAccessApiTests
         (await AskAsync(_board.Id.ToString(), "owner")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    private Task<HttpResponseMessage> AskManyAsync(string boardId, params string?[] subjects) =>
+        _internal.PostAsJsonAsync($"/internal/boards/{boardId}/access", new { subjects });
+
+    [Test]
+    public async Task Several_people_get_their_roles_in_one_call_and_everybody_asked_about_is_named()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ElysionDbContext>();
+            var gone = NewUser("gone");
+            gone.DeactivatedAt = Now;
+            db.AddRange(gone, BoardMembership.Create(_board.Id, gone.Id, BoardRole.Editor, Now));
+            await db.SaveChangesAsync();
+        }
+
+        var response =
+            await AskManyAsync(_board.Id.ToString(), "owner", "editor", "stranger", "gone", "nobody", "owner");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // The raw text: "no role" has to be an explicit null, a missing one means something else to the realtime service.
+        (await response.Content.ReadAsStringAsync()).ShouldBe(
+            """{"roles":[{"subject":"owner","role":"Owner"},{"subject":"editor","role":"Editor"},{"subject":"stranger","role":null},{"subject":"gone","role":null},{"subject":"nobody","role":null}]}""");
+    }
+
+    [TestCase("0199d0a0-0000-7000-8000-000000000001")]
+    [TestCase("default")]
+    public async Task A_board_that_does_not_exist_gives_none_for_each(string boardId)
+    {
+        var response = await AskManyAsync(boardId, "owner", "editor");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<BoardAccessResponse>())!.Roles.ShouldBe(
+            [new SubjectRoleDto("owner", null), new SubjectRoleDto("editor", null)]);
+    }
+
+    [Test]
+    public async Task Asking_about_nobody_is_an_empty_answer_and_a_body_without_usable_subjects_is_refused()
+    {
+        var url = $"/internal/boards/{_board.Id}/access";
+
+        (await (await AskManyAsync(_board.Id.ToString())).Content.ReadFromJsonAsync<BoardAccessResponse>())!.Roles
+            .ShouldBeEmpty();
+        (await AskManyAsync(_board.Id.ToString(), "owner", null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await _internal.PostAsJsonAsync(url, new { })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Test]
     public async Task Only_the_realtime_services_token_opens_it()
     {
@@ -107,5 +153,9 @@ public class BoardAccessApiTests
 
         (await anonymous.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await user.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var body = new { subjects = new[] { "owner" } };
+        (await anonymous.PostAsJsonAsync(url, body)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await user.PostAsJsonAsync(url, body)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 }

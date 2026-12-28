@@ -1,7 +1,24 @@
+using System.Text.Json.Serialization;
+
 namespace Elysion.BusinessBackend.Api.Contracts;
 
 /// <summary>The caller's role on a board: <c>Owner</c>, <c>Editor</c> or <c>Viewer</c>.</summary>
 public sealed record MembershipDto(Guid BoardId, string Role);
+
+/// <summary>Body of <c>POST /internal/boards/{boardId}/access</c>: the identity-provider subjects whose roles are asked for (#1090).</summary>
+public sealed record BoardAccessRequest(IReadOnlyList<string?>? Subjects);
+
+/// <summary>The roles on a board of the people asked about: one entry for every subject of the request (a repeated one once).</summary>
+public sealed record BoardAccessResponse(IReadOnlyList<SubjectRoleDto> Roles);
+
+/// <summary>
+/// A subject and its role (<c>Owner</c>, <c>Editor</c>, <c>Viewer</c>), or an explicit <c>null</c> for none. The realtime service closes the
+/// sockets of a person on that <c>null</c> only, so it is always written.
+/// </summary>
+public sealed record SubjectRoleDto(
+    string Subject,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    string? Role);
 
 /// <summary>
 /// The answer of <c>GET /boards/{id}/membership/me</c>: the caller's role and their own user id here (the <c>UserId</c> of
