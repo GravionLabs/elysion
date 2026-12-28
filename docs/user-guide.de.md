@@ -128,8 +128,10 @@ melde dich auf einem gemeinsam genutzten Rechner ab, wenn du fertig bist.
 
 Ein Bild, das du ohne Verbindung einfügst, bleibt auf deinem Board und wird hochgeladen, sobald die Verbindung wieder da ist; bis dahin sehen die
 anderen an seiner Stelle einen Platzhalter. Dasselbe gilt, wenn das Hochladen trotz Verbindung vorübergehend scheitert: Elysion sagt es und versucht
-es erneut. **Ein Bild, das noch wartet, geht verloren, wenn du den Tab neu lädst oder schließt, bevor es hochgeladen ist**, auch dort, wo deine
-übrigen Änderungen auf diesem Gerät gesichert sind.
+es erneut. Auch ein Bild, das noch wartet, ist **auf diesem Gerät gesichert**: Wenn du den Tab neu lädst oder schließt, öffne das Board auf demselben
+Gerät wieder, sobald du online bist; das Bild ist dann da und wird hochgeladen. Vom Gerät gelöscht wird es, sobald es hochgeladen ist, wenn du es
+löschst und wenn du dich abmeldest. Lässt der Browser Elysion nichts speichern, geht ein wartendes Bild verloren, wenn du den Tab neu lädst oder
+schließt, bevor es hochgeladen ist.
 
 ### Wenn Änderungen nicht gespeichert werden können
 

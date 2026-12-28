@@ -73,6 +73,8 @@ import {
   type YjsConnectionStatus,
 } from './yjs/YjsWebsocketClient.js';
 import { OfflineWork, type OfflineState } from './yjs/offline-work.js';
+import { IndexedDbImageStorage } from './yjs/waiting-image-storage.js';
+import { WaitingImages } from './yjs/waiting-images.js';
 import { createSessionIdentity, withHostIdentity } from './presence/identity';
 import type { PresentUser } from './presence/collaborators';
 import type { Awareness } from 'y-protocols/awareness';
@@ -731,8 +733,11 @@ export function CanvasApp({
     });
     votingControllerRef.current = votingSync;
     const sceneUnsubscribe = sceneStoreRef.current.subscribe(() => votingSync.check());
+    const waitingImages = new WaitingImages(boardId, new IndexedDbImageStorage());
     const binding = new ExcalidrawYjsBinding(doc, {
       fileStore: () => fileStoreRef.current,
+      canWrite: () => !readOnlyRef.current,
+      waitingImages,
       onError: (error) => fileErrorCallback.current?.(error),
       messages: () => ({
         imageNotStored: tRef.current.errorImageNotStored,
@@ -912,6 +917,7 @@ export function CanvasApp({
       offlineWorkRef.current = null;
       offlineWork.destroy();
       binding.destroy();
+      waitingImages.destroy();
       bindingRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -927,11 +933,12 @@ export function CanvasApp({
   }, [userId, readOnly, voting]);
 
   // A canvas that becomes writable after its first sync (the role was read late) does now what a writer does on a sync:
-  // brings back the work kept on the device (#735) and makes the map of the comments. The map only while the board is
+  // brings back the work and the images kept on the device (#735, #1151) and makes the map of the comments. The map only while the board is
   // synced: one made during an outage can replace a map others commented on meanwhile; the next sync makes it.
   useEffect(() => {
     if (readOnly || connectionRef.current?.generation === undefined) return;
     void offlineWorkRef.current?.writable();
+    bindingRef.current?.writable();
     if (docRef.current && connectionRef.current.isSynced) ensureComments(docRef.current);
   }, [readOnly]);
 
