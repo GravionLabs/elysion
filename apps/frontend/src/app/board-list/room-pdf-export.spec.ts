@@ -6,6 +6,7 @@ import { BoardApi } from '../board/board-api';
 import { CanvasElementLoader } from '../board/canvas-element-loader';
 import { FilesApi } from '../board/files-api';
 import { ServerClock } from '../board/server-clock';
+import { PartLoading } from '../parts/part-loading';
 import { DEFAULT_EXPORT_SETTINGS } from '../topbar/export-settings';
 import { RoomPdfExporter, type RoomExportProgress } from './room-pdf-export';
 
@@ -83,6 +84,35 @@ describe('RoomPdfExporter', () => {
       timings: fast,
       ...extra,
     });
+
+  it('fails and reports the part when the canvas script cannot be loaded (#1241)', async () => {
+    vi.spyOn(TestBed.inject(CanvasElementLoader), 'load').mockRejectedValueOnce(new Error('gone'));
+
+    await expect(run([{ id: 'a', name: 'Retro' }])).rejects.toThrow('gone');
+    expect(TestBed.inject(PartLoading).failed()).toBe(true);
+  });
+
+  it('fails and reports the part when the canvas cannot load one for the export (#1241)', async () => {
+    behaviour.set('a', { sync: true, pages: 1 });
+    vi.spyOn(StubCanvas.prototype, 'exportBoard').mockImplementationOnce(async function (
+      this: StubCanvas,
+    ) {
+      this.dispatchEvent(new CustomEvent('partfailed'));
+      throw new Error('gone');
+    });
+
+    await expect(run([{ id: 'a', name: 'Retro' }])).rejects.toThrow();
+    expect(TestBed.inject(PartLoading).failed()).toBe(true);
+  });
+
+  it('reports no part for a board that fails for another reason', async () => {
+    behaviour.set('a', { sync: false, pages: 1 });
+
+    const { skipped } = await run([{ id: 'a', name: 'Retro' }]);
+
+    expect(skipped).toEqual(['Retro']);
+    expect(TestBed.inject(PartLoading).failed()).toBe(false);
+  });
 
   it('makes a title page per board and then the pages of the board, in the order of the boards', async () => {
     behaviour.set('a', { sync: true, pages: 2 });

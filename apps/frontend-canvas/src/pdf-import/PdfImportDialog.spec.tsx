@@ -1,17 +1,22 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PartLoadError } from '../load-part';
 import PdfImportDialog from './PdfImportDialog';
 
 vi.mock('./insert-pdf', () => ({ insertPdfPages: vi.fn() }));
 vi.mock('./pdf-source', () => ({
   PdfError: class extends Error {},
-  openPdf: () =>
-    Promise.resolve({
-      pageCount: 2,
-      render: () => Promise.resolve(null),
-      destroy: () => {},
-    }),
+  openPdf: (file: File) =>
+    file.name === 'gone.pdf'
+      ? Promise.reject(new PartLoadError(new Error('gone')))
+      : file.name === 'broken.pdf'
+        ? Promise.reject(new Error('broken'))
+        : Promise.resolve({
+            pageCount: 2,
+            render: () => Promise.resolve(null),
+            destroy: () => {},
+          }),
 }));
 
 /** The dialog with the button that "opened" it, both on the page. */
@@ -24,6 +29,7 @@ const open = async () => {
       file={new File([], 'plan.pdf')}
       api={{} as ExcalidrawImperativeAPI}
       onDone={onDone}
+      onPartFailed={() => {}}
     />,
   );
   const first = await screen.findByRole('button', { name: 'All pages' });
@@ -78,5 +84,45 @@ describe('PdfImportDialog: the keyboard', () => {
     expect(onDone).toHaveBeenCalledExactlyOnceWith(0);
     expect(behind).not.toHaveBeenCalled();
     window.removeEventListener('keydown', behind);
+  });
+});
+
+describe('PdfImportDialog: a file that cannot be opened', () => {
+  beforeEach(() => vi.spyOn(console, 'warn').mockImplementation(() => {}));
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  const openNamed = (name: string) => {
+    const onDone = vi.fn();
+    const onPartFailed = vi.fn();
+    render(
+      <PdfImportDialog
+        file={new File([], name)}
+        api={{} as ExcalidrawImperativeAPI}
+        onDone={onDone}
+        onPartFailed={onPartFailed}
+      />,
+    );
+    return { onDone, onPartFailed };
+  };
+
+  it('closes without calling the file invalid when pdf.js cannot be loaded', async () => {
+    const { onDone, onPartFailed } = openNamed('gone.pdf');
+
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(onDone.mock.calls).toEqual([[0]]);
+    expect(onPartFailed).toHaveBeenCalledOnce();
+  });
+
+  it('calls a file invalid that fails for another reason, and reports no part', async () => {
+    const { onDone, onPartFailed } = openNamed('broken.pdf');
+
+    await vi.waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith(0, expect.stringContaining('broken.pdf')),
+    );
+    expect(onPartFailed).not.toHaveBeenCalled();
   });
 });

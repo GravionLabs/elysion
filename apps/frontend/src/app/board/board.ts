@@ -23,6 +23,8 @@ import type { SyncStatus } from '../topbar/top-bar';
 import { TopBar } from '../topbar/top-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AppBrand } from '../shared/app-brand';
+import { PartFailed } from '../parts/part-failed';
+import { PartLoading } from '../parts/part-loading';
 import type { BoardLookup, BoardRole } from './board-api';
 import { BoardApi, isStoredBoardId } from './board-api';
 import { ServerClock } from './server-clock';
@@ -87,7 +89,7 @@ const ROLE_RETRYING = 'retrying';
 const LEAVE_WAIT_MS = 1000;
 
 @Component({
-  imports: [AppBrand, OfflineBar, SaveStateBar, RouterLink, ShareDialog, TopBar],
+  imports: [AppBrand, OfflineBar, PartFailed, SaveStateBar, RouterLink, ShareDialog, TopBar],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [PresenceStore],
   selector: 'app-board',
@@ -96,6 +98,7 @@ const LEAVE_WAIT_MS = 1000;
 })
 export class Board {
   readonly #loader = inject(CanvasElementLoader);
+  readonly #parts = inject(PartLoading);
   readonly #canvasElementSrc = inject(CANVAS_ELEMENT_SRC);
   readonly #themeService = inject(ThemeService);
   readonly #api = inject(BoardApi);
@@ -327,7 +330,9 @@ export class Board {
   readonly #pendingTemplateId = signal<string | null>(this.#templateFromHistory());
 
   constructor() {
-    this.#loader.load(this.#canvasElementSrc).catch(() => this.status.set('error'));
+    this.#parts
+      .loadPart(() => this.#loader.load(this.#canvasElementSrc))
+      .catch(() => this.status.set('error'));
     // Another board in the same page starts without the previous one's new name.
     effect(() => {
       this.boardId();
@@ -600,6 +605,11 @@ export class Board {
 
   onCanvasError(): void {
     this.status.set('error');
+  }
+
+  /** The canvas could not load a part of its own (the PDF import or export, #1241); `App` says so. */
+  onPartFailed(): void {
+    this.#parts.report();
   }
 
   onSyncStatus(event: Event): void {

@@ -3,6 +3,7 @@ import { CanvasApp, type CanvasControls } from './CanvasApp';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
+import { PartLoadError } from './load-part';
 import { thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
@@ -240,7 +241,11 @@ class ElysionCanvasElement extends HTMLElement {
 
   /** The board (or the selection) as a file, or `null` when there is nothing to export or the canvas is not up. */
   exportBoard(format: ExportFormat, options?: ExportOptions): Promise<Blob | null> {
-    return this.#controls ? this.#controls.exportBoard(format, options) : Promise.resolve(null);
+    if (!this.#controls) return Promise.resolve(null);
+    return this.#controls.exportBoard(format, options).catch((error: unknown) => {
+      if (error instanceof PartLoadError) this.#emit('partfailed', {});
+      throw error;
+    });
   }
 
   /** Replaces the board with an .excalidraw file; rejects when the file is not one or the canvas is not up. */
@@ -390,6 +395,7 @@ class ElysionCanvasElement extends HTMLElement {
         onRoleChange={(role) => this.#emit('role', { role })}
         onFileError={(error) => this.#emit('fileerror', { message: error.message })}
         onSynced={() => this.#emit('synced', {})}
+        onPartFailed={() => this.#emit('partfailed', {})}
         tokenProvider={this.#tokenProvider}
         clockOffsetMs={this.#clockOffsetMs}
         fileStore={this.#fileStore}
