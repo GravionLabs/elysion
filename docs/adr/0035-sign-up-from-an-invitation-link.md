@@ -1,6 +1,6 @@
 # ADR 0035: Sign-up from an invitation link
 
-- Status: Proposed
+- Status: Accepted (2026-12-29, by the product owner, as proposed)
 - Date: 2026-12-05
 - Issues: #957 (Feature #942)
 - Builds on: [ADR 0014](0014-keycloak-identity-provider.md) (Keycloak, services only validate), [ADR 0027](0027-enterprise-sign-in-groups-and-administration.md) (deactivation, identity brokering), [ADR 0028](0028-production-topology-tls-and-keycloak.md) (the production realm)

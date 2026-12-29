@@ -1,6 +1,6 @@
 # ADR 0039: The file limit of a board counts the files in use
 
-- Status: Proposed
+- Status: Accepted (2026-12-29, by the product owner, as proposed)
 - Date: 2026-12-27
 - Issues: #1082 (part 1), #1160 (part 2), #1161 (part 3)
 - Builds on: [ADR 0011](0011-board-document-persistence.md) (the stored document and its version), [ADR 0017](0017-internal-api-authentication.md) (internal calls), [ADR 0032](0032-board-snapshots.md) (kept versions)

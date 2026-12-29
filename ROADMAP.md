@@ -28,7 +28,7 @@ The work is Epic #939, Elysion 1.0. Epic #842 (workshops and integrations, miles
 
 ## M017 — Elysion 1.0
 
-After the stable 0.x release. Open before it: the compatibility promise (#1217) and the load bug at 1,000 connections (#1004).
+After the stable 0.x release. Open before it: the checks of the compatibility promise (#1224 to #1229) and the load bug at 1,000 connections (#1004).
 
 | Order | Issue | Title                         | Depends on / decision                     |
 | ----- | ----- | ----------------------------- | ----------------------------------------- |
@@ -43,7 +43,6 @@ Moved out of 1.0, without an order among them:
 | #959  | the canvas and facilitation on touch devices and tablets | a tablet           |
 | #967  | the Helm chart on a managed cluster                      | a cloud account    |
 | #970  | a screen reader pass                                     | NVDA and VoiceOver |
-| #908  | decide whether MiniStack emulates AWS                    | a decision         |
 | #1065 | diagrams from Cartouche on a board                       | a decision         |
 
 ## Later

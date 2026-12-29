@@ -1,6 +1,6 @@
 # ADR 0037: What 1.0 promises to keep compatible
 
-- Status: Proposed
+- Status: Accepted (2026-12-29, by the product owner, as proposed)
 - Date: 2026-12-27
 - Issues: #965 (Feature #943)
 - Builds on: [ADR 0033](0033-public-api-tokens-and-webhooks.md) (versions of the public API), [ADR 0026](0026-board-document-compaction-and-limits.md) (generations of the board document), [ADR 0021](0021-versioning-and-releases.md) (version numbers), [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch), [ADR 0017](0017-internal-api-authentication.md) (internal calls), [ADR 0018](0018-kubernetes-packaging.md) (the Helm chart)
@@ -212,8 +212,8 @@ migration back).
 
 ## Decision (proposed)
 
-The recommendations: **1 A, 2 A, 3 B, 4 B, 5 A, 6 A**, with the promises and limits written under each. The owner decides; until then
-nothing here is promised.
+The recommendations: **1 A, 2 A, 3 B, 4 B, 5 A, 6 A**, with the promises and limits written under each. Accepted by the product
+owner on 2026-12-29; the promises hold from 1.0.0 on.
 
 ## Consequences
 
@@ -224,7 +224,8 @@ nothing here is promised.
 
 ## Follow-up work
 
-No issue is created by this ADR.
+Issues, all before 1.0.0 (#973): #1224 (1 and 2), #1225 (3 and 4), #1226 (5), #1227 (6), #1228 (7) and #1229 (8). Point 9, the guides, is done with
+the acceptance (#1217), except for the two-release rule in `AGENTS.md`, which a person adds.
 
 1. A test that upgrades a 1.0 installation to the latest version and compares the content.
 2. Make the `upgrade` job start the last stable release after 1.0, and restore its backup once.
