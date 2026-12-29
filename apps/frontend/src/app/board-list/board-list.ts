@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { AppBrand } from '../shared/app-brand';
 import { keepFocusInside } from '../shared/focus-trap';
 import { SessionService } from '../auth/session.service';
@@ -92,6 +93,14 @@ export function sortBoards(
     }
     return order[sort](a, b);
   });
+}
+
+/** The boards with a new version of the picture for those in `ids`, so that their cards fetch it; the others stay as they are. */
+function withNewPictures(boards: BoardInfo[], ids: ReadonlySet<string>): BoardInfo[] {
+  const version = new Date().toISOString();
+  return boards.map((board) =>
+    ids.has(board.id) ? { ...board, hasThumbnail: true, thumbnailUpdatedAt: version } : board,
+  );
 }
 
 export const DEFAULT_NEW_BOARD_NAME = $localize`:@@boards.defaultName:Untitled board`;
@@ -349,12 +358,7 @@ export class BoardList {
     // The picture of the board just left is stored in the background (#1016): a list that loaded before that gives only that card
     // a new version, so that it fetches the picture (the other cards keep theirs).
     this.#thumbnails.stored$.pipe(takeUntilDestroyed()).subscribe((boardId) => {
-      const version = new Date().toISOString();
-      this.boards.update((boards) =>
-        boards.map((b) =>
-          b.id === boardId ? { ...b, hasThumbnail: true, thumbnailUpdatedAt: version } : b,
-        ),
-      );
+      this.boards.update((boards) => withNewPictures(boards, new Set([boardId])));
     });
     // The address holds the search: arriving with `?q=` (or the back button) fills the field.
     // While the person types, the address trails behind the field: taking its (older) value back would eat characters.
@@ -495,8 +499,13 @@ export class BoardList {
     this.state.set('loading');
     // A list asked for before the sample board was made may miss it (#960).
     const sampleBefore = this.#sampleBoard.made();
-    this.#api.list().subscribe({
-      next: (listed) => {
+    // A picture stored while the list is on its way may be newer than the answer (#1214).
+    const storedMeanwhile = new Set<string>();
+    const watching = this.#thumbnails.stored$.subscribe((boardId) => storedMeanwhile.add(boardId));
+    const answer$ = this.#api.list().pipe(finalize(() => watching.unsubscribe()));
+    answer$.subscribe({
+      next: (answer) => {
+        const listed = withNewPictures(answer, storedMeanwhile);
         const sample = this.#sampleBoard.made();
         const boards =
           sample !== null && sampleBefore === null && !listed.some((b) => b.id === sample.id)

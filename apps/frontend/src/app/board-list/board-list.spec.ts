@@ -294,6 +294,34 @@ describe('BoardList', () => {
       // Only the card of that board asks for a picture; the other keeps its own.
       expect(answerPictures()).toEqual(['/api/boards/b1/thumbnail']);
     });
+
+    it.each([
+      ['has no picture yet', {}],
+      [
+        'has the picture before',
+        { hasThumbnail: true, thumbnailUpdatedAt: '2026-10-10T10:00:00Z' },
+      ],
+    ])(
+      'fetches the new picture when its upload finishes while the list is loading and the answer %s (#1214)',
+      async (_, listed) => {
+        const picture = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+        const saving = TestBed.inject(ThumbnailUploader).save('b1', {
+          exportThumbnail: async () => picture,
+        } as unknown as CanvasElement);
+        await new Promise((resolve) => setTimeout(resolve));
+        http.expectOne('/api/boards/b1/thumbnail').flush(null);
+        await saving;
+
+        await respondWith([{ ...board('b1', 'Just left'), ...listed }, board('b2', 'Other')]);
+
+        const cards = [...el().querySelectorAll('.board-item')];
+        expect(cards[0].querySelector('app-board-thumbnail')).not.toBeNull();
+        expect(cards[1].querySelector('app-board-thumbnail')).toBeNull();
+        const request = http.expectOne((r) => r.url === '/api/boards/b1/thumbnail');
+        expect(request.request.params.get('v')).not.toBe('2026-10-10T10:00:00Z');
+        request.flush(picture);
+      },
+    );
   });
 
   it('shows an empty state with a way to create the first board', async () => {
