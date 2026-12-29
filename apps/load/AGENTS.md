@@ -26,7 +26,7 @@ pnpm test:load -- --scenario path/to/my.json    # your own
   and exits 1 when `maxP95Ms` is exceeded, a write is lost or a limit on connections hit a client (section _Limits on connections_).
 - **Why a save failed** (`src/diagnostics.ts`, sections after "Containers"): _Failed saves_ (time, replica, board, reason: `timeout`,
   the status of the backend or the error, from the realtime replicas' `docker logs` since the start of the run), _Event-loop lag_
-  (the largest per replica and of the load generator itself, `monitorEventLoopDelay`, sampled with the other figures every 10 s; a second scraper of `/metrics`, such as the observability
+  (the largest per replica and of the load generator itself, `monitorEventLoopDelay`, never reset between readings, read with the other figures every 10 s; a second scraper of `/metrics`, such as the observability
   stack's Prometheus, takes a part of it away, because reading the gauge resets it), _Slow propagation samples_ (above `slowMs` of
   the scenario, default 1000; the 100 slowest with their times, the seconds since the run began and the phase `ramp` or `writing`, and
   how many of all of them lie within the generator's largest stall) and _Business backend: document save requests_ (count, mean and
