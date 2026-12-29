@@ -70,8 +70,7 @@ The request also carries the headers `Content-Type: application/json`, `User-Age
 **New event types are an additive change.** A webhook with no events selected ("all") receives every type there is, also one added later, so a
 receiver **ignores types it does not know** (answer `2xx`, do nothing). Select the events you handle to hear only those.
 
-What 1.0 may promise to keep compatible about the payloads is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md)
-(not accepted yet).
+From 1.0 on the payloads, the `Elysion-*` headers and the signature scheme change only by additions ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)).
 
 Roles are `Owner`, `Editor` and `Viewer`. Members of a **room** are not board events: a webhook is per board (webhooks per room are not in
 v1).

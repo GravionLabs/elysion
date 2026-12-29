@@ -1,6 +1,6 @@
 # ADR 0021: Versioning and releases: GitVersion, GHCR images, a pre-release first
 
-- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`; which pull requests build the images, point 5) and by #888 (the bump from the Conventional Commits, see below)
+- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`; which pull requests build the images, point 5), by #888 (the bump from the Conventional Commits, see below) and by #1213 (stable versions below 1.0, see below)
 - Date: 2026-10-07
 - Builds on: [ADR 0018](0018-kubernetes-packaging.md), the release setup of [ariadne](https://github.com/GravionLabs/ariadne) and `GravionLabs/ci`
 
@@ -60,3 +60,16 @@ and `next-version` are unchanged, so a release is still a pre-release; while the
 `0.5.0-beta.N`, and after a stable tag a `feat:` gives the next minor and a `fix:` alone the next patch. Before 1.0 no commit carries `!` or
 `BREAKING CHANGE:`: it would make the release `1.0.0`, which is #973. Pull request titles are checked as Conventional Commits by the `title`
 job of `pr-checks.yml` (GravionLabs/ci#108).
+
+## Amendment (#1213): stable versions below 1.0
+
+Decided by the product owner on 2026-12-29: the label `beta` ends before 1.0.0. A merge to `main` is `0.5.0` first; after that a `feat:`
+gives the next minor and a `fix:` alone the next patch (checked with GitVersion 6.8 on this history). 1.0.0 follows when its open points are
+settled (#973): then `next-version` becomes `1.0.0`.
+
+- **`mode: ContinuousDeployment` replaces `ContinuousDelivery`.** Point 1 says that deleting the `label` line is enough; it is not:
+  `ContinuousDelivery` without a label gives `0.5.0-427`, the number of commits as a pre-release part.
+- **`next` is the newest release of any kind**, no longer only a pre-release (point 3). A stable release moves it together with `latest`,
+  `<major>` and `<major>.<minor>`. The compose file starts `next` by default and the `upgrade` job reads the last tag and pulls `next`: they
+  would have stayed on the last beta.
+- A version below 1.0 makes no promise of compatibility; what 1.0 promises is [ADR 0037](0037-compatibility-promise-of-1-0.md).

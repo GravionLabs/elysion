@@ -32,7 +32,7 @@ The start page lists **your boards**: the ones you made and the ones shared with
 it was made; the room it is in is shown as a small label.
 
 - The first time, the list has a board **Welcome to Elysion** (unless your operator switched that off), made for you to show sticky notes, voting and the timer; delete it like any other.
-- **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, and your own,
+- **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, Welcome to Elysion, and your own,
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
   **Sort by** orders the list by newest, name or last opened, and the browser remembers your choice.
@@ -185,7 +185,7 @@ Everybody else who types the address sees "You are not an administrator".
 ![The templates menu](images/12-templates.png)
 
 **Templates** (in the **Board** menu) adds a template to the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
-_Retrospective_ (went well, to improve, actions). **Save board as template…** and **Save selection as template…** keep your own for later; they
+_Retrospective_ (went well, to improve, actions), _Welcome to Elysion_ (short notes on how Elysion works). **Save board as template…** and **Save selection as template…** keep your own for later; they
 show in this menu and in the **New board** form. Viewers do not see it.
 
 ## Export and import

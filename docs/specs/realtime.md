@@ -61,6 +61,8 @@ A connection that vanished without a close (a laptop that sleeps, a lost network
 - WHEN a socket is admitted and the pings are on THEN it gets one heartbeat, and another with every ping.
 - WHEN `WS_PING_INTERVAL_MS` is `0` THEN no heartbeat is sent, and the client watches nothing.
 
+**A message that cannot be decoded** (empty, cut off or with broken content) closes its connection with `1007`, whatever the role; what the client sent behind it is not handled. The service logs a `warn` line with the board and the error, not the content. The other connections stay.
+
 **Output that waits.** `ws` keeps what a client has not read yet in the memory of the process, without a limit of its own. Every send of the service to a client therefore goes through `ClientSender` (`src/yjs/client-sender.ts`), which compares the connection's `bufferedAmount` with `WS_MAX_BUFFERED_BYTES` first (default 16777216, 16 MiB; `0` is no limit; a value that is not a number of 0 or more counts as not set).
 
 - **Above the limit** the message is not sent and the connection is closed once with code `1013` ("try again later"). The canvas connects again without an error and, by exchanging its state (sync), gets what it lacks, which is less than the queue it could not read. What the client had sent is applied and saved as usual. The others on the board get every message.

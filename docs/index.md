@@ -4,7 +4,7 @@ template: splash
 vpHero:
   name: Elysion
   text: A collaborative whiteboard you can self-host
-  tagline: An open-source alternative to Mural. Draw together in realtime, share boards and rooms, run a timer and a dot voting. A pre-release.
+  tagline: An open-source alternative to Mural. Draw together in realtime, share boards and rooms, run a timer and a dot voting. Versions below 1.0.
 hero:
   actions:
     - text: Run it

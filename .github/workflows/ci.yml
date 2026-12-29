@@ -283,10 +283,10 @@ jobs:
         run: exit 1
 
   # --- Release ---
-  # Every merge to main that passes the checks is a (pre-)release (docs/adr/0021-versioning-and-releases.md): GitVersion
+  # Every merge to main that passes the checks is a release (docs/adr/0021-versioning-and-releases.md): GitVersion
   # gives the version from the git history (GitVersion.yml), the four images are published to GHCR, and a GitHub
-  # release is created with notes from the Conventional Commits. The version has a pre-release label (0.1.0-beta.N)
-  # until GitVersion.yml says otherwise, and then the release is marked as a pre-release and the images get no `latest`.
+  # release is created with notes from the Conventional Commits. With a pre-release label in GitVersion.yml the release
+  # is marked as a pre-release and the images get no `latest`.
 
   # All browser tests in all three browsers, against the stack that container.yml starts (ADR 0030, amendment #1185). A
   # called workflow gets no more than its caller grants, and GitHub checks this for its skipped jobs too.
@@ -343,8 +343,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # A pre-release is `<version>`, `<version>-<commit>` and the moving tag `next`; a stable release also `latest`,
-      # `<major>` and `<major>.<minor>`. Lowercase: a registry rejects capitals.
+      # Every release is `<version>`, `<version>-<commit>` and the moving tag `next`, the newest release of any kind: the
+      # compose file and the upgrade test start it. A stable one is also `latest`, `<major>` and `<major>.<minor>`.
+      # Lowercase: a registry rejects capitals.
       - id: tags
         env:
           IMAGE: ghcr.io/gravionlabs/elysion-${{ matrix.image }}
@@ -358,9 +359,8 @@ jobs:
             echo "tags<<TAGS_EOF"
             echo "$IMAGE:$SEMVER"
             echo "$IMAGE:$DOCKER_VERSION"
-            if [ -n "$PRE_RELEASE" ]; then
-              echo "$IMAGE:next"
-            else
+            echo "$IMAGE:next"
+            if [ -z "$PRE_RELEASE" ]; then
               echo "$IMAGE:latest"
               echo "$IMAGE:$MAJOR"
               echo "$IMAGE:$MAJOR.$MINOR"
