@@ -3115,7 +3115,7 @@
     </unit>
     <unit id="board.role.unreadable">
       <notes>
-        <note category="location">src/app/board/board.html:66,68</note>
+        <note category="location">src/app/board/board.html:74,76</note>
       </notes>
       <segment>
         <source>Your role on this board could not be read, so the board cannot be edited.</source>
@@ -3123,7 +3123,7 @@
     </unit>
     <unit id="board.role.retrying">
       <notes>
-        <note category="location">src/app/board/board.html:70,72</note>
+        <note category="location">src/app/board/board.html:78,80</note>
       </notes>
       <segment>
         <source>Trying again…</source>
@@ -3131,7 +3131,7 @@
     </unit>
     <unit id="board.role.retry">
       <notes>
-        <note category="location">src/app/board/board.html:72,74</note>
+        <note category="location">src/app/board/board.html:80,82</note>
       </notes>
       <segment>
         <source>Try again</source>
@@ -3139,7 +3139,7 @@
     </unit>
     <unit id="board.import.confirmLabel">
       <notes>
-        <note category="location">src/app/board/board.html:81,82</note>
+        <note category="location">src/app/board/board.html:89,90</note>
       </notes>
       <segment>
         <source>Confirm import</source>
@@ -3147,7 +3147,7 @@
     </unit>
     <unit id="board.import.confirmText">
       <notes>
-        <note category="location">src/app/board/board.html:85,87</note>
+        <note category="location">src/app/board/board.html:93,95</note>
       </notes>
       <segment>
         <source>Replace everything on this board with “<ph id="0" equiv="INTERPOLATION" disp="{{ file.name }}"/>”?</source>
@@ -3155,7 +3155,7 @@
     </unit>
     <unit id="board.import.replace">
       <notes>
-        <note category="location">src/app/board/board.html:93,95</note>
+        <note category="location">src/app/board/board.html:101,103</note>
       </notes>
       <segment>
         <source> Replace </source>
@@ -3163,7 +3163,7 @@
     </unit>
     <unit id="board.import.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:101,103</note>
+        <note category="location">src/app/board/board.html:109,111</note>
       </notes>
       <segment>
         <source> Cancel </source>
@@ -3171,7 +3171,7 @@
     </unit>
     <unit id="board.template.formLabel">
       <notes>
-        <note category="location">src/app/board/board.html:107,108</note>
+        <note category="location">src/app/board/board.html:115,116</note>
       </notes>
       <segment>
         <source>Save as template</source>
@@ -3179,7 +3179,7 @@
     </unit>
     <unit id="board.template.fromSelection">
       <notes>
-        <note category="location">src/app/board/board.html:113,115</note>
+        <note category="location">src/app/board/board.html:121,123</note>
       </notes>
       <segment>
         <source>Template from the selection</source>
@@ -3187,7 +3187,7 @@
     </unit>
     <unit id="board.template.fromBoard">
       <notes>
-        <note category="location">src/app/board/board.html:115,118</note>
+        <note category="location">src/app/board/board.html:123,126</note>
       </notes>
       <segment>
         <source>Template from the board</source>
@@ -3195,7 +3195,7 @@
     </unit>
     <unit id="board.template.nameLabel">
       <notes>
-        <note category="location">src/app/board/board.html:124,125</note>
+        <note category="location">src/app/board/board.html:132,133</note>
       </notes>
       <segment>
         <source>Template name</source>
@@ -3203,7 +3203,7 @@
     </unit>
     <unit id="board.template.descriptionLabel">
       <notes>
-        <note category="location">src/app/board/board.html:139,140</note>
+        <note category="location">src/app/board/board.html:147,148</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3211,7 +3211,7 @@
     </unit>
     <unit id="board.template.descriptionPlaceholder">
       <notes>
-        <note category="location">src/app/board/board.html:141,142</note>
+        <note category="location">src/app/board/board.html:149,150</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3219,7 +3219,7 @@
     </unit>
     <unit id="board.template.saving">
       <notes>
-        <note category="location">src/app/board/board.html:154,156</note>
+        <note category="location">src/app/board/board.html:162,164</note>
       </notes>
       <segment>
         <source>Saving…</source>
@@ -3227,7 +3227,7 @@
     </unit>
     <unit id="board.template.save">
       <notes>
-        <note category="location">src/app/board/board.html:156,158</note>
+        <note category="location">src/app/board/board.html:164,166</note>
       </notes>
       <segment>
         <source>Save</source>
@@ -3235,7 +3235,7 @@
     </unit>
     <unit id="board.template.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:165,167</note>
+        <note category="location">src/app/board/board.html:173,175</note>
       </notes>
       <segment>
         <source>Cancel</source>
@@ -3243,7 +3243,7 @@
     </unit>
     <unit id="board.notice.dismiss">
       <notes>
-        <note category="location">src/app/board/board.html:177,180</note>
+        <note category="location">src/app/board/board.html:185,188</note>
       </notes>
       <segment>
         <source> Dismiss </source>
@@ -3251,7 +3251,7 @@
     </unit>
     <unit id="board.canvas.label">
       <notes>
-        <note category="location">src/app/board/board.html:186,187</note>
+        <note category="location">src/app/board/board.html:194,195</note>
       </notes>
       <segment>
         <source>Board canvas</source>
@@ -3259,7 +3259,7 @@
     </unit>
     <unit id="board.error.canvasNotReady">
       <notes>
-        <note category="location">src/app/board/board.ts:66</note>
+        <note category="location">src/app/board/board.ts:67</note>
       </notes>
       <segment>
         <source>The canvas is not ready yet.</source>
@@ -3267,7 +3267,7 @@
     </unit>
     <unit id="board.notice.role.owner">
       <notes>
-        <note category="location">src/app/board/board.ts:70</note>
+        <note category="location">src/app/board/board.ts:71</note>
       </notes>
       <segment>
         <source>Your role changed: you are now an owner of this board.</source>
@@ -3275,7 +3275,7 @@
     </unit>
     <unit id="board.notice.role.editor">
       <notes>
-        <note category="location">src/app/board/board.ts:71</note>
+        <note category="location">src/app/board/board.ts:72</note>
       </notes>
       <segment>
         <source>Your role changed: you can now edit this board.</source>
@@ -3283,7 +3283,7 @@
     </unit>
     <unit id="board.notice.role.viewer">
       <notes>
-        <note category="location">src/app/board/board.ts:72</note>
+        <note category="location">src/app/board/board.ts:73</note>
       </notes>
       <segment>
         <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
@@ -3291,7 +3291,7 @@
     </unit>
     <unit id="board.notice.role.ownerToEditor">
       <notes>
-        <note category="location">src/app/board/board.ts:76</note>
+        <note category="location">src/app/board/board.ts:77</note>
       </notes>
       <segment>
         <source>Your role changed: you are now an editor and can no longer share this board.</source>
@@ -3299,7 +3299,7 @@
     </unit>
     <unit id="board.error.favoriteFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:205</note>
+        <note category="location">src/app/board/board.ts:225</note>
       </notes>
       <segment>
         <source>The star could not be saved.</source>
@@ -3307,7 +3307,7 @@
     </unit>
     <unit id="board.pageTitle.notFound">
       <notes>
-        <note category="location">src/app/board/board.ts:384</note>
+        <note category="location">src/app/board/board.ts:404</note>
       </notes>
       <segment>
         <source>Board not found · Elysion</source>
@@ -3315,7 +3315,7 @@
     </unit>
     <unit id="board.pageTitle.named">
       <notes>
-        <note category="location">src/app/board/board.ts:386</note>
+        <note category="location">src/app/board/board.ts:406</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> · Elysion</source>
@@ -3323,7 +3323,7 @@
     </unit>
     <unit id="board.error.templateNotApplied">
       <notes>
-        <note category="location">src/app/board/board.ts:436</note>
+        <note category="location">src/app/board/board.ts:456</note>
       </notes>
       <segment>
         <source>The template could not be applied. The board is blank.</source>
@@ -3331,7 +3331,7 @@
     </unit>
     <unit id="board.error.renameFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:449</note>
+        <note category="location">src/app/board/board.ts:469</note>
       </notes>
       <segment>
         <source>The board could not be renamed.</source>
@@ -3339,7 +3339,7 @@
     </unit>
     <unit id="board.error.accessLost">
       <notes>
-        <note category="location">src/app/board/board.ts:466</note>
+        <note category="location">src/app/board/board.ts:486</note>
       </notes>
       <segment>
         <source>You no longer have access to this board.</source>
@@ -3347,7 +3347,7 @@
     </unit>
     <unit id="board.error.timerFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:708</note>
+        <note category="location">src/app/board/board.ts:738</note>
       </notes>
       <segment>
         <source>The timer could not be changed.</source>
@@ -3355,8 +3355,8 @@
     </unit>
     <unit id="board.error.nothingSelected">
       <notes>
-        <note category="location">src/app/board/board.ts:741</note>
-        <note category="location">src/app/board/board.ts:915</note>
+        <note category="location">src/app/board/board.ts:771</note>
+        <note category="location">src/app/board/board.ts:945</note>
       </notes>
       <segment>
         <source>Nothing is selected.</source>
@@ -3364,7 +3364,7 @@
     </unit>
     <unit id="board.error.exportEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:742</note>
+        <note category="location">src/app/board/board.ts:772</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to export.</source>
@@ -3372,7 +3372,7 @@
     </unit>
     <unit id="board.error.exportFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:752</note>
+        <note category="location">src/app/board/board.ts:782</note>
       </notes>
       <segment>
         <source>The export failed.</source>
@@ -3380,7 +3380,7 @@
     </unit>
     <unit id="board.notice.csv.one">
       <notes>
-        <note category="location">src/app/board/board.ts:786</note>
+        <note category="location">src/app/board/board.ts:816</note>
       </notes>
       <segment>
         <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3388,7 +3388,7 @@
     </unit>
     <unit id="board.notice.csv.many">
       <notes>
-        <note category="location">src/app/board/board.ts:787</note>
+        <note category="location">src/app/board/board.ts:817</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3396,9 +3396,9 @@
     </unit>
     <unit id="board.error.importFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:793</note>
-        <note category="location">src/app/board/board.ts:810</note>
-        <note category="location">src/app/board/board.ts:838</note>
+        <note category="location">src/app/board/board.ts:823</note>
+        <note category="location">src/app/board/board.ts:840</note>
+        <note category="location">src/app/board/board.ts:868</note>
       </notes>
       <segment>
         <source>The import failed.</source>
@@ -3406,7 +3406,7 @@
     </unit>
     <unit id="board.notice.imported.one">
       <notes>
-        <note category="location">src/app/board/board.ts:831</note>
+        <note category="location">src/app/board/board.ts:861</note>
       </notes>
       <segment>
         <source>Imported 1 element from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3414,7 +3414,7 @@
     </unit>
     <unit id="board.notice.imported.many">
       <notes>
-        <note category="location">src/app/board/board.ts:832</note>
+        <note category="location">src/app/board/board.ts:862</note>
       </notes>
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3422,7 +3422,7 @@
     </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:858</note>
+        <note category="location">src/app/board/board.ts:888</note>
       </notes>
       <segment>
         <source>The template could not be added.</source>
@@ -3430,7 +3430,7 @@
     </unit>
     <unit id="board.template.defaultSelectionName">
       <notes>
-        <note category="location">src/app/board/board.ts:869</note>
+        <note category="location">src/app/board/board.ts:899</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3438,7 +3438,7 @@
     </unit>
     <unit id="board.template.defaultBoardName">
       <notes>
-        <note category="location">src/app/board/board.ts:870</note>
+        <note category="location">src/app/board/board.ts:900</note>
       </notes>
       <segment>
         <source>Board</source>
@@ -3446,7 +3446,7 @@
     </unit>
     <unit id="board.template.nameRequired">
       <notes>
-        <note category="location">src/app/board/board.ts:899</note>
+        <note category="location">src/app/board/board.ts:929</note>
       </notes>
       <segment>
         <source>Give the template a name.</source>
@@ -3454,7 +3454,7 @@
     </unit>
     <unit id="board.error.templateEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:916</note>
+        <note category="location">src/app/board/board.ts:946</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to save as a template.</source>
@@ -3462,7 +3462,7 @@
     </unit>
     <unit id="board.notice.templateSaved">
       <notes>
-        <note category="location">src/app/board/board.ts:927</note>
+        <note category="location">src/app/board/board.ts:957</note>
       </notes>
       <segment>
         <source>Saved the template “<ph id="0" equiv="name" disp="name"/>”.</source>
@@ -3470,7 +3470,7 @@
     </unit>
     <unit id="board.error.templateSaveFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:938</note>
+        <note category="location">src/app/board/board.ts:968</note>
       </notes>
       <segment>
         <source>The template could not be saved.</source>
@@ -3578,6 +3578,46 @@
       </notes>
       <segment>
         <source>Back online.</source>
+      </segment>
+    </unit>
+    <unit id="outdated.reload">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:7,9</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working.</source>
+      </segment>
+    </unit>
+    <unit id="outdated.stored">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:11,13</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working. Your changes are saved on this device and sent after the reload.</source>
+      </segment>
+    </unit>
+    <unit id="outdated.notStored">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:16,18</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working. Your last changes could not be saved on this device and are lost with the reload: download a copy first.</source>
+      </segment>
+    </unit>
+    <unit id="outdated.download">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:23,24</note>
+      </notes>
+      <segment>
+        <source>Download a copy</source>
+      </segment>
+    </unit>
+    <unit id="outdated.reloadButton">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:27,29</note>
+      </notes>
+      <segment>
+        <source>Reload</source>
       </segment>
     </unit>
     <unit id="saveState.failing">
@@ -6286,7 +6326,7 @@
     </unit>
     <unit id="topbar.favorite-on">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:126</note>
+        <note category="location">src/app/topbar/top-bar.ts:128</note>
       </notes>
       <segment>
         <source>Add to favorites</source>
@@ -6294,7 +6334,7 @@
     </unit>
     <unit id="topbar.favorite-off">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:127</note>
+        <note category="location">src/app/topbar/top-bar.ts:129</note>
       </notes>
       <segment>
         <source>Remove from favorites</source>
@@ -6302,7 +6342,7 @@
     </unit>
     <unit id="topbar.rename.blank">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:180</note>
+        <note category="location">src/app/topbar/top-bar.ts:182</note>
       </notes>
       <segment>
         <source>A board needs a name.</source>
@@ -6310,7 +6350,7 @@
     </unit>
     <unit id="topbar.presence.one">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:198</note>
+        <note category="location">src/app/topbar/top-bar.ts:200</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="names[0]"/> is on this board</source>
@@ -6318,7 +6358,7 @@
     </unit>
     <unit id="topbar.presence.many">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:199</note>
+        <note category="location">src/app/topbar/top-bar.ts:201</note>
       </notes>
       <segment>
         <source>On this board: <ph id="0" equiv="names" disp="names.join(&apos;, &apos;)"/></source>
@@ -6326,7 +6366,7 @@
     </unit>
     <unit id="topbar.presence.follow">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:203</note>
+        <note category="location">src/app/topbar/top-bar.ts:205</note>
       </notes>
       <segment>
         <source>Follow <ph id="0" equiv="name" disp="name"/></source>
@@ -6334,7 +6374,7 @@
     </unit>
     <unit id="topbar.rename-aria">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:225</note>
+        <note category="location">src/app/topbar/top-bar.ts:227</note>
       </notes>
       <segment>
         <source>Rename the board <ph id="0" equiv="title" disp="this.title()"/></source>
@@ -6342,15 +6382,23 @@
     </unit>
     <unit id="topbar.status.connected.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:234</note>
+        <note category="location">src/app/topbar/top-bar.ts:236</note>
       </notes>
       <segment>
         <source>Connected to the board server: changes reach everyone at once.</source>
       </segment>
     </unit>
+    <unit id="topbar.status.outdated.hint">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.ts:239</note>
+      </notes>
+      <segment>
+        <source>No connection. Elysion was updated: reload the page.</source>
+      </segment>
+    </unit>
     <unit id="topbar.status.offline.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:237</note>
+        <note category="location">src/app/topbar/top-bar.ts:242</note>
       </notes>
       <segment>
         <source>No connection. Your changes are sent when it is back.</source>
@@ -6358,7 +6406,7 @@
     </unit>
     <unit id="topbar.status.connecting.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:238</note>
+        <note category="location">src/app/topbar/top-bar.ts:243</note>
       </notes>
       <segment>
         <source>Connecting to the board server.</source>
@@ -6366,7 +6414,7 @@
     </unit>
     <unit id="topbar.theme.to-light">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:242</note>
+        <note category="location">src/app/topbar/top-bar.ts:247</note>
       </notes>
       <segment>
         <source>Switch to the light theme</source>
@@ -6374,7 +6422,7 @@
     </unit>
     <unit id="topbar.theme.to-dark">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:243</note>
+        <note category="location">src/app/topbar/top-bar.ts:248</note>
       </notes>
       <segment>
         <source>Switch to the dark theme</source>

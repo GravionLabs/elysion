@@ -17,6 +17,7 @@ import {
   DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
   DEFAULT_MAX_BUFFERED_BYTES,
   DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+  LOWEST_CLIENT_PROTOCOL,
 } from '../src/yjs/connection-options.js';
 import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { MembershipSource } from '../src/membership/membership-source.js';
@@ -146,6 +147,7 @@ export async function startInstance(
       maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES,
       presenceMessagesPerSecond: DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
       documentMessagesPerSecond: DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+      lowestClientProtocol: LOWEST_CLIENT_PROTOCOL,
       ...connections,
     })
     .overrideProvider(MEMBERSHIP_OPTIONS)

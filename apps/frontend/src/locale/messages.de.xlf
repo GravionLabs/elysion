@@ -3670,6 +3670,60 @@
         <target>Wieder online.</target>
       </segment>
     </unit>
+    <unit id="outdated.reload">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:7,9</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working.</source>
+        <target>Elysion wurde aktualisiert. Lade die Seite neu, um weiterzuarbeiten.</target>
+      </segment>
+    </unit>
+    <unit id="outdated.stored">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:11,13</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working. Your changes are saved on this device and sent after the reload.</source>
+        <target>Elysion wurde aktualisiert. Lade die Seite neu, um weiterzuarbeiten. Deine Änderungen sind auf diesem Gerät gesichert und werden nach dem Neuladen gesendet.</target>
+      </segment>
+    </unit>
+    <unit id="outdated.notStored">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:16,18</note>
+      </notes>
+      <segment>
+        <source>Elysion was updated. Reload the page to go on working. Your last changes could not be saved on this device and are lost with the reload: download a copy first.</source>
+        <target>Elysion wurde aktualisiert. Lade die Seite neu, um weiterzuarbeiten. Deine letzten Änderungen konnten auf diesem Gerät nicht gesichert werden und gehen beim Neuladen verloren: Lade zuerst eine Kopie herunter.</target>
+      </segment>
+    </unit>
+    <unit id="outdated.download">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:23,24</note>
+      </notes>
+      <segment>
+        <source>Download a copy</source>
+        <target>Kopie herunterladen</target>
+      </segment>
+    </unit>
+    <unit id="outdated.reloadButton">
+      <notes>
+        <note category="location">src/app/board/outdated-bar.html:27,29</note>
+      </notes>
+      <segment>
+        <source>Reload</source>
+        <target>Neu laden</target>
+      </segment>
+    </unit>
+    <unit id="topbar.status.outdated.hint">
+      <notes>
+        <note category="location">src/app/topbar/top-bar.ts:239</note>
+      </notes>
+      <segment>
+        <source>No connection. Elysion was updated: reload the page.</source>
+        <target>Keine Verbindung. Elysion wurde aktualisiert: Lade die Seite neu.</target>
+      </segment>
+    </unit>
     <unit id="saveState.failing">
       <notes>
         <note category="location">src/app/board/save-state-bar.html:6,8</note>

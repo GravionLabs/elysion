@@ -12,6 +12,7 @@ import { AppModule } from '../src/app.module.js';
 import { DocumentStore } from '../src/persistence/document-store.js';
 import { InMemoryDocumentStore } from '../src/persistence/in-memory-document-store.js';
 import { MESSAGE_SYNC } from '../src/yjs/protocol.js';
+import { SyncClient, startInstance } from './helpers.js';
 import { boardUrl } from './ws-token.js';
 
 function toUint8Array(data: RawData): Uint8Array {
@@ -143,5 +144,26 @@ describe('Yjs sync gateway (e2e)', () => {
 
     clientA.close();
     clientB.close();
+  });
+
+  it('closes a client that is too old with 4410 and serves one that is not (ADR 0037)', async () => {
+    const store = new InMemoryDocumentStore();
+    const load = vi.spyOn(store, 'load');
+    const instance = await startInstance(store, {}, undefined, undefined, undefined, {
+      lowestClientProtocol: 2,
+    });
+    try {
+      const url = boardUrl(instance.url, `protocol-${Date.now()}`);
+
+      expect(await new SyncClient(url).closed).toBe(4410);
+      expect(await new SyncClient(`${url}&protocol=1`).closed).toBe(4410);
+      expect(load).not.toHaveBeenCalled();
+
+      const current = new SyncClient(`${url}&protocol=2`);
+      await waitUntil(() => current.roles.length === 1);
+      current.close();
+    } finally {
+      await instance.app.close();
+    }
   });
 });

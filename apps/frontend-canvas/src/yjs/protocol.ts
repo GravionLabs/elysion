@@ -1,4 +1,10 @@
 /** Must match apps/realtime/src/yjs/protocol.ts — the two sides of one wire format. */
+/**
+ * The number of the socket protocol this canvas speaks, sent as `?protocol=` with every connection. It goes up only for a
+ * change an older tab cannot follow (docs/specs/realtime.md, "The protocol number").
+ */
+export const CLIENT_PROTOCOL = 1;
+
 export const MESSAGE_SYNC = 0;
 export const MESSAGE_AWARENESS = 1;
 /** The server refused an update because the board is full (ADR 0026); no payload. */
