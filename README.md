@@ -31,6 +31,9 @@ The [Demo](#demo) section has the details. How to use it is in the [user guide](
 
 Known gaps, so nobody finds them by surprise (the [roadmap](docs/roadmap.md) says what comes next):
 
+- **Not checked yet:** tablets and other touch devices ([#959](https://github.com/GravionLabs/elysion/issues/959)), the Helm chart on a managed cluster ([#967](https://github.com/GravionLabs/elysion/issues/967)) and a pass with a screen reader ([#970](https://github.com/GravionLabs/elysion/issues/970); the automatic accessibility checks run in CI).
+- **Load:** tested with 1,000 connections on 200 boards and two realtime replicas. No change was lost, but 2 of 6,816 saves failed and one update took 9.5 s ([#1004](https://github.com/GravionLabs/elysion/issues/1004), [performance](docs/performance.md)).
+
 - **The compose stack is a demo:** it runs Keycloak in development mode, wired to `localhost`, with development secrets. Production is the Helm chart with TLS, two host names, a production Keycloak that you run and a realm file from the release ([self-hosting](docs/self-hosting.md#run-it-in-kubernetes)); it has been run on a local kind cluster only.
 - **Security:** [docs/security.md](docs/security.md) has the threat model, the review of the token flows, the internal API and the edge, and the known findings; to report a vulnerability use GitHub's private reporting, see [SECURITY.md](SECURITY.md).
 - **Images are PNG, JPEG, GIF or WebP** up to 4 MiB, 200 per board (an SVG is turned into a PNG: an SVG can carry script, so the object store refuses it). They are kept in the object store (RustFS in the stack).
