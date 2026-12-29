@@ -55,6 +55,11 @@ overrides:
   'ws@>=8 <8.23.0': '^8.23.0'
   # css-select 6 (Astro > svgo, the build of the site) wants domutils 3, which has no patched release; it works with 4.1.
   'domutils@<4.1.0': '^4.1.0'
+  # Tools and tests only (#1215): jsdom 28 as vitest's optional peer; svgo and Angular's critical CSS; ajv; eslint and the Nest CLI.
+  'undici@>=7 <7.30.1': '^7.30.1'
+  'css-what@<8.1.0': '^8.1.0'
+  'fast-uri@>=3 <3.1.9': '^3.1.9'
+  'minimatch@>=11 <11.0.10': '^11.0.10'
 
 # Advisories that audit may not fail on (`pnpm audit --prod --audit-level high` in CI), each with its reason and when it is
 # re-checked (docs/security.md). Never a finding in code that runs in the services or the browser without a note there.
