@@ -374,8 +374,8 @@ you update:** a change that needs a step from you (a setting, a manual migration
 [backup](#back-up-and-restore) first.
 
 Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
-release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
-`.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
+release** is filled with rooms, boards with content, an image, a saved version, a voting and a template, the new images are started against the same volumes, and
+all of it has to be there with the same content (`scripts/fill-stack.mjs`, the `upgrade` job of `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
 From 1.0 on any 1.x updates directly to any later 1.x, and your values file or `.env` keeps working. A downgrade is not supported: restore the backup
 ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). Versions below 1.0 promise neither.
