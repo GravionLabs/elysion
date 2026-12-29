@@ -68,8 +68,8 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
   `Retry-After`. The edge also limits each client address (1200 a minute) against floods.
 - **Bodies** are JSON of at most 1 MiB (`413` above).
 - **Versioning:** a breaking change is a `/public/v2`; v1 stays for at least six months after it and then answers with `Deprecation` and
-  `Sunset` headers. What else 1.0 may promise to keep compatible is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md)
-  (not accepted yet).
+  `Sunset` headers. From 1.0 on `/public/v1` changes only by additions: a client ignores fields it does not know and copes with
+  new values ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)).
 
 ## Writing elements
 

@@ -377,7 +377,8 @@ Every release is tested as an upgrade, and so is every pull request that changes
 release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
 `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
-What 1.0 may promise about updates, settings and downgrades is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md) (not accepted yet).
+From 1.0 on any 1.x updates directly to any later 1.x, and your values file or `.env` keeps working. A downgrade is not supported: restore the backup
+([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). Versions below 1.0 promise neither.
 
 ## Back up and restore
 

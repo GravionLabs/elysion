@@ -1,6 +1,6 @@
 # ADR 0038: MiniStack as the AWS emulator for the dev stack and CI
 
-- Status: Proposed
+- Status: Accepted (2026-12-29, by the product owner, as proposed)
 - Date: 2026-12-27
 - Issues: #908
 - Builds on: [ADR 0007](0007-rustfs-replaces-minio.md) (RustFS, which stays), [ADR 0018](0018-kubernetes-packaging.md) (the Helm chart), [ADR 0023](0023-own-valkey-one-compose-file.md) (one compose file)
@@ -145,7 +145,7 @@ declared volume paths were `tmpfs`), not privileged, on a free port of `127.0.0.
 
 ## Follow-up work
 
-For the case that MiniStack is accepted. No issue is created by this ADR.
+Issue: #1230, not a condition for 1.0.
 
 1. A `ministack` profile in `docker-compose.yml`: image pinned by digest (and updated by Renovate), port on `127.0.0.1`, no Docker
    socket, `S3_PERSIST=1` with a volume of its own, and `AWS_REGION=us-east-1` for the service that calls it (see

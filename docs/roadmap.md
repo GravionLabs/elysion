@@ -101,9 +101,9 @@ Epic #939, milestone `M017 Elysion 1.0`: a release a team can run in production 
 ## What is next
 
 - **Release 1.0.0** (#973).
-- **After 1.0** (milestone `M018 After 1.0`): the compatibility promise (#965), touch devices and tablets (#959), a screen reader
-  pass (#970), the Helm chart on a managed cluster (#967), diagrams from Cartouche on a board (#1065) and the decision about
-  MiniStack (#908).
+- **After 1.0** (milestone `M018 After 1.0`): touch devices and tablets (#959), a screen reader
+  pass (#970), the Helm chart on a managed cluster (#967), diagrams from Cartouche on a board (#1065) and MiniStack as
+  the AWS emulator (#1230). The compatibility promise is accepted (ADR 0037); its checks (#1224 to #1229) come before 1.0.
 - **Email notifications** (#964): a decision, not part of 1.0.
 - **A check by hand without an issue:** a real Entra tenant (the stand-in does not show Entra's own claim shapes).
 - **Known limit:** the votes of one person can exceed their limit by one when two requests arrive at the same moment

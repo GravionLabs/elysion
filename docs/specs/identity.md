@@ -183,7 +183,7 @@ provider a person used is not shown in the user menu: it would need a Keycloak m
 
 ## Sign-up from an invitation link
 
-Decided in [ADR 0035](../adr/0035-sign-up-from-an-invitation-link.md) (Proposed), #957. The realm keeps **`registrationAllowed: false`**: Keycloak's own
+Decided in [ADR 0035](../adr/0035-sign-up-from-an-invitation-link.md), #957. The realm keeps **`registrationAllowed: false`**: Keycloak's own
 registration page answers "registration not allowed" to everybody. A person without an account opens an invitation link (#734), chooses **Create an account**
 on its page and sends name, address and password to the BFF's public `POST /api/sign-up`. The business backend reserves one account of the link (it must work,
 and a link with a number of uses makes at most that many accounts); then the BFF creates the person through Keycloak's Admin REST API with the **service
