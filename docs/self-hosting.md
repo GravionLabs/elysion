@@ -382,6 +382,7 @@ takes a backup with the release's own scripts, switches to the images built from
 the backup and compares the content each time. `node scripts/release-versions.mjs upgrade-from` names the versions to run it for. It needs Docker, free
 ports 80 and 8081 and `pnpm install`. **It deletes the data of the compose project `elysion`** and refuses to start when that project has volumes, unless
 you pass `--force`. It stops the stack at the end; after a failure the containers stay for their logs. The `upgrade` job does not run this script yet.
+From 0.5.0 it currently stops at the last comparison: a restore does not bring back the [content type of the images](#back-up-and-restore).
 
 From 1.0 on any 1.x updates directly to any later 1.x, and your values file or `.env` keeps working. A downgrade is not supported: restore the backup
 ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). Versions below 1.0 promise neither.
@@ -409,6 +410,9 @@ and the bucket from that run, and starts the services again. A database that has
 The backup is only worth what a restore brings back: `scripts/backup-rehearsal.sh` makes two boards (one with an image), backs up, destroys the databases
 and the bucket's files, restores and checks that the boards and the image are back. The container workflow runs it on every pull request that touches the
 stack; run it by hand only on a stack you can lose data in.
+
+**A restore does not bring back the content type of the images:** the bytes are there, but the API serves them as `application/octet-stream`, because the
+copy of the bucket in a folder does not keep it.
 
 Two things the service does not do: **the backup sits on the same host** unless you point `BACKUP_PATH` somewhere else and copy it away (a backup on the
 disk of the database it protects is not a backup), and the **development credentials** of the stack are the ones it uses. In Kubernetes the chart does not run
