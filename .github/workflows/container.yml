@@ -174,7 +174,7 @@ jobs:
           kubectl -n elysion logs --all-containers --prefix --tail=60 -l app.kubernetes.io/instance=elysion || true
           kubectl -n elysion get jobs
 
-  # A change of the stack is an upgrade from the last published pre-release (ADR 0021): that version's stack is filled with data,
+  # A change of the stack is an upgrade from the last published release (ADR 0021): that version's stack is filled with data,
   # backed up, switched to the images of this checkout on the same volumes, and everything has to be there (scripts/fill-stack.mjs).
   upgrade:
     name: Upgrade from the last published version
@@ -201,7 +201,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter .
       - name: Log in to the registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      # `next` is the last pre-release, and the stack is started from that release's own compose file (the files of an
+      # `next` is the last release, and the stack is started from that release's own compose file (the files of an
       # operator who has not updated yet), not from this checkout's: the two can differ in ports and settings.
       - name: Start the last published version
         run: |
