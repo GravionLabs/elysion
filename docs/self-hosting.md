@@ -1,6 +1,6 @@
 # Self-hosting Elysion
 
-Elysion is a **pre-release**. It runs end to end and the images are published. `docker-compose.yml` is a demo and a development setup;
+Elysion is released with versions **below 1.0**. It runs end to end and the images are published. `docker-compose.yml` is a demo and a development setup;
 production is Kubernetes through the Helm chart, or, for a small team on one host, Docker Compose with the production overlay
 (`docker-compose.prod.yml`). This page says how to run the published images as a demo, how to install the chart and how to run the overlay.
 
@@ -16,9 +16,9 @@ Every merge to `main` that passes the checks publishes four images to GHCR and c
 | `ghcr.io/gravionlabs/elysion-realtime`         | the NestJS WebSocket service (`/yjs`)            |
 | `ghcr.io/gravionlabs/elysion-business-backend` | the .NET 10 API: boards, rooms, templates, roles |
 
-They are built for `linux/amd64` and `linux/arm64`. While the version has a pre-release label (`0.1.0-beta.126`) the tags are the
-version, the version with the commit (`0.1.0-beta.126-abc1234`) and the moving tag **`next`**, the newest pre-release; there is no
-`latest` until there is a stable release, which also gets `1` and `1.0`. The releases and their notes are on the
+They are built for `linux/amd64` and `linux/arm64`. The tags are the version (`0.5.0`), the version with the
+commit (`0.5.0-abc1234`) and three moving ones: **`latest`**, the newest stable release, `0.5`, the newest patch of that minor, and `next`,
+the newest release of any kind. Versions up to `0.5.0-beta.N` were pre-releases and moved only `next`. The releases and their notes are on the
 [releases page](https://github.com/GravionLabs/elysion/releases).
 
 ## Run the demo from the published images
@@ -27,12 +27,12 @@ You need Docker with Compose and this repository (the stack mounts the Traefik c
 
 ```sh
 git clone https://github.com/GravionLabs/elysion.git && cd elysion
-ELYSION_VERSION=next docker compose up -d --pull always
+ELYSION_VERSION=latest docker compose up -d --pull always
 bash scripts/demo-smoke.sh        # optional: checks that it works end to end
 ```
 
-Then open <http://localhost> and log in as `dev`, `dev1` or `dev2` (the password is the username). Use a version instead of `next`
-to pin one (`ELYSION_VERSION=0.1.0-beta.126`). Settings (`ELYSION_VERSION`, ports) can also go into a `.env` (copy `.env.example`). `pnpm demo` builds the images from the checkout instead.
+Then open <http://localhost> and log in as `dev`, `dev1` or `dev2` (the password is the username). Use a version instead of `latest`
+to pin one (`ELYSION_VERSION=0.5.0`). Settings (`ELYSION_VERSION`, ports) can also go into a `.env` (copy `.env.example`). `pnpm demo` builds the images from the checkout instead.
 `docker compose down` stops it, and `down -v` also forgets the data.
 
 This is the demo: plain HTTP, development values, a Keycloak in development mode. For anything real see [Run it in Kubernetes](#run-it-in-kubernetes)
@@ -374,7 +374,7 @@ you update:** a change that needs a step from you (a setting, a manual migration
 [backup](#back-up-and-restore) first.
 
 Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
-pre-release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
+release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
 `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
 What 1.0 may promise about updates, settings and downgrades is proposed in [ADR 0037](adr/0037-compatibility-promise-of-1-0.md) (not accepted yet).
@@ -413,6 +413,6 @@ script for the databases.
 Prometheus, Alertmanager and Grafana are an overlay of the compose file (`docker-compose.observability.yml`), with alert rules for a service that is down, 5xx errors, slow
 requests, saves that fail, a backup that is too old and more; [Operations](operations.md) starts it, explains each alert and says what to do.
 
-## Known limits of this pre-release
+## Known limits before 1.0
 
 See [What is missing](../README.md#what-is-missing) and the [roadmap](roadmap.md): the Kubernetes setup above is untested on a managed cluster, and the [security review](security.md) lists what is accepted for the demo stack (Traefik with the docker socket, F9).
