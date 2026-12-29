@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { keepFocusInside } from '../focus-trap';
 import { useI18n } from '../i18n';
+import { PartLoadError } from '../load-part';
 import { insertPdfPages } from './insert-pdf';
 import { DEFAULT_WIDTH, MAX_PDF_PAGES, WIDTH_CHOICES } from './pdf-pages';
 import { type OpenedPdf, PdfError, openPdf } from './pdf-source';
@@ -11,6 +12,8 @@ interface Props {
   api: ExcalidrawImperativeAPI;
   /** The dialog is done: how many pages were put on the board (0: nothing), and what to tell the person, if anything. */
   onDone: (inserted: number, notice?: string) => void;
+  /** pdf.js could not be loaded (the dialog then says nothing about the file and is done). */
+  onPartFailed: () => void;
 }
 
 const THUMBNAIL_WIDTH = 160;
@@ -20,7 +23,7 @@ const THUMBNAIL_WIDTH = 160;
  * and pdf.js are loaded only when a PDF is chosen or dropped). The person picks pages and a sharpness and imports; each page
  * becomes a picture in a frame. Progress per page, and it can be canceled at any time.
  */
-export default function PdfImportDialog({ file, api, onDone }: Props) {
+export default function PdfImportDialog({ file, api, onDone, onPartFailed }: Props) {
   const { t } = useI18n();
   const [pdf, setPdf] = useState<OpenedPdf | null>(null);
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
@@ -40,6 +43,11 @@ export default function PdfImportDialog({ file, api, onDone }: Props) {
         opened = await openPdf(file);
       } catch (error) {
         console.warn('The PDF could not be opened', error);
+        if (error instanceof PartLoadError) {
+          onPartFailed();
+          if (!gone) onDone(0);
+          return;
+        }
         const problem = error instanceof PdfError ? error.problem : 'invalid';
         if (!gone) {
           onDone(
