@@ -10,6 +10,11 @@ const SITE = '@elysion/site';
 const READ_BY = [
   // `prebuild` of the frontend builds the canvas element and copies it into the app.
   { path: /^apps\/frontend-canvas\//, packages: [FRONTEND] },
+  // The realtime service's and the BFF's tests read the stored board documents (#1226).
+  {
+    path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,
+    packages: ['@elysion/realtime', '@elysion/bff'],
+  },
   // apps/frontend/proxy.conf.mjs and apps/e2e/tests/stack.ts import the dev stack's settings.
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },
   // The site shows the docs in place and copies the icon; the BFF's tests compare the committed OpenAPI document.

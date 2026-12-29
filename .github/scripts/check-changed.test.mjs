@@ -94,6 +94,13 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
   });
 
+  it('runs the readers of the stored board documents when one changes', () => {
+    assert.deepEqual(
+      packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
+      named('bff', 'frontend', 'frontend-canvas', 'realtime'),
+    );
+  });
+
   it('builds the site when a file is gone: the docs may link to it', () => {
     const selection = select([{ path: 'infra/kind/deploy.sh', deleted: true }], workspace);
 
