@@ -69,7 +69,9 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Bodies** are JSON of at most 1 MiB (`413` above).
 - **Versioning:** a breaking change is a `/public/v2`; v1 stays for at least six months after it and then answers with `Deprecation` and
   `Sunset` headers. From 1.0 on `/public/v1` changes only by additions: a client ignores fields it does not know and copes with
-  new values ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)).
+  new values ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). A check proves it: every pull request compares
+  [`openapi.v1.json`](api/openapi.v1.json) with the one of the last stable release and fails on a change that is not additive, naming the
+  route and the field (`scripts/api-contract.mjs`). A break made on purpose, such as a security fix, is let through with a written reason.
 
 ## Writing elements
 
