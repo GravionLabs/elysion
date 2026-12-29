@@ -1,0 +1,17 @@
+<div class="part-failed-region" role="status" aria-live="polite">
+  @if (parts.failed()) {
+    <div class="part-failed-bar">
+      <span i18n="@@parts.failed.text"
+        >A part of Elysion could not be loaded. It may have been updated.</span
+      >
+      <button
+        type="button"
+        class="part-failed-button"
+        (click)="reload()"
+        i18n="@@parts.failed.reload"
+      >
+        Reload
+      </button>
+    </div>
+  }
+</div>
