@@ -28,6 +28,11 @@ export const WS_CLOSE_FORBIDDEN = 4403;
  * client was away, ADR 0026): it must throw its `Y.Doc` away and connect again instead of merging it in.
  */
 export const WS_CLOSE_STALE_COPY = 4409;
+/**
+ * The client speaks a protocol older than the lowest one the service accepts (ADR 0037, area 4): it must not connect again,
+ * the page has to be reloaded. Its copy of the board stays valid.
+ */
+export const WS_CLOSE_CLIENT_TOO_OLD = 4410;
 
 /** The claims we put into the token, besides the registered `iss`, `aud`, `iat` and `exp`. */
 export interface WsTokenClaims {

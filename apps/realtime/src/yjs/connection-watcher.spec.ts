@@ -63,6 +63,7 @@ describe('ConnectionWatcher', () => {
       maxBufferedBytes: 0,
       presenceMessagesPerSecond: 0,
       documentMessagesPerSecond: 0,
+      lowestClientProtocol: 1,
     };
     watcher = new ConnectionWatcher(metrics, options, new ClientSender(metrics, options));
     watcher.onModuleInit();
@@ -322,6 +323,7 @@ describe('ConnectionWatcher with a real socket', () => {
         maxBufferedBytes: 0,
         presenceMessagesPerSecond: 0,
         documentMessagesPerSecond: 0,
+        lowestClientProtocol: 1,
       },
       new ClientSender(),
     );

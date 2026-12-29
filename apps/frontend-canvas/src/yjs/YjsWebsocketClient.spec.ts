@@ -535,6 +535,43 @@ describe('YjsWebsocketClient', () => {
       client.destroy();
     });
 
+    it('sends the number of its protocol on every connection, also on a reconnect', async () => {
+      const synced: number[] = [];
+      const client = new YjsWebsocketClient(`${server.url}?board=p1`, new Y.Doc(), {
+        ...options,
+        tokenProvider: async () => 'a-token',
+        onSynced: () => synced.push(1),
+      });
+      await waitUntil(() => synced.length === 1);
+      server.dropConnections();
+      await waitUntil(() => server.connectionUrls().length === 2);
+
+      const parameters = server
+        .connectionUrls()
+        .map((url) => new URL(url, 'http://localhost').searchParams);
+      expect(parameters.map((p) => p.getAll('protocol'))).toEqual([['1'], ['1']]);
+      expect(parameters.map((p) => p.get('token'))).toEqual(['a-token', 'a-token']);
+      client.destroy();
+    });
+
+    it('ignores a message of a type it does not know, stays connected and handles the next one', async () => {
+      const synced: number[] = [];
+      const statuses: string[] = [];
+      const client = new YjsWebsocketClient(`${server.url}?board=p2`, new Y.Doc(), {
+        ...options,
+        onSynced: () => synced.push(1),
+        onStatusChange: (status) => statuses.push(status),
+      });
+      await waitUntil(() => synced.length === 1);
+
+      server.sendUnknownType();
+      server.docOf('p2').getMap('board').set('after', 1);
+      await waitUntil(() => client.doc.getMap('board').has('after'));
+
+      expect(statuses).toEqual(['connecting', 'connected']);
+      client.destroy();
+    });
+
     it('hands a restored message (type 6) to the host as parsed JSON', async () => {
       const payloads: unknown[] = [];
       const client = new YjsWebsocketClient(`${server.url}?board=g6-restored`, new Y.Doc(), {
@@ -759,6 +796,22 @@ describe('YjsWebsocketClient', () => {
         signal();
         await vi.advanceTimersByTimeAsync(60_000);
         expect(attempts()).toBe(1);
+      });
+
+      it('does not connect again when it is too old (4410), and says so once', async () => {
+        const events: string[] = [];
+        start({
+          onStatusChange: (status) => events.push(status),
+          onOutdated: () => events.push('outdated'),
+          onStaleCopy: () => events.push('stale'),
+          onError: () => events.push('error'),
+        });
+        signal(); // an attempt is under way: another failure of it would be followed at once
+        socket().close(4410);
+        signal();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(attempts()).toBe(1);
+        expect(events).toEqual(['connecting', 'disconnected', 'outdated']);
       });
 
       it('does not ask again after the host wanted no connection', async () => {

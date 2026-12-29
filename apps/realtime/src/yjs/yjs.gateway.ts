@@ -1,4 +1,5 @@
 import {
+  WS_CLOSE_CLIENT_TOO_OLD,
   WS_CLOSE_FORBIDDEN,
   WS_CLOSE_STALE_COPY,
   WS_CLOSE_UNAUTHORIZED,
@@ -22,12 +23,14 @@ import { InvalidWsTokenError, WsTokenVerifier } from '../auth/ws-token-verifier.
 import { ConnectionMetrics } from '../metrics/connection-metrics.js';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
+import { clientProtocol, isClientTooOld } from './client-protocol.js';
 import { ClientSender, WS_CLOSE_TRY_AGAIN_LATER } from './client-sender.js';
 import {
   CONNECTION_OPTIONS,
   type ConnectionOptions,
   DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
   DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+  LOWEST_CLIENT_PROTOCOL,
 } from './connection-options.js';
 import { ConnectionWatcher } from './connection-watcher.js';
 import { readGeneration } from './generation.js';
@@ -115,7 +118,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     context: ConnectionContext,
     admitted: (admitted: boolean) => void,
   ): void {
-    const { boardId, token, generation } = this.readQuery(request);
+    const { boardId, token, generation, protocol } = this.readQuery(request);
     if (!boardId) {
       client.close(1008, 'Missing board id');
       admitted(false);
@@ -124,8 +127,8 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     // Messages can arrive while the token is being checked and the board's stored state is loading (the browser
     // sends its first sync step on open); handling them in order after the admission keeps them from being dropped.
-    let queue: Promise<void> = this.admit(client, boardId, token, generation).finally(() =>
-      admitted(this.roomByClient.has(client)),
+    let queue: Promise<void> = this.admit(client, boardId, token, generation, protocol).finally(
+      () => admitted(this.roomByClient.has(client)),
     );
     // The budget and what was reported about it belong to this connection and go with it.
     const budget = new MessageBudget(
@@ -197,13 +200,15 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * The gate: the connection is let into the room only with a valid WS token for exactly this board. A token for
    * another board would otherwise open every board, which is the point of the token. Failures close the socket
-   * with 4401 (no usable token) or 4403 (a valid token for a different board), before the board is even loaded.
+   * with 4401 (no usable token) or 4403 (a valid token for a different board), before the board is even loaded. So does
+   * a client whose protocol is too old, with 4410.
    */
   private async admit(
     client: WebSocket,
     boardId: string,
     token: string | null,
     generation: string | null,
+    protocol: string | null,
   ): Promise<void> {
     let member: WsTokenClaims;
     try {
@@ -233,6 +238,15 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         'WebSocket connection refused',
       );
       client.close(WS_CLOSE_FORBIDDEN, 'Token is for another board');
+      return;
+    }
+
+    if (isClientTooOld(protocol, this.options?.lowestClientProtocol ?? LOWEST_CLIENT_PROTOCOL)) {
+      this.logger.log(
+        { boardId, protocol: clientProtocol(protocol), closeCode: WS_CLOSE_CLIENT_TOO_OLD },
+        'WebSocket connection refused: the client speaks a protocol that is too old',
+      );
+      client.close(WS_CLOSE_CLIENT_TOO_OLD, 'Elysion was updated: reload the page');
       return;
     }
 
@@ -336,12 +350,14 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     boardId: string | null;
     token: string | null;
     generation: string | null;
+    protocol: string | null;
   } {
     const url = new URL(request.url ?? '', 'http://localhost');
     return {
       boardId: url.searchParams.get('board'),
       token: url.searchParams.get('token'),
       generation: url.searchParams.get('generation'),
+      protocol: url.searchParams.get('protocol'),
     };
   }
 

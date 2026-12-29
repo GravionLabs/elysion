@@ -35,6 +35,7 @@ describe('YjsRoomRegistry with a client that does not keep up', () => {
         maxBufferedBytes: 100,
         presenceMessagesPerSecond: 0,
         documentMessagesPerSecond: 0,
+        lowestClientProtocol: 1,
       }),
     );
     const room = await registry.getOrLoad('board');

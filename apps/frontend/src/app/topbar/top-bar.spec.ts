@@ -80,6 +80,16 @@ describe('TopBar', () => {
     expect(chip.title).toContain('reach everyone');
   });
 
+  it('says to reload, and does not promise to send anything, when the tab is too old', async () => {
+    fixture.componentRef.setInput('status', 'disconnected');
+    fixture.componentRef.setInput('offline', true);
+    fixture.componentRef.setInput('outdated', true);
+    await fixture.whenStable();
+
+    const chip = el().querySelector('[role="status"]') as HTMLElement;
+    expect(chip.title).toBe('No connection. Elysion was updated: reload the page.');
+  });
+
   it('offers the theme to switch to, like ariadne', async () => {
     await openBoardMenu();
     const button = () => el().querySelector('.theme-toggle') as HTMLButtonElement;

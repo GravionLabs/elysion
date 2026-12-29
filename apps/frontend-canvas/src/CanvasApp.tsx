@@ -239,6 +239,11 @@ export interface CanvasAppProps {
   /** The realtime service began or stopped failing to save the board (#1091); only on a change. */
   onSaveStateChange?: (failing: boolean) => void;
   /**
+   * The realtime service refuses this canvas because it is too old (close code 4410, ADR 0037): it does not connect again,
+   * only a reload of the page helps. Called once, after `onStatusChange` and `onOfflineChange`.
+   */
+  onOutdated?: () => void;
+  /**
    * The user switched the theme inside the canvas (Excalidraw's own toggle). Not called when the host
    * sets `theme` or the system preference changes: the host already knows about those.
    */
@@ -375,6 +380,7 @@ export function CanvasApp({
   onStatusChange,
   onOfflineChange,
   onSaveStateChange,
+  onOutdated,
   onThemeChange,
   onControls,
   onLibraryChange,
@@ -427,6 +433,8 @@ export function CanvasApp({
   offlineCallback.current = onOfflineChange;
   const saveStateCallback = useRef(onSaveStateChange);
   saveStateCallback.current = onSaveStateChange;
+  const outdatedCallback = useRef(onOutdated);
+  outdatedCallback.current = onOutdated;
   const statusCallback = useRef(onStatusChange);
   const themeCallback = useRef(onThemeChange);
   statusCallback.current = onStatusChange;
@@ -823,6 +831,7 @@ export function CanvasApp({
         void offlineWork.stale();
         setEpoch((value) => value + 1);
       },
+      onOutdated: () => outdatedCallback.current?.(),
       onBoardFull: () => noticeCallback.current?.(tRef.current.boardFullServer),
       onRestored: (payload) => {
         const { by, at } = (payload ?? {}) as { by?: unknown; at?: unknown };
