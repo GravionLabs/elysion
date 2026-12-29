@@ -14,7 +14,8 @@ pnpm test:load -- --scenario path/to/my.json    # your own
   so that the token endpoint is not asked 200 times at once, `events` (`reconnect-all` within some seconds, `kill-replica` and start it
   again later), `maxP95Ms` (the run fails above it) and `requireNoLoss` (default true).
 - **A client** (`src/client.ts`) speaks the sync protocol of the canvas: it moves its own element every `writeEveryMs` (`{ writer, n, ts }`
-  in the `elements` map), measures the age of the elements of the others when they arrive (one machine, one clock), reconnects with a
+  in the `elements` map), measures the age of the elements of the others when they arrive (one machine, one clock) and the time from
+  the socket's `open` to its first sync (_Results_: p95 and largest, over every connection, also reconnects), reconnects with a
   growing delay and a new WS token (as the shell does), and keeps its document across reconnects. `readDocument` opens a board once and
   returns its elements.
 - **The runner** (`src/run.ts`) signs in as `dev1` (`LOAD_USER`), makes the boards over the API, starts the clients, samples CPU and memory
@@ -25,9 +26,10 @@ pnpm test:load -- --scenario path/to/my.json    # your own
   and exits 1 when `maxP95Ms` is exceeded, a write is lost or a limit on connections hit a client (section _Limits on connections_).
 - **Why a save failed** (`src/diagnostics.ts`, sections after "Containers"): _Failed saves_ (time, replica, board, reason: `timeout`,
   the status of the backend or the error, from the realtime replicas' `docker logs` since the start of the run), _Event-loop lag_
-  (the largest per replica, sampled with the other figures every 10 s; a second scraper of `/metrics`, such as the observability
+  (the largest per replica and of the load generator itself, `monitorEventLoopDelay`, never reset between readings, read with the other figures every 10 s; a second scraper of `/metrics`, such as the observability
   stack's Prometheus, takes a part of it away, because reading the gauge resets it), _Slow propagation samples_ (above `slowMs` of
-  the scenario, default 1000; the 100 slowest with their times) and _Business backend: document save requests_ (count, mean and
+  the scenario, default 1000; the 100 slowest with their times, the seconds since the run began and the phase `ramp` or `writing`, and
+  how many of all of them lie within the generator's largest stall) and _Business backend: document save requests_ (count, mean and
   histogram bounds by status, read from the backend's `/metrics` through a realtime container).
 - It needs `docker` on the PATH and runs it in `COMPOSE_DIR` (default: the current directory, so run it from the repository root, or set it).
   `APP` (default `http://localhost`), `KEYCLOAK` (default `http://localhost:8081`) and `COMPOSE_PROJECT` (default `elysion`) say which stack.

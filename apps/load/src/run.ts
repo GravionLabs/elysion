@@ -17,6 +17,7 @@ import {
   parseSaveFailures,
   parseSaveRequests,
   renderDiagnostics,
+  renderFirstSync,
 } from './diagnostics.js';
 import {
   backendMetrics,
@@ -27,6 +28,7 @@ import {
   metricValue,
   realtimeMetrics,
 } from './docker.js';
+import { watchGeneratorLag } from './generator.js';
 import { type Scenario, loadScenario } from './scenario.js';
 import { Samples, formatMs } from './stats.js';
 
@@ -89,6 +91,7 @@ async function main(): Promise<number> {
   }
 
   const latency = new Samples();
+  const firstSync = new Samples();
   const slowMs = scenario.slowMs ?? 1000;
   const slow: SlowSample[] = [];
   const counters = {
@@ -114,6 +117,7 @@ async function main(): Promise<number> {
             if (ms > slowMs) slow.push({ at: Date.now(), ms, boardId });
           },
           onConnected: () => (counters.connected += 1),
+          onFirstSync: (ms) => firstSync.add(ms),
           onClosed: (code, wasOpen) => {
             counters.closes.set(code, (counters.closes.get(code) ?? 0) + 1);
             if (wasOpen) counters.closedOpen += 1;
@@ -127,7 +131,9 @@ async function main(): Promise<number> {
 
   const use = new Map<string, Use>();
   const lagSamples = new Set<Promise<unknown>>();
+  const generator = watchGeneratorLag();
   const sampler = setInterval(() => {
+    void generator.read();
     for (const name of realtime) {
       const sample: Promise<unknown> = realtimeMetrics(name)
         .then((text) => addLagSample(lag, name, text, new Date().toISOString()))
@@ -188,6 +194,8 @@ async function main(): Promise<number> {
   log('writing stopped; letting the last updates settle');
   await sleep(8_000);
   clearInterval(sampler);
+  const generatorLag = await generator.read();
+  generator.stop();
   await Promise.all(lagSamples);
   const running = await containersOf('realtime');
   const after = await scrape(running.length > 0 ? running : realtime, lag);
@@ -247,6 +255,7 @@ async function main(): Promise<number> {
     scenario,
     replicas: realtime.length,
     latency,
+    firstSync,
     counters,
     reconnects,
     use,
@@ -257,6 +266,9 @@ async function main(): Promise<number> {
       countedFailures: grown.saveFailures,
       replicas: realtime,
       lag,
+      generatorLag,
+      startedAt: started,
+      writingAt: runStarted,
       slow,
       slowMs,
       saveRequests,
@@ -410,6 +422,7 @@ interface Rendered {
   scenario: Scenario;
   replicas: number;
   latency: Samples;
+  firstSync: Samples;
   counters: {
     connected: number;
     closedOpen: number;
@@ -457,6 +470,7 @@ ${r.scenario.description}
 | Propagation latency p99 | ${formatMs(r.latency.percentile(0.99))} |
 | Propagation latency max | ${formatMs(r.latency.max)} |
 | Updates measured | ${r.latency.count} |
+${renderFirstSync(r.firstSync)}
 | Connections made | ${r.counters.connected} |
 | Connections that went away while open | ${r.counters.closedOpen} |
 | Connection attempts that never opened | ${r.counters.refusedConnects} |
