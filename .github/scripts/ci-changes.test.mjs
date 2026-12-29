@@ -178,6 +178,8 @@ describe('classify', () => {
       'scripts/demo-smoke.sh',
       'scripts/dev-stack-config.mjs',
       'scripts/fill-stack.mjs',
+      'scripts/stack-client.mjs',
+      'scripts/board-content.mjs',
       '.github/workflows/container.yml',
     ]) {
       // Its jobs run every browser test, so the changed one is not named.
