@@ -15,6 +15,7 @@ import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-setti
 import { ThumbnailUploader } from './thumbnail-uploader';
 import { Board } from './board';
 import { CanvasElementLoader } from './canvas-element-loader';
+import { PartLoading } from '../parts/part-loading';
 
 describe('Board', () => {
   let component: Board;
@@ -50,6 +51,37 @@ describe('Board', () => {
   it('loads the canvas element script once', () => {
     expect(loader.load).toHaveBeenCalledOnce();
     expect(loader.load).toHaveBeenCalledWith(expect.stringContaining('elysion-canvas'));
+  });
+
+  describe('a part that cannot be loaded (#1241)', () => {
+    const failed = () => TestBed.inject(PartLoading).failed();
+
+    it('is reported for the canvas script, instead of an empty board without a word', async () => {
+      loader.load.mockRejectedValue(new Error('gone'));
+      const other = TestBed.createComponent(Board);
+      await other.whenStable();
+
+      expect(failed()).toBe(true);
+      expect(other.componentInstance.status()).toBe('error');
+    });
+
+    it("is reported when the canvas says `partfailed`, and not for the canvas's other errors", () => {
+      const el: HTMLElement = fixture.nativeElement.querySelector('elysion-canvas');
+
+      el.dispatchEvent(new CustomEvent('error', { detail: { message: 'no connection' } }));
+      expect(failed()).toBe(false);
+
+      el.dispatchEvent(new CustomEvent('partfailed', { detail: {} }));
+      expect(failed()).toBe(true);
+    });
+
+    it('is reported when the Share dialog cannot be loaded', async () => {
+      expect(failed()).toBe(false);
+
+      await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Error);
+
+      expect(failed()).toBe(true);
+    });
   });
 
   it('renders an elysion-canvas element with the board id attribute', () => {

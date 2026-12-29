@@ -20,3 +20,4 @@
 - `save-failing.spec.ts`: the business backend stopped while a person draws: the page says the changes are not stored, and after the start that they are stored again (#1119).
 - `reconnect.spec.ts`: the realtime service stopped and started (`compose` helper), drawing during the outage, a WS token of 5 seconds, a reload during the outage (drawings and a waiting image).
 - `outdated-tab.spec.ts`: the connection closed with `4410` in the browser (`page.routeWebSocket`): the page offers **Reload** at once, the tab makes no further connection, and what is drawn after the close is on the board after the reload (ADR 0037).
+- `part-failed.spec.ts`: a part that cannot be loaded (#1241): the chunk of a page is answered with `index.html`, the page says so, and **Reload** opens the wanted page.

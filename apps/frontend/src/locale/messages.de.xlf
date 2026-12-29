@@ -6474,6 +6474,24 @@
         <target><ph id="0" equiv="actor" disp="actor"/> hat das Zugriffstoken „<ph id="1" equiv="name" disp="text(entry, &apos;name&apos;)"/>“ von <ph id="2" equiv="person" disp="entry.subjectName ?? target"/> widerrufen</target>
       </segment>
     </unit>
+    <unit id="parts.failed.text">
+      <notes>
+        <note category="location">src/app/parts/part-failed-bar.html:5,8</note>
+      </notes>
+      <segment>
+        <source>A part of Elysion could not be loaded. It may have been updated.</source>
+        <target>Ein Teil von Elysion konnte nicht geladen werden. Vielleicht wurde es aktualisiert.</target>
+      </segment>
+    </unit>
+    <unit id="parts.failed.reload">
+      <notes>
+        <note category="location">src/app/parts/part-failed-bar.html:13,15</note>
+      </notes>
+      <segment>
+        <source> Reload </source>
+        <target> Neu laden </target>
+      </segment>
+    </unit>
     <unit id="tokens.back">
       <notes>
         <note category="location">src/app/settings/access-tokens.html:3,4</note>

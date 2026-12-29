@@ -3,6 +3,7 @@ import type { CanActivateFn, CanDeactivateFn, Routes, UrlMatcher } from '@angula
 import { Router } from '@angular/router';
 import type { Board } from './board/board';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
+import { loadRoutePart } from './parts/part-loading';
 
 /** A board id becomes a Yjs room name, so an empty or whitespace-only one is never usable. */
 export const boardIdGuard: CanActivateFn = (route) =>
@@ -63,12 +64,13 @@ export function buildRoutes(loginGuard: CanActivateFn): Routes {
     // Each page is a chunk of its own (#710): the first load holds the shell and the login, not the board and its dialogs.
     {
       matcher: boardListMatcher,
-      loadComponent: () => import('./board-list/board-list').then((m) => m.BoardList),
+      loadComponent: () =>
+        loadRoutePart(() => import('./board-list/board-list')).then((m) => m.BoardList),
       canActivate: [loginGuard],
     },
     {
       path: 'board/:boardId',
-      loadComponent: () => import('./board/board').then((m) => m.Board),
+      loadComponent: () => loadRoutePart(() => import('./board/board')).then((m) => m.Board),
       canActivate: [boardIdGuard, loginGuard],
       canDeactivate: [boardLeaveGuard],
     },
@@ -77,29 +79,32 @@ export function buildRoutes(loginGuard: CanActivateFn): Routes {
     // identity provider; `?email=` (after a sign-up) becomes the login hint.
     {
       path: 'invite/:token',
-      loadComponent: () => import('./invite/invite').then((m) => m.Invite),
+      loadComponent: () => loadRoutePart(() => import('./invite/invite')).then((m) => m.Invite),
     },
     {
       path: 'invite/:token/sign-in',
-      loadComponent: () => import('./invite/invite').then((m) => m.Invite),
+      loadComponent: () => loadRoutePart(() => import('./invite/invite')).then((m) => m.Invite),
       canActivate: [withLoginHint(loginGuard)],
     },
     // Where a deactivated account lands (#668): a message and Log out, nothing else.
     {
       path: 'deactivated',
-      loadComponent: () => import('./deactivated/deactivated').then((m) => m.Deactivated),
+      loadComponent: () =>
+        loadRoutePart(() => import('./deactivated/deactivated')).then((m) => m.Deactivated),
       canActivate: [loginGuard],
     },
     // The person's access tokens for the public API (ADR 0033, #851).
     {
       path: 'settings/tokens',
-      loadComponent: () => import('./settings/access-tokens').then((m) => m.AccessTokens),
+      loadComponent: () =>
+        loadRoutePart(() => import('./settings/access-tokens')).then((m) => m.AccessTokens),
       canActivate: [loginGuard],
     },
     // The administration area (ADR 0027, #659): a lazy tree of its own; the frame tells a person who is not an administrator so.
     {
       path: 'admin',
-      loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+      loadChildren: () =>
+        loadRoutePart(() => import('./admin/admin.routes')).then((m) => m.ADMIN_ROUTES),
       canActivate: [loginGuard],
     },
     { path: '**', redirectTo: '' },
