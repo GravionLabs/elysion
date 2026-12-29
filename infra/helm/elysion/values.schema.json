@@ -88,7 +88,11 @@
       "additionalProperties": false,
       "properties": {
         "roomEvictAfterMs": { "$ref": "#/definitions/optionalMilliseconds" },
-        "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" }
+        "membershipRecheckMs": { "$ref": "#/definitions/optionalMilliseconds" },
+        "pingIntervalMs": { "$ref": "#/definitions/optionalMilliseconds" },
+        "maxBufferedBytes": { "$ref": "#/definitions/optionalBytes" },
+        "presenceMessagesPerSecond": { "$ref": "#/definitions/optionalRate" },
+        "documentMessagesPerSecond": { "$ref": "#/definitions/optionalRate" }
       }
     },
     "oidc": {
@@ -124,7 +128,8 @@
       "properties": {
         "maxTemplates": { "type": "integer" },
         "maxTemplateCharacters": { "type": "integer" },
-        "maxBoards": { "type": "integer" }
+        "maxBoards": { "type": "integer" },
+        "maxRooms": { "type": "integer" }
       }
     },
     "onboarding": {
@@ -297,6 +302,8 @@
       }
     },
     "optionalMilliseconds": { "type": ["integer", "string"], "pattern": "^[0-9]*$" },
+    "optionalBytes": { "type": ["integer", "string"], "pattern": "^[0-9]*$" },
+    "optionalRate": { "type": ["integer", "string"], "pattern": "^[0-9]*$", "minimum": 0 },
     "image": {
       "type": "object",
       "additionalProperties": false,

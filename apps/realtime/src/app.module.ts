@@ -4,6 +4,7 @@ import { HealthController } from './health.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { ConnectionMetrics } from './metrics/connection-metrics.js';
 import { MetricsController } from './metrics/metrics.controller.js';
 import { MetricsService } from './metrics/metrics.service.js';
 import { SaveMetrics } from './metrics/save-metrics.js';
@@ -24,6 +25,9 @@ import { InternalVotingController } from './voting/internal-voting.controller.js
 import { InternalSaveController } from './persistence/internal-save.controller.js';
 import { InternalRestoreController } from './persistence/internal-restore.controller.js';
 import { InternalElementsController } from './persistence/internal-elements.controller.js';
+import { ClientSender } from './yjs/client-sender.js';
+import { CONNECTION_OPTIONS, connectionOptionsFromEnv } from './yjs/connection-options.js';
+import { ConnectionWatcher } from './yjs/connection-watcher.js';
 import { YjsGateway } from './yjs/yjs.gateway.js';
 import {
   PERSISTENCE_OPTIONS,
@@ -46,6 +50,9 @@ import {
     AppService,
     MetricsService,
     SaveMetrics,
+    ConnectionMetrics,
+    ConnectionWatcher,
+    ClientSender,
     YjsGateway,
     YjsRoomRegistry,
     PresenceRelay,
@@ -63,6 +70,7 @@ import {
       useFactory: () =>
         new BackendReadiness(process.env.BUSINESS_BACKEND_URL ?? 'http://localhost:5174'),
     },
+    { provide: CONNECTION_OPTIONS, useFactory: connectionOptionsFromEnv },
     { provide: MEMBERSHIP_OPTIONS, useFactory: membershipOptionsFromEnv },
     { provide: PERSISTENCE_OPTIONS, useFactory: persistenceOptionsFromEnv },
   ],

@@ -16,6 +16,7 @@ import {
   type StoredDocument,
 } from '../persistence/document-store.js';
 import { FileReferenceReporter } from '../persistence/file-reference-reporter.js';
+import { SnapshotSource } from '../persistence/snapshot-source.js';
 import {
   type CommentsSummary,
   MAX_EVENTS_PER_REPORT,
@@ -23,6 +24,7 @@ import {
   summarizeComments,
 } from './comment-diff.js';
 import { PresenceRelay } from '../presence/presence-relay.js';
+import { ClientSender } from './client-sender.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { MESSAGE_RESTORED, MESSAGE_SYNC } from './protocol.js';
@@ -37,7 +39,7 @@ import {
 import { encodeVotingMessage } from '../voting/voting-broadcast.js';
 import { rebuildDocument } from './compaction.js';
 import { saveStateMessage } from './messages.js';
-import { fileReferences } from './file-references.js';
+import { FILES_KEY, fileReferences, listedFiles, storedFileReferences } from './file-references.js';
 import { readGeneration } from './generation.js';
 
 export interface PersistenceOptions {
@@ -113,8 +115,17 @@ const RESTORE_ORIGIN = 'snapshot-restore';
 /** The origin of a write of the public API (#961): like a restore, it goes to every client and is relayed and saved like an edit. */
 const ELEMENTS_WRITE_ORIGIN = 'public-api-elements';
 
+/** The origin of the removal of `files` entries (ADR 0039): sent, relayed and saved like an edit. */
+const FILE_CLEANUP_ORIGIN = 'file-cleanup';
+
 /** After this many failed saves in a row the clients of the board are told that saving fails (#1091). */
 const FAILURES_BEFORE_CLIENTS_ARE_TOLD = 3;
+
+/** The file ids of a document: those its canvas uses and those its `files` map lists. */
+interface BoardFiles {
+  readonly used: string[];
+  readonly listed: string[];
+}
 
 /** What the registry tracks per room to keep the stored document up to date. */
 interface SaveState {
@@ -145,11 +156,6 @@ interface SaveState {
   connection?: ConnectionContext;
   /** The comments as of the last save that was reported (or the load), to find what the next save changed (#963). */
   comments?: CommentsSummary;
-  /**
-   * The list of files the backend is known to hold (ADR 0039), and the stored version it stands for: the reported one,
-   * or a later save of this instance with the same list.
-   */
-  reportedFiles?: { version: string; list: string };
 }
 
 export interface YjsRoom {
@@ -219,6 +225,10 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   private readonly catchingUp = new Map<string, Promise<boolean>>();
   /** The file reports under way, per board, one after the other. */
   private readonly fileReports = new Map<string, Promise<void>>();
+  /** The lists of kept versions being worked out, per board. */
+  private readonly versionLists = new Map<string, Promise<void>>();
+  /** Set when the service stops: no further version is read, its list stays unknown. */
+  private stopping = false;
 
   constructor(
     private readonly presence: PresenceRelay,
@@ -228,6 +238,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     @Optional() private readonly metrics?: SaveMetrics,
     @Optional() private readonly commentEvents?: CommentEventReporter,
     @Optional() private readonly fileReferenceReporter?: FileReferenceReporter,
+    @Optional() private readonly snapshotSource?: SnapshotSource,
+    @Optional() private readonly sender: ClientSender = new ClientSender(),
   ) {
     this.options = { ...DEFAULT_PERSISTENCE_OPTIONS, ...options };
   }
@@ -471,6 +483,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         return false;
       }
       const rebuilt = rebuildDocument(room.doc);
+      const files = this.filesOf(room);
       if (rebuilt === null || rebuilt.byteLength * 2 > current.byteLength) {
         return false;
       }
@@ -495,6 +508,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         .catch((error: unknown) =>
           this.logger.warn(`Document reset failed for board ${room.boardId}: ${String(error)}`),
         );
+      // The backend removes unused files only while the last report is of the stored version (ADR 0039).
+      this.queueFileReport(room.boardId, files, result.version);
       return true;
     } catch (error) {
       this.logger.warn(`Rebuilding board ${room.boardId} failed: ${String(error)}`);
@@ -503,10 +518,11 @@ export class YjsRoomRegistry implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.stopping = true;
     await Promise.allSettled(
       [...this.rooms.values()].map((room) => this.save(room, { relayed: true })),
     );
-    await this.fileReportsSettled();
+    await this.reportsSent();
     for (const state of this.saves.values()) {
       if (state.timer) clearTimeout(state.timer);
       if (state.evictionTimer) clearTimeout(state.evictionTimer);
@@ -532,46 +548,44 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     this.rooms.set(boardId, room);
     this.followRelay(room);
     // Once per load, also without a change: a board that is full, or a copy, gets its first report this way (ADR 0039).
-    const state = this.saves.get(boardId);
-    if (stored && state) {
-      this.queueFileReport(boardId, state, this.filesOf(room), stored.version, null);
+    if (stored) {
+      this.queueFileReport(boardId, this.filesOf(room), stored.version);
     }
     return room;
   }
 
-  /** Resolves once the file reports that were queued are done, whether they succeeded or not. */
+  /**
+   * Resolves once the file reports that were queued and the lists of versions they asked for are done, whether they
+   * succeeded or not.
+   */
   async fileReportsSettled(): Promise<void> {
+    await this.reportsSent();
+    await Promise.all(this.versionLists.values());
+  }
+
+  private async reportsSent(): Promise<void> {
     await Promise.all(this.fileReports.values());
   }
 
-  private filesOf(room: YjsRoom): string[] | null {
-    return this.fileReferenceReporter ? fileReferences(room.doc) : null;
+  private filesOf(room: YjsRoom): BoardFiles | null {
+    return this.fileReferenceReporter
+      ? { used: fileReferences(room.doc), listed: listedFiles(room.doc) }
+      : null;
   }
 
   /**
    * Tells the backend which files the stored document of `version` uses (ADR 0039). Beside the save, which it neither
-   * delays nor fails. Skipped when the list is the same and the save was based on the version the backend's list
-   * stands for. After a failure the next save differs from that, so it reports again.
+   * delays nor fails. Sent also when the list is the same as before: the answer names the kept versions whose lists are
+   * still unknown, and every save can have added one.
    */
-  private queueFileReport(
-    boardId: string,
-    state: SaveState,
-    fileIds: string[] | null,
-    version: string,
-    baseVersion: string | null,
-  ): void {
+  private queueFileReport(boardId: string, files: BoardFiles | null, version: string): void {
     const reporter = this.fileReferenceReporter;
-    if (!reporter || !fileIds) return;
-    const list = fileIds.join(',');
+    if (!reporter || !files) return;
     const send = async () => {
-      const last = state.reportedFiles;
-      if (last && last.version === baseVersion && last.list === list) {
-        state.reportedFiles = { version, list };
-        return;
-      }
       try {
-        await reporter.report(boardId, Number(version), fileIds);
-        state.reportedFiles = { version, list };
+        const answer = await reporter.report(boardId, Number(version), files.used, files.listed);
+        this.removeFileEntries(boardId, answer.removableFileIds);
+        this.workOutVersionLists(boardId, answer.snapshotsWithoutFileList);
       } catch (error) {
         this.logger.warn(`Reporting the files of board ${boardId} failed: ${String(error)}`);
       }
@@ -582,6 +596,60 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         if (this.fileReports.get(boardId) === queued) this.fileReports.delete(boardId);
       });
     this.fileReports.set(boardId, queued);
+  }
+
+  /**
+   * Removes the entries of the `files` map that the backend wants to delete the files of (ADR 0039), except those a live
+   * element uses now. Only in a loaded room: the next load is told again. The removal is saved like an edit, and the
+   * report after that save no longer lists the entries, which lets the backend delete the files.
+   */
+  private removeFileEntries(boardId: string, fileIds: readonly string[]): void {
+    const room = this.rooms.get(boardId);
+    if (!room || fileIds.length === 0) return;
+    const used = new Set(fileReferences(room.doc));
+    const entries = room.doc.getMap<unknown>(FILES_KEY);
+    const gone = fileIds.filter((id) => entries.has(id) && !used.has(id));
+    if (gone.length === 0) return;
+    room.doc.transact(() => {
+      for (const id of gone) entries.delete(id);
+    }, FILE_CLEANUP_ORIGIN);
+  }
+
+  /**
+   * Starts working out the lists of the named versions, beside the reports, which it does not delay. While one run is
+   * under way for the board nothing is added: a later report names what is still unknown.
+   */
+  private workOutVersionLists(boardId: string, snapshotIds: readonly string[]): void {
+    const reporter = this.fileReferenceReporter;
+    const source = this.snapshotSource;
+    if (!reporter || !source || snapshotIds.length === 0 || this.versionLists.has(boardId)) return;
+    const run = async () => {
+      // One after the other: a version is a whole document.
+      for (const snapshotId of snapshotIds) {
+        if (this.stopping) return;
+        try {
+          const state = await source.read(boardId, snapshotId);
+          if (!state) {
+            this.logger.warn(
+              `The stored document of version ${snapshotId} of board ${boardId} is missing, it refers to no file`,
+            );
+          }
+          await reporter.reportSnapshot(
+            boardId,
+            snapshotId,
+            state ? storedFileReferences(state) : [],
+          );
+        } catch (error) {
+          this.logger.warn(
+            `Listing the files of version ${snapshotId} of board ${boardId} failed: ${String(error)}`,
+          );
+        }
+      }
+    };
+    this.versionLists.set(
+      boardId,
+      run().finally(() => this.versionLists.delete(boardId)),
+    );
   }
 
   /**
@@ -759,7 +827,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     const message = saveStateMessage(failing);
     for (const client of room.clients) {
       try {
-        if (client.readyState === client.OPEN) client.send(message);
+        this.sender.send(client, message);
       } catch (error) {
         // A client that cannot be told changes nothing about the save.
         this.logger.warn(`Save state of board ${room.boardId} could not be sent: ${String(error)}`);
@@ -773,16 +841,14 @@ export class YjsRoomRegistry implements OnModuleDestroy {
     encoding.writeVarString(encoder, new TextDecoder().decode(data));
     const message = encoding.toUint8Array(encoder);
     for (const client of room.clients) {
-      if (client.readyState === client.OPEN) client.send(message);
+      this.sender.send(client, message);
     }
   }
 
   private sendVotingToClients(room: YjsRoom, data: Uint8Array): void {
     const message = encodeVotingMessage(new TextDecoder().decode(data));
     for (const client of room.clients) {
-      if (client.readyState === client.OPEN) {
-        client.send(message);
-      }
+      this.sender.send(client, message);
     }
   }
 
@@ -830,8 +896,8 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       const message = encoding.toUint8Array(encoder);
 
       for (const client of room.clients) {
-        if (client !== origin && client.readyState === client.OPEN) {
-          client.send(message);
+        if (client !== origin) {
+          this.sender.send(client, message);
         }
       }
     });
@@ -956,7 +1022,6 @@ export class YjsRoomRegistry implements OnModuleDestroy {
         const encoded = Y.encodeStateAsUpdate(room.doc);
         // Read with the state that is saved: the room may change while the save is under way.
         const files = this.filesOf(room);
-        const baseVersion = state.version;
         const result = await this.store.save(room.boardId, encoded, state.version);
         if (result.saved) {
           endTimer?.();
@@ -967,7 +1032,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
           state.failures = 0;
           state.lost = false;
           this.setSaveFailing(room, false);
-          this.queueFileReport(room.boardId, state, files, result.version, baseVersion);
+          this.queueFileReport(room.boardId, files, result.version);
           await this.reportComments(room, state);
           return true;
         }

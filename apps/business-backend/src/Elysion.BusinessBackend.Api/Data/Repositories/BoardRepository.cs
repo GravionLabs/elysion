@@ -91,6 +91,73 @@ public sealed class BoardRepository(ElysionDbContext db) : IBoardRepository
         return Higher(own, viaRoom);
     }
 
+    public async Task<IReadOnlyDictionary<string, BoardRole>> GetRolesBySubjectAsync(Guid boardId,
+        IReadOnlyCollection<string> subjects,
+        CancellationToken cancellationToken)
+    {
+        Guard.Against.Default(boardId);
+        Guard.Against.Null(subjects);
+        var roles = new Dictionary<string, BoardRole>(StringComparer.Ordinal);
+        var board = await db.Boards
+            .AsNoTracking()
+            .Where(b => b.Id == boardId)
+            .Select(b => new
+            {
+                b.OwnerId,
+                b.RoomId,
+                RoomOwnerId = db.Rooms.Where(r => r.Id == b.RoomId).Select(r => r.OwnerId).FirstOrDefault()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (board is null)
+        {
+            return roles;
+        }
+
+        var people = await db.Users
+            .AsNoTracking()
+            .Where(u => subjects.Contains(u.Subject) && u.DeactivatedAt == null)
+            .Select(u => new
+            {
+                u.Id,
+                u.Subject,
+                OnBoard = db.BoardMemberships
+                    .Where(m => m.BoardId == boardId && m.UserId == u.Id)
+                    .Select(m => (BoardRole?)m.Role)
+                    .FirstOrDefault(),
+                InRoom = db.RoomMemberships
+                    .Where(m => m.RoomId == board.RoomId && m.UserId == u.Id)
+                    .Select(m => (BoardRole?)m.Role)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+        var ids = people.ConvertAll(person => person.Id);
+        // A query of its own: as a list inside the one above it would need LATERAL, which SQLite does not have.
+        var groupRoles = board.RoomId is not { } roomId
+            ? null
+            : (await db.RoomGroupMemberships
+                .AsNoTracking()
+                .Where(rg => rg.RoomId == roomId)
+                .Join(db.GroupMemberships.Where(gm => ids.Contains(gm.UserId)),
+                    rg => rg.GroupId,
+                    gm => gm.GroupId,
+                    (rg, gm) => new { gm.UserId, rg.Role })
+                .ToListAsync(cancellationToken))
+            .ToLookup(entry => entry.UserId, entry => (BoardRole?)entry.Role);
+        foreach (var person in people)
+        {
+            // The owner of the board or of its room is an Owner without a membership row; else the highest of all roles counts.
+            var role = board.OwnerId == person.Id || board.RoomOwnerId == person.Id
+                ? BoardRole.Owner
+                : (groupRoles?[person.Id] ?? []).Aggregate(Higher(person.OnBoard, person.InRoom), Higher);
+            if (role is { } known)
+            {
+                roles[person.Subject] = known;
+            }
+        }
+
+        return roles;
+    }
+
     private static BoardRole? Higher(BoardRole? first, BoardRole? second)
     {
         if (first is null)
@@ -118,6 +185,9 @@ public sealed class BoardRepository(ElysionDbContext db) : IBoardRepository
         Guard.Against.Default(id);
         return await db.Boards.AnyAsync(board => board.Id == id, cancellationToken);
     }
+
+    public async Task<IReadOnlySet<Guid>> AllIdsAsync(CancellationToken cancellationToken) =>
+        await db.Boards.AsNoTracking().Select(board => board.Id).ToHashSetAsync(cancellationToken);
 
     public async Task<Board?> FindForUpdateAsync(Guid id, CancellationToken cancellationToken)
     {

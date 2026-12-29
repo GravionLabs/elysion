@@ -214,6 +214,7 @@ services:
       MAX_TEMPLATES_PER_USER: ${MAX_TEMPLATES_PER_USER:-100}
       MAX_TEMPLATE_CHARACTERS_PER_USER: ${MAX_TEMPLATE_CHARACTERS_PER_USER:-20000000}
       MAX_BOARDS_PER_USER: ${MAX_BOARDS_PER_USER:-1000}
+      MAX_ROOMS_PER_USER: ${MAX_ROOMS_PER_USER:-100}
       # A new person's sample board "Welcome to Elysion" (docs/specs/business-backend.md, "First run"); false turns it off.
       SAMPLE_BOARD_ENABLED: ${SAMPLE_BOARD_ENABLED:-true}
       # How long the audit log keeps its entries (docs/specs/business-backend.md, "Audit log").
@@ -354,6 +355,13 @@ services:
       MAX_UPDATE_BYTES: ${MAX_UPDATE_BYTES:-2097152}
       MAX_DOCUMENT_BYTES: ${MAX_DOCUMENT_BYTES:-8388608}
       COMPACT_THRESHOLD_BYTES: ${COMPACT_THRESHOLD_BYTES:-1048576}
+      # How often open connections are pinged; two unanswered pings end one (docs/specs/realtime.md). 0: never.
+      WS_PING_INTERVAL_MS: ${WS_PING_INTERVAL_MS:-30000}
+      # A connection with more output waiting than this is closed; larger than MAX_DOCUMENT_BYTES. 0: no limit.
+      WS_MAX_BUFFERED_BYTES: ${WS_MAX_BUFFERED_BYTES:-16777216}
+      # The messages a second a connection may send: presence over it is dropped, over the other one it is closed. 0: no limit.
+      WS_PRESENCE_MESSAGES_PER_SECOND: ${WS_PRESENCE_MESSAGES_PER_SECOND:-100}
+      WS_DOCUMENT_MESSAGES_PER_SECOND: ${WS_DOCUMENT_MESSAGES_PER_SECOND:-300}
       # Board documents are stored by the business backend (ADR 0011); without it no board opens.
       BUSINESS_BACKEND_URL: http://business-backend:8080
       # Verifies the WS tokens the BFF issues; the same value as the BFF's. Development value only.

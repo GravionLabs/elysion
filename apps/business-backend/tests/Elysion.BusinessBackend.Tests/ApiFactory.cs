@@ -47,7 +47,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private static readonly RsaSecurityKey SigningKey = new(RSA.Create(2048)) { KeyId = "test-key" };
 
     /// <summary>The object store of board files; in memory, so no S3 is needed.</summary>
-    public InMemoryFileStore Files { get; } = new();
+    public InMemoryFileStore Files { get; }
 
     /// <summary>What the voting endpoints told the realtime service, in order; nothing is sent anywhere.</summary>
     public RecordingVotingNotifier Notifications { get; } = new();
@@ -71,7 +71,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = Guid.NewGuid().ToString();
     private readonly TimeProvider? _time;
 
-    public ApiFactory(TimeProvider? time = null) => _time = time;
+    public ApiFactory(TimeProvider? time = null)
+    {
+        _time = time;
+        Files = new InMemoryFileStore(time);
+    }
 
     /// <summary>
     /// When set, the API runs on this SQLite database instead of the in-memory provider: for tests that need a relational

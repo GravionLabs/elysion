@@ -4,6 +4,8 @@ name: Container
 # source of the apps (a Dockerfile, a dependency), or the demo stack, has to prove that the four images build and that the
 # whole demo stack starts and works. The source of an app builds nothing here (#1167): everything runs for a pull request
 # into `main`, so for the release pull request after every merge into `release/next`, and a red run there opens an issue.
+# After the merge into `main`, ci.yml calls this workflow for the browser tests alone, all of them in all three browsers,
+# and publishes nothing when they are red (`release`).
 # By hand for a branch: `gh workflow run container.yml --ref <branch>`.
 # The workflow has no `paths:`: a required check that never reports blocks a pull request for good. The job `changes`
 # decides instead (.github/scripts/ci-changes.mjs), and the jobs it does not name are skipped.
@@ -11,13 +13,25 @@ on:
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: Run only all browser tests in all three browsers, before a release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the older run, but not the one of the release pull request (`release/next` of this
+# repository): merges follow each other faster than a run takes, so no run would end (#1180). One run goes on, and of the
+# waiting ones GitHub keeps the newest. The run before a release has a group of its own and is not cancelled: a manual run
+# for `main` must not cancel it.
 concurrency:
-  group: container-${{ github.ref }}
-  cancel-in-progress: true
+  group: container-${{ github.ref }}${{ inputs.release && '-release' || '' }}
+  cancel-in-progress: >-
+    ${{ !inputs.release &&
+    (github.head_ref != 'release/next' || github.event.pull_request.head.repo.full_name != github.repository) }}
 
 jobs:
   changes:
@@ -38,14 +52,20 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
-        # An empty list, also of a failed `git diff`, runs everything.
+          RELEASE: ${{ inputs.release }}
+        # An empty list, also of a failed `git diff`, runs everything. Before a release only the browser tests run.
         run: |
+          if [ "$RELEASE" = true ]; then
+            printf 'stack=false\nkind=false\nbrowser=all\n' | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files" || : > "$RUNNER_TEMP/files"
           node .github/scripts/ci-changes.mjs < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/outputs"
           tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/outputs"
 
   # A pull request that changes only browser tests (`browser`) starts the stack for these tests in Chromium alone; the backup
-  # rehearsal and the other browsers belong to the whole run.
+  # rehearsal and the other browsers belong to the whole run. Before a release (`E2E_ALL_BROWSERS`) every test runs in every
+  # browser, without the rehearsal.
   demo:
     name: Build the images and start the stack
     needs: changes
@@ -54,6 +74,7 @@ jobs:
     timeout-minutes: 45
     env:
       WHOLE_STACK: ${{ needs.changes.outputs.stack }}
+      E2E_ALL_BROWSERS: ${{ inputs.release && 'true' || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
@@ -81,14 +102,14 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --filter @elysion/e2e...
           browsers=(chromium)
-          if [ "$WHOLE_STACK" = true ]; then browsers+=(firefox webkit); fi
+          if [ "$WHOLE_STACK" = true ] || [ "$E2E_ALL_BROWSERS" = true ]; then browsers+=(firefox webkit); fi
           pnpm --filter @elysion/e2e exec playwright install --with-deps "${browsers[@]}"
       - name: Browser tests
         env:
           BROWSER_TESTS: ${{ needs.changes.outputs.browser }}
         run: |
           args=()
-          if [ "$WHOLE_STACK" != true ]; then
+          if [ "$WHOLE_STACK" != true ] && [ "$E2E_ALL_BROWSERS" != true ]; then
             args+=(--project=chromium)
             if [ "$BROWSER_TESTS" != all ]; then
               read -ra specs <<< "$BROWSER_TESTS"
@@ -223,7 +244,7 @@ jobs:
 
   # Most faults of the stack are found on `release/next` and not on the pull request that brought them (#1167), and a red
   # check of the release pull request is easy to miss: a red run opens a Bug, or comments on the open one, and a green run
-  # closes it. A run that a newer merge has cancelled says nothing (`!cancelled()`); a job that ran into its timeout does.
+  # closes it. A cancelled run says nothing (`!cancelled()`); a job that ran into its timeout does.
   report:
     name: Issue for a red release/next
     needs: [changes, demo, kind, upgrade, stack]

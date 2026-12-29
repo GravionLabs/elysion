@@ -272,14 +272,14 @@ const fileIds = (page: Page) =>
     return Object.keys((JSON.parse(await blob.text()) as { files?: object }).files ?? {});
   });
 
-test('an image inserted during an outage stays and reaches the other person when the service is back (#1078)', async () => {
-  // The uploads go to the BFF, which stays up: they are failed in the browser until the service is back.
-  const uploads = '**/api/boards/*/files/*';
-  const isUpload = (request: Request) =>
-    request.method() === 'PUT' && request.url().includes('/files/');
-  const failUploads = (route: Route) =>
-    isUpload(route.request()) ? route.abort('internetdisconnected') : route.fallback();
+// The uploads go to the BFF, which stays up: they are failed in the browser until the service is back.
+const uploads = '**/api/boards/*/files/*';
+const isUpload = (request: Request) =>
+  request.method() === 'PUT' && request.url().includes('/files/');
+const failUploads = (route: Route) =>
+  isUpload(route.request()) ? route.abort('internetdisconnected') : route.fallback();
 
+test('an image inserted during an outage stays and reaches the other person when the service is back (#1078)', async () => {
   await outage(async () => {
     await a.route(uploads, failUploads);
     const failed = a.waitForEvent('requestfailed', isUpload);
@@ -300,4 +300,54 @@ test('an image inserted during an outage stays and reaches the other person when
   await expect.poll(() => imageIds(b), { timeout: 60_000 }).toEqual([fileId]);
   // The other person has the file too, not only the element.
   await expect.poll(() => fileIds(b), { timeout: 60_000 }).toContain(fileId);
+});
+
+/** The ids of the images whose bytes the device keeps until they are uploaded. */
+const imagesOnDevice = (page: Page) =>
+  page.evaluate(async () => {
+    const name = 'elysion-waiting-images';
+    if (!(await indexedDB.databases()).some((database) => database.name === name)) return [];
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+        const request = db.transaction('images').objectStore('images').getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      return keys.map((key) => (key as string[])[1]);
+    } finally {
+      db.close();
+    }
+  });
+
+test('an image that waits for its upload survives a reload during an outage and is uploaded afterwards (#1151)', async () => {
+  const before = await imageIds(a);
+  let fileId = '';
+
+  await outage(async () => {
+    await a.route(uploads, failUploads);
+    const failed = a.waitForEvent('requestfailed', isUpload);
+    await sendFiles(a, 'drop', [sentFile('reload.png', 'image/png', makePng(80, 60))], {
+      x: 820,
+      y: 250,
+    });
+    await failed;
+    fileId = (await imageIds(a)).find((id) => !before.includes(id))!;
+    // Both are written to the device: the element with its reference, and the bytes.
+    await expect.poll(() => storedOnDevice(a, fileId)).toBe(true);
+    await expect.poll(() => imagesOnDevice(a)).toEqual([fileId]);
+    await a.reload(); // the service is still down: the page comes up without the board
+  });
+
+  // The author sees the image again, from the device: nobody has the file yet.
+  await expect.poll(() => fileIds(a), { timeout: 60_000 }).toContain(fileId);
+  expect(await fileIds(b)).not.toContain(fileId);
+
+  await a.unroute(uploads, failUploads);
+  await expect.poll(() => fileIds(b), { timeout: 60_000 }).toContain(fileId);
+  await expect.poll(() => imagesOnDevice(a), { timeout: 30_000 }).toEqual([]);
 });

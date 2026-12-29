@@ -12,6 +12,7 @@ import { en } from '../i18n';
 import { sceneToStored, storedToScene } from '../sticky-dark.js';
 import { STICKY_COLORS, borderColor, createStickyNote, paperColor } from '../sticky-note.js';
 import type { FileStore } from './files.js';
+import { type ImageStorage, WaitingImages } from './waiting-images.js';
 
 function rectangle() {
   const [element] = convertToExcalidrawElements([
@@ -413,6 +414,23 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
     expect(store.put).not.toHaveBeenCalled();
   });
 
+  it('uploads an image again that is inserted after its file and entry were removed (ADR 0039)', async () => {
+    const doc = new Y.Doc();
+    const { store, stored } = memoryStore();
+    const binding = new ExcalidrawYjsBinding(doc, { fileStore: () => store });
+    const files = { [FILE_ID]: fileData() } as BinaryFiles;
+    binding.onLocalChange([image()], files);
+    await vi.waitFor(() => expect(doc.getMap('files').has(FILE_ID)).toBe(true));
+
+    binding.onLocalChange([{ ...image(), isDeleted: true, version: 2 }], files);
+    doc.getMap('files').delete(FILE_ID);
+    stored.clear();
+    binding.onLocalChange([{ ...image(), version: 3 }], files);
+
+    await vi.waitFor(() => expect(doc.getMap('files').has(FILE_ID)).toBe(true));
+    expect(stored.has(FILE_ID)).toBe(true);
+  });
+
   it('keeps images local when the host gave no file store', () => {
     const doc = new Y.Doc();
     const binding = new ExcalidrawYjsBinding(doc);
@@ -680,6 +698,130 @@ describe('ExcalidrawYjsBinding files (#702)', () => {
 
       expect(put).toHaveBeenCalledTimes(2);
       expect(binding.pending).toBe(0);
+    });
+  });
+
+  describe('images kept on the device (#1151)', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    /** A device that outlives the tabs, and a tab whose scene and document start as given. */
+    function makeDevice() {
+      const kept = new Map<string, BinaryFileData>();
+      const storage: ImageStorage = {
+        list: async () => [...kept.keys()],
+        get: async (_board, id) => kept.get(id),
+        put: async (_board, file) => void kept.set(file.id, file),
+        remove: async (_board, id) => void kept.delete(id),
+        close: () => undefined,
+      };
+      const openTab = ({
+        doc = new Y.Doc(),
+        put = vi.fn<FileStore['put']>(() => Promise.resolve()),
+        elements = [] as OrderedExcalidrawElement[],
+        access = { canWrite: true },
+      } = {}) => {
+        const binding = new ExcalidrawYjsBinding(doc, {
+          fileStore: () => ({ put, get: vi.fn() }),
+          canWrite: () => access.canWrite,
+          waitingImages: new WaitingImages('b1', storage),
+        });
+        const scene = createMockApi(elements);
+        binding.attach(scene.api);
+        const insert = () => binding.onLocalChange(scene.elements(), { [FILE_ID]: fileData() });
+        return { doc, put, binding, access, insert, ...scene };
+      };
+      return { kept, openTab };
+    }
+    const unreachable = () =>
+      vi.fn<FileStore['put']>(() =>
+        Promise.reject(Object.assign(new Error('No answer.'), { retryable: true })),
+      );
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it('shows and uploads the image in the next tab, also when its element arrives after the sync', async () => {
+      const { kept, openTab } = makeDevice();
+      const element = image();
+      const first = openTab({ elements: [element], put: unreachable() });
+      first.insert();
+      await vi.waitFor(() => expect(kept.has(FILE_ID)).toBe(true));
+      await settle();
+      first.binding.destroy();
+      expect(kept.has(FILE_ID)).toBe(true); // the failed upload kept it
+
+      const next = openTab();
+      next.binding.synced();
+      await settle();
+      expect(next.put).not.toHaveBeenCalled(); // the board does not show it (yet)
+      next.doc.getMap('elements').set(element.id, element); // the offline work is applied
+
+      await vi.waitFor(() => expect(next.doc.getMap('files').has(FILE_ID)).toBe(true));
+      expect(next.files[FILE_ID].dataURL).toBe(PNG);
+      expect(next.put).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(kept.size).toBe(0));
+    });
+
+    it('removes the bytes when the image is deleted, and keeps them again when it comes back', async () => {
+      const { kept, openTab } = makeDevice();
+      const element = image();
+      const tab = openTab({ elements: [element], put: unreachable() });
+      tab.insert();
+      await vi.waitFor(() => expect(kept.size).toBe(1));
+
+      tab.api.updateScene({ elements: [{ ...element, isDeleted: true, version: 10 }] });
+      tab.insert();
+      await vi.waitFor(() => expect(kept.size).toBe(0));
+
+      tab.api.updateScene({ elements: [{ ...element, version: 11 }] });
+      tab.insert();
+      await vi.waitFor(() => expect(kept.size).toBe(1));
+      tab.binding.destroy();
+    });
+
+    it('keeps the bytes when the board is closed before the reference of an upload was written', async () => {
+      const { kept, openTab } = makeDevice();
+      let finish = () => {};
+      const put = vi.fn<FileStore['put']>(() => new Promise((resolve) => (finish = resolve)));
+      const tab = openTab({ elements: [image()], put });
+      tab.insert();
+      await vi.waitFor(() => expect(kept.size).toBe(1));
+
+      tab.binding.destroy();
+      finish();
+      await settle();
+
+      expect(kept.size).toBe(1);
+    });
+
+    it('stores and uploads nothing on a read-only canvas, and starts when it becomes writable', async () => {
+      const { kept, openTab } = makeDevice();
+      const tab = openTab({ elements: [image()], access: { canWrite: false } });
+      tab.files[FILE_ID] = fileData();
+      tab.insert();
+      tab.binding.synced();
+      await settle();
+      expect(kept.size).toBe(0);
+      expect(tab.put).not.toHaveBeenCalled();
+
+      tab.access.canWrite = true;
+      tab.binding.writable();
+
+      await vi.waitFor(() => expect(tab.doc.getMap('files').has(FILE_ID)).toBe(true));
+    });
+
+    it('leaves the image on the board when an upload fails because the canvas became read-only', async () => {
+      const { openTab } = makeDevice();
+      const put = vi.fn<FileStore['put']>(() => Promise.reject(new Error('Not allowed.')));
+      const tab = openTab({ elements: [image()], put });
+      tab.insert();
+      tab.access.canWrite = false;
+      await settle();
+
+      expect(tab.elements()[0].isDeleted).toBe(false);
     });
   });
 

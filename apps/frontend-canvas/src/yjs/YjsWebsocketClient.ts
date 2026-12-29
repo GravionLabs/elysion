@@ -6,12 +6,14 @@ import * as Y from 'yjs';
 import {
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
+  MESSAGE_HEARTBEAT,
   MESSAGE_RESTORED,
   MESSAGE_ROLE,
   MESSAGE_SAVE_STATE,
   MESSAGE_SYNC,
   MESSAGE_VOTING,
 } from './protocol.js';
+import { SilenceWatch } from './silence-watch.js';
 
 /** The longest wait between attempts to connect (a token that could not be got, a socket that failed). */
 const MAX_BACKOFF_MS = 30_000;
@@ -51,6 +53,14 @@ function roleOf(payload: unknown): BoardRole | undefined {
 function failingOf(payload: unknown): boolean | undefined {
   const failing = (payload as { failing?: unknown } | null | undefined)?.failing;
   return typeof failing === 'boolean' ? failing : undefined;
+}
+
+/** The interval of a `heartbeat` message's payload, or `undefined` when it names none that can be waited for. */
+function intervalOf(payload: unknown): number | undefined {
+  const intervalMs = (payload as { intervalMs?: unknown } | null | undefined)?.intervalMs;
+  return typeof intervalMs === 'number' && Number.isFinite(intervalMs) && intervalMs > 0
+    ? intervalMs
+    : undefined;
 }
 
 /**
@@ -156,6 +166,9 @@ export interface YjsWebsocketClientOptions {
  * when the connection drops (they are unknown until it is back), and announces the local
  * state again after a reconnect.
  *
+ * A connection can be gone without a `close` event for a long time. Once the server has sent a heartbeat (message type 9),
+ * {@link SilenceWatch} says when nothing came for too long, and the connection counts as dropped (#1204).
+ *
  * Attempts that keep failing are spaced out (see `reconnectDelayMs`). The browser's `online` event and a tab that
  * becomes visible do not wait for that: they start the next attempt at once, or, when one is under way, let the
  * one after it follow at once.
@@ -166,7 +179,9 @@ export class YjsWebsocketClient {
   readonly awareness: awarenessProtocol.Awareness;
 
   #url: string;
+  /** The current connection; a socket that is not in here any more is abandoned, and its events change nothing. */
   #socket: WebSocket | null = null;
+  #silenceWatch = new SilenceWatch(() => this.#handleSilence());
   #reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   #reconnectDelayMs: number;
   #destroyed = false;
@@ -229,8 +244,7 @@ export class YjsWebsocketClient {
     awarenessProtocol.removeAwarenessStates(this.awareness, [this.doc.clientID], 'destroy');
     this.#sendAwareness([this.doc.clientID]);
     this.awareness.destroy();
-    this.#socket?.close();
-    this.#socket = null;
+    this.#abandonSocket();
   }
 
   #connect(): void {
@@ -282,6 +296,7 @@ export class YjsWebsocketClient {
     this.#socket = socket;
 
     socket.addEventListener('open', () => {
+      if (this.#socket !== socket) return;
       this.#failureReported = false;
       this.#onStatusChange?.('connected');
       // The server sends its own sync-step-1 on connect too (see
@@ -295,11 +310,14 @@ export class YjsWebsocketClient {
       this.#send(encoding.toUint8Array(encoder));
       this.#announceAgain();
     });
-    socket.addEventListener('message', (event) =>
-      this.#handleMessage(new Uint8Array(event.data as ArrayBuffer)),
-    );
+    socket.addEventListener('message', (event) => {
+      if (this.#socket !== socket) return;
+      this.#silenceWatch.heard();
+      this.#handleMessage(new Uint8Array(event.data as ArrayBuffer));
+    });
     socket.addEventListener('close', (event) => {
-      this.#upToDate = false;
+      if (this.#socket !== socket) return;
+      this.#abandonSocket();
       if (event.code === SERVER_ERROR_CLOSE_CODE) {
         this.#reportFailure('The server could not serve the board.');
       }
@@ -313,18 +331,37 @@ export class YjsWebsocketClient {
         this.#options.onStaleCopy?.();
         return;
       }
-      // Whoever was on the board is unknown until we are connected again.
-      const others = [...this.awareness.getStates().keys()].filter(
-        (id) => id !== this.doc.clientID,
-      );
-      awarenessProtocol.removeAwarenessStates(this.awareness, others, this);
-      this.#onStatusChange?.('disconnected');
-      this.#scheduleReconnect();
+      this.#handleDrop();
     });
     socket.addEventListener('error', () => {
+      if (this.#socket !== socket) return;
       this.#reportFailure('The connection to the board server failed.');
       socket.close();
     });
+  }
+
+  /** Ends what belongs to the current connection. Closing a socket that is closed already does nothing. */
+  #abandonSocket(): void {
+    const socket = this.#socket;
+    this.#socket = null;
+    this.#upToDate = false;
+    this.#silenceWatch.stop();
+    socket?.close();
+  }
+
+  /** The server is silent: the browser raises `close` for a dead connection only after its own, long timeout. */
+  #handleSilence(): void {
+    this.#abandonSocket();
+    this.#handleDrop();
+  }
+
+  /** The connection is gone, whoever noticed it: the next attempt follows. */
+  #handleDrop(): void {
+    // Whoever was on the board is unknown until we are connected again.
+    const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
+    awarenessProtocol.removeAwarenessStates(this.awareness, others, this);
+    this.#onStatusChange?.('disconnected');
+    this.#scheduleReconnect();
   }
 
   #reportFailure(message: string): void {
@@ -414,6 +451,11 @@ export class YjsWebsocketClient {
     if (messageType === MESSAGE_SAVE_STATE) {
       const failing = failingOf(readVotingPayload(decoder));
       if (failing !== undefined) this.#options.onSaveState?.(failing);
+      return;
+    }
+    if (messageType === MESSAGE_HEARTBEAT) {
+      const intervalMs = intervalOf(readVotingPayload(decoder));
+      if (intervalMs !== undefined) this.#silenceWatch.expectEvery(intervalMs);
       return;
     }
     if (messageType === MESSAGE_BOARD_FULL) {

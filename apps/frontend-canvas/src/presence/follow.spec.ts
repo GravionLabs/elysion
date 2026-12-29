@@ -290,13 +290,20 @@ describe('FollowController: the presenter', () => {
   });
 });
 
+/** A presentation as the server or the device's store brings it in: not written by this tab. */
+function leftBehind(doc: Y.Doc, userId: string, startedAt: number): void {
+  const earlier = new Y.Doc();
+  startPresenting(earlier, userId, startedAt);
+  Y.applyUpdate(doc, Y.encodeStateAsUpdate(earlier));
+}
+
 describe('FollowController: a presentation that outlived its presenter', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
   it('is deleted by a tab of the presenter that loads with no other tab of them present', () => {
     const { doc, controller } = setup();
-    startPresenting(doc, 'me', 1000);
+    leftBehind(doc, 'me', 1000);
 
     controller.synced();
     expect(readPresenter(doc)).not.toBeNull();
@@ -305,10 +312,33 @@ describe('FollowController: a presentation that outlived its presenter', () => {
     expect(readPresenter(doc)).toBeNull();
   });
 
+  it('stays when this tab started it after the first sync, also over a reconnect', () => {
+    const { doc, controller } = setup();
+    controller.synced();
+
+    startPresenting(doc, 'me', 2000);
+    vi.advanceTimersByTime(STALE_PRESENTER_DELAY_MS);
+    controller.synced();
+    vi.advanceTimersByTime(STALE_PRESENTER_DELAY_MS);
+
+    expect(readPresenter(doc)).toEqual({ userId: 'me', startedAt: 2000 });
+  });
+
+  it('stays when this tab started it over a leftover one', () => {
+    const { doc, controller } = setup();
+    leftBehind(doc, 'me', 1000);
+    controller.synced();
+
+    startPresenting(doc, 'me', 2000);
+    vi.advanceTimersByTime(STALE_PRESENTER_DELAY_MS);
+
+    expect(readPresenter(doc)).toEqual({ userId: 'me', startedAt: 2000 });
+  });
+
   it('stays while another tab of the presenter is on the board', () => {
     const { awareness, doc, controller } = setup();
     remoteTab(awareness, { ...ME }, view(0));
-    startPresenting(doc, 'me', 1000);
+    leftBehind(doc, 'me', 1000);
 
     controller.synced();
     vi.advanceTimersByTime(STALE_PRESENTER_DELAY_MS * 2);
@@ -318,10 +348,10 @@ describe('FollowController: a presentation that outlived its presenter', () => {
 
   it("does not touch somebody else's presentation, and a viewer writes nothing", () => {
     const other = setup();
-    startPresenting(other.doc, 'ada', 1000);
+    leftBehind(other.doc, 'ada', 1000);
     other.controller.synced();
     const viewer = setup({ canWrite: false });
-    startPresenting(viewer.doc, 'me', 1000);
+    leftBehind(viewer.doc, 'me', 1000);
     viewer.controller.synced();
 
     vi.advanceTimersByTime(STALE_PRESENTER_DELAY_MS * 2);
@@ -332,7 +362,7 @@ describe('FollowController: a presentation that outlived its presenter', () => {
 
   it('does not run after destroy', () => {
     const { doc, controller } = setup();
-    startPresenting(doc, 'me', 1000);
+    leftBehind(doc, 'me', 1000);
     controller.synced();
 
     controller.destroy();

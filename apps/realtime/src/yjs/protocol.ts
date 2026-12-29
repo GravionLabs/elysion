@@ -31,3 +31,9 @@ export const MESSAGE_ROLE = 7;
  * the admission while it is failing. Server to client only; a client that does not know the type ignores it.
  */
 export const MESSAGE_SAVE_STATE = 8;
+/**
+ * The server is still there (#1204): a browser answers the WebSocket pings by itself and does not show them to the page.
+ * Payload: one var string, the JSON `{ intervalMs }`, how often it comes. Sent once when the socket is admitted and then
+ * with every ping, never when the pings are off. Server to client only; a client that does not know the type ignores it.
+ */
+export const MESSAGE_HEARTBEAT = 9;

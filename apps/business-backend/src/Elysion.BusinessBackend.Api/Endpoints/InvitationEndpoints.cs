@@ -113,43 +113,16 @@ public static class InvitationEndpoints
         TimeProvider time,
         CancellationToken cancellationToken)
     {
-        var errors = new Dictionary<string, string[]>();
-        var role = BoardRole.Viewer;
-        var roleName = request?.Role?.Trim();
-        if (!string.Equals(roleName, nameof(BoardRole.Editor), StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(roleName, nameof(BoardRole.Viewer), StringComparison.OrdinalIgnoreCase))
-        {
-            errors["role"] = ["The role of a link must be Editor or Viewer."];
-        }
-        else
-        {
-            role = string.Equals(roleName, nameof(BoardRole.Editor), StringComparison.OrdinalIgnoreCase)
-                ? BoardRole.Editor
-                : BoardRole.Viewer;
-        }
-
-        if (request?.ExpiresInHours is not (>= Invitation.MinHours and <= Invitation.MaxHours))
-        {
-            errors["expiresInHours"] =
-                [$"A link works for {Invitation.MinHours} to {Invitation.MaxHours} hours (30 days)."];
-        }
-
-        if (request?.MaxUses is not null and not (>= 1 and <= Invitation.MaxUsesLimit))
-        {
-            errors["maxUses"] = [$"The number of uses must be from 1 to {Invitation.MaxUsesLimit}, or left out."];
-        }
-
-        if (errors.Count > 0)
+        var now = time.GetUtcNow();
+        if (!InvitationRules.TryRead(request, now, out var asked, out var errors))
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var now = time.GetUtcNow();
         var active = await invitations.ListActiveAsync(boardId, roomId, now, cancellationToken);
-        if (active.Count >= Invitation.MaxActivePerTarget)
+        if (InvitationRules.RefuseAnother(active.Count) is { } full)
         {
-            return TypedResults.Problem(
-                $"There are {Invitation.MaxActivePerTarget} active links already. Revoke one before making another.",
+            return TypedResults.Problem(full,
                 statusCode: StatusCodes.Status409Conflict,
                 title: "Invitation limit reached");
         }
@@ -161,9 +134,9 @@ public static class InvitationEndpoints
             TokenHash = InvitationTokens.Hash(token),
             BoardId = boardId,
             RoomId = roomId,
-            Role = role,
-            ExpiresAt = now.AddHours(request!.ExpiresInHours!.Value),
-            MaxUses = request.MaxUses,
+            Role = asked.Role,
+            ExpiresAt = asked.ExpiresAt,
+            MaxUses = asked.MaxUses,
             CreatedByUserId = user.Id,
             CreatedAt = now,
         };
@@ -171,14 +144,17 @@ public static class InvitationEndpoints
         audit.Record(AuditActions.InvitationCreated,
             boardId is not null ? AuditActions.Board : AuditActions.Room,
             boardId ?? roomId,
-            new { invitationId = invitation.Id, role = role.ToString(), invitation.ExpiresAt, invitation.MaxUses });
+            new
+            {
+                invitationId = invitation.Id, role = asked.Role.ToString(), invitation.ExpiresAt, invitation.MaxUses
+            });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         var path = boardId is not null ? $"/boards/{boardId}/invitations" : $"/rooms/{roomId}/invitations";
         return TypedResults.Created($"{path}/{invitation.Id}",
             new CreatedInvitationDto(invitation.Id,
                 token,
                 null,
-                role.ToString(),
+                asked.Role.ToString(),
                 invitation.ExpiresAt,
                 invitation.MaxUses,
                 invitation.Uses,

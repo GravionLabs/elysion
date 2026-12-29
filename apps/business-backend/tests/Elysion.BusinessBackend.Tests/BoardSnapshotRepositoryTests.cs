@@ -206,4 +206,28 @@ public class BoardSnapshotRepositoryTests
 
         (await InRepositoryAsync((r, _) => r.IdsAsync(_board.Id, Ct))).ShouldBeEmpty();
     }
+
+    [Test]
+    public async Task Without_a_file_list_are_the_boards_unknown_ones_and_not_those_with_an_empty_list()
+    {
+        var other = Board.Create(Guid.CreateVersion7(), "Other", Now, _author.Id);
+        await using (var db = _database.NewContext())
+        {
+            db.Add(other);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var unknown = Snapshot(_board.Id, SnapshotKind.Manual, Now);
+        var empty = Snapshot(_board.Id, SnapshotKind.Auto, Now);
+        empty.FileIds = [];
+        var listed = Snapshot(_board.Id, SnapshotKind.Auto, Now);
+        listed.FileIds = ["file-aaaa"];
+        await AddAsync(unknown, empty, listed, Snapshot(other.Id, SnapshotKind.Manual, Now));
+
+        var ids = await InRepositoryAsync((r, _) => r.IdsWithoutFileListAsync(_board.Id, Ct));
+
+        ids.ShouldBe([unknown.Id]);
+        var stored = await InRepositoryAsync((r, _) => r.FindAsync(_board.Id, empty.Id, Ct));
+        stored!.Value.Snapshot.FileIds.ShouldNotBeNull().ShouldBeEmpty();
+    }
 }

@@ -77,6 +77,32 @@ probe and `/health` for start-up and liveness.
 
 A pod that is not ready gets no requests. If all replicas are not ready, the cause is the shared dependency: look for `Not ready` in the logs, not at the pods.
 
+## Connections that are gone
+
+The realtime service pings every WebSocket connection each `WS_PING_INTERVAL_MS` (chart: `realtime.pingIntervalMs`; default 30000 ms) and ends one that leaves two
+pings in a row unanswered, at the latest three intervals after its last sign of life ([realtime spec](specs/realtime.md#limits-of-a-connection)). `0` switches the pings
+and the ending off; such a connection then stays until TCP gives up. With every ping the canvas gets a heartbeat message; one that hears nothing for two and a half
+intervals shows Offline and connects again, and with `0` it does not notice a silent server by itself. The counter `elysion_realtime_connections_closed_total{reason="silent"}` counts the ends. Some
+are normal (laptops that sleep, lost networks); the `info` line `WebSocket connection ended: it did not answer the pings` names the `requestId` and `userId`. A rate
+that rises for many people at once points at the network or the proxy between them and the service.
+
+## Clients that do not keep up
+
+The realtime service closes a WebSocket connection with code `1013` when more than `WS_MAX_BUFFERED_BYTES` (chart: `realtime.maxBufferedBytes`; default 16777216) wait to be sent to it, so that a client that reads slower than its board changes cannot fill the replica's memory
+([realtime spec](specs/realtime.md#limits-of-a-connection)). The canvas connects again by itself. The limit has to be larger than `MAX_DOCUMENT_BYTES` (chart:
+`limits.maxDocumentBytes`), or a slow client could never finish opening a large board; `0` switches it off. The counter
+`elysion_realtime_connections_closed_total{reason="slow"}` counts the closes, and the `warn` line `WebSocket connection closed: more output waits than the limit`
+names the `requestId` and the bytes that waited. The same person closed again and again points at a slow network and a limit that is too low for it.
+
+## Clients that send too much
+
+Each connection of the realtime service may send `WS_PRESENCE_MESSAGES_PER_SECOND` presence messages (cursors, selections; chart: `realtime.presenceMessagesPerSecond`; default 100) and `WS_DOCUMENT_MESSAGES_PER_SECOND` other messages (chart: `realtime.documentMessagesPerSecond`; default 300), with ten seconds' worth at once
+([realtime spec](specs/realtime.md#limits-of-a-connection)); `0` switches a budget off. Presence over the budget is dropped, which
+`elysion_realtime_presence_messages_dropped_total` counts (one `warn` line per connection: `Presence messages dropped: more than the budget`). A connection over the
+other budget is closed with code `1013` and the canvas connects again, which loses no edit; `elysion_realtime_connections_closed_total{reason="rate"}` counts the closes,
+with the `warn` line `WebSocket connection closed: more messages than the budget`. The canvas stays far below the defaults: a rate that rises points at another or a
+faulty client, or at a budget set too low.
+
 ## Logs and traces
 
 The services log JSON lines on stdout with a `requestId` ([ADR 0025](adr/0025-structured-logging-and-log-viewer.md)); `docker compose logs <service>` reads them, and

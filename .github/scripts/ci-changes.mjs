@@ -1,7 +1,7 @@
 // Which jobs of ci.yml (#1051) and container.yml (#1167) a change needs. The job `changes` of each workflow pipes the pull
 // request's files in, one path per line (the old name of a rename too), and appends the output to $GITHUB_OUTPUT. The source
-// of an app builds no image: the whole stack runs for the release pull request, after every merge into `release/next`.
-// An unknown change (another event, an empty, failed or cut-off file list) runs everything.
+// of an app builds no image: every job of both workflows runs for the release pull request, after every merge into
+// `release/next`. An unknown change (another event, an empty, failed or cut-off file list) runs everything.
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, matchesGlob } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,9 +20,15 @@ const CODE_IN_DOCS = ['docs/api/openapi.v1.json'];
 // A change of these can change what any job of ci.yml does.
 const RUN_ALL = ['.github/workflows/ci.yml', '.github/scripts/ci-changes.mjs'];
 const LOCKFILE = 'pnpm-lock.yaml';
+// Outside the backend, but read when its tests are built and run: `dotnet` and MSBuild look for them in the folders above
+// (apps/business-backend/.editorconfig has `root = false`). No test reads another file outside apps/business-backend/.
+const DOTNET_ROOT_FILES = ['.editorconfig', 'global.json', '[Nn]u[Gg]et.config'];
+const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
 // Directories are matched by prefix: the `**` of matchesGlob does not match a name that starts with a dot.
 const isDotnet = (file) =>
-  file.startsWith('apps/business-backend/') || basename(file).startsWith('Directory.');
+  file.startsWith('apps/business-backend/') ||
+  basename(file).startsWith('Directory.') ||
+  matches(file, DOTNET_ROOT_FILES);
 
 // What an image is made of besides the source of its app: the Dockerfile (it pins the base images), what shapes the build
 // context, and the dependencies.
@@ -38,8 +44,6 @@ const BACKEND_IMAGE_FILES = [
   'apps/business-backend/src/**/{*.csproj,Directory.*}',
 ];
 const IMAGES = [...Object.keys(NODE_IMAGES), 'business-backend'];
-
-const matches = (file, patterns) => patterns.some((pattern) => matchesGlob(file, pattern));
 
 /** Whether `file` is one of those the image `name` is made of, besides the source of its app. */
 const shapesImage = (file, name) =>
@@ -94,7 +98,7 @@ const LIMIT = 3000;
  * job of container.yml, `kind` that job, `browser` the named browser tests.
  * @param {string[]} files
  * @param {{ event?: string, base?: string, exists?: (path: string) => boolean }} [options] `base` is the branch a pull
- *   request goes into; container.yml passes it, because everything runs before a release
+ *   request goes into; both workflows pass it, because everything runs before a release
  */
 export function classify(files, { event = 'pull_request', base, exists = existsSync } = {}) {
   if (event !== 'pull_request' || base === 'main' || files.length === 0 || files.length >= LIMIT) {

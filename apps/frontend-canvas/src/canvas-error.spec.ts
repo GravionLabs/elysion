@@ -50,6 +50,7 @@ const UNSEEN: Record<string, string> = {
   'The image could not be read.': 'caught: the canvas says imageUnreadable',
   'A canvas could not be made for the image.': 'caught: the canvas says imageUnreadable',
   'The image could not be converted.': 'caught: the canvas says imageUnreadable',
+  'The device storage failed.': 'caught: `WaitingImages` works on without the device',
   'The connection to the board server failed.': 'the `error` event: the host shows a status',
   'Could not get a token for the board.': 'the `error` event: the host shows a status',
   'The server could not serve the board.': 'the `error` event: the host shows a status',

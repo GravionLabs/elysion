@@ -9,7 +9,7 @@
   (include "elysion.secretEnv" (dict "root" . "name" "INTERNAL_API_SECRET") | fromYaml)
 -}}
 {{- $env = concat $env (include "elysion.observabilityEnv" . | fromYamlArray) }}
-{{- range $name, $value := dict "ROOM_EVICT_AFTER_MS" .Values.realtime.roomEvictAfterMs "MEMBERSHIP_RECHECK_MS" .Values.realtime.membershipRecheckMs }}
+{{- range $name, $value := dict "ROOM_EVICT_AFTER_MS" .Values.realtime.roomEvictAfterMs "MEMBERSHIP_RECHECK_MS" .Values.realtime.membershipRecheckMs "WS_PING_INTERVAL_MS" .Values.realtime.pingIntervalMs "WS_MAX_BUFFERED_BYTES" .Values.realtime.maxBufferedBytes "WS_PRESENCE_MESSAGES_PER_SECOND" .Values.realtime.presenceMessagesPerSecond "WS_DOCUMENT_MESSAGES_PER_SECOND" .Values.realtime.documentMessagesPerSecond }}
 {{- /* 0 is a setting of its own, so only an empty or missing value leaves the variable out. */}}
 {{- if not (or (kindIs "invalid" $value) (eq (toString $value) "")) }}{{ $env = append $env (dict "name" $name "value" ($value | int64 | toString)) }}{{ end }}
 {{- end }}

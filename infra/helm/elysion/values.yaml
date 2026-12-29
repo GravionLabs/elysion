@@ -70,12 +70,21 @@ otlp:
   # false for a collector that takes traces only; stdout is written either way.
   logs: true
 
-# Timings of the realtime service (docs/specs/realtime.md), in milliseconds. Empty: the service's default.
+# Settings of the realtime service (docs/specs/realtime.md): timings in milliseconds. Empty: the service's default.
 realtime:
   # How long a room stays loaded after its last client left (default 30000).
   roomEvictAfterMs: ''
   # How often the roles behind open connections are asked again (default 15000; 0: never).
   membershipRecheckMs: ''
+  # How often every open connection is pinged; one that leaves two pings unanswered is ended (default 30000; 0: never).
+  pingIntervalMs: ''
+  # A connection with more bytes waiting than this is closed (default 16777216; 0: no limit). Keep it larger than
+  # limits.maxDocumentBytes.
+  maxBufferedBytes: ''
+  # Presence messages a second one connection may send before they are dropped (default 100; 0: no limit).
+  presenceMessagesPerSecond: ''
+  # Other messages a second one connection may send before it is closed (default 300; 0: no limit).
+  documentMessagesPerSecond: ''
 
 # The identity provider (Keycloak, ADR 0014) is external: where tokens come from and what they are for.
 oidc:
@@ -115,6 +124,8 @@ quotas:
   maxTemplateCharacters: 20000000
   # Boards a person owns; boards shared with them do not count.
   maxBoards: 1000
+  # Rooms a person owns; rooms they are only a member of do not count.
+  maxRooms: 100
 
 # The first run of a new person (docs/specs/business-backend.md, "First run"): false gives nobody the sample board "Welcome to Elysion".
 onboarding:

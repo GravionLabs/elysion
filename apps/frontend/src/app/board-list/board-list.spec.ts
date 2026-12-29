@@ -78,7 +78,10 @@ describe('sortBoards', () => {
     ...board('a', 'beta', '2026-10-01T00:00:00Z'),
     lastOpenedAt: '2026-10-09T00:00:00Z',
   };
-  const b = { ...board('b', 'Alpha', '2026-10-02T00:00:00Z'), isFavorite: true };
+  const b = {
+    ...board('b', 'Alpha', '2026-10-02T00:00:00Z'),
+    isFavorite: true,
+  };
   const c = {
     ...board('c', 'gamma', '2026-10-03T00:00:00Z'),
     lastOpenedAt: '2026-10-10T00:00:00Z',
@@ -135,7 +138,9 @@ describe('BoardList', () => {
         // The pictures need the canvas bundle, which the unit tests do not load; template-preview.spec.ts covers the real one.
         {
           provide: TemplatePreviews,
-          useValue: { urlOf: (id: string) => Promise.resolve(`blob:preview-${id}`) },
+          useValue: {
+            urlOf: (id: string) => Promise.resolve(`blob:preview-${id}`),
+          },
         },
       ],
     }).compileComponents();
@@ -261,7 +266,11 @@ describe('BoardList', () => {
         http
           .match((r) => r.url.endsWith('/thumbnail'))
           .map((r) => {
-            r.flush(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
+            r.flush(
+              new Blob([new Uint8Array([137, 80, 78, 71])], {
+                type: 'image/png',
+              }),
+            );
             return r.request.url;
           });
       answerPictures();
@@ -269,7 +278,9 @@ describe('BoardList', () => {
       expect(cards()[0].querySelector('app-board-thumbnail')).toBeNull();
 
       // The upload of the board just left finishes now.
-      const picture = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+      const picture = new Blob([new Uint8Array([137, 80, 78, 71])], {
+        type: 'image/png',
+      });
       const saving = TestBed.inject(ThumbnailUploader).save('b1', {
         exportThumbnail: async () => picture,
       } as unknown as CanvasElement);
@@ -446,7 +457,12 @@ describe('BoardList', () => {
       const blank = radios()[0];
       const tab = (shiftKey = false) =>
         document.activeElement!.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+          new KeyboardEvent('keydown', {
+            key: 'Tab',
+            shiftKey,
+            bubbles: true,
+            cancelable: true,
+          }),
         );
 
       // The templates are one stop, the last one: the chosen tile.
@@ -530,7 +546,9 @@ describe('BoardList', () => {
       http.expectOne('/api/boards').flush(board('b9', 'Untitled board'));
       await fixture.whenStable();
 
-      expect(navigate).toHaveBeenCalledWith('/board/b9', { state: { templateId: 't-kanban' } });
+      expect(navigate).toHaveBeenCalledWith('/board/b9', {
+        state: { templateId: 't-kanban' },
+      });
     });
 
     it('starts blank again when the form is reopened', async () => {
@@ -609,7 +627,14 @@ describe('BoardList', () => {
       await fixture.whenStable();
       await respondWith(
         [opened('b1', '2026-10-01T00:00:00Z', 'r1')],
-        [{ id: 'r1', name: 'Team', role: 'Owner', createdAt: '2026-10-01T00:00:00Z' }],
+        [
+          {
+            id: 'r1',
+            name: 'Team',
+            role: 'Owner',
+            createdAt: '2026-10-01T00:00:00Z',
+          },
+        ],
       );
 
       expect(el().querySelector('.recent')).toBeNull();
@@ -1045,6 +1070,22 @@ describe('BoardList', () => {
           'The name is taken.',
         );
         expect((el().querySelector('#room-name') as HTMLInputElement).value).toBe('Alpha');
+      });
+
+      it('says in its own words that the room quota is reached', async () => {
+        await typeInto('#room-name', 'Alpha');
+        await submitForm('app-room-sidebar form');
+        http
+          .expectOne('/api/rooms')
+          .flush(
+            { message: 'You own 100 or more rooms.' },
+            { status: 409, statusText: 'Conflict' },
+          );
+        await fixture.whenStable();
+
+        expect(el().querySelector('app-room-sidebar [role="alert"]')?.textContent).toContain(
+          'You already own as many rooms as you may.',
+        );
       });
 
       it('closes on Escape and on Cancel without a request', async () => {
@@ -1507,7 +1548,9 @@ describe('BoardList', () => {
         http.expectOne('/api/boards/b9/room').flush(board('b9', 'Untitled board', 'x', 'r1'));
         await fixture.whenStable();
 
-        expect(navigate).toHaveBeenCalledWith('/board/b9', { state: { templateId: 't-kanban' } });
+        expect(navigate).toHaveBeenCalledWith('/board/b9', {
+          state: { templateId: 't-kanban' },
+        });
       });
 
       it('says so, stays on the list and reloads it when the board could not be put in the room', async () => {
@@ -1626,7 +1669,10 @@ describe('BoardList', () => {
   });
 
   describe('the sample board of the first run (#960)', () => {
-    const SAMPLE = { ...board('s1', 'Welcome to Elysion'), starterTemplateId: 'welcome' };
+    const SAMPLE = {
+      ...board('s1', 'Welcome to Elysion'),
+      starterTemplateId: 'welcome',
+    };
     const hint = () => el().querySelector('aside.sample-hint');
 
     it('asks for it in the language of the interface, once while the app runs', async () => {

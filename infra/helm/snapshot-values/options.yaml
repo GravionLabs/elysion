@@ -6,7 +6,15 @@ otlp:
   endpoint: http://collector.example:4318/
   logs: true
 # 0 is a setting of its own (never ask again); a large number must not turn into 3.6e+06.
-realtime: { roomEvictAfterMs: 3600000, membershipRecheckMs: 0 }
+realtime:
+  {
+    roomEvictAfterMs: 3600000,
+    membershipRecheckMs: 0,
+    pingIntervalMs: 45000,
+    maxBufferedBytes: 33554432,
+    presenceMessagesPerSecond: 0,
+    documentMessagesPerSecond: 600,
+  }
 
 extraEnv:
   frontend: [{ name: CSP_MODE, value: report }] # replaces the chart's

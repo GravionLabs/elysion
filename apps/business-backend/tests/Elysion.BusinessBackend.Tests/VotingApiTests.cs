@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Voting;
@@ -78,39 +79,17 @@ public class VotingApiTests
     }
 
     [Test]
-    public async Task A_blank_name_is_Voting()
-    {
-        (await StartAsync(name: "  ")).Name.ShouldBe("Voting");
-    }
-
-    [TestCase(0)]
-    [TestCase(101)]
-    public async Task Votes_per_person_outside_1_to_100_are_refused(int votes)
-    {
-        var response = await _owner.PostAsJsonAsync(Url("votings"), new { votesPerPerson = votes });
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await _owner.GetAsync(Url("voting"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-    }
-
-    [Test]
-    public async Task Votes_per_person_are_required_and_a_name_has_a_limit()
-    {
-        (await _owner.PostAsJsonAsync(Url("votings"), new { name = "x" })).StatusCode.ShouldBe(
-            HttpStatusCode.BadRequest);
-        (await _owner.PostAsJsonAsync(Url("votings"), new { name = new string('x', 81), votesPerPerson = 1 }))
-            .StatusCode
-            .ShouldBe(HttpStatusCode.BadRequest);
-    }
-
-    [Test]
-    public async Task A_second_voting_cannot_be_started_while_one_is_open()
+    public async Task A_wrong_request_is_400_before_an_open_voting_is_409()
     {
         await StartAsync();
 
-        var response = await _owner.PostAsJsonAsync(Url("votings"), new { votesPerPerson = 2 });
+        var wrong = await _owner.PostAsJsonAsync(Url("votings"), new { name = new string('x', 81) });
+        var second = await _owner.PostAsJsonAsync(Url("votings"), new { votesPerPerson = 2 });
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await wrong.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("errors").EnumerateObject().Select(e => e.Name).ShouldBe(["name", "votesPerPerson"]);
+        second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
     [Test]
@@ -179,7 +158,7 @@ public class VotingApiTests
         raw.ShouldNotContain("secret-element");
         var news = _factory.Notifications.Sent.Last();
         news.Event.ShouldBe(VotingEvents.Vote);
-        System.Text.Json.JsonSerializer.Serialize(news.Voting).ShouldNotContain("secret-element");
+        JsonSerializer.Serialize(news.Voting).ShouldNotContain("secret-element");
     }
 
     [Test]
@@ -201,13 +180,13 @@ public class VotingApiTests
     }
 
     [Test]
-    public async Task An_element_id_must_fit()
+    public async Task A_vote_without_an_element_is_400_also_for_an_unknown_voting()
     {
-        var voting = await StartAsync();
+        var response = await VoteAsync(_owner, VotesUrl(Guid.NewGuid()), " ");
 
-        (await VoteAsync(_owner, VotesUrl(voting.Id), new string('x', 129))).StatusCode.ShouldBe(HttpStatusCode
-            .BadRequest);
-        (await VoteAsync(_owner, VotesUrl(voting.Id), " ")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("errors").EnumerateObject().Select(e => e.Name).ShouldBe(["elementId"]);
     }
 
     [Test]

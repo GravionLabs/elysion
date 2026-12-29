@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # A release branch has no push run: its release pull request into main is open and runs this workflow after every merge
+  # (docs/adr/0030-rolling-release-branch.md).
   push:
-    branches: [main, 'release/**']
+    branches: [main]
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
@@ -11,14 +13,18 @@ permissions:
   contents: read
 
 # A newer push to a pull request makes the running checks obsolete. A push to main is not cancelled: it may be in the
-# middle of a release (images published, tag not yet made), and a release must run to its end.
+# middle of a release (images published, tag not yet made), and a release must run to its end. Nor is the run of the release
+# pull request (`release/next` of this repository): merges follow each other faster than a run takes, so no run would end
+# (#1180). One run goes on, and of the waiting ones GitHub keeps the newest.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' &&
+    (github.head_ref != 'release/next' || github.event.pull_request.head.repo.full_name != github.repository) }}
 
 jobs:
-  # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides, and every other
-  # event runs all of them. A job asks `!= 'false'`, so a missing output runs it.
+  # A pull request runs only the jobs its files need (#1051); .github/scripts/ci-changes.mjs decides. A pull request into
+  # main, so the release pull request, and every other event run all of them. A job asks `!= 'false'`, so a missing output runs it.
   changes:
     name: Changes
     runs-on: ubuntu-latest
@@ -38,6 +44,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
         # A failed or partial listing leaves the list empty, which runs everything.
         run: |
           : > "$RUNNER_TEMP/files"
@@ -103,8 +110,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
-      # Also runs the .NET tests and the repo scripts' tests (see the root package.json).
-      - run: pnpm test
+      # Also runs the repo scripts' tests (see the root package.json). The .NET tests run in `dotnet-coverage` alone (#1188);
+      # `lint` and `build` here check the C# too.
+      - run: pnpm test:without-dotnet
       - run: pnpm build
       # The Helm chart (ADR 0018) renders and lints with the kind values; the deploy script parses.
       # Pinned: the snapshots below are byte-for-byte renderings, and Helm 4 lays them out differently from Helm 3.
@@ -131,6 +139,7 @@ jobs:
       - run: jq . infra/observability/dashboard.json > /dev/null
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config -q
 
+  # The one job that runs the .NET tests (#1188).
   dotnet-coverage:
     name: .NET coverage
     needs: changes
@@ -147,7 +156,9 @@ jobs:
           dotnet test Elysion.BusinessBackend.slnx
           --collect:"XPlat Code Coverage"
           --results-directory ../../coverage/dotnet
+      # Also after a red test: the coverage of that run is wanted too.
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
         with:
           name: coverage-dotnet
           path: coverage/dotnet/**/coverage.cobertura.xml
@@ -192,8 +203,8 @@ jobs:
   # --- Security scanning (docs/security.md) ---
   # The four images, built as a pull request would publish them and scanned by Trivy: any CRITICAL vulnerability with a fix
   # fails the check (allowlist: .trivyignore, one reason per entry); the HIGH ones are listed in the log. Runs next to the
-  # other checks, not before them. A pull request scans only the images whose Dockerfile or dependencies it changes (#1167):
-  # Trivy reads the packages, not our source. The base images and their packages change without a commit of ours, so a red scan on
+  # other checks, not before them. A pull request into a release branch scans only the images whose Dockerfile or
+  # dependencies it changes (#1167), because Trivy reads the packages, not our source; one into main scans all four. The base images and their packages change without a commit of ours, so a red scan on
   # an untouched branch means: rebuild, or take the update (Renovate).
   scan:
     name: Scan ${{ matrix.image }}
@@ -277,10 +288,23 @@ jobs:
   # release is created with notes from the Conventional Commits. The version has a pre-release label (0.1.0-beta.N)
   # until GitVersion.yml says otherwise, and then the release is marked as a pre-release and the images get no `latest`.
 
+  # All browser tests in all three browsers, against the stack that container.yml starts (ADR 0030, amendment #1185). A
+  # called workflow gets no more than its caller grants, and GitHub checks this for its skipped jobs too.
+  browsers:
+    name: All browser tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/container.yml
+    with:
+      release: true
+    permissions:
+      contents: read
+      packages: read # the job `upgrade`, skipped here
+      issues: write # the job `report`, skipped here
+
   version:
     name: Version
     # A skipped job skips this one, so a release needs every check to have run and passed.
-    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit]
+    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit, browsers]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:

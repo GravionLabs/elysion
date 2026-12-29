@@ -73,6 +73,8 @@ import {
   type YjsConnectionStatus,
 } from './yjs/YjsWebsocketClient.js';
 import { OfflineWork, type OfflineState } from './yjs/offline-work.js';
+import { IndexedDbImageStorage } from './yjs/waiting-image-storage.js';
+import { WaitingImages } from './yjs/waiting-images.js';
 import { createSessionIdentity, withHostIdentity } from './presence/identity';
 import type { PresentUser } from './presence/collaborators';
 import type { Awareness } from 'y-protocols/awareness';
@@ -544,6 +546,8 @@ export function CanvasApp({
   // The board opens fitted into the view once, on the first sync (#954); a reconnect or a replaced document keeps the view.
   const openFitted = useRef(false);
   const bindingRef = useRef<ExcalidrawYjsBinding | null>(null);
+  /** Whether Excalidraw has put its initial (empty) scene in place, which it does after it handed over its API. */
+  const sceneInitialized = useRef(false);
   const presenceRef = useRef<PresenceSync | null>(null);
   const followRef = useRef<FollowController | null>(null);
   // Whom this client follows, for the frame and the pill.
@@ -731,8 +735,11 @@ export function CanvasApp({
     });
     votingControllerRef.current = votingSync;
     const sceneUnsubscribe = sceneStoreRef.current.subscribe(() => votingSync.check());
+    const waitingImages = new WaitingImages(boardId, new IndexedDbImageStorage());
     const binding = new ExcalidrawYjsBinding(doc, {
       fileStore: () => fileStoreRef.current,
+      canWrite: () => !readOnlyRef.current,
+      waitingImages,
       onError: (error) => fileErrorCallback.current?.(error),
       messages: () => ({
         imageNotStored: tRef.current.errorImageNotStored,
@@ -912,6 +919,7 @@ export function CanvasApp({
       offlineWorkRef.current = null;
       offlineWork.destroy();
       binding.destroy();
+      waitingImages.destroy();
       bindingRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -927,11 +935,12 @@ export function CanvasApp({
   }, [userId, readOnly, voting]);
 
   // A canvas that becomes writable after its first sync (the role was read late) does now what a writer does on a sync:
-  // brings back the work kept on the device (#735) and makes the map of the comments. The map only while the board is
+  // brings back the work and the images kept on the device (#735, #1151) and makes the map of the comments. The map only while the board is
   // synced: one made during an outage can replace a map others commented on meanwhile; the next sync makes it.
   useEffect(() => {
     if (readOnly || connectionRef.current?.generation === undefined) return;
     void offlineWorkRef.current?.writable();
+    bindingRef.current?.writable();
     if (docRef.current && connectionRef.current.isSynced) ensureComments(docRef.current);
   }, [readOnly]);
 
@@ -1534,6 +1543,7 @@ export function CanvasApp({
           onLibraryChange={(items) => LIBRARY_ADAPTER.save({ libraryItems: items })}
           excalidrawAPI={(api) => {
             apiRef.current = api;
+            sceneInitialized.current = false;
             setExcalidrawApi(api);
             // The size the document gave before the canvas was there (the initial state has the default one).
             if (gridRef.current.size !== DEFAULT_GRID.size) {
@@ -1687,6 +1697,12 @@ export function CanvasApp({
           onPointerUpdate={(update) => presenceRef.current?.pointerMoved(update)}
           onChange={(elements, appState, files) => {
             bindingRef.current?.onLocalChange(elements, files);
+            // The first change is the initial scene, which replaced what the binding had put in: a board that was synced
+            // before the canvas was there would stay empty, so it is brought in again.
+            if (!sceneInitialized.current && apiRef.current) {
+              sceneInitialized.current = true;
+              bindingRef.current?.attach(apiRef.current);
+            }
             presenceRef.current?.selectionChanged(appState.selectedElementIds);
             {
               const view = {

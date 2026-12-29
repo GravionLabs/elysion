@@ -6,7 +6,8 @@ namespace Elysion.BusinessBackend.Api.Snapshots;
 /// <summary>
 /// Once a night (ADR 0032): removes the automatic snapshots older than <see cref="BoardSnapshotService.AutomaticRetention"/> and the
 /// objects of <c>snapshots/</c> that have no row (a crash between writing the object and the row, or a board deleted while a
-/// snapshot was being made). Every instance may run it; both steps are idempotent.
+/// snapshot was being made). Then it removes the files and thumbnails of boards that no longer exist (#1102), which a delete leaves
+/// when its work in the object store did not finish. Every instance may run it; all steps are idempotent.
 /// </summary>
 public sealed partial class SnapshotCleanupService(
     IServiceScopeFactory scopes,
@@ -27,6 +28,7 @@ public sealed partial class SnapshotCleanupService(
                 await Task.Delay(UntilNextRun(time.GetUtcNow()), time, stoppingToken);
                 await ExpireAsync(stoppingToken);
                 await RemoveOrphansAsync(stoppingToken);
+                await RemoveBoardOrphansAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -109,13 +111,49 @@ public sealed partial class SnapshotCleanupService(
         return removed;
     }
 
+    /// <summary>
+    /// Removes the files and thumbnails whose board has no row (<see cref="BoardObjectOrphans"/>); returns how many went.
+    /// </summary>
+    public async Task<int> RemoveBoardOrphansAsync(CancellationToken cancellationToken)
+    {
+        using var scope = scopes.CreateScope();
+        var store = scope.ServiceProvider.GetRequiredService<IFileStore>();
+        var boards = scope.ServiceProvider.GetRequiredService<IBoardRepository>();
+        // The objects before the boards: a board that is created in between then counts as existing.
+        var files = await store.ListObjectsAsync(FileTypes.BoardsPrefix, cancellationToken);
+        var thumbnails = await store.ListObjectsAsync(FileTypes.ThumbnailsPrefix, cancellationToken);
+        var existing = await boards.AllIdsAsync(cancellationToken);
+
+        var removed = 0;
+        try
+        {
+            foreach (var key in BoardObjectOrphans.Choose(files.Concat(thumbnails), existing, time.GetUtcNow()))
+            {
+                await store.DeleteAsync(key, cancellationToken);
+                removed++;
+            }
+        }
+        finally
+        {
+            // Also when a delete fails: what went before it is gone.
+            BoardOrphans(logger, removed);
+        }
+
+        return removed;
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Removed {Count} expired automatic snapshots.")]
     private static partial void Expired(ILogger logger, int count);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Removed {Count} snapshot objects without a row.")]
     private static partial void Orphans(ILogger logger, int count);
 
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Removed {Count} files and thumbnails of boards that no longer exist.")]
+    private static partial void BoardOrphans(ILogger logger, int count);
+
     [LoggerMessage(Level = LogLevel.Error,
-        Message = "The cleanup of the snapshots failed; it is tried again tomorrow.")]
+        Message =
+            "The cleanup of the snapshots and of the objects without a board failed; it is tried again tomorrow.")]
     private static partial void Failed(ILogger logger, Exception exception);
 }

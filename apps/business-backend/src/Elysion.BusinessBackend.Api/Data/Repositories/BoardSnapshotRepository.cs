@@ -65,6 +65,16 @@ public sealed class BoardSnapshotRepository(ElysionDbContext db) : IBoardSnapsho
             .Select(s => s.Id)
             .ToListAsync(cancellationToken)).ToHashSet();
 
+    public async Task<IReadOnlyList<Guid>> IdsWithoutFileListAsync(Guid boardId, CancellationToken cancellationToken)
+    {
+        var ids = await db.BoardSnapshots.AsNoTracking()
+            .Where(s => s.BoardId == boardId && s.FileIds == null)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken);
+        // Ordered in memory, so that every provider gives the same order.
+        return [.. ids.Order()];
+    }
+
     public void Add(BoardSnapshot snapshot) => db.BoardSnapshots.Add(snapshot);
 
     public void Remove(BoardSnapshot snapshot) => db.BoardSnapshots.Remove(snapshot);

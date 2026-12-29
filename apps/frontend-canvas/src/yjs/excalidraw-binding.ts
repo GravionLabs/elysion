@@ -16,6 +16,7 @@ import {
   dataUrlToBlob,
   isRetryable,
 } from './files.js';
+import type { WaitingImages } from './waiting-images.js';
 import { en } from '../i18n';
 
 const ELEMENTS_MAP_KEY = 'elements';
@@ -58,6 +59,10 @@ export interface BindingOptions {
   messages?: () => BindingMessages;
   /** Whether the board is synced with the server; during an outage a waiting image is not reported. True when not given. */
   isConnected?: () => boolean;
+  /** Whether this canvas may write, read at every use: a read-only one uploads and keeps nothing. True when not given. */
+  canWrite?: () => boolean;
+  /** Keeps the bytes of the images on the device until they are uploaded. Without it they live as long as the tab. */
+  waitingImages?: WaitingImages;
 }
 
 /**
@@ -112,6 +117,8 @@ export class ExcalidrawYjsBinding {
   readonly #retrying = new Set<string>();
   /** Ids the person was told about that they are not stored yet. */
   readonly #toldWaiting = new Set<string>();
+  /** Ids whose bytes are being read from the device. */
+  readonly #reading = new Set<string>();
   /** How often the board was synced: an upload that was under way at a sync and fails is tried again at once. */
   #syncs = 0;
   /** Ids the limit refused: whatever the scene does with them later (their deletion) is not written either. */
@@ -128,6 +135,8 @@ export class ExcalidrawYjsBinding {
     this.#elements.observe(this.#handleRemoteChange);
     // A file that arrives after the element that shows it (the upload takes a moment): load it now.
     this.#files.observe(this.#loadMissingFiles);
+    // A file that is listed is uploaded: its bytes need not be kept on the device any more.
+    this.#files.observe(this.#reviewKept);
   }
 
   /** The theme the scene is drawn in: the colors of the sticky notes in the scene follow it, the document does not. */
@@ -172,6 +181,7 @@ export class ExcalidrawYjsBinding {
     for (const id of this.#waiting.keys()) this.#stopWaiting(id);
     this.#elements.unobserve(this.#handleRemoteChange);
     this.#files.unobserve(this.#loadMissingFiles);
+    this.#files.unobserve(this.#reviewKept);
     this.#api = null;
   }
 
@@ -221,6 +231,7 @@ export class ExcalidrawYjsBinding {
       this.#takeOffScene(refused);
       this.#options.onLimit?.();
     }
+    this.#reviewKept();
   };
 
   /**
@@ -236,13 +247,24 @@ export class ExcalidrawYjsBinding {
     }
   }
 
-  /** The board is synced with the server (again): the images that wait are uploaded at once. */
+  /**
+   * The board is synced with the server (again): the images that wait are uploaded at once, also those that an earlier tab
+   * left on the device.
+   */
   synced(): void {
     this.#syncs += 1;
     for (const [id, { file }] of Array.from(this.#waiting)) {
       this.#stopWaiting(id);
       this.#retry(file, 0);
     }
+    void this.#findKept();
+  }
+
+  /** The canvas may write now, after it was read-only: the images that wait are uploaded, as after a sync. */
+  writable(): void {
+    const api = this.#api;
+    if (api) this.#uploadNewFiles(api.getSceneElementsIncludingDeleted(), api.getFiles());
+    void this.#findKept();
   }
 
   /** How many files are being fetched or uploaded right now; an image that waits, also while it is tried again, is not one. */
@@ -341,6 +363,7 @@ export class ExcalidrawYjsBinding {
       }
     });
     this.#loadMissingFiles();
+    this.#reviewKept();
   };
 
   #uploadNewFiles(
@@ -353,7 +376,7 @@ export class ExcalidrawYjsBinding {
       if (!shown.has(id)) this.#stopWaiting(id);
     }
     const store = this.#options.fileStore?.();
-    if (!store || !files) {
+    if (!store || !files || !this.#canWrite()) {
       return;
     }
     for (const id of shown) {
@@ -368,11 +391,50 @@ export class ExcalidrawYjsBinding {
   /** The next try of a waiting image, if it still needs one. `delayMs` is the wait that led to it. */
   #retry(file: BinaryFileData, delayMs: number): void {
     const store = this.#options.fileStore?.();
-    // Without a store the image is left to the next change of the scene, which starts it over.
-    if (!store || this.#files.has(file.id) || this.#uploading.has(file.id)) return;
+    // Without a store, or on a read-only canvas, the image is left to the next change of the scene that may upload it.
+    if (!store || !this.#canWrite() || this.#files.has(file.id)) return;
+    if (this.#uploading.has(file.id) || this.#waiting.has(file.id)) return;
     if (!this.#shows(file.id)) return;
     this.#retrying.add(file.id);
     void this.#upload(store, file, delayMs);
+  }
+
+  #canWrite(): boolean {
+    return this.#options.canWrite?.() ?? true;
+  }
+
+  /** Looks for the images an earlier tab left on the device. Their elements may arrive later (the offline work). */
+  async #findKept(): Promise<void> {
+    if (!this.#canWrite()) return;
+    await this.#options.waitingImages?.find();
+    this.#reviewKept();
+  }
+
+  /** Removes the kept bytes that are not needed any more, and uploads the images of the board that only the device has. */
+  #reviewKept = (): void => {
+    const api = this.#api;
+    const images = this.#options.waitingImages;
+    if (!api || !images) return;
+    const ids = images.review(
+      () => api.getSceneElementsIncludingDeleted(),
+      (id) => this.#files.has(id),
+    );
+    if (!this.#canWrite() || !this.#options.fileStore?.()) return;
+    for (const id of ids) {
+      if (this.#uploading.has(id) || this.#waiting.has(id) || this.#reading.has(id)) continue;
+      void this.#restore(images, id);
+    }
+  };
+
+  /** Gives an image its bytes from the device back and uploads it. */
+  async #restore(images: WaitingImages, id: string): Promise<void> {
+    this.#reading.add(id);
+    const file = await images.read(id);
+    this.#reading.delete(id);
+    const api = this.#api;
+    if (!file || !api || !this.#canWrite()) return;
+    if (!api.getFiles()[id]) api.addFiles([file]);
+    this.#retry(file, 0);
   }
 
   #stopWaiting(id: string): void {
@@ -389,6 +451,8 @@ export class ExcalidrawYjsBinding {
   async #upload(store: FileStore, file: BinaryFileData, lastDelayMs: number): Promise<void> {
     const syncs = this.#syncs;
     this.#uploading.add(file.id);
+    // Before the first try: a tab that is closed while it runs loses nothing either.
+    void this.#options.waitingImages?.keep(file);
     try {
       await store.put(dataUrlToBlob(file.dataURL), file.id);
       if (!this.#destroyed) {
@@ -397,7 +461,9 @@ export class ExcalidrawYjsBinding {
         });
       }
     } catch (error) {
-      if (isRetryable(error)) {
+      if (!this.#canWrite()) {
+        // Read-only since the upload began: nothing is tried again or taken off the board, `writable` starts it over.
+      } else if (isRetryable(error)) {
         this.#wait(file, syncs === this.#syncs ? lastDelayMs : undefined);
       } else {
         // The others never get this image, so it must not stay on the author's board either: take the element away
@@ -423,6 +489,8 @@ export class ExcalidrawYjsBinding {
     // No error object: it may hold the request's address and headers.
     console.warn(`The image ${file.id} is not stored yet.`);
     if (this.#destroyed || !this.#shows(file.id)) return;
+    // Again: the image may have been deleted and brought back during the try, or not have been stored the first time.
+    void this.#options.waitingImages?.keep(file);
     const delayMs =
       lastDelayMs === undefined
         ? 0

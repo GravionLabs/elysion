@@ -186,13 +186,14 @@ describe('Toolbar inside CanvasApp', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Selection' })).toBeTruthy());
     await waitFor(() => expect(pressed('Selection')).toBe('true'));
 
+    // The toolbar shows 'Selection' before Excalidraw is there, and a click that early is lost.
+    await excalidrawReady(container);
     fireEvent.click(screen.getByRole('button', { name: 'Rectangle' }));
     await waitFor(() => expect(pressed('Rectangle')).toBe('true'));
     expect(pressed('Selection')).toBe('false');
 
     // Excalidraw's own shortcut changes the tool; the toolbar must follow.
     // Without `handleKeyboardGlobally` Excalidraw listens on its own container.
-    await excalidrawReady(container);
     const excalidraw = container.querySelector('.excalidraw') as HTMLElement;
     fireEvent.click(screen.getByRole('button', { name: 'Frame' }));
     await waitFor(() => expect(pressed('Frame')).toBe('true'));

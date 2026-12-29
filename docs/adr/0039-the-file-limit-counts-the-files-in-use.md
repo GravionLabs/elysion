@@ -19,21 +19,32 @@ The owner decided on 2026-12-27:
   grace period. A file that a kept version refers to stays.
 - An image that only a kept version shows does not count towards the limit. A board stores at most five times the limit of files.
 
-**The report.** `PUT /internal/boards/{id}/file-references` with `{ version, fileIds }`: the `fileId` of every image element
-that is not deleted, and the version of the stored document it was read from. It is sent after a successful save and once after
+**The report.** `PUT /internal/boards/{id}/file-references` with `{ version, fileIds, listedFileIds }`: the `fileId` of every image element
+that is not deleted, the ids the `files` map lists, and the version of the stored document it was read from. It is sent after a successful save and once after
 a stored board was loaded, so a full board or a copy gets its first report without a change. An older or repeated version
 changes nothing. A failed report does not fail the save; the next save reports again. The backend keeps per file whether the
 last report named it and since when it is unused; a board without a report counts its stored objects.
 
+**Kept versions** (#1160). A version's row holds the files its live image elements use, or null while that is unknown. The
+answer to a report names up to five unknown versions of the board; the realtime service reads them and stores their lists
+through an internal route. So a report is sent after every save, also when nothing about the files changed.
+
 **The grace period.** A file that is unused is not removed at once: an undo, a paste or a version restored may bring it back,
-and a report may lag behind an upload. `UnusedSince` records since when it has been unused. How long the grace period is, is
-set with part 3.
+and a report may lag behind an upload. `UnusedSince` records since when it has been unused. The grace period is 30 days, as long
+as automatic versions are kept.
+
+**Removal** (#1161). The answer to a report names the `files` entries whose file has expired; the realtime service removes them
+(only those no live element uses), because a client uploads no file the map lists. For the same reason it names
+entries whose file is not stored, such as those of a board opened from an old version. A nightly job then deletes the files the map
+no longer lists. Doubt keeps a file: a missing report, a report of another version than the stored document's (the one of the last
+save failed or is late; a compaction reports too), a report without the map's ids or a version with an unknown list deletes
+nothing of the board.
 
 **Three parts.**
 
 1. (#1082) The report and the count. Nothing is deleted.
 2. (#1160) Record which files a kept version refers to.
-3. (#1161) Delete the files that neither the canvas nor a kept version has used for the grace period.
+3. (#1161) Delete the files that have been unused on the canvas for the grace period and that no kept version refers to.
 
 ## Consequences
 

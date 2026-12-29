@@ -79,7 +79,8 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
                 response.ContentLength,
                 response.ETag);
         }
-        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
+        // A missing bucket is a 404 too, but says nothing about the object: callers must not take it for a missing one.
+        catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound && e.ErrorCode != "NoSuchBucket")
         {
             return null;
         }
@@ -103,6 +104,23 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
 
     async Task<IReadOnlyList<string>> IFileStore.ListAsync(string prefix, CancellationToken cancellationToken) =>
         await ListAsync(prefix, cancellationToken);
+
+    public async Task<IReadOnlyList<StoredObject>> ListObjectsAsync(string prefix,
+        CancellationToken cancellationToken)
+    {
+        var objects = new List<StoredObject>();
+        var request = new ListObjectsV2Request { BucketName = _bucket, Prefix = prefix };
+        ListObjectsV2Response response;
+        do
+        {
+            response = await _s3.ListObjectsV2Async(request, cancellationToken);
+            objects.AddRange((response.S3Objects ?? []).Select(o => new StoredObject(o.Key,
+                o.LastModified is { } modified ? new DateTimeOffset(modified.ToUniversalTime()) : null)));
+            request.ContinuationToken = response.NextContinuationToken;
+        } while (response.IsTruncated == true);
+
+        return objects;
+    }
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken) =>
         _s3.DeleteObjectAsync(_bucket, key, cancellationToken);
@@ -135,20 +153,8 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
         }
     }
 
-    private async Task<List<string>> ListAsync(string prefix, CancellationToken cancellationToken)
-    {
-        var keys = new List<string>();
-        var request = new ListObjectsV2Request { BucketName = _bucket, Prefix = prefix };
-        ListObjectsV2Response response;
-        do
-        {
-            response = await _s3.ListObjectsV2Async(request, cancellationToken);
-            keys.AddRange((response.S3Objects ?? []).Select(o => o.Key));
-            request.ContinuationToken = response.NextContinuationToken;
-        } while (response.IsTruncated == true);
-
-        return keys;
-    }
+    private async Task<List<string>> ListAsync(string prefix, CancellationToken cancellationToken) =>
+        (await ListObjectsAsync(prefix, cancellationToken)).Select(o => o.Key).ToList();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Created the bucket {Bucket} of the file store")]
     private static partial void BucketCreated(ILogger logger, string bucket);

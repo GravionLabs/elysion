@@ -22,7 +22,7 @@ pnpm test:load -- --scenario path/to/my.json    # your own
   published) and Valkey's command counter, runs the events, then stops writing and reads every board four times through the edge (so
   both replicas serve reads): **a client's last write (`c<i>`.`n`) must be in the document, and the four reads must be equal.** It deletes
   the boards, writes a Markdown report to `reports/` (git-ignored; the numbers of `docs/performance.md` are copied from the runs by hand)
-  and exits 1 when `maxP95Ms` is exceeded or a write is lost.
+  and exits 1 when `maxP95Ms` is exceeded, a write is lost or a limit on connections hit a client (section _Limits on connections_).
 - **Why a save failed** (`src/diagnostics.ts`, sections after "Containers"): _Failed saves_ (time, replica, board, reason: `timeout`,
   the status of the backend or the error, from the realtime replicas' `docker logs` since the start of the run), _Event-loop lag_
   (the largest per replica, sampled with the other figures every 10 s; a second scraper of `/metrics`, such as the observability

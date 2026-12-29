@@ -21,9 +21,14 @@ class FakeMembership extends MembershipSource {
     this.roles.delete(`${boardId}/${sub}`);
   }
 
-  roleOf(boardId: string, sub: string): Promise<BoardRole | null> {
+  rolesOf(
+    boardId: string,
+    subs: readonly string[],
+  ): Promise<ReadonlyMap<string, BoardRole | null>> {
     if (this.down) return Promise.reject(new Error('backend down'));
-    return Promise.resolve(this.roles.get(`${boardId}/${sub}`) ?? null);
+    return Promise.resolve(
+      new Map(subs.map((sub) => [sub, this.roles.get(`${boardId}/${sub}`) ?? null])),
+    );
   }
 }
 

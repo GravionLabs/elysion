@@ -11,12 +11,24 @@ import * as Y from 'yjs';
 import type { ClientOptions, RawData } from 'ws';
 import { WebSocket } from 'ws';
 import { AppModule } from '../src/app.module.js';
+import {
+  CONNECTION_OPTIONS,
+  type ConnectionOptions,
+  DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+  DEFAULT_MAX_BUFFERED_BYTES,
+  DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+} from '../src/yjs/connection-options.js';
 import { LOG_STREAM } from '../src/logging/logging.module.js';
 import { MembershipSource } from '../src/membership/membership-source.js';
 import { MEMBERSHIP_OPTIONS } from '../src/membership/membership-watcher.js';
 import { DocumentStore } from '../src/persistence/document-store.js';
 import { InMemorySnapshotSource, SnapshotSource } from '../src/persistence/snapshot-source.js';
-import { MESSAGE_RESTORED, MESSAGE_ROLE, MESSAGE_SYNC } from '../src/yjs/protocol.js';
+import {
+  MESSAGE_HEARTBEAT,
+  MESSAGE_RESTORED,
+  MESSAGE_ROLE,
+  MESSAGE_SYNC,
+} from '../src/yjs/protocol.js';
 import { PERSISTENCE_OPTIONS } from '../src/yjs/yjs-room-registry.js';
 
 /** Helpers shared by the e2e suites that drive the real app with real WebSocket clients. */
@@ -35,6 +47,8 @@ export class SyncClient {
   readonly restored: unknown[] = [];
   /** The role messages (type 7) this client received. */
   readonly roles: unknown[] = [];
+  /** The heartbeats (type 9) this client received. */
+  readonly heartbeats: unknown[] = [];
   private readonly socket: WebSocket;
 
   constructor(url: string, options?: ClientOptions) {
@@ -51,6 +65,8 @@ export class SyncClient {
       const type = decoding.readVarUint(decoder);
       if (type === MESSAGE_RESTORED)
         this.restored.push(JSON.parse(decoding.readVarString(decoder)));
+      if (type === MESSAGE_HEARTBEAT)
+        this.heartbeats.push(JSON.parse(decoding.readVarString(decoder)));
       if (type === MESSAGE_ROLE) this.roles.push(JSON.parse(decoding.readVarString(decoder)));
       if (type !== MESSAGE_SYNC) return;
       const encoder = encoding.createEncoder();
@@ -72,6 +88,15 @@ export class SyncClient {
       this.socket.once('open', () => resolve());
       this.socket.once('error', reject);
     });
+  }
+
+  /** Stops reading from the network, as a client that cannot keep up does. */
+  pause(): void {
+    this.socket.pause();
+  }
+
+  resume(): void {
+    this.socket.resume();
   }
 
   close(): void {
@@ -103,6 +128,8 @@ export async function startInstance(
   membership?: { source: MembershipSource; intervalMs: number },
   /** Where the bytes of a version come from for a restore (ADR 0032). */
   snapshots: SnapshotSource = new InMemorySnapshotSource(),
+  /** The pings are off unless a test turns them on; the limits of a connection are the default ones. */
+  connections: Partial<ConnectionOptions> = {},
 ): Promise<{ app: INestApplication; url: string }> {
   const moduleFixture = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(DocumentStore)
@@ -112,7 +139,15 @@ export async function startInstance(
     .overrideProvider(LOG_STREAM)
     .useValue(logStream)
     .overrideProvider(MembershipSource)
-    .useValue(membership?.source ?? { roleOf: () => Promise.reject(new Error('not used')) })
+    .useValue(membership?.source ?? { rolesOf: () => Promise.reject(new Error('not used')) })
+    .overrideProvider(CONNECTION_OPTIONS)
+    .useValue({
+      pingIntervalMs: 0,
+      maxBufferedBytes: DEFAULT_MAX_BUFFERED_BYTES,
+      presenceMessagesPerSecond: DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
+      documentMessagesPerSecond: DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+      ...connections,
+    })
     .overrideProvider(MEMBERSHIP_OPTIONS)
     .useValue({ intervalMs: membership?.intervalMs ?? 0 })
     .overrideProvider(PERSISTENCE_OPTIONS)

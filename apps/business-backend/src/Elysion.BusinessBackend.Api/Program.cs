@@ -40,7 +40,7 @@ builder.Services.AddBoardAuthorization();
 // The files of boards (images) live in an S3-compatible store, not in the shared document (#702).
 builder.Services.AddElysionFileStorage();
 
-// What one person may keep: templates and boards (#777).
+// What one person may keep: templates, boards (#777) and rooms (#1110).
 builder.Services.AddOptions<OnboardingOptions>()
     .Configure<IConfiguration>((options, configuration) =>
         options.SampleBoardEnabled = configuration.GetValue(OnboardingOptions.SampleBoardEnabledSetting, true));
@@ -52,6 +52,7 @@ builder.Services.AddOptions<QuotaOptions>()
         options.MaxTemplateCharacters = configuration.GetValue(QuotaOptions.MaxTemplateCharactersSetting,
             QuotaOptions.DefaultMaxTemplateCharacters);
         options.MaxBoards = configuration.GetValue(QuotaOptions.MaxBoardsSetting, QuotaOptions.DefaultMaxBoards);
+        options.MaxRooms = configuration.GetValue(QuotaOptions.MaxRoomsSetting, QuotaOptions.DefaultMaxRooms);
     })
     .ValidateDataAnnotations()
     .ValidateOnStart();
@@ -65,6 +66,9 @@ builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<
 builder.Services.AddScoped<IBoardRepository, BoardRepository>();
 builder.Services.AddScoped<IBoardDocumentRepository, BoardDocumentRepository>();
 builder.Services.AddScoped<IBoardFileRepository, BoardFileRepository>();
+// Files that no board or version uses are removed every night (ADR 0039).
+builder.Services.AddSingleton<BoardFileCleanupService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<BoardFileCleanupService>());
 builder.Services.AddScoped<IBoardUserStateRepository, BoardUserStateRepository>();
 builder.Services.AddScoped<IBoardSnapshotRepository, BoardSnapshotRepository>();
 // Versions of a board (ADR 0032): made on request and on realtime saves, expired every night.

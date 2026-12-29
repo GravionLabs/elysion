@@ -2,17 +2,23 @@
 
 ## The check `CI`
 
-`ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to both. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
+`ci.yml` runs on pull requests to `main` and to a release branch (`release/**`) and on pushes to `main`, not to a release branch (#1172): the open release pull request runs it after every merge into `release/next`. Its job `CI` needs every pull-request job and is the one check of this workflow the rulesets require: a new job goes into its `needs:` (`.github/scripts/ci-aggregate.test.mjs` fails otherwise).
 
 Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull request's files which jobs run:
 
 | Output   | Jobs              | True for                                                                    |
 | -------- | ----------------- | --------------------------------------------------------------------------- |
 | `code`   | `verify`, `e2e`   | any file that is not docs or config (the list is in the script)             |
-| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml`  |
+| `dotnet` | `dotnet-coverage` | `apps/business-backend/**`, `Directory.*`, root `.editorconfig` (and more)  |
 | `images` | `scan`            | a list of the images whose Dockerfile or dependencies changed; `[]` is none |
 
-`ci.yml` and the script itself set all three, and so do a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
+**The .NET tests run in `dotnet-coverage` alone** (#1188): `verify` runs `pnpm test:without-dotnet` and still lints and builds the C#. `dotnet` is true for `apps/business-backend/**`, `Directory.*` (not Markdown), `pnpm-lock.yaml` and the root `.editorconfig`, `global.json` and `NuGet.config`. A file outside the backend that a .NET test starts to read belongs in that rule.
+
+A pull request into `main` sets all three whatever files changed, and so do `ci.yml`, the script itself, a push, a manual run and an empty or failed file list. `Format and repo checks` (format, `pnpm test:repo`, actionlint on changed workflows) and `Dependency audit` always run. **A new file under the docs and config set that a build or a test reads** belongs in `CODE_IN_DOCS` of the script, or it is merged untested.
+
+## Concurrency
+
+A newer push to a pull request cancels the older run of `ci.yml` and of `container.yml`. **Not for the release pull request** (`release/next` of this repository, #1180): its running run of each workflow goes on to its end and one more waits, the newest, which covers the commits in between because it runs every job. So the result for the newest commit can take one whole run longer, about 35 minutes for `container.yml`. A push to `main` is not cancelled either.
 
 ## The check `Stack`
 
@@ -24,7 +30,8 @@ Its job `changes` (`.github/scripts/ci-changes.mjs`) decides from the pull reque
 | `kind`    | `kind`                    | `infra/helm`, `infra/kind`                                                                                                                                                                             |
 | `browser` | `demo`, shortened         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                            |
 
-- **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge cancels the older run. A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
+- **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge does not cancel its running run (see below). A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
+- **After the merge into `main`**, `ci.yml` calls `container.yml` (`workflow_call`, input `release`) for the browser tests alone: all specs in all three browsers ([e2e-browsers.md](e2e-browsers.md)). `version`, `images` and `release` wait for it. The calling job grants every permission a job of `container.yml` asks for, skipped ones too, or `ci.yml` does not start.
 - For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
 - A new file that goes into an image besides the source, or that a job of `container.yml` reads, belongs in the lists of the script; a folder a Dockerfile copies belongs in `NODE_IMAGES` (a test compares them).
 

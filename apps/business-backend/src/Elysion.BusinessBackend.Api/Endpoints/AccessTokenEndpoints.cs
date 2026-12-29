@@ -73,46 +73,27 @@ public static class AccessTokenEndpoints
             return refusal;
         }
 
-        var errors = new Dictionary<string, string[]>();
-        var name = request?.Name?.Trim() ?? "";
-        if (name.Length is 0 or > AccessToken.MaxNameLength)
-        {
-            errors["name"] = [$"A name is 1 to {AccessToken.MaxNameLength} characters."];
-        }
-
-        var scopes = request?.Scopes ?? [];
-        if (scopes.Count == 0 || scopes.Any(s => s is null || !AccessTokenScopes.IsKnown(s)))
-        {
-            errors["scopes"] = [$"Choose one or more of: {string.Join(", ", AccessTokenScopes.All)}."];
-        }
-
-        if (request?.ExpiresInDays is not (>= 1 and <= AccessToken.MaxLifetimeDays))
-        {
-            errors["expiresInDays"] = [$"A token expires after 1 to {AccessToken.MaxLifetimeDays} days."];
-        }
-
-        if (errors.Count > 0)
+        var now = time.GetUtcNow();
+        if (!AccessTokenRules.TryRead(request, now, out var asked, out var errors))
         {
             return TypedResults.ValidationProblem(errors);
         }
 
-        var now = time.GetUtcNow();
-        if (await tokens.CountActiveAsync(caller.Id, now, cancellationToken) >= AccessToken.MaxActivePerOwner)
+        var active = await tokens.CountActiveAsync(caller.Id, now, cancellationToken);
+        if (AccessTokenRules.RefuseAnother(active) is { } full)
         {
-            return TypedResults.Problem(
-                $"You have {AccessToken.MaxActivePerOwner} active tokens. Revoke one you no longer use first.",
-                statusCode: StatusCodes.Status409Conflict);
+            return TypedResults.Problem(full, statusCode: StatusCodes.Status409Conflict);
         }
 
         var secret = AccessTokenSecrets.Generate();
         var token = AccessToken.Create(Guid.CreateVersion7(),
             caller.Id,
-            name,
+            asked.Name,
             AccessTokenSecrets.DisplayPrefix(secret),
             AccessTokenSecrets.Hash(secret),
-            scopes.ToList(),
+            asked.Scopes.ToList(),
             now,
-            now.AddDays(request!.ExpiresInDays!.Value));
+            asked.ExpiresAt);
         tokens.Add(token);
         audit.Record(AuditActions.TokenCreated,
             AuditActions.User,
@@ -217,10 +198,9 @@ public static class AccessTokenEndpoints
 
     /// <summary>A token or an integration cannot manage tokens: only a person signed in to Elysion can.</summary>
     private static ProblemHttpResult? NotAPerson(ICurrentUser caller) =>
-        caller.AccessTokenId is null && !caller.IsIntegration
-            ? null
-            : TypedResults.Problem("Access tokens are managed by a person signed in to Elysion, not with a token.",
-                statusCode: StatusCodes.Status403Forbidden);
+        AccessTokenRules.RefuseCaller(caller.AccessTokenId, caller.IsIntegration) is { } refusal
+            ? TypedResults.Problem(refusal, statusCode: StatusCodes.Status403Forbidden)
+            : null;
 
     private static AccessTokenDto ToDto(AccessToken token) =>
         new(token.Id,
