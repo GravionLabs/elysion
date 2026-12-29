@@ -129,7 +129,10 @@ public class WebhookSenderTests
         await sender.SendAsync(Message("127.0.0.1"), CancellationToken.None);
 
         var sent = _receiver.Requests.ShouldHaveSingleItem().Headers.Keys.ToList();
-        var named = WebhookContract.Read().GetProperty("x-headers").EnumerateArray().Select(h => h.GetString()!)
+        var named = WebhookContract.Read()
+            .GetProperty("x-headers")
+            .EnumerateArray()
+            .Select(h => h.GetString()!)
             .ToList();
         static bool IsOurs(string name) => name.StartsWith("Elysion-", StringComparison.OrdinalIgnoreCase);
         sent.Where(IsOurs)

@@ -131,19 +131,19 @@ public class WebhookContractTests : WebhookTestBase
 public class PayloadSchemaTests
 {
     private static readonly JsonElement Schema = Parse("""
-        {
-          "type": "object",
-          "properties": {
-            "id": { "type": "string", "format": "uuid" },
-            "at": { "type": "string", "format": "date-time" },
-            "count": { "type": "integer" },
-            "role": { "type": "string", "enum": ["Owner"] },
-            "data": { "type": "object", "properties": { "name": { "type": ["string", "null"] } }, "required": ["name"] },
-            "from": { "type": "string" }
-          },
-          "required": ["id", "data"]
-        }
-        """);
+                                                       {
+                                                         "type": "object",
+                                                         "properties": {
+                                                           "id": { "type": "string", "format": "uuid" },
+                                                           "at": { "type": "string", "format": "date-time" },
+                                                           "count": { "type": "integer" },
+                                                           "role": { "type": "string", "enum": ["Owner"] },
+                                                           "data": { "type": "object", "properties": { "name": { "type": ["string", "null"] } }, "required": ["name"] },
+                                                           "from": { "type": "string" }
+                                                         },
+                                                         "required": ["id", "data"]
+                                                       }
+                                                       """);
 
     private const string Id = "0192f7a4-6f0e-7c3b-9d51-2a4b6c8d0e1f";
 
@@ -160,8 +160,10 @@ public class PayloadSchemaTests
     [TestCase($$$"""{"id":null,"data":{"name":"a"}}""", "`id`: null is not of type \"string\"")]
     [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a"},"count":1.5}""", "`count`: 1.5 is not of type \"integer\"")]
     [TestCase("""{"id":"1","data":{"name":"a"}}""", "`id`: \"1\" is not a uuid")]
-    [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a"},"at":"2026-10-05"}""", "`at`: \"2026-10-05\" is not a date-time")]
-    [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a"},"role":"Admin"}""", "`role`: \"Admin\" is not one of [\"Owner\"]")]
+    [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a"},"at":"2026-10-05"}""",
+        "`at`: \"2026-10-05\" is not a date-time")]
+    [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a"},"role":"Admin"}""",
+        "`role`: \"Admin\" is not one of [\"Owner\"]")]
     [TestCase($$$"""{"id":"{{{Id}}}","data":{"name":"a","more":1}}""", "`data.more`: field is not named by the schema")]
     public void A_missing_wrong_or_unnamed_field_is_a_finding(string payload, string finding) =>
         PayloadSchema.Check(Schema, Parse(payload)).ShouldBe([finding]);
