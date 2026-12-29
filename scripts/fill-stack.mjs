@@ -4,6 +4,7 @@
 //   node scripts/fill-stack.mjs fill   [manifest.json]   makes rooms, boards with content, a file, a version, a vote and a
 //                                                        template
 //   node scripts/fill-stack.mjs verify [manifest.json]   reads it all back and fails at the first difference
+//                                                        (the image comes last)
 //
 // What it makes (as the demo user dev1, over the same API and WebSocket the app uses): two rooms, six boards (the first
 // five in a room, the last in none) with 10, 20, ... 60 elements each pushed through a Yjs client, and a template. The
@@ -221,14 +222,6 @@ async function verify() {
   ok('every document opens with its elements as they were written');
 
   const { file, version, voting } = manifest;
-  const stored = await send('GET', `/boards/${file.boardId}/files/${file.id}`);
-  const type = stored.headers.get('content-type');
-  if (type !== file.contentType)
-    fail(`the image of "${nameOf(file.boardId)}" is ${type}, not ${file.contentType}`);
-  if (!Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(file.base64, 'base64')))
-    fail(`the image of "${nameOf(file.boardId)}" has other bytes`);
-  ok('the image has its bytes and its content type');
-
   const state = await send('GET', `/boards/${version.boardId}/snapshots/${version.id}/document`);
   const saved = new Y.Doc();
   Y.applyUpdate(saved, new Uint8Array(await state.arrayBuffer()));
@@ -266,6 +259,14 @@ async function verify() {
     fail(`${where} differs outside its elements' fields`);
   }
   ok('the template has its scene, and the built-in ones are there');
+  // Last, so that it hides nothing: a restore of a backup made up to 0.5.0 loses the content type (docs/self-hosting.md).
+  const stored = await send('GET', `/boards/${file.boardId}/files/${file.id}`);
+  if (!Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(file.base64, 'base64')))
+    fail(`the image of "${nameOf(file.boardId)}" has other bytes`);
+  const type = stored.headers.get('content-type');
+  if (type !== file.contentType)
+    fail(`the image of "${nameOf(file.boardId)}" is ${type}, not ${file.contentType}`);
+  ok('the image has its bytes and its content type');
   console.log('Everything the stack was filled with is still the same.');
 }
 
