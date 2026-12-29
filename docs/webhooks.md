@@ -41,9 +41,12 @@ Every delivery is a JSON object with the same fields:
 | `id`         | The event's id. A retry and a "Send again" carry the same id: use it to ignore an event you have handled already.                                                           |
 | `type`       | One of the events below.                                                                                                                                                    |
 | `occurredAt` | When it happened (ISO 8601, UTC).                                                                                                                                           |
-| `boardId`    | The board it is about.                                                                                                                                                      |
+| `boardId`    | The board it is about; `null` in the `webhook.test` of an instance-wide webhook.                                                                                            |
 | `actorId`    | The Elysion user id of the person (or integration) who did it; `null` when nobody did (a content change saved by the realtime service). `GET /public/v1/me` shows your own. |
 | `data`       | What changed: names, roles, ids. **Never the content of the board**: read it with `GET /public/v1/boards/{id}/elements` if you need it.                                     |
+
+The [JSON Schema of the deliveries](https://github.com/GravionLabs/elysion/blob/main/apps/business-backend/contracts/webhooks.v1.schema.json)
+has one definition per event type (validate against the one `type` names) and lists the headers.
 
 The request also carries the headers `Content-Type: application/json`, `User-Agent: Elysion-Webhooks/1`, `Elysion-Event` (the type),
 `Elysion-Event-Id` (the event's id), `Elysion-Delivery` (the id of this delivery: the same for its retries, a new one for a "Send again") and

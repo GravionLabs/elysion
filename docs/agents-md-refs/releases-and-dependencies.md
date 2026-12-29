@@ -11,6 +11,8 @@
 
 `pnpm test:repo` compares `docs/api/openapi.v1.json` with the one of the highest stable release tag (`.github/scripts/api-contract.test.mjs`, the rules in `scripts/api-contract.mjs`) and fails on a change that is not additive ([ADR 0037](../adr/0037-compatibility-promise-of-1-0.md)). Where it cannot fetch that release, it fails in CI and is skipped locally.
 
+It compares the schema of the webhook deliveries (`apps/business-backend/contracts/webhooks.v1.schema.json`) the same way, once a release has that file. A new event type, field or header goes into the file: `WebhookContractTests` and `WebhookSenderTests` fail until it does.
+
 A break that is meant (a security fix) gets one entry per finding in `scripts/api-contract-exceptions.json`:
 
 ```json

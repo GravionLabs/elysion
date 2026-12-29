@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { applyExceptions, compareDocuments, compareSchema } from '../../scripts/api-contract.mjs';
+import {
+  applyExceptions,
+  compareDocuments,
+  compareSchema,
+  compareWebhookContracts,
+} from '../../scripts/api-contract.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const DOCUMENT = 'docs/api/openapi.v1.json';
+const WEBHOOKS = 'apps/business-backend/contracts/webhooks.v1.schema.json';
 const EXCEPTIONS = 'scripts/api-contract-exceptions.json';
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
@@ -36,10 +42,11 @@ function highestStableTag(lsRemote) {
 }
 
 /**
- * The OpenAPI document of the last stable release of `origin`, also in a checkout of one commit without tags
- * (`actions/checkout`). A full clone is fetched without `--depth`, which would cut its history off.
+ * A JSON file (the OpenAPI document) of the last stable release of `origin`, also in a checkout of one commit without tags
+ * (`actions/checkout`). A full clone is fetched without `--depth`, which would cut its history off. `document` is `undefined`
+ * when the release does not have the file.
  */
-function releaseDocument(cwd) {
+function releaseDocument(cwd, path = DOCUMENT) {
   const release = highestStableTag(git(cwd, 'ls-remote', '--tags', '--refs', 'origin', 'v*'));
   if (!release) throw new Error('origin has no stable release tag (vX.Y.Z)');
   const { sha, tag } = release;
@@ -50,35 +57,58 @@ function releaseDocument(cwd) {
     const depth = shallow ? ['--depth=1'] : [];
     git(cwd, 'fetch', ...depth, '--no-tags', 'origin', `refs/tags/${tag}`);
   }
-  return { tag, document: JSON.parse(git(cwd, 'show', `${sha}:${DOCUMENT}`)) };
+  const there = git(cwd, 'ls-tree', '--name-only', sha, '--', path).trim() !== '';
+  return { tag, document: there ? JSON.parse(git(cwd, 'show', `${sha}:${path}`)) : undefined };
 }
 
 /** The release, or nothing: then the test fails in CI and is skipped with a message elsewhere. */
-function releaseOrSkip(t, cwd, ci) {
+function releaseOrSkip(t, cwd, ci, path = DOCUMENT) {
   try {
-    return releaseDocument(cwd);
+    return releaseDocument(cwd, path);
   } catch (error) {
-    const message = `the OpenAPI document of the last release cannot be fetched: ${error.message}`;
+    const message = `${path} of the last release cannot be fetched: ${error.message}`;
     if (ci) assert.fail(message);
     t.skip(message);
     return undefined;
   }
 }
 
+function assertAdditive(findings, tag) {
+  const left = applyExceptions(findings, readJson(EXCEPTIONS), tag);
+  assert.equal(
+    left.length,
+    0,
+    `not additive against ${tag} (an exception: ${EXCEPTIONS}, see docs/agents-md-refs/releases-and-dependencies.md):\n${left.join('\n')}`,
+  );
+}
+
+/**
+ * The schema of the webhook deliveries against the one of the release.
+ * @param {{ tag: string, document?: object }} release
+ * @param {object | undefined} current the file of now; `undefined` when it is gone
+ * @returns {{ findings: string[], message?: string }}
+ */
+function webhookFindings({ tag, document }, current) {
+  if (!document) return { findings: [], message: `no schema in ${tag}, nothing to compare` };
+  if (!current) return { findings: [`${WEBHOOKS}: removed`] };
+  return { findings: compareWebhookContracts(document, current) };
+}
+
 describe('the public API against the last release (#1225, ADR 0037)', () => {
   it('only adds to it', (t) => {
     const release = releaseOrSkip(t, root, process.env.CI);
     if (!release) return;
-    const findings = applyExceptions(
-      compareDocuments(release.document, readJson(DOCUMENT)),
-      readJson(EXCEPTIONS),
-      release.tag,
-    );
-    assert.equal(
-      findings.length,
-      0,
-      `not additive against ${release.tag} (an exception: ${EXCEPTIONS}, see docs/agents-md-refs/releases-and-dependencies.md):\n${findings.join('\n')}`,
-    );
+    assert.ok(release.document, `${release.tag} has no ${DOCUMENT}`);
+    assertAdditive(compareDocuments(release.document, readJson(DOCUMENT)), release.tag);
+  });
+
+  it('only adds to the webhook deliveries', (t) => {
+    const release = releaseOrSkip(t, root, process.env.CI, WEBHOOKS);
+    if (!release) return;
+    const current = existsSync(join(root, WEBHOOKS)) ? readJson(WEBHOOKS) : undefined;
+    const { findings, message } = webhookFindings(release, current);
+    if (message) t.diagnostic(message);
+    assertAdditive(findings, release.tag);
   });
 });
 
@@ -127,6 +157,15 @@ describe('reading the document of the release', () => {
     commit(join(dir, 'origin'), { of: 'v1.0.0' }, 'v1.0.0');
     assert.deepEqual(releaseDocument(checkout).document, { of: 'v1.0.0' });
     assert.equal(git(checkout, 'rev-parse', '--is-shallow-repository').trim(), 'false');
+  });
+
+  it('has no document for a file the release does not have', () => {
+    const release = releaseDocument(clone('without'), 'contracts/none.json');
+    assert.equal(release.document, undefined);
+    assert.deepEqual(webhookFindings(release, { $defs: {} }), {
+      findings: [],
+      message: `no schema in ${release.tag}, nothing to compare`,
+    });
   });
 
   it('knows no release without a stable tag', () => {
@@ -432,6 +471,85 @@ describe('compareSchema', () => {
       }),
       ['board.renamed field `at`: type changes from string to number'],
     );
+  });
+});
+
+describe('the webhook deliveries', () => {
+  const contract = () => ({
+    'x-headers': ['Elysion-Event'],
+    $defs: {
+      'board.renamed': {
+        type: 'object',
+        properties: { name: { type: 'string' } },
+        required: ['name'],
+      },
+    },
+  });
+  const findingsOfContract = (change) => {
+    const changed = contract();
+    change(changed, changed.$defs['board.renamed']);
+    return webhookFindings({ tag: 'v1.0.0', document: contract() }, changed).findings;
+  };
+
+  it('finds nothing for a new type, field or header', () => {
+    const findings = findingsOfContract((file, renamed) => {
+      file.$defs['board.moved'] = { type: 'object', properties: { to: { type: 'string' } } };
+      file['x-headers'].push('Elysion-More');
+      renamed.properties.more = { type: 'string' };
+    });
+    assert.deepEqual(findings, []);
+  });
+
+  /** @type {[string, (...args: any[]) => unknown, string][]} */
+  const breaking = [
+    [
+      'a removed type',
+      (f) => delete f.$defs['board.renamed'],
+      'webhook board.renamed: event removed',
+    ],
+    [
+      'a removed field',
+      (f, e) => delete e.properties.name,
+      'webhook board.renamed field `name`: field removed',
+    ],
+    ['a removed header', (f) => f['x-headers'].pop(), 'webhook header `Elysion-Event`: removed'],
+    [
+      'a changed type',
+      (f, e) => (e.properties.name.type = 'integer'),
+      'webhook board.renamed field `name`: type changes from string to integer',
+    ],
+    [
+      'a changed format',
+      (f, e) => (e.properties.name.format = 'uuid'),
+      'webhook board.renamed field `name`: format changes from none to uuid',
+    ],
+    [
+      'a field that becomes optional',
+      (f, e) => e.required.pop(),
+      'webhook board.renamed field `name`: becomes optional',
+    ],
+    [
+      'a field that becomes nullable',
+      (f, e) => (e.properties.name.type = ['string', 'null']),
+      'webhook board.renamed field `name`: can become null',
+    ],
+    [
+      'an unknown keyword',
+      (f) => (f.allOf = []),
+      'webhooks: keyword `allOf` is not known to the comparison',
+    ],
+  ];
+  for (const [name, change, expected] of breaking) {
+    it(`finds ${name}`, () => assert.deepEqual(findingsOfContract(change), [expected]));
+  }
+
+  it('finds a file that was in the release and is gone', () => {
+    const release = { tag: 'v1.0.0', document: contract() };
+    assert.deepEqual(webhookFindings(release, undefined).findings, [`${WEBHOOKS}: removed`]);
+  });
+
+  it('compares the file of now with itself without a finding', () => {
+    assert.deepEqual(compareWebhookContracts(readJson(WEBHOOKS), readJson(WEBHOOKS)), []);
   });
 });
 
