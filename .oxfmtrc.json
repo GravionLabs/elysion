@@ -29,6 +29,7 @@
     "apps/e2e/playwright-report",
     ".agents/**",
     ".claude/**",
-    "docs/api/openapi.v1.json"
+    "docs/api/openapi.v1.json",
+    "apps/frontend-canvas/src/fixtures/stored-documents/[0-9]*.json"
   ]
 }
