@@ -43,6 +43,9 @@ import { YjsRoom, YjsRoomRegistry } from './yjs-room-registry.js';
  */
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 
+/** RFC 6455: the data of a message does not fit its type. */
+const WS_CLOSE_INVALID_PAYLOAD = 1007;
+
 /**
  * A viewer's connection is read-only except for the comment threads (#733). Its sync step 2 and update messages are dropped (never applied, never
  * relayed) unless they change nothing but `session.comments` (`viewer-writes.ts`); this many in total close the connection, so a client that keeps editing is told. A viewer
@@ -133,6 +136,7 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       performance.now(),
     );
     let overRate = false;
+    let undecodable = false;
     let presenceDropLogged = false;
     // A socket's callbacks run outside the context they were registered in: enter the connection's again.
     client.on('message', (data: RawData) => {
@@ -156,12 +160,26 @@ export class YjsGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
         queue = queue.then(async () => {
           const room = this.roomByClient.get(client);
-          if (room) {
+          if (!room || undecodable) return;
+          try {
             this.handleMessage(client, room, data);
+          } catch (error) {
+            // Nothing else catches a rejection of the queue, and an unhandled one ends the process with every board on it.
+            undecodable = true;
+            this.closeUndecodable(client, boardId, error);
           }
         });
       });
     });
+  }
+
+  /** Ends the connection of a client whose message could not be decoded; the log names the error, never the content. */
+  private closeUndecodable(client: WebSocket, boardId: string, error: unknown): void {
+    this.logger.warn(
+      { boardId, closeCode: WS_CLOSE_INVALID_PAYLOAD, error: String(error) },
+      'WebSocket connection closed: a message could not be decoded',
+    );
+    client.close(WS_CLOSE_INVALID_PAYLOAD, 'Invalid message');
   }
 
   private closeOverRate(client: WebSocket, boardId: string): void {
