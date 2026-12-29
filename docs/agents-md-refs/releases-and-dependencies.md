@@ -15,6 +15,26 @@
 - A released document is never changed or removed within 1.x. One that no release carries yet may be deleted and written again. The documents of 0.x are not promised by the ADR, and are kept too.
 - After an Excalidraw update that changes the fields of an element, stored documents stay as they are: give `fixtures/stored-documents/elements.json` (the writer's input) the new fields, as the new version creates them, and write the next document. If a test then fails for an older document, the canvas no longer reads it as it was stored: that is a break to fix, not a document to edit.
 
+## A break of the public API
+
+`pnpm test:repo` compares `docs/api/openapi.v1.json` with the one of the highest stable release tag (`.github/scripts/api-contract.test.mjs`, the rules in `scripts/api-contract.mjs`) and fails on a change that is not additive ([ADR 0037](../adr/0037-compatibility-promise-of-1-0.md)). Where it cannot fetch that release, it fails in CI and is skipped locally.
+
+A break that is meant (a security fix) gets one entry per finding in `scripts/api-contract-exceptions.json`:
+
+```json
+[
+  {
+    "finding": "GET /public/v1/me: response 200 application/json field `name`: field removed",
+    "release": "v0.5.0",
+    "reason": "Why clients must lose it (#123)."
+  }
+]
+```
+
+`finding` is the line of the failed test, copied exactly; `release` is the tag the test names. The entry counts for that release only: remove it after the next release. An entry without a reason fails.
+
+A new schema keyword is a finding until the comparison knows it: teach it in `scripts/api-contract.mjs`, with a test.
+
 ## Dependency updates
 
 Renovate (`.github/renovate.json5`, [ADR 0024](../adr/0024-renovate-for-dependency-updates.md)) opens one grouped pull request against `release/next`, and one per major.
