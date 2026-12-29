@@ -106,8 +106,12 @@ pnpm test:load -- --scenario many-boards              # also: one-board, boards-
 ```
 
 To see why a save failed, read the report's sections **Failed saves** (time, board and reason from the realtime log), **Event-loop lag** (the
-largest of each replica), **Slow propagation samples** (above `slowMs` of the scenario, default 1 s, with their times) and **Business backend:
-document save requests** (count and durations by status), and match them by time.
+largest of each replica and of the load generator), **Slow propagation samples** (above `slowMs` of the scenario, default 1 s, with their times,
+the seconds since the run began and the phase `ramp` or `writing`) and **Business backend: document save requests** (count and durations by
+status), and match them by time.
+
+To tell a slow service from a slow generator: the generator plays all clients in one process on the same host, and the slow samples section says
+how many of them lie within its largest stall. The table **Results** has the time from a socket's `open` to its first sync (p95 and largest).
 
 The section **Limits on connections** says how many connections the limits closed (`silent`, `slow`, `rate`) and how many presence messages
 were dropped, over the run and all replicas. A run fails when one of these numbers is above 0, because the load clients behave; with an older

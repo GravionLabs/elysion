@@ -4,6 +4,7 @@ import {
   type Lag,
   type LimitCounts,
   type SaveRequests,
+  addGeneratorLag,
   addLagSample,
   addLimitGrowth,
   addSaveRequestGrowth,
@@ -13,7 +14,9 @@ import {
   parseSaveFailures,
   parseSaveRequests,
   renderDiagnostics,
+  renderFirstSync,
 } from './diagnostics.js';
+import { Samples } from './stats.js';
 
 const line = (message: string, timestamp = '2026-01-01T10:00:00.000Z') =>
   JSON.stringify({ timestamp, level: 'error', service: 'elysion-realtime', message });
@@ -122,6 +125,9 @@ const emptyDiagnostics: Diagnostics = {
   countedFailures: 0,
   replicas: ['r1'],
   lag: new Map(),
+  generatorLag: null,
+  startedAt: Date.parse('2026-01-01T10:00:00.000Z'),
+  writingAt: Date.parse('2026-01-01T10:00:20.000Z'),
   slow: [],
   slowMs: 1000,
   saveRequests: null,
@@ -236,7 +242,7 @@ describe('renderDiagnostics', () => {
     expect(report).toContain('The counters say 2, the log lines 1');
     expect(report).toContain('| r1 | 250 ms | T1 |');
     expect(report).toContain(
-      '| 2026-01-01T10:00:00.000Z | 2026-01-01T10:00:09.500Z | 9500 ms | b1 |',
+      '| 2026-01-01T10:00:00.000Z | 2026-01-01T10:00:09.500Z | 10 s | ramp | 9500 ms | b1 |',
     );
     expect(report).toContain('| 204 | 10 | 309 ms | ≤ 4096 ms | ≤ 4096 ms |');
   });
@@ -252,5 +258,76 @@ describe('renderDiagnostics', () => {
     expect(report).toContain('150 sample(s) above 1000 ms; the 100 slowest:');
     expect(report).not.toContain('| 1050 ms |');
     expect(report.indexOf('| 1051 ms |')).toBeLessThan(report.indexOf('| 1150 ms |'));
+  });
+});
+
+describe('the load generator', () => {
+  const at = (seconds: number) => Date.parse('2026-01-01T10:00:00.000Z') + seconds * 1000;
+  const iso = (seconds: number) => new Date(at(seconds)).toISOString();
+
+  it('keeps the largest lag with the interval it happened in', () => {
+    const first = addGeneratorLag(null, 20, iso(0), iso(10));
+    const stall = addGeneratorLag(first, 9500, iso(10), iso(20));
+
+    expect(addGeneratorLag(stall, 30, iso(20), iso(30))).toEqual({
+      ms: 9500,
+      since: iso(10),
+      at: iso(20),
+    });
+  });
+
+  it('has its own line under the event-loop lag', () => {
+    const report = renderDiagnostics({
+      ...emptyDiagnostics,
+      generatorLag: { ms: 9500, since: iso(10), at: iso(20) },
+    });
+
+    expect(report).toContain('| load generator | 9500 ms | 2026-01-01T10:00:20.000Z |');
+    expect(renderDiagnostics(emptyDiagnostics)).toContain('| load generator | n/a | n/a |');
+  });
+
+  it('says since when the run was on and in which phase a slow sample arrived', () => {
+    const report = renderDiagnostics({
+      ...emptyDiagnostics,
+      slow: [
+        { at: at(19), ms: 1200, boardId: 'early' },
+        { at: at(20), ms: 1300, boardId: 'late' },
+      ],
+    });
+
+    expect(report).toContain('| 19 s | ramp | 1200 ms | early |');
+    expect(report).toContain('| 20 s | writing | 1300 ms | late |');
+  });
+
+  it('counts the slow samples that the largest stall of the generator explains', () => {
+    const report = renderDiagnostics({
+      ...emptyDiagnostics,
+      generatorLag: { ms: 5000, since: iso(10), at: iso(20) },
+      slow: [
+        // arrived before the interval of the stall
+        { at: at(9), ms: 1200, boardId: 'b' },
+        { at: at(15), ms: 5900, boardId: 'b' },
+        // handled after the sampler, when the generator caught up
+        { at: at(24), ms: 6000, boardId: 'b' },
+        // slow also without the 5 s of the stall
+        { at: at(16), ms: 6001, boardId: 'b' },
+        // arrived too late to have waited for the stall
+        { at: at(26), ms: 1200, boardId: 'b' },
+      ],
+    });
+
+    expect(report).toContain("2 of 5 lie within the load generator's largest stall (5000 ms");
+  });
+
+  it('gives the time to the first sync as p95 and largest, or n/a', () => {
+    const samples = new Samples();
+    for (let ms = 1; ms <= 100; ms++) samples.add(ms);
+
+    expect(renderFirstSync(samples)).toBe(
+      '| Time to the first sync p95 | 95 ms |\n| Time to the first sync max | 100 ms |',
+    );
+    expect(renderFirstSync(new Samples())).toBe(
+      '| Time to the first sync p95 | n/a |\n| Time to the first sync max | n/a |',
+    );
   });
 });
