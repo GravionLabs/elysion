@@ -1,6 +1,6 @@
-// Whether a change of the public API only adds (#1225, ADR 0037, area 1): compares two OpenAPI 3.1 documents and lists what a
-// client of the first can no longer rely on. A function of the documents, without I/O; the git calls and the files are in
-// .github/scripts/api-contract.test.mjs.
+// Whether a change of the public API only adds (#1225, ADR 0037, area 1): compares two OpenAPI 3.1 documents, or two schemas of
+// the webhook deliveries (#1238), and lists what a client of the first can no longer rely on. A function of the documents,
+// without I/O; the git calls and the files are in .github/scripts/api-contract.test.mjs.
 //
 // The direction matters. An input (parameter, request body) must accept at least what it accepted; an output (response, its
 // headers, a webhook payload) must send at most what it sent, apart from new fields and new enum values, which a client copes
@@ -492,6 +492,40 @@ export function compareDocuments(before, after) {
   }
   compareSecuritySchemes(before, after, findings);
   return [...new Set(findings)];
+}
+
+/** The keys of the webhook schema file beside its definitions, which the comparison knows. */
+const WEBHOOK_KEYS = new Set([...ANNOTATIONS, '$schema', '$defs', 'x-headers']);
+
+/**
+ * What is not additive from one schema of the webhook deliveries to the next: a definition per event type in `$defs`, the
+ * header names in `x-headers`.
+ * @param {object} before the file of the release
+ * @param {object} after the file of now
+ * @returns {string[]}
+ */
+export function compareWebhookContracts(before, after) {
+  const findings = Object.keys(after)
+    .filter((key) => !WEBHOOK_KEYS.has(key))
+    .map((key) => `webhooks: keyword \`${key}\` is not known to the comparison`);
+  const events = after.$defs ?? {};
+  for (const type of Object.keys(before.$defs ?? {})) {
+    if (!Object.hasOwn(events, type)) findings.push(`webhook ${type}: event removed`);
+  }
+  for (const [type, schema] of Object.entries(events)) {
+    findings.push(
+      ...compareSchema(before.$defs?.[type], schema, {
+        direction: 'output',
+        documents: [before, after],
+        at: `webhook ${type}`,
+      }),
+    );
+  }
+  const headers = new Set((after['x-headers'] ?? []).map((name) => name.toLowerCase()));
+  for (const name of before['x-headers'] ?? []) {
+    if (!headers.has(name.toLowerCase())) findings.push(`webhook header \`${name}\`: removed`);
+  }
+  return findings;
 }
 
 /**

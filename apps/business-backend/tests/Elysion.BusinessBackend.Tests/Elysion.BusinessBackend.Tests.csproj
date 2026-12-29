@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../contracts/webhooks.v1.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Elysion.BusinessBackend.Api/Elysion.BusinessBackend.Api.csproj" />
   </ItemGroup>
 
