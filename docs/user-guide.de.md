@@ -38,7 +38,7 @@ in dem es liegt, steht als kleines Etikett dabei.
 - Beim ersten Mal steht in der Liste ein Board **Willkommen bei Elysion** (sofern dein Betreiber das nicht abgeschaltet hat), das Haftnotizen, die
   Abstimmung und den Timer zeigt; lösche es wie jedes andere.
 - **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Brainstorming, Kanban,
-  Retrospektive und eigene, siehe [Vorlagen](#vorlagen)).
+  Retrospektive, Willkommen bei Elysion und eigene, siehe [Vorlagen](#vorlagen)).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
   ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name oder zuletzt geöffnet; der Browser merkt sich deine Wahl.
 - Der **Stern** auf einer Karte (oder in der Kopfleiste eines Boards) macht das Board zum **Favoriten**: Es erscheint links unter
@@ -214,7 +214,7 @@ Alle anderen sehen unter dieser Adresse „Du bist kein Administrator“.
 ![Das Menü der Vorlagen](images/12-templates.png)
 
 **Vorlagen** (im Menü **Board**) fügt dem geöffneten Board eine Vorlage hinzu: _Brainstorming_ (ein Thema in der Mitte), _Kanban_ (zu erledigen, in
-Arbeit, fertig), _Retrospektive_ (gut gelaufen, zu verbessern, Maßnahmen). **Board als Vorlage speichern…** und **Auswahl als Vorlage speichern…**
+Arbeit, fertig), _Retrospektive_ (gut gelaufen, zu verbessern, Maßnahmen), _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion funktioniert). **Board als Vorlage speichern…** und **Auswahl als Vorlage speichern…**
 behalten deine eigenen für später; sie erscheinen in diesem Menü und im Formular **Neues Board**. Betrachter sehen es nicht.
 
 ## Exportieren und importieren
