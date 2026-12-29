@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
+using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -133,6 +134,31 @@ public class BoardDocumentsApiTests
         (await _client.DeleteAsync(Url("b"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.DeleteAsync(Url("b"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.GetAsync(Url("b"))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task Delete_wins_over_a_save_between_its_read_and_its_commit()
+    {
+        // A relational database: the in-memory provider of the other tests has no commit that can lose a race (#1232).
+        using var database = new SqliteDatabase(concurrent: true);
+        await using var factory = new ApiFactory { Sqlite = database };
+        using var client = factory.CreateInternalClient();
+
+        async Task SaveAsync(long? basedOn)
+        {
+            await using var db = database.NewContext();
+            (await new BoardDocumentRepository(db).SaveAsync("b", [1], basedOn, DateTimeOffset.UtcNow, default))
+                .Status.ShouldBe(DocumentSaveStatus.Saved);
+        }
+
+        await SaveAsync(null);
+        var race = new BeforeDeleteCommit<BoardDocument>(() => SaveAsync(1));
+        database.Interceptors.Add(race);
+
+        (await client.DeleteAsync(Url("b"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        race.Commits.ShouldBe(2);
+        (await client.GetAsync(Url("b"))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Test]

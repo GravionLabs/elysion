@@ -311,20 +311,31 @@ public static class BoardEndpoints
         IAuditLog audit,
         CancellationToken cancellationToken)
     {
-        var board = await boards.FindForUpdateAsync(id, cancellationToken);
-        if (board is null)
+        // The realtime service may save the document at the same moment: the deletion wins, with the new version (#1232).
+        var deleted = await unitOfWork.RetryOnConflictAsync(async ct =>
+            {
+                var board = await boards.FindForUpdateAsync(id, ct);
+                if (board is null)
+                {
+                    return false;
+                }
+
+                boards.Remove(board);
+                audit.Record(AuditActions.BoardDeleted, AuditActions.Board, id, new { name = board.Name });
+                // The canvas content goes with the board (ADR 0011).
+                await documents.RemoveAsync(id.ToString(), ct);
+                // The board's own endpoints still hear this one; the worker removes them after it (WebhookEndpoint).
+                await webhooks.RaiseAsync(WebhookEventTypes.BoardDeleted, id, new { name = board.Name }, ct);
+
+                await unitOfWork.SaveChangesAsync(ct);
+                return true;
+            },
+            cancellationToken);
+        if (!deleted)
         {
             return TypedResults.NotFound();
         }
 
-        boards.Remove(board);
-        audit.Record(AuditActions.BoardDeleted, AuditActions.Board, id, new { name = board.Name });
-        // The canvas content goes with the board (ADR 0011).
-        await documents.RemoveAsync(id.ToString(), cancellationToken);
-        // The board's own endpoints still hear this one; the worker removes them after it (WebhookEndpoint).
-        await webhooks.RaiseAsync(WebhookEventTypes.BoardDeleted, id, new { name = board.Name }, cancellationToken);
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
         // The files go with the board; they are only reachable through it. An aborted request does not stop this.
         await files.DeletePrefixAsync(FileTypes.Prefix(id), CancellationToken.None);
         await files.DeletePrefixAsync(FileTypes.ThumbnailKey(id), CancellationToken.None);

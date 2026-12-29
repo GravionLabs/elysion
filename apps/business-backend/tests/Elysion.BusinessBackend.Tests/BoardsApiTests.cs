@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
+using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Endpoints;
+using Elysion.BusinessBackend.Api.Entities;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -327,5 +329,131 @@ public class BoardRenamePreconditionTests
         (await _client.DeleteAsync($"/boards/{_board.Id}")).EnsureSuccessStatusCode();
 
         (await RenameAsync("Late", "Retro")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+}
+
+/// <summary>Deleting a board while something else commits a change to it (#1232).</summary>
+public class BoardDeleteRaceTests
+{
+    private static readonly string[] DeletedOnly = ["board.deleted"];
+    private SqliteDatabase _database = null!;
+    private ApiFactory _factory = null!;
+    private HttpClient _client = null!;
+    private BoardDto _board = null!;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        // A relational database: the in-memory provider of the other tests has no commit that can lose a race.
+        _database = new SqliteDatabase(concurrent: true);
+        _factory = new ApiFactory { Sqlite = _database };
+        _client = _factory.CreateAuthenticatedClient();
+        var created = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Retro"));
+        _board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
+        (await _client.PostAsJsonAsync($"/boards/{_board.Id}/webhooks",
+                new { url = "https://hooks.example.com/elysion", events = DeletedOnly }))
+            .StatusCode.ShouldBe(HttpStatusCode.Created);
+        await SaveDocumentAsync();
+        await _factory.Files.PutAsync(FileKey,
+            new MemoryStream([1, 2, 3]),
+            "image/png",
+            CancellationToken.None);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+        _database.Dispose();
+    }
+
+    private string FileKey => $"boards/{_board.Id}/image";
+
+    /// <summary>Saves the document based on its current version, as the realtime service does.</summary>
+    private async Task SaveDocumentAsync()
+    {
+        await using var db = _database.NewContext();
+        var documents = new BoardDocumentRepository(db);
+        var id = _board.Id.ToString();
+        var current = await documents.FindAsync(id, CancellationToken.None);
+        var saved = await documents.SaveAsync(id,
+            [1, 2, 3],
+            current?.Version,
+            DateTimeOffset.UtcNow,
+            CancellationToken.None);
+        saved.Status.ShouldBe(DocumentSaveStatus.Saved);
+    }
+
+    private Task<HttpResponseMessage> DeleteAsync() => _client.DeleteAsync($"/boards/{_board.Id}");
+
+    private async Task ShouldBeDeletedOnceAsync()
+    {
+        await using var db = _database.NewContext();
+        (await db.Boards.CountAsync()).ShouldBe(0);
+        (await db.BoardDocuments.CountAsync()).ShouldBe(0);
+        (await db.AuditEntries.CountAsync(e => e.Action == "board.deleted")).ShouldBe(1);
+        (await db.WebhookDeliveries.CountAsync(d => d.EventType == "board.deleted")).ShouldBe(1);
+        (await _factory.Files.ExistsAsync(FileKey, CancellationToken.None)).ShouldBeFalse();
+    }
+
+    [TestCase(1)]
+    [TestCase(2)]
+    public async Task A_delete_wins_over_saves_of_the_document_between_its_read_and_its_commit(int saves)
+    {
+        var race = new BeforeDeleteCommit<BoardDocument>(SaveDocumentAsync, saves);
+        _database.Interceptors.Add(race);
+
+        (await DeleteAsync()).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        race.Commits.ShouldBe(saves + 1);
+        await ShouldBeDeletedOnceAsync();
+    }
+
+    [Test]
+    public async Task A_save_that_arrives_after_a_delete_that_was_tried_again_is_404_and_stores_nothing()
+    {
+        _database.Interceptors.Add(new BeforeDeleteCommit<BoardDocument>(SaveDocumentAsync));
+        (await DeleteAsync()).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        using var realtime = _factory.CreateInternalClient();
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/internal/boards/{_board.Id}/document");
+        request.Content = new ByteArrayContent([4]);
+        request.Content.Headers.ContentType = new("application/octet-stream");
+        request.Headers.TryAddWithoutValidation("If-Match", "\"2\"");
+        var late = await realtime.SendAsync(request);
+
+        late.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await ShouldBeDeletedOnceAsync();
+    }
+
+    [Test]
+    public async Task Of_two_deletes_at_the_same_moment_one_is_204_and_the_other_404()
+    {
+        HttpResponseMessage? winner = null;
+        _database.Interceptors.Add(new BeforeDeleteCommit<Board>(async () => winner = await DeleteAsync()));
+
+        var loser = await DeleteAsync();
+
+        winner!.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        loser.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await ShouldBeDeletedOnceAsync();
+    }
+
+    [Test]
+    public async Task After_three_failed_tries_the_error_is_passed_on_and_nothing_is_deleted()
+    {
+        var race = new BeforeDeleteCommit<BoardDocument>(SaveDocumentAsync, times: int.MaxValue);
+        _database.Interceptors.Add(race);
+
+        (await DeleteAsync()).StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+
+        race.Commits.ShouldBe(3);
+        await using var db = _database.NewContext();
+        (await db.Boards.CountAsync()).ShouldBe(1);
+        (await db.BoardDocuments.CountAsync()).ShouldBe(1);
+        (await db.AuditEntries.CountAsync(e => e.Action == "board.deleted")).ShouldBe(0);
+        (await db.WebhookDeliveries.CountAsync()).ShouldBe(0);
+        (await _factory.Files.ExistsAsync(FileKey, CancellationToken.None)).ShouldBeTrue();
     }
 }
