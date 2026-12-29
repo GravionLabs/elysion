@@ -18,8 +18,8 @@ describe('PartFailedBar', () => {
 
   it('is an empty live region until a part fails, then says it once', async () => {
     const { fixture, page } = await create();
-    const region = page.querySelector<HTMLElement>('[role="status"][aria-live="polite"]');
-    expect(region.textContent!.trim()).toBe('');
+    const region = page.querySelector('[role="status"][aria-live="polite"]') as HTMLElement;
+    expect(region.textContent.trim()).toBe('');
 
     TestBed.inject(PartLoading).report();
     TestBed.inject(PartLoading).report();
@@ -39,8 +39,8 @@ describe('PartFailedBar', () => {
     parts.navigationFailed('/admin', error);
     await fixture.whenStable();
 
-    const button = page.querySelector<HTMLButtonElement>('button');
-    expect(button.textContent!.trim()).toBe('Reload');
+    const button = page.querySelector('button') as HTMLButtonElement;
+    expect(button.textContent.trim()).toBe('Reload');
     button.click();
 
     expect(location.assign).toHaveBeenCalledWith('/admin');
