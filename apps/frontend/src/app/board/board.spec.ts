@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { ComponentFixture } from '@angular/core/testing';
@@ -247,6 +247,91 @@ describe('Board', () => {
 
       expect(exportBoard).toHaveBeenCalledWith('excalidraw', expect.anything());
       click.mockRestore();
+    });
+  });
+
+  describe('a tab that is too old (ADR 0037)', () => {
+    const emit = (name: string, detail: object = {}) =>
+      (fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement).dispatchEvent(
+        new CustomEvent(name, { detail }),
+      );
+    const bar = (name: string) => fixture.nativeElement.querySelector(name) as HTMLElement;
+    const text = (name: string) => bar(name).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const button = (label: string) =>
+      [...bar('app-outdated-bar').querySelectorAll('button')].find((b) =>
+        b.textContent?.includes(label),
+      )!;
+
+    it('asks for a reload at once, in place of the offline bar and its promise', async () => {
+      emit('status', { status: 'disconnected' });
+      emit('offline', { offline: true, since: Date.now(), pending: 1, stored: true, sent: 0 });
+      emit('outdated');
+      await fixture.whenStable();
+      expect(text('app-outdated-bar')).toContain('saved on this device and sent after the reload');
+
+      emit('offline', {
+        offline: true,
+        since: Date.now() - 20_000,
+        pending: 2,
+        stored: true,
+        sent: 0,
+      });
+      await fixture.whenStable();
+      expect(text('app-offline-bar')).toBe('');
+      const chip = bar('.status');
+      expect(chip.textContent).toContain('Offline');
+      expect(chip.title).toContain('reload the page');
+    });
+
+    it('offers a copy of the board when the changes are not stored', async () => {
+      const exportBoard = vi.fn().mockResolvedValue(new Blob(['x']));
+      Object.assign(bar('elysion-canvas'), { exportBoard });
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => undefined);
+      emit('offline', { offline: true, since: Date.now(), pending: 1, stored: false, sent: 0 });
+      emit('outdated');
+      await fixture.whenStable();
+
+      button('Download a copy').click();
+      await fixture.whenStable();
+
+      expect(exportBoard).toHaveBeenCalledWith('excalidraw', expect.anything());
+      click.mockRestore();
+    });
+
+    it('does not carry the bar over to another board', async () => {
+      emit('outdated');
+      fixture.componentRef.setInput('boardId', 'another-board');
+      await fixture.whenStable();
+
+      expect(text('app-outdated-bar')).toBe('');
+    });
+
+    it('loads the page again with Reload', async () => {
+      const reload = vi.fn();
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [Board],
+        providers: [
+          { provide: CanvasElementLoader, useValue: loader },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideFakeSession(),
+        ],
+      }).overrideComponent(Board, {
+        // Only for the page itself: jsdom's own `location` cannot be replaced.
+        add: { providers: [{ provide: DOCUMENT, useValue: { location: { reload } } }] },
+      });
+      fixture = TestBed.createComponent(Board);
+      await fixture.whenStable();
+      emit('outdated');
+      await fixture.whenStable();
+
+      button('Reload').click();
+
+      expect(reload).toHaveBeenCalledOnce();
     });
   });
 

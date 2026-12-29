@@ -13,6 +13,8 @@ export interface ClientEvents {
   /** An update of another client arrived `ms` after it was written (one clock: the runner and the clients share a machine). */
   onLatency(ms: number): void;
   onConnected(): void;
+  /** A socket has the board: the first sync step 2 arrived `ms` after its `open`. */
+  onFirstSync(ms: number): void;
   /** The socket went away; `code` is the close code. */
   onClosed(code: number, wasOpen: boolean): void;
   onBoardFull(): void;
@@ -51,6 +53,8 @@ export class LoadClient {
   #stopped = false;
   #attempt = 0;
   #syncedAt = 0;
+  /** When the socket opened, until its first sync; `null` afterwards. */
+  #openedAt: number | null = null;
   readonly #seen = new Map<string, number>();
 
   constructor(private readonly options: ClientOptions) {
@@ -124,6 +128,7 @@ export class LoadClient {
     socket.on('open', () => {
       opened = true;
       this.#attempt = 0;
+      this.#openedAt = Date.now();
       this.options.events.onConnected();
       this.#send((encoder) => syncProtocol.writeSyncStep1(encoder, this.doc));
     });
@@ -157,7 +162,10 @@ export class LoadClient {
     encoding.writeVarUint(encoder, MESSAGE_SYNC);
     syncProtocol.readSyncMessage(decoder, encoder, this.doc, REMOTE);
     if (encoding.length(encoder) > 1) this.#raw(encoding.toUint8Array(encoder));
-    if (isStep2) this.#syncedAt = Date.now();
+    if (!isStep2) return;
+    this.#syncedAt = Date.now();
+    if (this.#openedAt !== null) this.options.events.onFirstSync(this.#syncedAt - this.#openedAt);
+    this.#openedAt = null;
   }
 
   #send(write: (encoder: encoding.Encoder) => void): void {

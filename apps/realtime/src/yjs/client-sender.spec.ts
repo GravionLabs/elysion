@@ -39,6 +39,7 @@ describe('ClientSender', () => {
       maxBufferedBytes,
       presenceMessagesPerSecond: 0,
       documentMessagesPerSecond: 0,
+      lowestClientProtocol: 1,
     });
 
   beforeEach(() => {

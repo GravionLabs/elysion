@@ -12,7 +12,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -46,6 +46,7 @@ import { LanguageService } from '../shared/language';
 import { PresenceStore } from './presence-store';
 import type { FollowState, OfflineState, TimerState, VotingSession } from './canvas-element';
 import { OFFLINE_BAR_AFTER_MS, OfflineBar } from './offline-bar';
+import { OutdatedBar } from './outdated-bar';
 import { TEMPLATE_STATE_KEY, TemplateApi } from './template-api';
 
 /** What the user is typing into the Save as template form. */
@@ -89,7 +90,16 @@ const ROLE_RETRYING = 'retrying';
 const LEAVE_WAIT_MS = 1000;
 
 @Component({
-  imports: [AppBrand, OfflineBar, PartFailed, SaveStateBar, RouterLink, ShareDialog, TopBar],
+  imports: [
+    AppBrand,
+    OfflineBar,
+    OutdatedBar,
+    PartFailed,
+    SaveStateBar,
+    RouterLink,
+    ShareDialog,
+    TopBar,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [PresenceStore],
   selector: 'app-board',
@@ -112,6 +122,7 @@ export class Board {
   readonly #pageTitle = inject(Title);
   readonly #templates = inject(TemplateApi);
   readonly #location = inject(Location);
+  readonly #document = inject(DOCUMENT);
   protected readonly language = inject(LanguageService);
   protected readonly presence = inject(PresenceStore);
   protected readonly session = inject(SessionService);
@@ -179,6 +190,15 @@ export class Board {
     computation: () => null,
   });
   #restoredTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Whether the realtime service refuses this tab because it is too old (ADR 0037), from the element's `outdated` event. Another
+   * board starts without: its canvas connects anew and is told again.
+   */
+  readonly outdated = linkedSignal<string, boolean>({
+    source: this.boardId,
+    computation: () => false,
+  });
 
   /** What the BFF says about the board id; `pending` until it answers. */
   readonly #lookup = toSignal(
@@ -657,13 +677,23 @@ export class Board {
     }
   }
 
+  /** The canvas stopped connecting: only a reload brings this tab back. */
+  onOutdated(): void {
+    this.outdated.set(true);
+  }
+
+  /** "Reload" in the outdated bar. The browser asks first when changes would be lost ({@link onBeforeUnload}). */
+  protected reload(): void {
+    this.#document.location.reload();
+  }
+
   #setSaveState(state: SaveStateNotice): void {
     if (this.#restoredTimer !== null) clearTimeout(this.#restoredTimer);
     this.#restoredTimer = null;
     this.saveState.set(state);
   }
 
-  /** "Download a copy" in the offline bar: the board as an .excalidraw file, like the Export menu makes it. */
+  /** "Download a copy" in the offline and the outdated bar: the board as an .excalidraw file, like the Export menu makes it. */
   downloadCopy(): Promise<void> {
     return this.exportBoard({
       format: 'excalidraw',

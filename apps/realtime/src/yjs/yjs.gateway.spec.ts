@@ -175,6 +175,7 @@ describe('YjsGateway admitting a connection', () => {
           maxBufferedBytes: 0,
           presenceMessagesPerSecond: 0,
           documentMessagesPerSecond: 0,
+          lowestClientProtocol: 1,
         },
         sender,
       );
@@ -228,6 +229,67 @@ describe('YjsGateway admitting a connection', () => {
 
     expect(client.close).toHaveBeenCalledWith(4403, expect.any(String));
     expect(getOrLoad).not.toHaveBeenCalled();
+  });
+
+  describe('the protocol of the client (ADR 0037)', () => {
+    const connect = async (query: string, boardOfToken = 'board-1') => {
+      const joined = room('board-1');
+      const getOrLoad = vi.fn(async () => joined);
+      const gateway = new YjsGateway(
+        { getOrLoad } as unknown as YjsRoomRegistry,
+        presence,
+        allowing(boardOfToken),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        {
+          pingIntervalMs: 0,
+          maxBufferedBytes: 0,
+          presenceMessagesPerSecond: 0,
+          documentMessagesPerSecond: 0,
+          lowestClientProtocol: 2,
+        },
+      );
+      const client = socket();
+      gateway.handleConnection(client, {
+        url: `/yjs?board=board-1&token=a-secret-token${query}`,
+        headers: {},
+      } as IncomingMessage);
+      await flush();
+      return { client, joined, getOrLoad };
+    };
+
+    it.each(['', '&protocol=1', '&protocol=new'])(
+      'closes a client below the lowest number with 4410, without loading the board, and logs one line (%j)',
+      async (query) => {
+        const log = vi.spyOn(Logger.prototype, 'log');
+
+        const { client, joined, getOrLoad } = await connect(query);
+
+        expect(vi.mocked(client.close).mock.calls).toEqual([[4410, expect.any(String)]]);
+        expect(getOrLoad).not.toHaveBeenCalled();
+        expect(joined.clients.size).toBe(0);
+        expect(log.mock.calls).toEqual([
+          [{ boardId: 'board-1', protocol: 1, closeCode: 4410 }, expect.any(String)],
+        ]);
+        expect(JSON.stringify(log.mock.calls)).not.toContain('a-secret-token');
+        log.mockRestore();
+      },
+    );
+
+    it.each(['&protocol=2', '&protocol=3'])('lets a client with %s in', async (query) => {
+      const { client, joined } = await connect(query);
+
+      expect(client.close).not.toHaveBeenCalled();
+      expect(joined.clients.has(client)).toBe(true);
+    });
+
+    it('checks the token first', async () => {
+      const { client } = await connect('&protocol=1', 'other-board');
+
+      expect(vi.mocked(client.close).mock.calls).toEqual([[4403, expect.any(String)]]);
+    });
   });
 
   it('closes with 1011 when the check itself breaks, instead of letting the connection in', async () => {
@@ -513,6 +575,19 @@ describe('YjsGateway limits and generations (ADR 0026)', () => {
     expect(joined.doc.getMap('elements').has('small')).toBe(true);
   });
 
+  it('ignores a message of a type it does not know, and handles the next one', async () => {
+    const { client, joined } = await join();
+    const unknown = encoding.createEncoder();
+    encoding.writeVarUint(unknown, 99);
+    encoding.writeVarString(unknown, '{"new":true}');
+
+    await send(client, Buffer.from(encoding.toUint8Array(unknown)));
+    await send(client, updateMessage(updateOf('after')));
+
+    expect(client.close).not.toHaveBeenCalled();
+    expect(joined.doc.getMap('elements').has('after')).toBe(true);
+  });
+
   it('answers an update that does not fit the board with board-full and does not apply it', async () => {
     const { client, joined } = await join({ fits: false });
 
@@ -634,6 +709,7 @@ describe('YjsGateway and the message budget of a connection', () => {
     maxBufferedBytes: 0,
     presenceMessagesPerSecond: 1,
     documentMessagesPerSecond: 1,
+    lowestClientProtocol: 1,
   };
 
   async function connect(getOrLoadGate: Promise<void> = Promise.resolve()) {

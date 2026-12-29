@@ -1,8 +1,10 @@
 /**
  * What the report says about why saves failed and what happened around them (#1089), and about what the limits on
  * connections did (#1205): the parsing of the realtime service's log lines and of the metrics, and the sections made of
- * it. No I/O, `run.ts` reads the containers.
+ * it, and about whether the load generator itself was slow (#1242). No I/O, `run.ts` reads the containers.
  */
+
+import { type Samples, formatMs } from './stats.js';
 
 export interface SaveFailure {
   /** The time of the log line, ISO 8601. */
@@ -72,8 +74,35 @@ export function addLagSample(
   const value = /^nodejs_eventloop_lag_max_seconds(?:\{[^}]*\})? (\S+)$/m.exec(metrics)?.[1];
   const ms = Number(value) * 1000;
   if (!Number.isFinite(ms)) return;
-  const known = largest.get(replica);
-  if (!known || ms > known.ms) largest.set(replica, { ms, at });
+  largest.set(replica, larger(largest.get(replica), { ms, at }));
+}
+
+/** The largest lag wins, the earlier one of two equal ones. */
+function larger<T extends Lag>(known: T | undefined, next: T): T {
+  return !known || next.ms > known.ms ? next : known;
+}
+
+/** The largest event-loop lag of the load generator: it happened between the reading at `since` and the one at `at`. */
+export interface GeneratorLag extends Lag {
+  since: string;
+}
+
+/** Takes one reading of the load generator's lag into the largest so far. */
+export function addGeneratorLag(
+  largest: GeneratorLag | null,
+  ms: number,
+  since: string,
+  at: string,
+): GeneratorLag {
+  return larger(largest ?? undefined, { ms, since, at });
+}
+
+/** The rows of the table "Results" about how long a client waits from the open socket until it has the board. */
+export function renderFirstSync(firstSync: Samples): string {
+  return [
+    `| Time to the first sync p95 | ${formatMs(firstSync.percentile(0.95))} |`,
+    `| Time to the first sync max | ${formatMs(firstSync.max)} |`,
+  ].join('\n');
 }
 
 /** A propagation sample above the threshold: when the update arrived and how long it took. */
@@ -231,6 +260,11 @@ export interface Diagnostics {
   countedFailures: number;
   replicas: string[];
   lag: Map<string, Lag>;
+  /** `null` when the generator's lag was never read. */
+  generatorLag: GeneratorLag | null;
+  /** When the run began, and when all clients had been started and the writing phase began. */
+  startedAt: number;
+  writingAt: number;
   slow: SlowSample[];
   slowMs: number;
   /** `null` when the metrics of the business backend could not be read. */
@@ -271,16 +305,41 @@ function renderFailures(d: Diagnostics): string {
 }
 
 function renderLag(d: Diagnostics): string {
-  const rows = d.replicas.map((replica) => {
-    const lag = d.lag.get(replica);
-    return [replica, lag ? `${lag.ms.toFixed(0)} ms` : 'n/a', lag?.at ?? 'n/a'];
-  });
+  const row = (name: string, lag: Lag | null | undefined) => [
+    name,
+    lag ? formatMs(lag.ms) : 'n/a',
+    lag?.at ?? 'n/a',
+  ];
+  const rows = [
+    ...d.replicas.map((replica) => row(replica, d.lag.get(replica))),
+    row('load generator', d.generatorLag),
+  ];
   return `## Event-loop lag
 
-The largest lag of each realtime replica; the time is that of the sample, the lag happened in the about 10 s before it.
+The largest lag of each realtime replica and of the load generator, which plays all clients in one process; the time is that of the sample, the lag happened in the about 10 s before it.
 
-${table(['Replica', 'Largest lag', 'Sampled at'], rows)}
+${table(['Process', 'Largest lag', 'Sampled at'], rows)}
 `;
+}
+
+/**
+ * Whether the generator's largest stall can be what made a sample slow: without the stall's length it would not be above
+ * the threshold, and it arrived between the reading before the stall and one stall length after the reading that showed
+ * it (the updates that waited are handled when the generator goes on, which can be after that reading).
+ */
+function withinStall(sample: SlowSample, stall: GeneratorLag, slowMs: number): boolean {
+  return (
+    sample.ms - stall.ms <= slowMs &&
+    sample.at >= Date.parse(stall.since) &&
+    sample.at <= Date.parse(stall.at) + stall.ms
+  );
+}
+
+function renderStallCount(d: Diagnostics): string {
+  const stall = d.generatorLag;
+  if (!stall) return "The load generator's lag was not read, so none can be put down to it.";
+  const within = d.slow.filter((sample) => withinStall(sample, stall, d.slowMs)).length;
+  return `${within} of ${d.slow.length} lie within the load generator's largest stall (${formatMs(stall.ms)}, between ${stall.since} and ${stall.at}): they arrived then, or right after, and would not be above ${d.slowMs} ms without it. These may be the generator's slowness, not the service's.`;
 }
 
 function renderSlow(d: Diagnostics): string {
@@ -293,11 +352,14 @@ function renderSlow(d: Diagnostics): string {
   const rows = listed.map((s) => [
     new Date(s.at - s.ms).toISOString(),
     new Date(s.at).toISOString(),
+    `${((s.at - d.startedAt) / 1000).toFixed(0)} s`,
+    s.at < d.writingAt ? 'ramp' : 'writing',
     `${s.ms.toFixed(0)} ms`,
     s.boardId,
   ]);
   const which = d.slow.length > listed.length ? `; the ${listed.length} slowest` : '';
-  return `${head}${which}:\n\n${table(['Written', 'Arrived', 'Latency', 'Board'], rows)}\n`;
+  const columns = ['Written', 'Arrived', 'Since start', 'Phase', 'Latency', 'Board'];
+  return `${head}${which}:\n\n${table(columns, rows)}\n\n${renderStallCount(d)}\n`;
 }
 
 function renderSaveRequests(d: Diagnostics): string {

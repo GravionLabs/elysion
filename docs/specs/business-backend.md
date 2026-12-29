@@ -176,6 +176,13 @@ The room's people (`/rooms/{id}/members`) are unchanged; making, linking, renami
 
 [ADR 0015](../adr/0015-business-backend-repositories.md): the endpoints reach the database through `IBoardRepository` (`ListNewestFirstAsync`, `FindAsync`, `FindForUpdateAsync`, `Add`, `Remove`) and `IBoardDocumentRepository` (`FindAsync`, `SaveAsync`, `Add`, `RemoveAsync`), and commit through `IUnitOfWork` (the scoped `ElysionDbContext`). Repositories hand out untracked copies unless asked for an update, never `IQueryable`. `Add`, `Remove` and `RemoveAsync` stage; the unit of work commits, which makes duplicating a board (a board and a document) and deleting one (the board and its canvas content) single transactions. `IBoardDocumentRepository.SaveAsync` is the versioned save of ADR 0011 and commits itself: `Saved` with the new version, `NotFound` for an update of a missing document, `Conflict` with the stored document when the version moved on, a first save met an existing document, or another writer won the race. The HTTP behavior did not change; the repositories have their own tests (`BoardRepositoryTests`, `BoardDocumentRepositoryTests`) on SQLite, with `DateTimeOffset` stored as a number in the test context because SQLite cannot order by it.
 
+**A deletion wins over a commit at the same moment** (#1232). The version of a document is a concurrency token, so a save between the read and the commit of a deletion makes the commit fail and nothing is deleted. `DELETE /boards/{id}` and `DELETE /internal/boards/{boardId}/document` then do the whole work again from the read, at most three tries (`UnitOfWorkExtensions.RetryOnConflictAsync`).
+
+- WHEN the document is saved between the read and the commit, THEN the deletion answers `204` and the document (and the board) are gone; the audit entry and the webhook `board.deleted` are written once.
+- WHEN a save arrives after the board was deleted, THEN it answers `404` and stores nothing.
+- WHEN two requests delete one board at the same moment, THEN one answers `204` and the other `404`.
+- WHEN the third try fails too, THEN the answer is `500` and nothing is deleted, the files neither: they are deleted only after a commit that worked.
+
 ## Guard clauses
 
 Entities are created through factories that guard their invariants with `Ardalis.GuardClauses`: `Board.Create` (name trimmed, 1 to 120 characters, non-empty ids), `User.Create` (subject and display name not blank, lengths within the model's limits, optional email) and `BoardMembership.Create` (non-empty ids, a defined role). A violation throws, and is a programming error; requests are validated before that and answered with `400`, using the same rule (`Board.TryNormalizeName`), so there is one source for each limit.
