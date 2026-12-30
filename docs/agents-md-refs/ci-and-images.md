@@ -39,6 +39,33 @@ A newer push to a pull request cancels the older run of `ci.yml` and of `contain
 
 `.github/workflows/ci.yml` shows the command of every job; run that one locally. The `e2e` job needs a Valkey on port 6379 (CI has a service container); locally `pnpm dev:infra` starts the stack's own on 6380, so set `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380`.
 
+## The names of the last release stay
+
+`pnpm test:repo` compares the checkout with every release an upgrade starts from (`upgradeFrom` of `scripts/release-versions.mjs`: the highest stable tag, and from 1.0.0 on also 1.0.0), for area 5 of [ADR 0037](../adr/0037-compatibility-promise-of-1-0.md) (`.github/scripts/config-names.test.mjs`, the rules in `scripts/config-names.mjs`). It fails when one of these is gone, or a value no longer takes a type it took:
+
+| Name in the message         | Read from the release                                                                                    | Gone when the checkout                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `value <path>`              | `values.schema.json` (`name.*`: a name of the operator's choice in a map, `name[]`: the items of a list) | does not have it in the schema                                                  |
+| `secret key <KEY>`          | what the templates of the chart give to `elysion.secretEnv` and `secretKeyRef`                           | does not give it to them                                                        |
+| `.env variable <NAME>`      | `.env.example` and `.env.prod.example`, the names `docker-compose.yml` or `docker-compose.prod.yml` read | no longer has it in an example, or neither compose file reads it                |
+| `<service> variable <NAME>` | `## Configuration` of `docs/specs/bff.md` and `business-backend.md`, `apps/realtime/.env.example`        | does not name it in the source of the service (tests and comments do not count) |
+
+The source of a service is `apps/<service>/src`, for `bff` and `realtime` also `packages/node-logging/src`. The chart of the checkout also has to render with `values-kind.yaml`, `values-production.example.yaml` and `values-kind.yaml` plus `snapshot-values/options.yaml` of each of those releases. Where the releases cannot be fetched or `helm` is missing, the test fails in CI and is skipped locally.
+
+A removal on purpose, possible only before 1.0.0, gets one entry per name in `scripts/config-names-exceptions.json`:
+
+```json
+[
+  {
+    "name": "value quotas.maxBoards",
+    "release": "v0.5.0",
+    "reason": "Why operators lose it (#123)."
+  }
+]
+```
+
+`name` is the line of the failed test up to the colon, `release` the tag the test names. The entry counts for that release only: remove it after the next release. An entry without a reason fails, and so does one for 1.0.0 or later. It does not stop the chart from refusing a values file of the release that sets a removed value: the render check has no exception.
+
 ## Docker images
 
 - Build from the repo root (`docker build -f apps/<app>/Dockerfile .`): the Dockerfiles copy `pnpm-workspace.yaml` and the lockfile from there.

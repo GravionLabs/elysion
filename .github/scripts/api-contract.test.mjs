@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +11,8 @@ import {
   compareSchema,
   compareWebhookContracts,
 } from '../../scripts/api-contract.mjs';
+import { lastRelease } from '../../scripts/release-versions.mjs';
+import { git, orSkip, releaseFiles, remoteTags } from './release-files.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const DOCUMENT = 'docs/api/openapi.v1.json';
@@ -19,58 +20,22 @@ const WEBHOOKS = 'apps/business-backend/contracts/webhooks.v1.schema.json';
 const EXCEPTIONS = 'scripts/api-contract-exceptions.json';
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
 
-function git(cwd, ...args) {
-  return execFileSync('git', args, {
-    cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-    timeout: 60_000,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-}
-
-/** The highest `vX.Y.Z` without a suffix, by number, of what `git ls-remote --tags --refs` prints. */
-function highestStableTag(lsRemote) {
-  return lsRemote
-    .split('\n')
-    .map((line) => /^([0-9a-f]+)\trefs\/tags\/(v(\d+)\.(\d+)\.(\d+))$/.exec(line))
-    .filter(Boolean)
-    .map(([, sha, tag, ...version]) => ({ sha, tag, version: version.map(Number) }))
-    .sort((a, b) => a.version.reduce((order, part, i) => order || part - b.version[i], 0))
-    .at(-1);
-}
-
 /**
- * A JSON file (the OpenAPI document) of the last stable release of `origin`, also in a checkout of one commit without tags
- * (`actions/checkout`). A full clone is fetched without `--depth`, which would cut its history off. `document` is `undefined`
- * when the release does not have the file.
+ * A JSON file (the OpenAPI document) of the last stable release of `origin`. `document` is `undefined` when the release
+ * does not have the file.
  */
 function releaseDocument(cwd, path = DOCUMENT) {
-  const release = highestStableTag(git(cwd, 'ls-remote', '--tags', '--refs', 'origin', 'v*'));
-  if (!release) throw new Error('origin has no stable release tag (vX.Y.Z)');
-  const { sha, tag } = release;
-  try {
-    git(cwd, 'cat-file', '-e', `${sha}^{commit}`);
-  } catch {
-    const shallow = git(cwd, 'rev-parse', '--is-shallow-repository').trim() === 'true';
-    const depth = shallow ? ['--depth=1'] : [];
-    git(cwd, 'fetch', ...depth, '--no-tags', 'origin', `refs/tags/${tag}`);
-  }
-  const there = git(cwd, 'ls-tree', '--name-only', sha, '--', path).trim() !== '';
-  return { tag, document: there ? JSON.parse(git(cwd, 'show', `${sha}:${path}`)) : undefined };
+  const tags = remoteTags(cwd);
+  const tag = `v${lastRelease([...tags.keys()])}`;
+  const files = releaseFiles(cwd, tag, tags.get(tag));
+  return { tag, document: files.has(path) ? JSON.parse(files.read(path)) : undefined };
 }
 
 /** The release, or nothing: then the test fails in CI and is skipped with a message elsewhere. */
 function releaseOrSkip(t, cwd, ci, path = DOCUMENT) {
-  try {
-    return releaseDocument(cwd, path);
-  } catch (error) {
-    const message = `${path} of the last release cannot be fetched: ${error.message}`;
-    if (ci) assert.fail(message);
-    t.skip(message);
-    return undefined;
-  }
+  return orSkip(t, ci, `${path} of the last release cannot be fetched`, () =>
+    releaseDocument(cwd, path),
+  );
 }
 
 function assertAdditive(findings, tag) {
@@ -166,10 +131,6 @@ describe('reading the document of the release', () => {
       findings: [],
       message: `no schema in ${release.tag}, nothing to compare`,
     });
-  });
-
-  it('knows no release without a stable tag', () => {
-    assert.equal(highestStableTag('abc\trefs/tags/v1.0.0-beta.1\n'), undefined);
   });
 });
 
