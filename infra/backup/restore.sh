@@ -59,6 +59,26 @@ if [ -d "$dir/files" ] && [ -n "${S3_ENDPOINT:-}" ]; then
   fi
   echo "restoring the bucket ${S3_BUCKET:-elysion-files}"
   rclone mkdir "$bucket"
+  # The folder keeps no content type: the files whose type is known are uploaded first, one rclone per type, also over an
+  # object that has the same bytes (--ignore-times), which may have a wrong type.
+  # shellcheck source=filetypes.sh
+  . "$(dirname "$0")/filetypes.sh"
+  lists="$(mktemp -d)"
+  trap 'rm -rf "$lists"' EXIT
+  (cd "$dir/files" && find . -type f) > "$lists/all"
+  while IFS= read -r key; do
+    key="${key#./}"
+    type="$(content_type "$dir/files" "$key")"
+    # "image/png" is listed in image_png.
+    if [ -n "$type" ]; then printf '%s\n' "$key" >> "$lists/${type/\//_}"; fi
+  done < "$lists/all"
+  for list in "$lists"/*_*; do
+    [ -f "$list" ] || continue
+    type="${list##*/}"
+    rclone copy "$dir/files" "$bucket" --files-from-raw "$list" --header-upload "Content-Type: ${type/_//}" \
+      --ignore-times --quiet
+  done
+  # Then the rest, and what is not in the backup is deleted; the files uploaded above are equal and stay as they are.
   rclone sync "$dir/files" "$bucket" --quiet
 fi
 echo "restore ok from $dir"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The rehearsal that makes the backup trustworthy (docs/self-hosting.md, "Back up and restore"): on a running stack it
 # makes two boards (one with an image), takes a backup, destroys the databases and the bucket's files, restores, and checks
-# that the boards and the image are back. Used by the container workflow; run it by hand on a stack you can lose data in:
+# that the boards and the image (with its content type) are back. Used by the container workflow; run it by hand on a stack you can lose data in:
 #   bash scripts/backup-rehearsal.sh [http://localhost] [http://localhost:8081]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -70,9 +70,10 @@ for name in 'Rehearsal A' 'Rehearsal B'; do
 done
 echo "ok  both boards are back"
 
-curl -s -H "Authorization: Bearer $t" "$APP/api/boards/$a/files/$file" -o /tmp/rehearsal-back.png
+type="$(curl -s -H "Authorization: Bearer $t" "$APP/api/boards/$a/files/$file" -o /tmp/rehearsal-back.png -w '%{content_type}')"
 cmp -s /tmp/rehearsal.png /tmp/rehearsal-back.png || fail "the image is not back"
-echo "ok  the image is back"
+[ "$type" = image/png ] || fail "the image is served as $type, not image/png"
+echo "ok  the image is back, as image/png"
 
 for id in "$a" "$b"; do
   curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $t" "$APP/api/boards/$id"
