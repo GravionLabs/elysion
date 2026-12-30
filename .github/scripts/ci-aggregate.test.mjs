@@ -245,6 +245,50 @@ describe('container.yml', () => {
     });
   });
 
+  describe('the job upgrade', () => {
+    const { upgrade, changes } = container.jobs;
+    const step = changes.steps.find(({ id }) => id === 'versions');
+
+    it('rehearses the upgrade once for each release, and a red one does not stop the others', () => {
+      assert.deepEqual(upgrade.strategy, {
+        'fail-fast': false,
+        matrix: { version: '${{ fromJSON(needs.changes.outputs.upgrade-from) }}' },
+      });
+      assert.deepEqual(
+        upgrade.steps.map(({ run: script }) => script).filter((script) => /scripts\//.test(script)),
+        ['bash scripts/upgrade-rehearsal.sh ${{ matrix.version }}'],
+      );
+    });
+
+    it('prints the logs of the services of the project the script runs as when it fails', () => {
+      assert.equal(upgrade.env.COMPOSE_PROJECT_NAME, 'elysion');
+      const logs = upgrade.steps.at(-1);
+      assert.equal(logs.if, 'failure()');
+      assert.match(logs.run, /^docker compose logs /);
+    });
+
+    it('gets the releases from changes, which has all tags and asks only when the stack starts', () => {
+      assert.equal(changes.steps[0].with['fetch-depth'], 0);
+      assert.equal(step.if, "steps.diff.outputs.stack == 'true'");
+      assert.equal(changes.outputs['upgrade-from'], '${{ steps.versions.outputs.upgrade-from }}');
+    });
+
+    it('gets them as a JSON list, and the step fails when there is no release', () => {
+      const repo = join(temp, 'releases');
+      const git = (...args) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      const script = 'scripts/release-versions.mjs';
+      writeFileSync(join(repo, script), readFileSync(join(root, script)));
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
+
+      assert.throws(() => run(step, {}, repo), /no stable release tag/);
+      git('tag', 'v0.5.0');
+      assert.equal(run(step, {}, repo), 'upgrade-from=["0.5.0"]\n');
+    });
+  });
+
   describe('the run before a release', () => {
     const { browsers, version, images, release } = jobs;
 
