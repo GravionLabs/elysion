@@ -1266,12 +1266,16 @@ describe('Board', () => {
           clockOffsetMs?: number;
         };
       expect(element().clockOffsetMs).toBe(0);
+      // A clock that stands still: a millisecond between the answer and its receipt would otherwise show as 05:01.
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+      onTestFinished(() => clock.mockRestore());
 
       const token = element().tokenProvider();
       http.expectOne('/api/realtime/token').flush({
         token: 't',
         expiresAt: 'x',
-        serverTime: Date.now() + 30_000,
+        serverTime: now + 30_000,
       });
       await token;
       element().dispatchEvent(
@@ -1279,7 +1283,7 @@ describe('Board', () => {
           detail: {
             state: {
               durationMs: 5 * 60_000,
-              startedAt: Date.now() + 30_000,
+              startedAt: now + 30_000,
               pausedAt: null,
               remainingAtPauseMs: null,
               startedBy: { id: 'u', name: 'Ada' },
@@ -1289,11 +1293,11 @@ describe('Board', () => {
       );
       fixture.detectChanges();
 
-      expect(Math.abs((element().clockOffsetMs ?? 0) - 30_000)).toBeLessThan(1000);
+      expect(element().clockOffsetMs).toBe(30_000);
       // Uncorrected it would show 05:30.
       expect(
         fixture.nativeElement.querySelector('[role="timer"] .clock')?.textContent?.trim(),
-      ).toMatch(/^(05:00|04:59)$/);
+      ).toBe('05:00');
     });
 
     type TimerCanvas = HTMLElement & {
