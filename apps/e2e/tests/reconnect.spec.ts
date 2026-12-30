@@ -7,6 +7,7 @@ import {
   compose,
   createBoard,
   deleteBoardsNamed,
+  drawRectangle,
   elementCount,
   emailOf,
   expectAccessible,
@@ -14,7 +15,6 @@ import {
   openBoard,
   waitForApi,
   openBoardList,
-  glide,
   sendFiles,
   sentFile,
 } from './helpers.js';
@@ -38,15 +38,6 @@ const BOARD = 'E2E reconnect';
 let a: Page;
 let b: Page;
 let boardUrl: string;
-
-async function drawRectangle(page: Page, x: number, y: number) {
-  const box = (await page.locator('elysion-canvas').boundingBox())!;
-  await page.getByTestId('elysion-tool-rectangle').click();
-  await page.mouse.move(box.x + x, box.y + y);
-  await page.mouse.down();
-  await glide(page, { x: box.x + x, y: box.y + y }, { x: box.x + x + 60, y: box.y + y + 40 }, 5);
-  await page.mouse.up();
-}
 
 async function bothSee(expected: number) {
   await expect.poll(() => elementCount(a), { timeout: 60_000 }).toBe(expected);
