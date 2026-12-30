@@ -42,10 +42,12 @@ jobs:
       stack: ${{ steps.diff.outputs.stack }}
       kind: ${{ steps.diff.outputs.kind }}
       browser: ${{ steps.diff.outputs.browser }}
+      upgrade-from: ${{ steps.versions.outputs.upgrade-from }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 2 # the merge commit of the pull request and its first parent, the base
+          # The merge commit of the pull request and its first parent, the base, and every tag (scripts/release-versions.mjs).
+          fetch-depth: 0
           persist-credentials: false
       - name: Compare with the base
         id: diff
@@ -62,6 +64,13 @@ jobs:
           git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files" || : > "$RUNNER_TEMP/files"
           node .github/scripts/ci-changes.mjs < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/outputs"
           tee -a "$GITHUB_OUTPUT" < "$RUNNER_TEMP/outputs"
+      # The matrix of the job `upgrade`. Assigned first: a failure inside `echo` would not fail the step.
+      - name: The releases to upgrade from
+        id: versions
+        if: steps.diff.outputs.stack == 'true'
+        run: |
+          versions="$(node scripts/release-versions.mjs upgrade-from)"
+          echo "upgrade-from=$versions" | tee -a "$GITHUB_OUTPUT"
 
   # A pull request that changes only browser tests (`browser`) starts the stack for these tests in Chromium alone; the backup
   # rehearsal and the other browsers belong to the whole run. Before a release (`E2E_ALL_BROWSERS`) every test runs in every
@@ -174,24 +183,29 @@ jobs:
           kubectl -n elysion logs --all-containers --prefix --tail=60 -l app.kubernetes.io/instance=elysion || true
           kubectl -n elysion get jobs
 
-  # A change of the stack is an upgrade from the last published release (ADR 0021): that version's stack is filled with data,
-  # backed up, switched to the images of this checkout on the same volumes, and everything has to be there (scripts/fill-stack.mjs).
+  # A change of the stack is an upgrade from a published release (ADR 0021, ADR 0037): each release that
+  # scripts/release-versions.mjs names is started, filled and backed up, switched to the images of this checkout on the same
+  # volumes, then started again and restored from its backup; everything has to be there (scripts/upgrade-rehearsal.sh).
   upgrade:
-    name: Upgrade from the last published version
+    name: Upgrade from a release
     needs: changes
     if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.changes.outputs.upgrade-from) }}
     permissions:
       contents: read
       packages: read # the published images are private until their visibility is set to public (ADR 0021)
     env:
-      # Both versions of the stack are one compose project, so that they share the volumes.
+      # The project the script runs as, so that the step for the logs finds its containers.
       COMPOSE_PROJECT_NAME: elysion
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0 # the tags: the last release is the one `next` was built from
+          fetch-depth: 0 # the tags: the script starts the release from a worktree of its tag
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -201,30 +215,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter .
       - name: Log in to the registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      # `next` is the last release, and the stack is started from that release's own compose file (the files of an
-      # operator who has not updated yet), not from this checkout's: the two can differ in ports and settings.
-      - name: Start the last published version
-        run: |
-          tag="$(git describe --tags --abbrev=0 --match 'v*')"
-          echo "the last release is $tag"
-          git worktree add ../previous "$tag"
-          docker compose -f ../previous/docker-compose.yml pull bff realtime business-backend frontend
-          docker compose -f ../previous/docker-compose.yml up -d --no-build
-          # The security headers of #680, the stand-in realm of ADR 0027 and the public API of #852 are not in that version.
-          SMOKE_HEADERS=0 SMOKE_STUB=0 SMOKE_PUBLIC_API=0 bash scripts/demo-smoke.sh
-      - name: Fill it with data
-        run: node scripts/fill-stack.mjs fill fill-manifest.json
-      # What a failed upgrade is restored from (#684).
-      - name: Back up
-        run: docker compose --profile backup run --rm --no-deps backup backup.sh
-      - name: Switch to the images of this checkout, on the same volumes
-        run: |
-          docker compose build bff realtime business-backend frontend
-          docker compose up -d
-      - name: Check that everything is still there
-        run: |
-          bash scripts/demo-smoke.sh
-          node scripts/fill-stack.mjs verify fill-manifest.json
+      - name: Rehearse the upgrade and the restore
+        run: bash scripts/upgrade-rehearsal.sh ${{ matrix.version }}
       - name: Logs of the services
         if: failure()
         run: docker compose logs --no-color --tail=100
