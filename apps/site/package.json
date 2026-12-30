@@ -14,15 +14,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.10",
-    "@astrojs/starlight": "~0.43.2",
-    "@gravionlabs/helix-starlight": "23.6.2",
-    "astro": "^7.4.14",
-    "starlight-links-validator": "^0.27.1",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "~0.43.4",
+    "@gravionlabs/helix-starlight": "23.23.0",
+    "astro": "^7.5.3",
+    "starlight-links-validator": "^0.27.2",
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "vitest": "^5.1.2"
   }
 }
