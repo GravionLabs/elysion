@@ -35,6 +35,10 @@ A newer push to a pull request cancels the older run of `ci.yml` and of `contain
 - For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
 - A new file that goes into an image besides the source, or that a job of `container.yml` reads, belongs in the lists of the script; a folder a Dockerfile copies belongs in `NODE_IMAGES` (a test compares them).
 
+### The job `upgrade`
+
+It runs `bash scripts/upgrade-rehearsal.sh <version>` once for each release that `node scripts/release-versions.mjs upgrade-from` names (the last stable release, and from 1.0.0 on also 1.0.0): start that release, fill it, back it up, switch to images of the checkout and compare, restore the backup on that release and compare again. The job `changes` works the list out from all tags (`fetch-depth: 0`). One red version fails the job and so `Stack`; the others run to their end (`fail-fast: false`). A failed run prints the logs of the services. To run it locally see "Update" in [self-hosting.md](../self-hosting.md): it deletes the data of the compose project `elysion`.
+
 ## Reproducing a CI job
 
 `.github/workflows/ci.yml` shows the command of every job; run that one locally. The `e2e` job needs a Valkey on port 6379 (CI has a service container); locally `pnpm dev:infra` starts the stack's own on 6380, so set `REDIS_URL=redis://:dev-only-valkey-password@localhost:6380`.

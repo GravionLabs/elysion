@@ -375,13 +375,13 @@ you update:** a change that needs a step from you (a setting, a manual migration
 
 Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
 release** is filled with rooms, boards with content, an image, a saved version, a voting and a template, the new images are started against the same volumes, and
-all of it has to be there with the same content (`scripts/fill-stack.mjs`, the `upgrade` job of `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
+all of it has to be there with the same content (`scripts/upgrade-rehearsal.sh`, the `upgrade` job of `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
 
 The backup of the last release is restored as part of the test: `bash scripts/upgrade-rehearsal.sh <version>` starts that release from its tag, fills it,
 takes a backup with the release's own scripts, switches to the images built from your checkout, then starts the release again on empty volumes, restores
 the backup and compares the content each time. `node scripts/release-versions.mjs upgrade-from` names the versions to run it for. It needs Docker, free
 ports 80 and 8081 and `pnpm install`. **It deletes the data of the compose project `elysion`** and refuses to start when that project has volumes, unless
-you pass `--force`. It stops the stack at the end; after a failure the containers stay for their logs. The `upgrade` job does not run this script yet.
+you pass `--force`. It stops the stack at the end; after a failure the containers stay for their logs. The `upgrade` job runs this script for each of these versions.
 For 0.5.0 only, an image that comes back as `application/octet-stream` after the restore is printed as a note and does not fail the run: its backup
 scripts lose the [content type of the images](#back-up-and-restore) (#1254).
 

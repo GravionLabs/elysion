@@ -35,13 +35,13 @@ done
 
 expect 200 "the app is served" -H 'Accept: text/html' "$APP/"
 expect 200 "the identity provider has the realm" "$KEYCLOAK/realms/elysion"
-# The stand-in for Microsoft Entra ID (ADR 0027); the upgrade test turns it off for the version it starts from (SMOKE_STUB=0), which has none.
+# The stand-in for Microsoft Entra ID (ADR 0027); scripts/prod-smoke.sh turns it off (SMOKE_STUB=0).
 if [ "${SMOKE_STUB:-1}" = 1 ]; then
   expect 200 "the stand-in for Microsoft Entra ID has its realm" "$KEYCLOAK/realms/entra-stub/.well-known/openid-configuration"
 fi
 expect 401 "the API refuses an anonymous request" "$APP/api/boards"
 
-# The security headers (#681); the upgrade test turns them off for the version it starts from (SMOKE_HEADERS=0), which has none.
+# The security headers (#681); SMOKE_HEADERS=0 turns them off.
 if [ "${SMOKE_HEADERS:-1}" = 1 ]; then
   has_header() { # has_header <header> <what> <curl args...>
     local header="$1" what="$2" headers; shift 2
@@ -79,8 +79,7 @@ id="$(printf '%s' "$board" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)"
 echo "ok  dev1 made a board ($id)"
 expect 200 "a realtime token is issued for it" -H "Authorization: Bearer $t" -H 'Content-Type: application/json' \
   -d "{\"boardId\":\"$id\"}" "$APP/api/realtime/token"
-# The public API (ADR 0033, #852) with a personal access token; the upgrade test turns it off for the version it starts from
-# (SMOKE_PUBLIC_API=0), which has none. The token is never printed.
+# The public API (ADR 0033, #852) with a personal access token; SMOKE_PUBLIC_API=0 turns it off. The token is never printed.
 if [ "${SMOKE_PUBLIC_API:-1}" = 1 ]; then
   created="$(curl -s -H "Authorization: Bearer $t" -H 'Content-Type: application/json' \
     -d '{"name":"Smoke test","scopes":["boards:read"],"expiresInDays":1}' "$APP/api/access-tokens")"
