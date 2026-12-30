@@ -24,11 +24,11 @@ A newer push to a pull request cancels the older run of `ci.yml` and of `contain
 
 `container.yml` runs on the same pull requests, and the same script decides in its job `changes`. **The source of an app or a package builds no image and starts no stack** (#1167). `Stack` needs all these jobs and is the check a ruleset requires; it reports also when all of them are skipped.
 
-| Output    | Jobs                      | Set for                                                                                                                                                                                                |
-| --------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stack`   | `demo`, `kind`, `upgrade` | what an image is made of besides the source (Dockerfile, dependencies, nginx configuration), a migration, a compose file, `infra/{backup,traefik,keycloak}`, the scripts the jobs run, `container.yml` |
-| `kind`    | `kind`                    | `infra/helm`, `infra/kind`                                                                                                                                                                             |
-| `browser` | `demo`, shortened         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                            |
+| Output    | Jobs                                      | Set for                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stack`   | `demo`, `kind`, `upgrade`, `side-by-side` | what an image is made of besides the source (Dockerfile, dependencies, nginx configuration), a migration, a compose file, `infra/{backup,traefik,keycloak}`, the scripts the jobs run, the update test of `apps/e2e`, `container.yml` |
+| `kind`    | `kind`                                    | `infra/helm`, `infra/kind`                                                                                                                                                                                                            |
+| `browser` | `demo`, shortened                         | `apps/e2e`: the changed specs in Chromium, all of them when something they share changed (helpers, fixtures, configuration)                                                                                                           |
 
 - **Everything runs for a pull request into `main`**, so for the open release pull request after every merge into `release/next`; a newer merge does not cancel its running run (see below). A red run opens the Bug "the stack is red on release/next" or comments on the open one, and a green run closes it (the job `report`).
 - **After the merge into `main`**, `ci.yml` calls `container.yml` (`workflow_call`, input `release`) for the browser tests alone: all specs in all three browsers ([e2e-browsers.md](e2e-browsers.md)). `version`, `images` and `release` wait for it. The calling job grants every permission a job of `container.yml` asks for, skipped ones too, or `ci.yml` does not start.
@@ -38,6 +38,10 @@ A newer push to a pull request cancels the older run of `ci.yml` and of `contain
 ### The job `upgrade`
 
 It runs `bash scripts/upgrade-rehearsal.sh <version>` once for each release that `node scripts/release-versions.mjs upgrade-from` names (the last stable release, and from 1.0.0 on also 1.0.0): start that release, fill it, back it up, switch to images of the checkout and compare, restore the backup on that release and compare again. The job `changes` works the list out from all tags (`fetch-depth: 0`). One red version fails the job and so `Stack`; the others run to their end (`fail-fast: false`). A failed run prints the logs of the services. To run it locally see "Update" in [self-hosting.md](../self-hosting.md): it deletes the data of the compose project `elysion`.
+
+### The job `side-by-side`
+
+It runs `bash scripts/side-by-side.sh <version>` for the release that `node scripts/release-versions.mjs last` names, first through the mixtures of the two releases, then with `--tab --force` for the tab that stays open during the update ([ADR 0037](../adr/0037-compatibility-promise-of-1-0.md)). The log names each mixture, and the first one that does not work ends the job and so makes `Stack` red. A failed run prints the logs of the services and uploads the Playwright report of the tab (`playwright-report-side-by-side`). To run it locally see "Two releases side by side" in [dev-stack.md](dev-stack.md): it deletes the data of the compose project `elysion`.
 
 ## Reproducing a CI job
 

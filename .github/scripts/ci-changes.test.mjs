@@ -178,6 +178,8 @@ describe('classify', () => {
       'scripts/demo-smoke.sh',
       'scripts/upgrade-rehearsal.sh',
       'scripts/side-by-side.sh',
+      'apps/e2e/playwright.update.config.ts',
+      'apps/e2e/update/open-tab.spec.ts',
       'scripts/side-by-side.mjs',
       'docker-compose.versions.yml',
       'scripts/release-versions.mjs',
