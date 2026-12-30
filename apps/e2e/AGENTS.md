@@ -9,6 +9,7 @@ pnpm demo                                   # or: docker compose up -d --build (
 pnpm --filter @elysion/e2e exec playwright install chromium firefox webkit   # once
 pnpm test:browser                           # Chromium all specs, Firefox and WebKit the listed ones; --project=firefox for one
 E2E_ALL_BROWSERS=true pnpm test:browser     # all specs in all three, as before a release
+bash scripts/side-by-side.sh <version> --tab  # update/: a tab of a release while the services become the checkout's (deletes the stack's data with --force)
 ```
 
 - `E2E_USER_A` / `E2E_USER_B` (default `dev1` and `dev2`; the password is the username).
