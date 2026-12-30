@@ -1,0 +1,32 @@
+# On top of docker-compose.yml: each of the four services of Elysion with an image version of its own, and a second realtime
+# service. `scripts/side-by-side.sh` runs the last release next to the build of the checkout with it (ADR 0037). Only the
+# image of a service of the release is old; it runs with the settings of docker-compose.yml.
+
+services:
+  bff:
+    image: ghcr.io/gravionlabs/elysion-bff:${BFF_VERSION:?}
+
+  business-backend:
+    image: ghcr.io/gravionlabs/elysion-business-backend:${BUSINESS_BACKEND_VERSION:?}
+
+  frontend:
+    image: ghcr.io/gravionlabs/elysion-frontend:${FRONTEND_VERSION:?}
+
+  realtime:
+    image: ghcr.io/gravionlabs/elysion-realtime:${REALTIME_VERSION:?}
+    # For a client that has to reach this instance and not the other one (path /yjs).
+    ports:
+      - '127.0.0.1:${REALTIME_PORT:-3101}:3000'
+
+  realtime-next:
+    extends:
+      file: docker-compose.yml
+      service: realtime
+    image: ghcr.io/gravionlabs/elysion-realtime:${REALTIME_NEXT_VERSION:?}
+    # Started only when it is named: most mixtures have one realtime service.
+    profiles: ['two-realtimes']
+    ports:
+      - '127.0.0.1:${REALTIME_NEXT_PORT:-3102}:3000'
+    # Not behind Traefik, or it would spread the clients of /yjs over both.
+    labels:
+      - 'traefik.enable=false'
