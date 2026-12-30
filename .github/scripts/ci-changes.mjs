@@ -59,8 +59,8 @@ const STACK_FILES = [
   'apps/business-backend/src/**/Migrations/**',
   'docker-compose*.yml',
   '.env.example',
-  'scripts/{restore,backup-rehearsal,demo-smoke}.sh',
-  'scripts/{board-content,dev-stack-config,fill-stack,stack-client}.mjs',
+  'scripts/{restore,backup-rehearsal,demo-smoke,upgrade-rehearsal}.sh',
+  'scripts/{board-content,dev-stack-config,fill-stack,release-versions,stack-client}.mjs',
   '.github/workflows/container.yml',
 ];
 const STACK_FOLDERS = ['infra/backup/', 'infra/traefik/', 'infra/keycloak/'];

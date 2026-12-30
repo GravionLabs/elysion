@@ -176,6 +176,8 @@ describe('classify', () => {
       'scripts/restore.sh',
       'scripts/backup-rehearsal.sh',
       'scripts/demo-smoke.sh',
+      'scripts/upgrade-rehearsal.sh',
+      'scripts/release-versions.mjs',
       'scripts/dev-stack-config.mjs',
       'scripts/fill-stack.mjs',
       'scripts/stack-client.mjs',
