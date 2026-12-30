@@ -409,11 +409,12 @@ and the bucket from that run, and starts the services again. A database that has
 `--force`** (it is then dropped and made again, and the bucket made equal to the backup).
 
 The backup is only worth what a restore brings back: `scripts/backup-rehearsal.sh` makes two boards (one with an image), backs up, destroys the databases
-and the bucket's files, restores and checks that the boards and the image are back. The container workflow runs it on every pull request that touches the
+and the bucket's files, restores and checks that the boards and the image (with its content type) are back. The container workflow runs it on every pull request that touches the
 stack; run it by hand only on a stack you can lose data in.
 
-**A restore does not bring back the content type of the images:** the bytes are there, but the API serves them as `application/octet-stream`, because the
-copy of the bucket in a folder does not keep it.
+**A restore sets the content types again:** the copy of the bucket in a folder does not keep them, so `restore.sh` finds the type of every image
+(PNG, JPEG, GIF, WebP) from its first bytes and gives the snapshots `application/gzip`. This works for backups made with 0.5.0 too. An installation that
+was restored with the scripts of 0.5.0 gets the right types from a new restore with `--force` by the current scripts.
 
 Two things the service does not do: **the backup sits on the same host** unless you point `BACKUP_PATH` somewhere else and copy it away (a backup on the
 disk of the database it protects is not a backup), and the **development credentials** of the stack are the ones it uses. In Kubernetes the chart does not run
