@@ -2,7 +2,7 @@
 // its checks need of `scripts/stack-client.mjs` (#1227), against a stand-in for the stack.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -93,24 +93,45 @@ describe('side-by-side.sh', () => {
 
   after(() => rmSync(dir, { recursive: true, force: true }));
 
-  const run = (...args) =>
+  const run = (bin, ...args) =>
     spawnSync('bash', [path.join(root, 'scripts/side-by-side.sh'), ...args], {
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH}` },
+      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
       timeout: 30000,
     });
 
   it('stops before it touches anything when the project has volumes', () => {
-    const { status, stderr } = run('0.5.0');
+    const { status, stderr } = run(dir, '0.5.0');
 
     assert.equal(status, 1, stderr);
     assert.match(stderr, /already has volumes[\s\S]*elysion_postgres-data[\s\S]*--force/);
     assert.equal(existsSync(calls), false);
   });
 
+  it('fails at the first mixture that does not work, names it and leaves the stack up', () => {
+    const bin = mkdtempSync(path.join(dir, 'broken-'));
+    const record = path.join(bin, 'calls');
+    // Every check works, except those of the calls of the backend.
+    const fakes = {
+      docker: `echo "$*" >>"${record}"`,
+      node: `case "$2" in mixtures) exec "${process.execPath}" "$@" ;; calls) exit 1 ;; esac`,
+    };
+    for (const [name, body] of Object.entries(fakes)) {
+      writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`);
+      chmodSync(path.join(bin, name), 0o755);
+    }
+
+    const { status, stdout, stderr } = run(bin, '0.5.0');
+
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, new RegExp(`FAILED at: the mixture "${MIXTURES[0].name}"`));
+    assert.doesNotMatch(stdout, new RegExp(MIXTURES[1].name));
+    assert.doesNotMatch(readFileSync(record, 'utf8'), / down/);
+  });
+
   it('refuses a missing or malformed version and an unknown option', () => {
     for (const args of [[], ['next'], ['0.5.0', '--yes']]) {
-      const { status, stderr } = run(...args);
+      const { status, stderr } = run(dir, ...args);
 
       assert.equal(status, 2, args.join(' '));
       assert.match(stderr, /usage:/);

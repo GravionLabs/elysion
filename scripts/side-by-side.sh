@@ -52,7 +52,7 @@ trap finish EXIT
 
 if [ -n "$volumes" ]; then
   step "removing the stack and the data that was there (--force)"
-  compose --profile two-realtimes down --remove-orphans
+  compose --profile two-realtimes --profile backup down --remove-orphans
   for volume in elysion_postgres-data elysion_rustfs-data elysion_valkey-data; do
     if grep -qx "$volume" <<<"$volumes"; then docker volume rm "$volume"; fi
   done
