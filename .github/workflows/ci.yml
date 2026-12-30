@@ -127,8 +127,8 @@ jobs:
       - run: bash infra/helm/snapshot.sh
       # No development value (admin/admin, dev-only-, localhost, ...) survives in a production rendering (ADR 0028).
       - run: bash infra/helm/check-no-dev-values.sh
-      # The backup, restore and upgrade scripts (docs/self-hosting.md); shellcheck is on the runner's image.
-      - run: shellcheck -x -P SCRIPTDIR infra/backup/*.sh scripts/restore.sh scripts/backup-rehearsal.sh scripts/upgrade-rehearsal.sh
+      # The backup, restore and upgrade scripts (docs/self-hosting.md) and the one of two releases side by side; shellcheck is on the runner's image.
+      - run: shellcheck -x -P SCRIPTDIR infra/backup/*.sh scripts/restore.sh scripts/backup-rehearsal.sh scripts/upgrade-rehearsal.sh scripts/side-by-side.sh
       # The alert rules and their tests (docs/operations.md), and the dashboard as JSON.
       - run: >-
           docker run --rm --entrypoint promtool -v "$PWD/infra/observability:/etc/prometheus:ro" -w /etc/prometheus

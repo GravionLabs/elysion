@@ -160,6 +160,7 @@ describe('container.yml', () => {
       demo: "needs.changes.outputs.stack == 'true' || needs.changes.outputs.browser != ''",
       kind: "needs.changes.outputs.kind == 'true'",
       upgrade: "needs.changes.outputs.stack == 'true'",
+      'side-by-side': "needs.changes.outputs.stack == 'true'",
     };
     assert.deepEqual(stackJobs.toSorted(), Object.keys(conditions).toSorted());
     for (const [id, condition] of Object.entries(conditions)) {
@@ -286,6 +287,51 @@ describe('container.yml', () => {
       assert.throws(() => run(step, {}, repo), /no stable release tag/);
       git('tag', 'v0.5.0');
       assert.equal(run(step, {}, repo), 'upgrade-from=["0.5.0"]\n');
+    });
+  });
+
+  describe('the job side-by-side', () => {
+    const job = container.jobs['side-by-side'];
+
+    it('runs the last release without and with the tab, the second time over the volumes of the first', () => {
+      const repo = join(temp, 'side-by-side');
+      const git = (...args) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      const script = 'scripts/release-versions.mjs';
+      writeFileSync(join(repo, script), readFileSync(join(root, script)));
+      writeFileSync(join(repo, 'scripts/side-by-side.sh'), 'echo "$@" >> "$GITHUB_OUTPUT"\n');
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
+      const steps = job.steps.filter((step) => /side-by-side\.sh/.test(step.run ?? ''));
+
+      assert.throws(() => run(steps[0], {}, repo), /no stable release tag/);
+      git('tag', 'v0.4.0');
+      git('tag', 'v0.5.0');
+      assert.deepEqual(
+        steps.map((step) => run(step, {}, repo)),
+        ['0.5.0\n', '0.5.0 --tab --force\n'],
+      );
+      assert.equal(job.steps[0].with['fetch-depth'], 0);
+    });
+
+    it('prints the logs of all services and uploads the report of the browser test when it fails', () => {
+      const upload = job.steps.find(({ uses }) => uses?.startsWith('actions/upload-artifact@'));
+      assert.equal(upload.if, 'failure()');
+      assert.equal(upload.with.path, 'apps/e2e/playwright-report');
+      const names = Object.values(container.jobs)
+        .flatMap(({ steps = [] }) => steps)
+        .filter(({ uses }) => uses?.startsWith('actions/upload-artifact@'))
+        .map((step) => step.with.name);
+      assert.equal(new Set(names).size, names.length, 'two jobs upload an artifact of one name');
+
+      const logs = job.steps.at(-1);
+      assert.equal(logs.if, 'failure()');
+      assert.match(logs.run, /-f docker-compose\.versions\.yml --profile two-realtimes logs /);
+      const versions = readFileSync(join(root, 'docker-compose.versions.yml'), 'utf8');
+      for (const [, name] of versions.matchAll(/\$\{(\w+_VERSION):\?\}/g)) {
+        assert.ok(logs.env[name], name);
+      }
     });
   });
 

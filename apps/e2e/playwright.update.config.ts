@@ -12,7 +12,8 @@ export default defineConfig({
   workers: 1,
   timeout: 5 * 60_000,
   expect: { timeout: 15_000 },
-  reporter: 'list',
+  // In CI the job `side-by-side` of container.yml uploads the report of a failed run.
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

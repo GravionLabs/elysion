@@ -221,12 +221,71 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail=100
 
+  # During a rolling update the services of two releases run at once (ADR 0037): the last release and the images of this
+  # checkout in each mixture, then a tab of the release that stays open while the services become the checkout's
+  # (scripts/side-by-side.sh).
+  side-by-side:
+    name: Two releases side by side
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: read # as for `upgrade`
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the tags: scripts/release-versions.mjs names the last release
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install the scripts and the browser test
+        run: |
+          pnpm install --frozen-lockfile --filter . --filter @elysion/e2e...
+          pnpm --filter @elysion/e2e exec playwright install --with-deps chromium
+      - name: Log in to the registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      # The version is assigned first: a failure inside the arguments would not fail the step.
+      - name: The mixtures of the last release and this checkout
+        run: |
+          version="$(node scripts/release-versions.mjs last)"
+          bash scripts/side-by-side.sh "$version"
+      # --force: the run above took its containers down and left its volumes, which this one deletes.
+      - name: A tab of the last release stays open during the update
+        run: |
+          version="$(node scripts/release-versions.mjs last)"
+          bash scripts/side-by-side.sh "$version" --tab --force
+      - name: Report of the browser test
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-report-side-by-side # `demo` uploads `playwright-report` in the same run
+          path: apps/e2e/playwright-report
+          if-no-files-found: ignore
+      # A failed run leaves the stack up. The second compose file knows the second realtime service; it asks for the
+      # versions, which `logs` does not use.
+      - name: Logs of the services
+        if: failure()
+        env:
+          BFF_VERSION: unused
+          REALTIME_VERSION: unused
+          REALTIME_NEXT_VERSION: unused
+          BUSINESS_BACKEND_VERSION: unused
+          FRONTEND_VERSION: unused
+        run: >-
+          docker compose -f docker-compose.yml -f docker-compose.versions.yml --profile two-realtimes
+          logs --no-color --tail=100
+
   # The one check of this workflow a ruleset requires (docs/adr/0030-rolling-release-branch.md): red when a job it needs
   # failed or was cancelled, green when they passed or were skipped. It needs `changes` too: when that one fails, the
   # stack jobs are only skipped, which would count as passed.
   stack:
     name: Stack
-    needs: [changes, demo, kind, upgrade]
+    needs: [changes, demo, kind, upgrade, side-by-side]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -239,7 +298,7 @@ jobs:
   # closes it. A cancelled run says nothing (`!cancelled()`); a job that ran into its timeout does.
   report:
     name: Issue for a red release/next
-    needs: [changes, demo, kind, upgrade, stack]
+    needs: [changes, demo, kind, upgrade, side-by-side, stack]
     if: >-
       !cancelled() && github.event_name == 'pull_request' && github.base_ref == 'main' &&
       github.head_ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository
