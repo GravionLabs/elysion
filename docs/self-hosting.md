@@ -382,7 +382,8 @@ takes a backup with the release's own scripts, switches to the images built from
 the backup and compares the content each time. `node scripts/release-versions.mjs upgrade-from` names the versions to run it for. It needs Docker, free
 ports 80 and 8081 and `pnpm install`. **It deletes the data of the compose project `elysion`** and refuses to start when that project has volumes, unless
 you pass `--force`. It stops the stack at the end; after a failure the containers stay for their logs. The `upgrade` job does not run this script yet.
-From 0.5.0 it currently fails at the last comparison, the image after the restore: a restore does not bring back the [content type of the images](#back-up-and-restore).
+For 0.5.0 only, an image that comes back as `application/octet-stream` after the restore is printed as a note and does not fail the run: its backup
+scripts lose the [content type of the images](#back-up-and-restore) (#1254).
 
 From 1.0 on any 1.x updates directly to any later 1.x, and your values file or `.env` keeps working. A downgrade is not supported: restore the backup
 ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). Versions below 1.0 promise neither.

@@ -80,7 +80,10 @@ old_compose up -d --no-build --wait postgres rustfs
 ELYSION_VERSION="$version" bash "$old/scripts/restore.sh" latest
 old_compose up -d --no-build
 ELYSION_VERSION="$version" bash "$old/scripts/demo-smoke.sh"
-node scripts/fill-stack.mjs verify "$tmp/manifest.json"
+# The published backup scripts of 0.5.0 lose the content type of images (#1254); no other release is excused.
+lost_type=""
+if [ "$version" = "0.5.0" ]; then lost_type="--allow-lost-content-type"; fi
+node scripts/fill-stack.mjs verify "$tmp/manifest.json" ${lost_type:+"$lost_type"}
 
 # The containers mount files of the worktree, which is removed now. The volumes stay.
 old_compose down

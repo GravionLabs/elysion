@@ -80,13 +80,17 @@ describe('fill-stack verify', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  async function verify(stored) {
+  async function verify(stored, ...flags) {
     image = stored;
     const url = `http://127.0.0.1:${server.address().port}`;
-    const child = spawn(process.execPath, [script, 'verify', path.join(dir, 'manifest.json')], {
-      env: { ...process.env, APP: url, KEYCLOAK: url },
-      timeout: 30000,
-    });
+    const child = spawn(
+      process.execPath,
+      [script, 'verify', path.join(dir, 'manifest.json'), ...flags],
+      {
+        env: { ...process.env, APP: url, KEYCLOAK: url },
+        timeout: 30000,
+      },
+    );
     let out = '';
     child.stdout.on('data', (chunk) => (out += chunk));
     child.stderr.on('data', (chunk) => (out += chunk));
@@ -116,5 +120,28 @@ describe('fill-stack verify', () => {
 
     assert.equal(status, 1, out);
     assert.match(out, /FAILED: the image of "Board" has other bytes/);
+  });
+
+  const allow = '--allow-lost-content-type';
+
+  it('prints a lost content type as a note naming #1254 when it is allowed', async () => {
+    const { status, out } = await verify({ type: 'application/octet-stream', bytes: 'png' }, allow);
+
+    assert.equal(status, 0, out);
+    assert.match(out, /note {2}the image of "Board" is application\/octet-stream.*#1254/);
+  });
+
+  it('fails on other bytes although a lost content type is allowed', async () => {
+    const { status, out } = await verify({ type: 'application/octet-stream', bytes: 'gif' }, allow);
+
+    assert.equal(status, 1, out);
+    assert.match(out, /FAILED: the image of "Board" has other bytes/);
+  });
+
+  it('fails on any other content type although a lost one is allowed', async () => {
+    const { status, out } = await verify({ type: 'text/html', bytes: 'png' }, allow);
+
+    assert.equal(status, 1, out);
+    assert.match(out, /FAILED: the image of "Board" is text\/html, not image\/png/);
   });
 });
