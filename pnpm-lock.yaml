@@ -193,7 +193,7 @@ overrides:
   zod@>=4 <4.6.6: ^4.6.6
   body-parser@>=2 <2.4.0: ^2.4.0
   cross-spawn@>=7 <7.1.0: ^7.1.0
-  ws@>=8 <8.23.0: ^8.23.0
+  ws@>=8 <8.23.4: ^8.23.4
   domutils@<4.1.0: ^4.1.0
   undici@>=7 <7.30.1: ^7.30.1
   css-what@<8.1.0: ^8.1.0
@@ -226,8 +226,8 @@ importers:
         specifier: ^2.14.0
         version: 2.14.0
       ws:
-        specifier: ^8.23.0
-        version: 8.23.1
+        specifier: ^8.23.4
+        version: 8.23.4
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -493,8 +493,8 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0(@vitest/coverage-v8@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1))(vitest@5.1.2)
       ws:
-        specifier: ^8.23.0
-        version: 8.23.1
+        specifier: ^8.23.4
+        version: 8.23.4
 
   apps/load:
     dependencies:
@@ -502,8 +502,8 @@ importers:
         specifier: ^0.2.120
         version: 0.2.120
       ws:
-        specifier: ^8.23.0
-        version: 8.23.1
+        specifier: ^8.23.4
+        version: 8.23.4
       y-protocols:
         specifier: ^1.0.7
         version: 1.0.7(yjs@13.6.33)
@@ -575,8 +575,8 @@ importers:
         specifier: ^7.8.1
         version: 7.8.2
       ws:
-        specifier: ^8.23.0
-        version: 8.23.1
+        specifier: ^8.23.4
+        version: 8.23.4
       y-protocols:
         specifier: ^1.0.7
         version: 1.0.7(yjs@13.6.33)
@@ -7843,20 +7843,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -9595,7 +9583,7 @@ snapshots:
       '@nestjs/websockets': 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       rxjs: 7.8.2
       tslib: 2.9.1
-      ws: 8.23.0
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -15315,9 +15303,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.0: {}
-
-  ws@8.23.1: {}
+  ws@8.23.4: {}
 
   xml-name-validator@5.0.0: {}
 
