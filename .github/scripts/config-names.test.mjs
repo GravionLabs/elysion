@@ -116,7 +116,7 @@ describe('the configuration of the releases an upgrade starts from (#1229)', () 
       assert.equal(
         findings.length,
         0,
-        `gone since ${tag} (an exception: ${EXCEPTIONS}, see docs/agents-md-refs/ci-and-images.md):\n${findings.join('\n')}`,
+        `gone since ${tag} (a removal on purpose: a { name, release, reason } entry in ${EXCEPTIONS}, the name being the line below up to the colon):\n${findings.join('\n')}`,
       );
     }
   });

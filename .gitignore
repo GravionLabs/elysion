@@ -52,8 +52,8 @@ apps/site/public/
 # Playwright (apps/e2e)
 test-results/
 playwright-report/
-# Agent skills (GravionLabs/skills) are committed; other .agents content is not
+# Agent skills (GravionLabs/skills) are installed on each machine, not committed
 .agents/*
-!.agents/skills/
 !.agents/config.json
 !.agents/lessons/
+.claude/skills/

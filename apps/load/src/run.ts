@@ -32,7 +32,7 @@ import { watchGeneratorLag } from './generator.js';
 import { type Scenario, loadScenario } from './scenario.js';
 import { Samples, formatMs } from './stats.js';
 
-/** What `pnpm test:load -- --scenario <name>` does: see AGENTS.md. */
+/** What `pnpm test:load -- --scenario <name>` does: see docs/performance.md. */
 
 const args = process.argv.slice(2);
 const scenarioArg = args[args.indexOf('--scenario') + 1];

@@ -43,7 +43,7 @@ function assertAdditive(findings, tag) {
   assert.equal(
     left.length,
     0,
-    `not additive against ${tag} (an exception: ${EXCEPTIONS}, see docs/agents-md-refs/releases-and-dependencies.md):\n${left.join('\n')}`,
+    `not additive against ${tag} (a break that is meant: a { finding, release, reason } entry in ${EXCEPTIONS}, the finding being the line below):\n${left.join('\n')}`,
   );
 }
 

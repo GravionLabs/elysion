@@ -340,6 +340,6 @@ jobs:
 
           ## Expected vs actual
 
-          The images build, the stack starts and its tests pass. One of the merges since the last green run broke that: a pull request that changes only the source of an app does not run these jobs (docs/agents-md-refs/ci-and-images.md).
+          The images build, the stack starts and its tests pass. One of the merges since the last green run broke that: a pull request that changes only the source of an app does not run these jobs.
 
           The next green run closes this issue."
