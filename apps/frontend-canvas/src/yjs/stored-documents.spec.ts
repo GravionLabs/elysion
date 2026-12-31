@@ -1,6 +1,6 @@
 /**
  * The documents stored by earlier releases stay readable (#1226, ADR 0037 area 2). The realtime service and the BFF read the same
- * files in their own `stored-documents.spec.ts`. When to add one: docs/agents-md-refs/releases-and-dependencies.md.
+ * files in their own `stored-documents.spec.ts`.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

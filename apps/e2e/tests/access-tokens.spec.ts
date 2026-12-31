@@ -121,7 +121,7 @@ test('the example integration is accepted on the public API only', async () => {
       scope: 'boards:read',
     }),
   });
-  // A Keycloak database imported before #851 has no such client: drop the `keycloak` database (apps/e2e/AGENTS.md).
+  // A Keycloak database imported before #851 has no such client: drop the `keycloak` database.
   test.skip(answer.status === 401, 'the realm has no example integration (imported before #851)');
   expect(answer.status).toBe(200);
   const token = ((await answer.json()) as { access_token: string }).access_token;

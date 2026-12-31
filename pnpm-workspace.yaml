@@ -28,7 +28,7 @@ onlyBuiltDependencies:
 
 # 7 days, in minutes: a younger release reaches neither the lockfile nor an install (GravionLabs/ci#239).
 minimumReleaseAge: 10080
-# Security fixes are exempt (docs/agents-md-refs/releases-and-dependencies.md): exact versions only, removed once they are older than 7 days.
+# Security fixes are exempt: exact versions only, removed once they are older than 7 days.
 # cross-spawn 7.1.2 (#936, published 2026-11-29) and dompurify 3.5.1 (published 2026-12-02), both pnpm audit fixes.
 minimumReleaseAgeExclude:
   - cross-spawn@7.1.2

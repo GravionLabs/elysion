@@ -45,7 +45,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 
 - Every action gives feedback within 100 ms; slower work shows progress.
 - Loading: a loading splash while sign-in starts is planned by #956; `Open: one loading pattern for data views, skeleton or spinner?`
-- Language: English is the source, German the second language (`apps/frontend/AGENTS.md`, "Localization"). Labels are short verbs for actions (`New board`), plain nouns for places.
+- Language: English is the source, German the second language (`apps/frontend/AGENTS.md`). Labels are short verbs for actions (`New board`), plain nouns for places.
 - Read [styleguide/ux-rules.md](styleguide/ux-rules.md) when you add a flow, a form, a dialog or an error message.
 - Read [styleguide/ux-review-rubric.md](styleguide/ux-review-rubric.md) when reviewing a UI change.
 

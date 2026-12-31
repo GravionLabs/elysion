@@ -38,7 +38,7 @@ describe('the selection of check:changed', () => {
       'apps/business-backend/AGENTS.md',
       'apps/e2e/AGENTS.md',
       'apps/frontend-canvas/AGENTS.md',
-      'docs/agents-md-refs/backend-data.md',
+      'docs/specs/business-backend.md',
     );
 
     assert.equal(selection.everything, undefined);

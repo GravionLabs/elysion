@@ -168,12 +168,12 @@ In an emergency, skip the hook with `git commit --no-verify`; CI runs the same c
 
 ## Project tracking
 
-Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). How issues are written here is in [docs/agents-md-refs/issues.md](docs/agents-md-refs/issues.md); the checks of a pull request are in [.github/workflows/pr-checks.yml](.github/workflows/pr-checks.yml).
+Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). Issues are written in US English and have one `area:*` label besides their level; the checks of a pull request are in [.github/workflows/pr-checks.yml](.github/workflows/pr-checks.yml).
 
 ## Contributing
 
 - Branches are named `feature/<issue>-<slug>`, and commits and PRs reference the issue.
-- The rules for a change (checks, ADRs, TypeScript 6, verifying that it runs) are in [AGENTS.md](AGENTS.md), in each app's `AGENTS.md` and in the files they name.
+- The rules for a change (checks, ADRs, verifying that it runs) are in [AGENTS.md](AGENTS.md) and in each app's `AGENTS.md`.
 
 ## License
 

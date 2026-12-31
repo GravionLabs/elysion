@@ -1,3 +1,0 @@
-# apps/frontend-canvas: PDF import
-
-`src/pdf-import/` (#725) opens a PDF with **pdf.js, loaded by dynamic `import()`**. pdf.js's worker, character maps, standard fonts and decoders are copied next to the bundle by `vite.element.config.ts` (`pdfjs/`) and found through `import.meta.url` with **string operations**: Vite turns `new URL(<template>, import.meta.url)` into an asset lookup that finds nothing for a copied folder, and an `?url` import of the worker is inlined as a `data:` URL in a library build, which the CSP refuses. The browser test `apps/e2e/tests/pdf-import.spec.ts` (fixture `two-pages.pdf`) fails on a CSP violation, which is what holds pdf.js to the policy.
