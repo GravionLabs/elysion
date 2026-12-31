@@ -39,7 +39,6 @@ describe('the selection of check:changed', () => {
       'apps/e2e/AGENTS.md',
       'apps/frontend-canvas/AGENTS.md',
       'docs/agents-md-refs/backend-data.md',
-      'docs/agents-md-refs/e2e-suites.md',
     );
 
     assert.equal(selection.everything, undefined);

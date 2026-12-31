@@ -8,13 +8,7 @@ Before changing UI, read `docs/STYLEGUIDE.md` and, when its condition applies, t
 
 ## Checks
 
-Before a commit, run the tests of what you changed and format and lint of the changed files. Leave the gate and the full run to the checks of the pull request. Run it here only when the change is about these checks themselves or a person asks for it, once and never two at the same time. When a check of the pull request fails, run that test or step here before you push the fix.
-
-- **The gate is `pnpm check:changed`** from the root (`[--base=<ref>]`).
-- Everything, as CI does (the .NET tests only when a change can affect them): `pnpm format:check && pnpm lint && pnpm test && pnpm build`.
-- `pnpm format` and `pnpm format:dotnet` apply the formatting.
-
-Also verify that a change runs (build, start, hit the endpoint), not only that it compiles: each app's `AGENTS.md` names its check.
+Before a commit, run the tests of what you changed and format and lint of the changed files. The gate is `pnpm check:changed`; leave it and the full run to the checks of the pull request. Also verify that a change runs (build, start, hit the endpoint), not only that it compiles: each app's `AGENTS.md` names its check.
 
 ## Repo rules
 
@@ -25,10 +19,6 @@ Also verify that a change runs (build, start, hit the endpoint), not only that i
 - Pull requests of a PBI or Bug go into `release/next`, not `main` ([ADR 0030](docs/adr/0030-rolling-release-branch.md)).
 - Pull request titles and commits are Conventional Commits: they give the version and the release notes. Before 1.0 use no `!` and no `BREAKING CHANGE:`, it would release 1.0.0 (#973).
 - Before an architectural change, read `docs/adr/` and `docs/specs/`; add or update an ADR when you make one.
-
-## Issue conventions
-
-`PR checks` wants an ADR for a change under `governance.adrPaths` of `.agents/config.json` (compose files, `infra/`, Dockerfiles, workflows) and warns when code under `governance.specMap` changes without its spec.
 
 ## Adding a rule
 
