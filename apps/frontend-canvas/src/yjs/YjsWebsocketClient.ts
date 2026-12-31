@@ -4,6 +4,7 @@ import * as awarenessProtocol from 'y-protocols/awareness';
 import * as syncProtocol from 'y-protocols/sync';
 import * as Y from 'yjs';
 import {
+  CLIENT_PROTOCOL,
   MESSAGE_AWARENESS,
   MESSAGE_BOARD_FULL,
   MESSAGE_HEARTBEAT,
@@ -35,6 +36,8 @@ const SERVER_ERROR_CLOSE_CODE = 1011;
 const MESSAGE_TOO_BIG_CLOSE_CODE = 1009;
 /** The document was rebuilt while this client was away (`WS_CLOSE_STALE_COPY` of @elysion/shared-types, ADR 0026). */
 const STALE_COPY_CLOSE_CODE = 4409;
+/** This canvas speaks a protocol the service no longer accepts (`WS_CLOSE_CLIENT_TOO_OLD` of @elysion/shared-types, ADR 0037). */
+const CLIENT_TOO_OLD_CLOSE_CODE = 4410;
 
 /** The key of the document's generation: `meta.generation` (apps/realtime `generation.ts`). */
 const META_MAP_KEY = 'meta';
@@ -137,6 +140,12 @@ export interface YjsWebsocketClientOptions {
    * writes what its scene holds into the new document.
    */
   onStaleCopy?: () => void;
+  /**
+   * This canvas is too old for the service (close code 4410, ADR 0037): only a reload of the page helps. The client does
+   * not reconnect. The document stays valid and so does what is kept of it on the device; called after
+   * `onStatusChange('disconnected')`.
+   */
+  onOutdated?: () => void;
   /** The server refused an update because the board is full (message type 4). */
   onBoardFull?: () => void;
   /** The server closed the connection because an update was larger than one update may be (1009). */
@@ -283,7 +292,10 @@ export class YjsWebsocketClient {
       this.#onStatusChange?.('disconnected'); // the host does not want a connection; it said why
       return;
     }
-    let target = token === undefined ? this.#url : withParam(this.#url, 'token', token);
+    let target = withParam(this.#url, 'protocol', String(CLIENT_PROTOCOL));
+    if (token !== undefined) {
+      target = withParam(target, 'token', token);
+    }
     if (this.#generation !== undefined) {
       target = withParam(target, 'generation', this.#generation);
     }
@@ -331,6 +343,13 @@ export class YjsWebsocketClient {
         this.#options.onStaleCopy?.();
         return;
       }
+      if (event.code === CLIENT_TOO_OLD_CLOSE_CODE) {
+        this.#attempting = false;
+        // No reconnect: the service would refuse this canvas again. What was drawn is kept as in an outage.
+        this.#reportDrop();
+        this.#options.onOutdated?.();
+        return;
+      }
       this.#handleDrop();
     });
     socket.addEventListener('error', () => {
@@ -357,11 +376,15 @@ export class YjsWebsocketClient {
 
   /** The connection is gone, whoever noticed it: the next attempt follows. */
   #handleDrop(): void {
+    this.#reportDrop();
+    this.#scheduleReconnect();
+  }
+
+  #reportDrop(): void {
     // Whoever was on the board is unknown until we are connected again.
     const others = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     awarenessProtocol.removeAwarenessStates(this.awareness, others, this);
     this.#onStatusChange?.('disconnected');
-    this.#scheduleReconnect();
   }
 
   #reportFailure(message: string): void {
@@ -409,7 +432,7 @@ export class YjsWebsocketClient {
 
   /**
    * A waiting attempt starts now. There is none to start while connected, after `null` from the token provider or
-   * after a stale copy: those stay as they are.
+   * after a close that ends the attempts (a stale copy, a canvas that is too old): those stay as they are.
    */
   #handleNetworkBack = (): void => {
     if (this.#reconnectTimer !== null) {

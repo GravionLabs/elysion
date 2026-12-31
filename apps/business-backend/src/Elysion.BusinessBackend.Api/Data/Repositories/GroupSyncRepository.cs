@@ -78,7 +78,10 @@ public sealed class GroupSyncRepository(ElysionDbContext db) : IGroupSyncReposit
 
             db.GroupMemberships.Add(new GroupMembership
             {
-                GroupId = groupId, UserId = user.Id, CreatedAt = now, FromGraph = true
+                GroupId = groupId,
+                UserId = user.Id,
+                CreatedAt = now,
+                FromGraph = true
             });
             added++;
         }
@@ -158,7 +161,10 @@ public sealed class GroupSyncRepository(ElysionDbContext db) : IGroupSyncReposit
             {
                 db.GroupMemberships.Add(new GroupMembership
                 {
-                    GroupId = entry.GroupId, UserId = userId, CreatedAt = now, FromGraph = true
+                    GroupId = entry.GroupId,
+                    UserId = userId,
+                    CreatedAt = now,
+                    FromGraph = true
                 });
                 made++;
             }

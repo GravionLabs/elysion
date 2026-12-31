@@ -10,6 +10,8 @@ export interface ConnectionOptions {
   readonly presenceMessagesPerSecond: number;
   /** The other messages a second one connection may send before it is closed; `0` is no limit. */
   readonly documentMessagesPerSecond: number;
+  /** A client that speaks an older protocol than this is closed with 4410 and has to be reloaded (`client-protocol.ts`). */
+  readonly lowestClientProtocol: number;
 }
 
 export const CONNECTION_OPTIONS = Symbol('CONNECTION_OPTIONS');
@@ -24,6 +26,12 @@ export const DEFAULT_PRESENCE_MESSAGES_PER_SECOND = 100;
 
 /** Above one update per animation frame of a drag on a 240 Hz display. */
 export const DEFAULT_DOCUMENT_MESSAGES_PER_SECOND = 300;
+
+/**
+ * The lowest protocol number of a client this version works with (ADR 0037, area 4). Not a setting: it follows from the code.
+ * When it may go up is in docs/specs/realtime.md, "The protocol number".
+ */
+export const LOWEST_CLIENT_PROTOCOL = 1;
 
 /** Node runs a timer with a longer delay every millisecond instead. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -50,5 +58,6 @@ export function connectionOptionsFromEnv(): ConnectionOptions {
       numberFromEnv('WS_PRESENCE_MESSAGES_PER_SECOND') ?? DEFAULT_PRESENCE_MESSAGES_PER_SECOND,
     documentMessagesPerSecond:
       numberFromEnv('WS_DOCUMENT_MESSAGES_PER_SECOND') ?? DEFAULT_DOCUMENT_MESSAGES_PER_SECOND,
+    lowestClientProtocol: LOWEST_CLIENT_PROTOCOL,
   };
 }

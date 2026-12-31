@@ -5,9 +5,9 @@ using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Quotas;
 
-using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
 
 namespace Elysion.BusinessBackend.Api.Endpoints;
 

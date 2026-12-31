@@ -38,8 +38,7 @@ describe('the selection of check:changed', () => {
       'apps/business-backend/AGENTS.md',
       'apps/e2e/AGENTS.md',
       'apps/frontend-canvas/AGENTS.md',
-      'docs/agents-md-refs/backend-data.md',
-      'docs/agents-md-refs/e2e-suites.md',
+      'docs/specs/business-backend.md',
     );
 
     assert.equal(selection.everything, undefined);
@@ -92,6 +91,13 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('docs/api/openapi.v1.json')), named('bff', 'site'));
     assert.deepEqual(packagesOf(of('apps/frontend/public/icon.svg')), named('frontend', 'site'));
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
+  });
+
+  it('runs the readers of the stored board documents when one changes', () => {
+    assert.deepEqual(
+      packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
+      named('bff', 'frontend', 'frontend-canvas', 'realtime'),
+    );
   });
 
   it('builds the site when a file is gone: the docs may link to it', () => {

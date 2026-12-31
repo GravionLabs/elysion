@@ -216,7 +216,7 @@ public sealed class BoardFileRepository(ElysionDbContext db) : IBoardFileReposit
     /// <summary>Stages and commits; when another writer got in between (a changed version, a row added), starts over.</summary>
     private async Task CommitAsync(Func<Task> stage, CancellationToken cancellationToken)
     {
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             await stage();
             try

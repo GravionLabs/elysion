@@ -96,7 +96,9 @@ public class HealthApiTests
         using var store = new S3FileStore(
             Options.Create(new Api.Files.FileOptions
             {
-                Endpoint = "http://127.0.0.1:1", AccessKey = "test", SecretKey = "test-secret",
+                Endpoint = "http://127.0.0.1:1",
+                AccessKey = "test",
+                SecretKey = "test-secret",
             }),
             NullLogger<S3FileStore>.Instance);
         using var timeout = new CancellationTokenSource(ReadinessCheck.Timeout);

@@ -1,4 +1,4 @@
-# C# style for apps/business-backend, enforced by the JetBrains command-line tools (`pnpm format:dotnet`, `pnpm lint:dotnet`).
+# C# style for apps/business-backend, enforced by `dotnet format` (`pnpm format:dotnet`, `pnpm lint:dotnet`).
 # Copied from the C# rules of the Horae repository's .editorconfig, adapted to this layout (`tests/` for `test/`,
 # `Data/Migrations` for `Migrations`). Only the C# sections are here on purpose: the generic sections of that file
 # (indent, line length, JSON, YAML, Markdown) would change how Prettier formats the TypeScript apps, because Prettier
@@ -159,50 +159,14 @@ dotnet_diagnostic.CA2012.severity = warning # Use ValueTask correctly
 dotnet_diagnostic.CS1591.severity = none # Missing XML comment for publicly visible type or member
 
 ##############################
-# ReSharper / Rider alignment (interpreted by JetBrains IDEs)
+# Layout
 ##############################
-# Using directives
-resharper_csharp_using_directive_placement = outside_namespace
-resharper_place_system_directives_first = true
-resharper_separate_import_directive_groups = true
-
-# Braces and wrapping
-resharper_csharp_braces_for_if_else = required_for_multiline
-resharper_csharp_braces_for_if_else = required_for_multiline
-resharper_csharp_braces_for_for = required_for_multiline
-resharper_csharp_braces_for_foreach = required_for_multiline
-resharper_csharp_braces_for_while = required_for_multiline
-resharper_csharp_wrap_arguments_style = chop_if_long
-resharper_csharp_wrap_parameters_style = chop_if_long
-resharper_csharp_wrap_after_dot_in_method_calls = false
-resharper_csharp_wrap_before_first_method_call = false
-
-# Fluent API chaining - dots at the beginning of new lines
-resharper_csharp_wrap_chained_method_calls = chop_if_long
-resharper_wrap_before_dot = true
-resharper_keep_existing_arrangement = true
-resharper_keep_existing_linebreaks = true
-
-# Force line breaks for single-line statements
-resharper_csharp_keep_existing_embedded_arrangement = false
-resharper_csharp_place_simple_embedded_statement_on_same_line = never
-resharper_place_simple_embedded_statement_on_same_line = never
-
 # Control statement formatting (if/for/while/switch without braces)
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 csharp_space_after_keywords_in_control_flow_statements = true
-
-
-# Blank lines
-resharper_csharp_blank_lines_around_properties = 1
-resharper_csharp_blank_lines_around_methods = 1
-
-# Naming (JetBrains)
-resharper_naming_rule.private_instance_fields = aaBb, _
-resharper_naming_rule.interfaces = AaBb, I
 
 # Member ordering
 dotnet_style_file_header_template = unset

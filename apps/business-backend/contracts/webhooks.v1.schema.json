@@ -1,0 +1,780 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elysion webhook deliveries",
+  "description": "The body of every webhook delivery, one definition per event type: validate a delivery against the definition its `type` names. `x-headers` lists the headers a delivery carries. It only grows (ADR 0037): accept fields, types and headers that are not named here.",
+  "x-headers": [
+    "Content-Type",
+    "User-Agent",
+    "Elysion-Event",
+    "Elysion-Event-Id",
+    "Elysion-Delivery",
+    "Elysion-Signature"
+  ],
+  "$defs": {
+    "board.created": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "board.created"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "duplicatedFrom": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "openedFrom": {
+              "type": "object",
+              "properties": {
+                "boardId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "snapshotId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "boardId",
+                "snapshotId"
+              ]
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "board.renamed": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "board.renamed"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "previousName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "previousName"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "board.deleted": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "board.deleted"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "board.content.changed": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "board.content.changed"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "version"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "member.added": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "member.added"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "Owner",
+                "Editor",
+                "Viewer"
+              ]
+            }
+          },
+          "required": [
+            "userId",
+            "role"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "member.removed": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "member.removed"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "Owner",
+                "Editor",
+                "Viewer"
+              ]
+            }
+          },
+          "required": [
+            "userId",
+            "role"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "member.role_changed": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "member.role_changed"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "previousRole": {
+              "type": "string",
+              "enum": [
+                "Owner",
+                "Editor",
+                "Viewer"
+              ]
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "Owner",
+                "Editor",
+                "Viewer"
+              ]
+            }
+          },
+          "required": [
+            "userId",
+            "previousRole",
+            "role"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "snapshot.created": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "snapshot.created"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "snapshotId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "snapshotId",
+            "name"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "comment.created": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "comment.created"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "threadId": {
+              "type": "string"
+            },
+            "commentId": {
+              "type": "string"
+            },
+            "authorId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "threadId",
+            "commentId",
+            "authorId",
+            "at"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "comment.updated": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "comment.updated"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "threadId": {
+              "type": "string"
+            },
+            "commentId": {
+              "type": "string"
+            },
+            "authorId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "threadId",
+            "commentId",
+            "authorId",
+            "at"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "comment.deleted": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "comment.deleted"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "threadId": {
+              "type": "string"
+            },
+            "commentId": {
+              "type": "string"
+            },
+            "authorId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "threadId",
+            "commentId",
+            "authorId",
+            "at"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "comment.resolved": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "comment.resolved"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "threadId": {
+              "type": "string"
+            },
+            "commentId": {
+              "type": "string"
+            },
+            "authorId": {
+              "type": "string"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "threadId",
+            "commentId",
+            "authorId",
+            "at"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    },
+    "webhook.test": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "webhook.test"
+          ]
+        },
+        "occurredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "boardId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "actorId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "webhookId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "webhookId"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "occurredAt",
+        "boardId",
+        "actorId",
+        "data"
+      ]
+    }
+  }
+}

@@ -190,11 +190,10 @@ public static class BoardDocumentEndpoints
     {
         if (!IsValidId(boardId))
             return TypedResults.BadRequest();
-        if (await documents.RemoveAsync(boardId, cancellationToken))
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-
+        // A save at the same moment does not stop the deletion: it is tried again with the new version (#1232).
+        await unitOfWork.RetryOnConflictAsync(async ct =>
+                await documents.RemoveAsync(boardId, ct) ? await unitOfWork.SaveChangesAsync(ct) : 0,
+            cancellationToken);
         return TypedResults.NoContent();
     }
 

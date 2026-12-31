@@ -160,6 +160,7 @@ describe('container.yml', () => {
       demo: "needs.changes.outputs.stack == 'true' || needs.changes.outputs.browser != ''",
       kind: "needs.changes.outputs.kind == 'true'",
       upgrade: "needs.changes.outputs.stack == 'true'",
+      'side-by-side': "needs.changes.outputs.stack == 'true'",
     };
     assert.deepEqual(stackJobs.toSorted(), Object.keys(conditions).toSorted());
     for (const [id, condition] of Object.entries(conditions)) {
@@ -242,6 +243,95 @@ describe('container.yml', () => {
       assert.deepEqual(decide('docs/roadmap.md', { event: 'workflow_dispatch', base: '' }), whole);
       git('checkout', '-q', 'base'); // the first commit: there is no HEAD^1
       assert.deepEqual(outputs({ EVENT: 'pull_request', BASE: 'release/next' }), whole);
+    });
+  });
+
+  describe('the job upgrade', () => {
+    const { upgrade, changes } = container.jobs;
+    const step = changes.steps.find(({ id }) => id === 'versions');
+
+    it('rehearses the upgrade once for each release, and a red one does not stop the others', () => {
+      assert.deepEqual(upgrade.strategy, {
+        'fail-fast': false,
+        matrix: { version: '${{ fromJSON(needs.changes.outputs.upgrade-from) }}' },
+      });
+      assert.deepEqual(
+        upgrade.steps.map(({ run: script }) => script).filter((script) => /scripts\//.test(script)),
+        ['bash scripts/upgrade-rehearsal.sh ${{ matrix.version }}'],
+      );
+    });
+
+    it('prints the logs of the services of the project the script runs as when it fails', () => {
+      assert.equal(upgrade.env.COMPOSE_PROJECT_NAME, 'elysion');
+      const logs = upgrade.steps.at(-1);
+      assert.equal(logs.if, 'failure()');
+      assert.match(logs.run, /^docker compose logs /);
+    });
+
+    it('gets the releases from changes, which has all tags and asks only when the stack starts', () => {
+      assert.equal(changes.steps[0].with['fetch-depth'], 0);
+      assert.equal(step.if, "steps.diff.outputs.stack == 'true'");
+      assert.equal(changes.outputs['upgrade-from'], '${{ steps.versions.outputs.upgrade-from }}');
+    });
+
+    it('gets them as a JSON list, and the step fails when there is no release', () => {
+      const repo = join(temp, 'releases');
+      const git = (...args) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      const script = 'scripts/release-versions.mjs';
+      writeFileSync(join(repo, script), readFileSync(join(root, script)));
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
+
+      assert.throws(() => run(step, {}, repo), /no stable release tag/);
+      git('tag', 'v0.5.0');
+      assert.equal(run(step, {}, repo), 'upgrade-from=["0.5.0"]\n');
+    });
+  });
+
+  describe('the job side-by-side', () => {
+    const job = container.jobs['side-by-side'];
+
+    it('runs the last release without and with the tab, the second time over the volumes of the first', () => {
+      const repo = join(temp, 'side-by-side');
+      const git = (...args) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: repo });
+      mkdirSync(join(repo, 'scripts'), { recursive: true });
+      const script = 'scripts/release-versions.mjs';
+      writeFileSync(join(repo, script), readFileSync(join(root, script)));
+      writeFileSync(join(repo, 'scripts/side-by-side.sh'), 'echo "$@" >> "$GITHUB_OUTPUT"\n');
+      git('init', '-q');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
+      const steps = job.steps.filter((step) => /side-by-side\.sh/.test(step.run ?? ''));
+
+      assert.throws(() => run(steps[0], {}, repo), /no stable release tag/);
+      git('tag', 'v0.4.0');
+      git('tag', 'v0.5.0');
+      assert.deepEqual(
+        steps.map((step) => run(step, {}, repo)),
+        ['0.5.0\n', '0.5.0 --tab --force\n'],
+      );
+      assert.equal(job.steps[0].with['fetch-depth'], 0);
+    });
+
+    it('prints the logs of all services and uploads the report of the browser test when it fails', () => {
+      const upload = job.steps.find(({ uses }) => uses?.startsWith('actions/upload-artifact@'));
+      assert.equal(upload.if, 'failure()');
+      assert.equal(upload.with.path, 'apps/e2e/playwright-report');
+      const names = Object.values(container.jobs)
+        .flatMap(({ steps = [] }) => steps)
+        .filter(({ uses }) => uses?.startsWith('actions/upload-artifact@'))
+        .map((step) => step.with.name);
+      assert.equal(new Set(names).size, names.length, 'two jobs upload an artifact of one name');
+
+      const logs = job.steps.at(-1);
+      assert.equal(logs.if, 'failure()');
+      assert.match(logs.run, /-f docker-compose\.versions\.yml --profile two-realtimes logs /);
+      const versions = readFileSync(join(root, 'docker-compose.versions.yml'), 'utf8');
+      for (const [, name] of versions.matchAll(/\$\{(\w+_VERSION):\?\}/g)) {
+        assert.ok(logs.env[name], name);
+      }
     });
   });
 

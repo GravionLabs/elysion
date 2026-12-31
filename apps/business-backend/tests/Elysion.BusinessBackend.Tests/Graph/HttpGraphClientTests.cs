@@ -17,7 +17,10 @@ public class HttpGraphClientTests
 
     private static GraphOptions Options(string baseUrl = Base) => new()
     {
-        TenantId = "tenant-1", ClientId = "client-1", ClientSecret = "s3cret", Authority = "https://login.test",
+        TenantId = "tenant-1",
+        ClientId = "client-1",
+        ClientSecret = "s3cret",
+        Authority = "https://login.test",
         BaseUrl = baseUrl
     };
 

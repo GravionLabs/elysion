@@ -52,6 +52,8 @@ export class TopBar {
   readonly status = input<SyncStatus>('connecting');
   /** The connection broke after the board was loaded (#735): the bar says "Offline" even while it tries again. */
   readonly offline = input(false);
+  /** The tab is too old to connect again (ADR 0037): nothing is sent before a reload. */
+  readonly outdated = input(false);
   readonly theme = input.required<Theme>();
   /** Whether anything is selected on the canvas (enables 'selection only' in the Export menu). */
   readonly hasSelection = input(false);
@@ -232,6 +234,9 @@ export class TopBar {
   protected readonly statusHint = computed(() => {
     if (this.status() === 'connected') {
       return $localize`:@@topbar.status.connected.hint:Connected to the board server: changes reach everyone at once.`;
+    }
+    if (this.outdated()) {
+      return $localize`:@@topbar.status.outdated.hint:No connection. Elysion was updated: reload the page.`;
     }
     return this.offline() || this.status() === 'disconnected'
       ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are sent when it is back.`

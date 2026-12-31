@@ -34,6 +34,8 @@ import { Minimap } from './Minimap';
 import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
+import { loadPart } from './load-part';
+import { PdfImportBoundary } from './pdf-import/PdfImportBoundary';
 import { SceneStore } from './scene-store';
 import { scrollToCenter } from './minimap-geometry';
 import { ZOOM_STEP, fitOnOpen, zoomAbout } from './zoom';
@@ -239,6 +241,11 @@ export interface CanvasAppProps {
   /** The realtime service began or stopped failing to save the board (#1091); only on a change. */
   onSaveStateChange?: (failing: boolean) => void;
   /**
+   * The realtime service refuses this canvas because it is too old (close code 4410, ADR 0037): it does not connect again,
+   * only a reload of the page helps. Called once, after `onStatusChange` and `onOfflineChange`.
+   */
+  onOutdated?: () => void;
+  /**
    * The user switched the theme inside the canvas (Excalidraw's own toggle). Not called when the host
    * sets `theme` or the system preference changes: the host already knows about those.
    */
@@ -321,6 +328,8 @@ export interface CanvasAppProps {
   onFileError?: (error: Error) => void;
   /** The server's state of the board has arrived (after every connect): what the scene shows is what the board holds. */
   onSynced?: () => void;
+  /** A part of the canvas could not be loaded (#1241): the host says so and offers a reload. */
+  onPartFailed?: () => void;
   /**
    * A viewer: Excalidraw's view mode, no drawing tools in the toolbar, no import and no "clear canvas". The
    * realtime service refuses a viewer's changes anyway; this is what the viewer sees instead of tools that would
@@ -356,7 +365,7 @@ function defaultYjsServerUrl(): string {
 // Excalidraw only offers its own light/dark toggle when it is not given a `theme`; we always pass one
 // (the host or the system decides), so the toggle has to be switched on explicitly.
 /** The PDF dialog and pdf.js with it are loaded when a PDF is chosen or dropped, not with the canvas (#725). */
-const PdfImportDialog = lazy(() => import('./pdf-import/PdfImportDialog'));
+const PdfImportDialog = lazy(() => loadPart(() => import('./pdf-import/PdfImportDialog')));
 
 const UI_OPTIONS = { canvasActions: { toggleTheme: true }, tools: { image: false } };
 const UI_OPTIONS_WITH_IMAGES = { canvasActions: { toggleTheme: true }, tools: { image: true } };
@@ -375,6 +384,7 @@ export function CanvasApp({
   onStatusChange,
   onOfflineChange,
   onSaveStateChange,
+  onOutdated,
   onThemeChange,
   onControls,
   onLibraryChange,
@@ -398,6 +408,7 @@ export function CanvasApp({
   canModerate = false,
   onFileError,
   onSynced: onSyncedProp,
+  onPartFailed,
   readOnly = false,
   imagesEnabled = false,
   maxElements,
@@ -427,6 +438,8 @@ export function CanvasApp({
   offlineCallback.current = onOfflineChange;
   const saveStateCallback = useRef(onSaveStateChange);
   saveStateCallback.current = onSaveStateChange;
+  const outdatedCallback = useRef(onOutdated);
+  outdatedCallback.current = onOutdated;
   const statusCallback = useRef(onStatusChange);
   const themeCallback = useRef(onThemeChange);
   statusCallback.current = onStatusChange;
@@ -823,6 +836,7 @@ export function CanvasApp({
         void offlineWork.stale();
         setEpoch((value) => value + 1);
       },
+      onOutdated: () => outdatedCallback.current?.(),
       onBoardFull: () => noticeCallback.current?.(tRef.current.boardFullServer),
       onRestored: (payload) => {
         const { by, at } = (payload ?? {}) as { by?: unknown; at?: unknown };
@@ -1518,9 +1532,21 @@ export function CanvasApp({
         style={{ position: 'absolute', inset: 0 }}
       >
         {pdfFile && excalidrawApi && (
-          <Suspense fallback={null}>
-            <PdfImportDialog file={pdfFile} api={excalidrawApi} onDone={finishPdf} />
-          </Suspense>
+          <PdfImportBoundary
+            onPartFailed={() => {
+              finishPdf(0);
+              onPartFailed?.();
+            }}
+          >
+            <Suspense fallback={null}>
+              <PdfImportDialog
+                file={pdfFile}
+                api={excalidrawApi}
+                onDone={finishPdf}
+                onPartFailed={() => onPartFailed?.()}
+              />
+            </Suspense>
+          </PdfImportBoundary>
         )}
         <Excalidraw
           theme={activeTheme}

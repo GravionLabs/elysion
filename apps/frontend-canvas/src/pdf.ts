@@ -1,6 +1,7 @@
 // Excalidraw has no PDF export: the board's SVG export is converted with jsPDF and svg2pdf.js (ADR 0013).
 // Both libraries are loaded when a PDF is made, so they are not part of the initial bundle.
 import type { jsPDF as JsPdf } from 'jspdf';
+import { loadPart } from './load-part';
 
 /** jsPDF's `px_scaling` hotfix makes one CSS pixel 0.75 points, the unit of a PDF page. */
 const POINTS_PER_PIXEL = 0.75;
@@ -145,7 +146,10 @@ export async function svgsToPdf(
   cover?: PdfTextPage | null,
 ): Promise<Blob> {
   if (pages.length === 0) throw new Error('A PDF needs at least one page.');
-  const [{ jsPDF }, { svg2pdf }] = await Promise.all([import('jspdf'), import('svg2pdf.js')]);
+  const [{ jsPDF }, { svg2pdf }] = await Promise.all([
+    loadPart(() => import('jspdf')),
+    loadPart(() => import('svg2pdf.js')),
+  ]);
   let document: InstanceType<typeof jsPDF> | null = null;
   if (cover) {
     const a4 = PAGE_FORMATS.a4;

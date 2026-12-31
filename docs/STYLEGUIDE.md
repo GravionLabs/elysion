@@ -44,10 +44,8 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 ## UX rules
 
 - Every action gives feedback within 100 ms; slower work shows progress.
-- A destructive action asks for confirmation or can be undone.
-- Empty states say how to fill the view (the first board, the first template); every data view has an empty, loading and error state.
 - Loading: a loading splash while sign-in starts is planned by #956; `Open: one loading pattern for data views, skeleton or spinner?`
-- Language: English is the source, German the second language. Every visible string is marked for translation and its German text is added in the same change (`apps/frontend/AGENTS.md`, "Localization"). Labels are short verbs for actions (`New board`), plain nouns for places.
+- Language: English is the source, German the second language (`apps/frontend/AGENTS.md`). Labels are short verbs for actions (`New board`), plain nouns for places.
 - Read [styleguide/ux-rules.md](styleguide/ux-rules.md) when you add a flow, a form, a dialog or an error message.
 - Read [styleguide/ux-review-rubric.md](styleguide/ux-review-rubric.md) when reviewing a UI change.
 

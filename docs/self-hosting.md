@@ -374,8 +374,16 @@ you update:** a change that needs a step from you (a setting, a manual migration
 [backup](#back-up-and-restore) first.
 
 Every release is tested as an upgrade, and so is every pull request that changes a migration, a dependency or the stack: the stack of the **last
-release** is filled with rooms, boards with content, a template and a voting, the new images are started against the same volumes, and everything has to be there (`scripts/fill-stack.mjs`, the `upgrade` job of
-`.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
+release** is filled with rooms, boards with content, an image, a saved version, a voting and a template, the new images are started against the same volumes, and
+all of it has to be there with the same content (`scripts/upgrade-rehearsal.sh`, the `upgrade` job of `.github/workflows/container.yml`). A downgrade is not tested: restore the backup you took.
+
+The backup of the last release is restored as part of the test: `bash scripts/upgrade-rehearsal.sh <version>` starts that release from its tag, fills it,
+takes a backup with the release's own scripts, switches to the images built from your checkout, then starts the release again on empty volumes, restores
+the backup and compares the content each time. `node scripts/release-versions.mjs upgrade-from` names the versions to run it for. It needs Docker, free
+ports 80 and 8081 and `pnpm install`. **It deletes the data of the compose project `elysion`** and refuses to start when that project has volumes, unless
+you pass `--force`. It stops the stack at the end; after a failure the containers stay for their logs. The `upgrade` job runs this script for each of these versions.
+For 0.5.0 only, an image that comes back as `application/octet-stream` after the restore is printed as a note and does not fail the run: its backup
+scripts lose the [content type of the images](#back-up-and-restore) (#1254).
 
 From 1.0 on any 1.x updates directly to any later 1.x, and your values file or `.env` keeps working. A downgrade is not supported: restore the backup
 ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). Versions below 1.0 promise neither.
@@ -401,8 +409,12 @@ and the bucket from that run, and starts the services again. A database that has
 `--force`** (it is then dropped and made again, and the bucket made equal to the backup).
 
 The backup is only worth what a restore brings back: `scripts/backup-rehearsal.sh` makes two boards (one with an image), backs up, destroys the databases
-and the bucket's files, restores and checks that the boards and the image are back. The container workflow runs it on every pull request that touches the
+and the bucket's files, restores and checks that the boards and the image (with its content type) are back. The container workflow runs it on every pull request that touches the
 stack; run it by hand only on a stack you can lose data in.
+
+**A restore sets the content types again:** the copy of the bucket in a folder does not keep them, so `restore.sh` finds the type of every image
+(PNG, JPEG, GIF, WebP) from its first bytes and gives the snapshots `application/gzip`. This works for backups made with 0.5.0 too. An installation that
+was restored with the scripts of 0.5.0 gets the right types from a new restore with `--force` by the current scripts.
 
 Two things the service does not do: **the backup sits on the same host** unless you point `BACKUP_PATH` somewhere else and copy it away (a backup on the
 disk of the database it protects is not a backup), and the **development credentials** of the stack are the ones it uses. In Kubernetes the chart does not run

@@ -15,7 +15,17 @@
     },
     "specMode": "warn"
   },
-  "deliver": {
-    "mergeProtected": true
+  "format": {
+    "cs": {
+      "extensions": [".cs"],
+      "format": "dotnet format apps/business-backend/Elysion.BusinessBackend.slnx --include {files}",
+      "check": "dotnet format apps/business-backend/Elysion.BusinessBackend.slnx --verify-no-changes --include {files}"
+    }
+  },
+  "lint": {
+    "cs": {
+      "extensions": [".cs"],
+      "command": "dotnet format analyzers apps/business-backend/Elysion.BusinessBackend.slnx --verify-no-changes --include {files}"
+    }
   }
 }

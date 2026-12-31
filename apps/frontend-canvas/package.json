@@ -9,6 +9,7 @@
     "build:element": "tsc -p tsconfig.json --noEmit && vite build --config vite.element.config.ts",
     "build:element:watch": "vite build --watch --config vite.element.config.ts",
     "test": "vitest run",
+    "stored-document": "UPDATE_STORED_DOCUMENT=1 vitest run src/yjs/stored-documents.spec.ts -t 'code of today'",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings src/"
   },

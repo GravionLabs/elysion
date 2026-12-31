@@ -42,7 +42,7 @@ public sealed partial class FileStoreStartupCheck(IFileStore store, ILogger<File
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {

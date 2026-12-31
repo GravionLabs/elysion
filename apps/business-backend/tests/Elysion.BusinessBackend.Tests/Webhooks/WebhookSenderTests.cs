@@ -121,6 +121,28 @@ public class WebhookSenderTests
     }
 
     [Test]
+    public async Task A_delivery_carries_the_headers_the_schema_names()
+    {
+        var sender = Sender(new WebhookOptions { AllowHttp = true, AllowPrivateNetworks = true },
+            new LoopbackResolver());
+
+        await sender.SendAsync(Message("127.0.0.1"), CancellationToken.None);
+
+        var sent = _receiver.Requests.ShouldHaveSingleItem().Headers.Keys.ToList();
+        var named = WebhookContract.Read()
+            .GetProperty("x-headers")
+            .EnumerateArray()
+            .Select(h => h.GetString()!)
+            .ToList();
+        static bool IsOurs(string name) => name.StartsWith("Elysion-", StringComparison.OrdinalIgnoreCase);
+        sent.Where(IsOurs)
+            .ShouldBe(named.Where(IsOurs),
+                ignoreOrder: true,
+                customMessage: $"The headers differ from x-headers of {WebhookContract.File}.");
+        named.ShouldBeSubsetOf(sent);
+    }
+
+    [Test]
     public async Task A_redirect_is_not_followed_and_counts_as_a_failure()
     {
         _receiver.Status = 302;

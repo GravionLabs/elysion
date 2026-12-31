@@ -1,17 +1,17 @@
 # Components
 
-Read when you add, change or compose a component. Paths are the project's own.
+Read when you add, change or compose a component.
 
 ## Inventory
 
-| Component or class                                          | Use it for                                                  | Where                                                                                                                 |
-| :---------------------------------------------------------- | :---------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `button`, `button primary`, `button small`, `button danger` | actions                                                     | each screen's stylesheet (`board-list.scss`, `deactivated.scss`, `admin/admin-shared.scss`); no shared stylesheet yet |
-| `menu`, `menu-item`, `menu-check`, `menu-item danger`       | action lists and toggles                                    | `apps/frontend/src/app/topbar/*.scss`                                                                                 |
-| `dialog`, `dialog-header`, `dialog-actions`                 | blocking questions and forms                                | `apps/frontend/src/app/**`                                                                                            |
-| `banner-button`                                             | an action inside an inline banner                           | `apps/frontend/src/app/**`                                                                                            |
-| `title-button`, `title-input`                               | a board title that turns into a field to rename it in place | `apps/frontend/src/app/topbar/top-bar.scss`                                                                           |
-| `app-brand`                                                 | the project mark                                            | `apps/frontend/src/app/shared/app-brand.ts`                                                                           |
+| Component or class                                          | Use it for                                                  |
+| :---------------------------------------------------------- | :---------------------------------------------------------- |
+| `button`, `button primary`, `button small`, `button danger` | actions                                                     |
+| `menu`, `menu-item`, `menu-check`, `menu-item danger`       | action lists and toggles                                    |
+| `dialog`, `dialog-header`, `dialog-actions`                 | blocking questions and forms                                |
+| `banner-button`                                             | an action inside an inline banner                           |
+| `title-button`, `title-input`                               | a board title that turns into a field to rename it in place |
+| `app-brand`                                                 | the project mark                                            |
 
 Open: the button and dialog classes are copied into each screen's stylesheet, not shared. Extract a shared Button and Dialog, or is that not wanted yet?
 

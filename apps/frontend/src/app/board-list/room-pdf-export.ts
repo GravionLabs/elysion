@@ -6,6 +6,7 @@ import { ServerClock } from '../board/server-clock';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from '../board/canvas-element-loader';
 import type { CanvasElement } from '../board/canvas-element';
 import { FilesApi } from '../board/files-api';
+import { PartLoading } from '../parts/part-loading';
 import { type ExportSettings, toCanvasOptions } from '../topbar/export-settings';
 
 /** A board of the room, in the order of the room's page. */
@@ -44,6 +45,9 @@ export interface RoomExportTexts {
   empty: string;
 }
 
+/** The canvas could not load a part it needs for the export (#1241). */
+class CanvasPartFailed extends Error {}
+
 /**
  * Makes one PDF of a room (#727): every board is opened one after another in a hidden `<elysion-canvas>` (the element connects,
  * syncs and loads the images like on the board's page), exported as a PDF the way #726 makes it, and put behind a title page with
@@ -56,6 +60,7 @@ export class RoomPdfExporter {
   readonly #files = inject(FilesApi);
   readonly #serverClock = inject(ServerClock);
   readonly #loader = inject(CanvasElementLoader);
+  readonly #parts = inject(PartLoading);
   readonly #src = inject(CANVAS_ELEMENT_SRC);
   readonly #locale = inject(LOCALE_ID);
 
@@ -70,8 +75,8 @@ export class RoomPdfExporter {
     },
   ): Promise<RoomExportResult> {
     const { signal, onProgress, texts, timings = DEFAULT_TIMINGS } = options;
-    await this.#loader.load(this.#src);
-    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+    await this.#parts.loadPart(() => this.#loader.load(this.#src));
+    const { PDFDocument, StandardFonts, rgb } = await this.#parts.loadPart(() => import('pdf-lib'));
     const document = await PDFDocument.create();
     const font = await document.embedFont(StandardFonts.Helvetica);
     const bold = await document.embedFont(StandardFonts.HelveticaBold);
@@ -86,8 +91,10 @@ export class RoomPdfExporter {
         source = await this.#renderBoard(board, settings, timings, signal);
         if (signal.aborted) return { pdf: null, skipped };
         if (source === null) note = texts.empty;
-      } catch {
+      } catch (error) {
         if (signal.aborted) return { pdf: null, skipped };
+        // No board can be made without the part: a PDF of notes that every board is unreadable would be wrong.
+        if (error instanceof CanvasPartFailed) throw error;
         note = texts.unreadable;
         skipped.push(board.name);
       }
@@ -161,6 +168,11 @@ export class RoomPdfExporter {
       }
     };
     canvas.fileStore = this.#files.storeFor(() => board.id);
+    let partFailed = false;
+    canvas.addEventListener('partfailed', () => {
+      partFailed = true;
+      this.#parts.report();
+    });
     host.append(canvas);
     document.body.append(host);
     try {
@@ -172,6 +184,8 @@ export class RoomPdfExporter {
         ...toCanvasOptions(settings, false),
         comments: false,
       });
+    } catch (error) {
+      throw partFailed ? new CanvasPartFailed() : error;
     } finally {
       host.remove();
     }

@@ -12,6 +12,7 @@
     [canRename]="boardName() !== null && !roleUnreadable()"
     [status]="syncStatus()"
     [offline]="outage() !== null"
+    [outdated]="outdated()"
     [theme]="theme()"
     [libraryOpen]="libraryOpen()"
     [hasSelection]="selectionCount() > 0"
@@ -53,10 +54,17 @@
     (presentSummon)="timerCommand((c) => c.summonEveryone?.())"
   />
   <app-offline-bar
-    [since]="outage()?.since ?? null"
+    [since]="outdated() ? null : (outage()?.since ?? null)"
     [pending]="outage()?.pending ?? 0"
     [stored]="outage()?.stored ?? false"
-    [backSent]="backSent()"
+    [backSent]="outdated() ? null : backSent()"
+    (downloadCopy)="downloadCopy()"
+  />
+  <app-outdated-bar
+    [outdated]="outdated()"
+    [pending]="outage()?.pending ?? 0"
+    [stored]="outage()?.stored ?? false"
+    (reload)="reload()"
     (downloadCopy)="downloadCopy()"
   />
   <app-save-state-bar [state]="saveState()" />
@@ -205,11 +213,13 @@
       [attr.member-id]="memberId()"
       (ready)="onCanvasReady()"
       (error)="onCanvasError()"
+      (partfailed)="onPartFailed()"
       (notice)="onCanvasNotice($event)"
       (fileerror)="onFileError($event)"
       (status)="onSyncStatus($event)"
       (offline)="onOffline($event)"
       (savestate)="onSaveState($event)"
+      (outdated)="onOutdated()"
       (themechange)="onCanvasThemeChange($event)"
       (librarychange)="onLibraryChange($event)"
       (selectioncount)="onSelectionCount($event)"
@@ -226,5 +236,7 @@
     @if (shareOpen() && canShare()) {
       <app-share-dialog [boardId]="boardId()" [roomId]="roomId()" (closed)="closeShare()" />
     }
+  } @error {
+    <ng-container appPartFailed />
   }
 }

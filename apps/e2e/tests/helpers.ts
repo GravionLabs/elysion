@@ -89,6 +89,16 @@ export async function glide(
   }
 }
 
+/** Draws a rectangle of 60 by 40 px with the toolbar's tool, its corner at this point of the canvas. */
+export async function drawRectangle(page: Page, x: number, y: number): Promise<void> {
+  const box = (await page.locator('elysion-canvas').boundingBox())!;
+  await page.getByTestId('elysion-tool-rectangle').click();
+  await page.mouse.move(box.x + x, box.y + y);
+  await page.mouse.down();
+  await glide(page, { x: box.x + x, y: box.y + y }, { x: box.x + x + 60, y: box.y + y + 40 }, 5);
+  await page.mouse.up();
+}
+
 /** The links of the rooms called `name` in the side bar (the link's name ends with the number of boards). */
 export const roomLinks = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Rooms' }).getByRole('link', {

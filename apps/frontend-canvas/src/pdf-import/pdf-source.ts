@@ -1,4 +1,5 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { loadPart } from '../load-part';
 import { MAX_PDF_BYTES, renderSize } from './pdf-pages';
 
 /** Why a PDF could not be opened; the canvas turns each into a message. */
@@ -36,7 +37,7 @@ function resource(path: string): string {
  */
 export async function openPdf(file: Blob): Promise<OpenedPdf> {
   if (file.size > MAX_PDF_BYTES) throw new PdfError('too-large');
-  const pdfjs = await import('pdfjs-dist');
+  const pdfjs = await loadPart(() => import('pdfjs-dist'));
   // The worker is a file next to the bundle, not an `?url` import: in a library build Vite writes an asset into the code as a
   // `data:` URL, which the Content-Security-Policy refuses for a script.
   pdfjs.GlobalWorkerOptions.workerSrc = resource('pdf.worker.js');

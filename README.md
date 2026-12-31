@@ -92,8 +92,8 @@ Other commands (each runs across the whole workspace):
 ```sh
 pnpm build           # build every app, including the .NET solution
 pnpm test            # unit tests: Vitest, NUnit, and the repo scripts' node tests
-pnpm lint            # oxlint (type-aware), ESLint for the Angular templates, and the JetBrains formatter check (`jb cleanupcode`) for the backend's C#
-pnpm format:dotnet  # formats the backend's C# with the JetBrains tools (oxfmt does the rest: `pnpm format`)
+pnpm lint            # oxlint (type-aware), ESLint for the Angular templates, and the `dotnet format` check for the backend's C#
+pnpm format:dotnet  # formats the backend's C# with `dotnet format` (oxfmt does the rest: `pnpm format`)
 pnpm format:check    # oxfmt (pnpm format fixes)
 pnpm check:changed   # format check, then lint, tests and build of what your change reaches
 ```
@@ -137,7 +137,6 @@ apps/
   frontend/          the Angular shell: routing, auth, panels around the canvas
   frontend-canvas/   the React/Excalidraw canvas, built as a custom element (<elysion-canvas>)
                      and embedded into the frontend — see docs/specs/frontend.md
-  gateway/           Traefik-routed edge; the config lives in infra/traefik/
   bff/               NestJS Backend-for-Frontend: the API the frontend talks to
   realtime/          NestJS WebSocket gateway: Yjs document sync and presence
   business-backend/  .NET 10 Web API: domain logic, persistence, exports
@@ -159,25 +158,22 @@ The repository is a pnpm workspace (`apps/*`, `packages/*`); the root scripts ru
 
 ## Agent skills
 
-The agent skills (.NET, Angular, TypeScript plus the `core` preset) come from [GravionLabs/skills](https://github.com/GravionLabs/skills) and are committed: `skills-lock.json`, `.agents/skills/` and `.claude/skills/`, so a fresh clone has them. Update with `npx skills check` and `npx skills update`; change the set with `/skills-install`.
+The agent skills come from [GravionLabs/skills](https://github.com/GravionLabs/skills) and are installed on each machine; this repository commits none of them (`.agents/skills/` and `.claude/skills/` are git-ignored). What they read about this repository is in `.agents/config.json`.
 
 ## Pre-commit hook
 
-`pnpm install` installs a git pre-commit hook (`simple-git-hooks`, configured in the root `package.json`) that runs [lint-staged](lint-staged.config.mjs) on the staged files only: oxfmt rewrites them, oxlint with the project's own `.oxlintrc.json` checks staged TypeScript files and ESLint the staged Angular templates, and any finding blocks the commit. It takes a second or two. C# files are not checked in the hook, because the JetBrains formatter needs about 40 seconds for the solution; `pnpm lint` and CI cover them.
+`pnpm install` installs a git pre-commit hook (`simple-git-hooks`, configured in the root `package.json`) that runs [lint-staged](lint-staged.config.mjs) on the staged files only: oxfmt rewrites them, oxlint with the project's own `.oxlintrc.json` checks staged TypeScript files and ESLint the staged Angular templates, and any finding blocks the commit. It takes a second or two. C# files are not checked in the hook, because `dotnet format` loads the whole solution; `pnpm lint` and CI cover them.
 
 In an emergency, skip the hook with `git commit --no-verify`; CI runs the same checks, so the problem will show up there.
 
 ## Project tracking
 
-Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). How issues are written here is in [docs/agents-md-refs/issues.md](docs/agents-md-refs/issues.md); what the pull request checks enforce is in [AGENTS.md → Issue conventions](AGENTS.md#issue-conventions).
+Work is tracked on the [project board](https://github.com/users/GravionLabs/projects/17) as Epic → Feature → PBI → Task (Bug → Task), with [GitHub's native sub-issues](https://github.com/GravionLabs/elysion/issues) for parent/child links — see the issue templates in [.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE). What has been built and what comes next is in [docs/roadmap.md](docs/roadmap.md). Issues are written in US English and have one `area:*` label besides their level; the checks of a pull request are in [.github/workflows/pr-checks.yml](.github/workflows/pr-checks.yml).
 
 ## Contributing
 
-- pnpm only. Never npm or yarn.
-- TypeScript 6 on every app, including the Angular frontend — see [the ADR](docs/adr/0002-typescript-version-split.md) before attempting TS 7.
-- Architectural changes get an ADR in `docs/adr/`.
 - Branches are named `feature/<issue>-<slug>`, and commits and PRs reference the issue.
-- Verify changes actually run (build, start, hit the endpoint), not just that they compile — each app's `AGENTS.md` names its specific check.
+- The rules for a change (checks, ADRs, verifying that it runs) are in [AGENTS.md](AGENTS.md) and in each app's `AGENTS.md`.
 
 ## License
 

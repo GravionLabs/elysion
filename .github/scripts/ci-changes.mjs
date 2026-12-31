@@ -59,9 +59,12 @@ const STACK_FILES = [
   'apps/business-backend/src/**/Migrations/**',
   'docker-compose*.yml',
   '.env.example',
-  'scripts/{restore,backup-rehearsal,demo-smoke}.sh',
-  'scripts/{dev-stack-config,fill-stack}.mjs',
+  'scripts/{restore,backup-rehearsal,demo-smoke,side-by-side,upgrade-rehearsal}.sh',
+  'scripts/{board-content,dev-stack-config,fill-stack,release-versions,side-by-side,stack-client}.mjs',
   '.github/workflows/container.yml',
+  // The browser test of the job `side-by-side`, which no run of the other browser tests includes.
+  'apps/e2e/playwright.update.config.ts',
+  'apps/e2e/update/**',
 ];
 const STACK_FOLDERS = ['infra/backup/', 'infra/traefik/', 'infra/keycloak/'];
 // Only the job `kind` reads these.

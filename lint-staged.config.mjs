@@ -1,5 +1,5 @@
 // Pre-commit: runs only on staged files, so it takes seconds. C# files are not checked here
-// (the JetBrains formatter needs about 40 seconds for the solution); `pnpm lint` and CI cover them.
+// (`dotnet format` loads the whole solution); `pnpm lint` and CI cover them.
 // Each TypeScript project lints with its own `.oxlintrc.json`, which extends the root one (#918).
 const OXLINT_PROJECTS = [
   'apps/bff',

@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { ComponentFixture } from '@angular/core/testing';
@@ -15,6 +15,7 @@ import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-setti
 import { ThumbnailUploader } from './thumbnail-uploader';
 import { Board } from './board';
 import { CanvasElementLoader } from './canvas-element-loader';
+import { PartLoading } from '../parts/part-loading';
 
 describe('Board', () => {
   let component: Board;
@@ -50,6 +51,37 @@ describe('Board', () => {
   it('loads the canvas element script once', () => {
     expect(loader.load).toHaveBeenCalledOnce();
     expect(loader.load).toHaveBeenCalledWith(expect.stringContaining('elysion-canvas'));
+  });
+
+  describe('a part that cannot be loaded (#1241)', () => {
+    const failed = () => TestBed.inject(PartLoading).failed();
+
+    it('is reported for the canvas script, instead of an empty board without a word', async () => {
+      loader.load.mockRejectedValue(new Error('gone'));
+      const other = TestBed.createComponent(Board);
+      await other.whenStable();
+
+      expect(failed()).toBe(true);
+      expect(other.componentInstance.status()).toBe('error');
+    });
+
+    it("is reported when the canvas says `partfailed`, and not for the canvas's other errors", () => {
+      const el: HTMLElement = fixture.nativeElement.querySelector('elysion-canvas');
+
+      el.dispatchEvent(new CustomEvent('error', { detail: { message: 'no connection' } }));
+      expect(failed()).toBe(false);
+
+      el.dispatchEvent(new CustomEvent('partfailed', { detail: {} }));
+      expect(failed()).toBe(true);
+    });
+
+    it('is reported when the Share dialog cannot be loaded', async () => {
+      expect(failed()).toBe(false);
+
+      await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Error);
+
+      expect(failed()).toBe(true);
+    });
   });
 
   it('renders an elysion-canvas element with the board id attribute', () => {
@@ -215,6 +247,91 @@ describe('Board', () => {
 
       expect(exportBoard).toHaveBeenCalledWith('excalidraw', expect.anything());
       click.mockRestore();
+    });
+  });
+
+  describe('a tab that is too old (ADR 0037)', () => {
+    const emit = (name: string, detail: object = {}) =>
+      (fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement).dispatchEvent(
+        new CustomEvent(name, { detail }),
+      );
+    const bar = (name: string) => fixture.nativeElement.querySelector(name) as HTMLElement;
+    const text = (name: string) => bar(name).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    const button = (label: string) =>
+      [...bar('app-outdated-bar').querySelectorAll('button')].find((b) =>
+        b.textContent?.includes(label),
+      )!;
+
+    it('asks for a reload at once, in place of the offline bar and its promise', async () => {
+      emit('status', { status: 'disconnected' });
+      emit('offline', { offline: true, since: Date.now(), pending: 1, stored: true, sent: 0 });
+      emit('outdated');
+      await fixture.whenStable();
+      expect(text('app-outdated-bar')).toContain('saved on this device and sent after the reload');
+
+      emit('offline', {
+        offline: true,
+        since: Date.now() - 20_000,
+        pending: 2,
+        stored: true,
+        sent: 0,
+      });
+      await fixture.whenStable();
+      expect(text('app-offline-bar')).toBe('');
+      const chip = bar('.status');
+      expect(chip.textContent).toContain('Offline');
+      expect(chip.title).toContain('reload the page');
+    });
+
+    it('offers a copy of the board when the changes are not stored', async () => {
+      const exportBoard = vi.fn().mockResolvedValue(new Blob(['x']));
+      Object.assign(bar('elysion-canvas'), { exportBoard });
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => undefined);
+      emit('offline', { offline: true, since: Date.now(), pending: 1, stored: false, sent: 0 });
+      emit('outdated');
+      await fixture.whenStable();
+
+      button('Download a copy').click();
+      await fixture.whenStable();
+
+      expect(exportBoard).toHaveBeenCalledWith('excalidraw', expect.anything());
+      click.mockRestore();
+    });
+
+    it('does not carry the bar over to another board', async () => {
+      emit('outdated');
+      fixture.componentRef.setInput('boardId', 'another-board');
+      await fixture.whenStable();
+
+      expect(text('app-outdated-bar')).toBe('');
+    });
+
+    it('loads the page again with Reload', async () => {
+      const reload = vi.fn();
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [Board],
+        providers: [
+          { provide: CanvasElementLoader, useValue: loader },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideFakeSession(),
+        ],
+      }).overrideComponent(Board, {
+        // Only for the page itself: jsdom's own `location` cannot be replaced.
+        add: { providers: [{ provide: DOCUMENT, useValue: { location: { reload } } }] },
+      });
+      fixture = TestBed.createComponent(Board);
+      await fixture.whenStable();
+      emit('outdated');
+      await fixture.whenStable();
+
+      button('Reload').click();
+
+      expect(reload).toHaveBeenCalledOnce();
     });
   });
 
@@ -1149,12 +1266,16 @@ describe('Board', () => {
           clockOffsetMs?: number;
         };
       expect(element().clockOffsetMs).toBe(0);
+      // A clock that stands still: a millisecond between the answer and its receipt would otherwise show as 05:01.
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+      onTestFinished(() => clock.mockRestore());
 
       const token = element().tokenProvider();
       http.expectOne('/api/realtime/token').flush({
         token: 't',
         expiresAt: 'x',
-        serverTime: Date.now() + 30_000,
+        serverTime: now + 30_000,
       });
       await token;
       element().dispatchEvent(
@@ -1162,7 +1283,7 @@ describe('Board', () => {
           detail: {
             state: {
               durationMs: 5 * 60_000,
-              startedAt: Date.now() + 30_000,
+              startedAt: now + 30_000,
               pausedAt: null,
               remainingAtPauseMs: null,
               startedBy: { id: 'u', name: 'Ada' },
@@ -1172,11 +1293,11 @@ describe('Board', () => {
       );
       fixture.detectChanges();
 
-      expect(Math.abs((element().clockOffsetMs ?? 0) - 30_000)).toBeLessThan(1000);
+      expect(element().clockOffsetMs).toBe(30_000);
       // Uncorrected it would show 05:30.
       expect(
         fixture.nativeElement.querySelector('[role="timer"] .clock')?.textContent?.trim(),
-      ).toMatch(/^(05:00|04:59)$/);
+      ).toBe('05:00');
     });
 
     type TimerCanvas = HTMLElement & {
