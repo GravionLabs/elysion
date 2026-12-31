@@ -21,7 +21,6 @@ pnpm --filter @elysion/frontend-canvas test               # vitest
 
 ## Conventions
 
-- Package name is `@elysion/frontend-canvas` — the workspace filter and any future Docker/build wiring depend on this.
 - `CanvasApp` is the shared React root; `main.tsx` mounts it directly for dev, `element.tsx` mounts it inside a custom element for embedding. Keep canvas logic in `CanvasApp` (or components it owns), not duplicated across the two entry points.
 - The custom element bundle bundles its own React/ReactDOM runtime so the Angular host doesn't need to provide one.
 - `yjs/` wires the scene to `apps/realtime`'s sync gateway — see `docs/specs/frontend.md`'s "Yjs client integration" section before touching it; the two bugs fixed there (initial-sync-to-late-joiner, in-place-mutation aliasing) are exactly the kind that pass unit tests against fresh/empty rooms but break in a real two-tab session, so verify any change against a real running `apps/realtime` and two browser tabs, not just `vitest`.
@@ -44,7 +43,7 @@ The attribute `locale` (`en` default, `de`; unknown is `en`) reaches `CanvasApp`
 
 ## Flaky tests
 
-A test that passes alone and fails in `pnpm test` is a timing problem under load, not a retry: `test-setup.ts` sets Testing Library's `asyncUtilTimeout` to 5 s (its 1 s default is too short while every app's suite runs at once) and `vite.config.ts` the test timeout to 30 s (the first test of a file that mounts Excalidraw is slow). To check a test after a change, run it in a loop with the CPU busy, e.g. eight `while :; do :; done` loops in the background and `pnpm exec vitest run src/QuickConnect.spec.tsx` fifty times; `QuickConnect.spec.tsx` passed 50 of 50 that way (#719).
+A test that passes alone and fails in `pnpm test` is a timing problem under load: do not retry it. To check it after a change, run it in a loop with the CPU busy.
 
 ## Read before
 

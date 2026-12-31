@@ -1,6 +1,6 @@
 # apps/bff — Agent Instructions
 
-NestJS Backend-for-Frontend. UI-facing aggregation over the business backend, Redis caching for heavy queries, token exchange for the realtime WebSocket handshake. TypeScript **6**, not 7 — see below.
+NestJS Backend-for-Frontend. UI-facing aggregation over the business backend, Redis caching for heavy queries, token exchange for the realtime WebSocket handshake. TypeScript **6**, not 7 ([workspace.md](../../docs/agents-md-refs/workspace.md)).
 
 See `docs/specs/bff.md` and `docs/adr/0001-gateway-and-bff.md`.
 
@@ -13,15 +13,9 @@ pnpm --filter @elysion/bff test         # vitest (unit)
 pnpm --filter @elysion/bff test:e2e     # vitest (e2e, against a fake business backend)
 ```
 
-## TypeScript version — do not bump to 7
-
-`nest build` fails outright on TypeScript 7.0.x: it needs the programmatic compiler API, which TS 7.0 doesn't expose (only ships the `tsc` binary; the API is slated to return in 7.1). This was tested directly, not assumed — see `docs/adr/0002-typescript-version-split.md`. Only revisit this once that ADR is updated to say TS 7.1+ has been verified against `@nestjs/cli`.
-
 ## Conventions
 
-- Package name `@elysion/bff` (not `bff`) — the workspace filter and Dockerfile depend on it.
-- `"files": ["dist"]` in `package.json` matters — the Dockerfile uses `pnpm deploy --prod`, which packs by `files`/gitignore rules like `npm pack`; without it, `dist/` (gitignored) is silently excluded from the deployed output.
-- New guards/interceptors/modules go through Nest's standard DI patterns — nothing repo-specific here yet beyond the health endpoint pattern (`src/health.controller.ts`).
+- `"files": ["dist"]` in `package.json` (also of `apps/realtime`) matters — the Dockerfile uses `pnpm deploy --prod`, which packs by `files`/gitignore rules like `npm pack`; without it, `dist/` (gitignored) is silently excluded from the deployed output.
 
 ## Board endpoints
 
@@ -42,10 +36,6 @@ pnpm --filter @elysion/bff test:e2e     # vitest (e2e, against a fake business b
 ## Configuration
 
 `src/config/`: `validateEnv` (the schema, with defaults) and `AppConfigService` (typed accessor). Read configuration only through `AppConfigService`, never from `process.env`; a new variable goes into `AppConfig`, `validateEnv`, its spec, `.env.example`, the table in `docs/specs/bff.md` and (if the container needs it) the compose file. For local runs `pnpm setup:env` (also run by `pnpm dev:infra`) creates `apps/bff/.env` (git-ignored) from `.env.example` with a random `WS_TOKEN_SECRET`: `WS_TOKEN_SECRET` has no default, so without it the BFF refuses to start and says so. Do not use `ConfigService.get('PORT')` for these values: it prefers the raw string in `process.env` over the validated one. The tests get their `WS_TOKEN_SECRET` from `vitest.config*.ts`.
-
-## Docker
-
-Build from the repo root: `docker build -f apps/bff/Dockerfile -t elysion-bff .`. The build stage runs `pnpm install --filter @elysion/bff...`, `nest build`, then `pnpm deploy --prod /out` to produce a clean `node_modules` (don't try to copy `node_modules` across stages manually — pnpm's symlinks break when the directory structure changes between stages).
 
 ## Verifying changes
 

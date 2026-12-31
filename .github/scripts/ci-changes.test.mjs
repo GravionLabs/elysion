@@ -22,7 +22,6 @@ const PULL_REQUESTS = {
     'docs/agents-md-refs/canvas-pdf-import.md',
     'docs/agents-md-refs/e2e-browsers.md',
     'docs/agents-md-refs/e2e-stack-requirements.md',
-    'docs/agents-md-refs/e2e-suites.md',
   ],
   1045: [
     '.github/renovate.json5',
