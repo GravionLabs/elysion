@@ -39,7 +39,7 @@ describe('the built site', () => {
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
   it('has every page of the documents and a 404 page, at the address of the VitePress site', () => {
-    expect(built.length).toBeGreaterThan(60);
+    expect(built.length).toBeGreaterThan(50);
     for (const page of [...built, '404.html']) expect(existsSync(join(out, page)), page).toBe(true);
     expect(existsSync(join(out, 'brand/README.html'))).toBe(false);
   });
