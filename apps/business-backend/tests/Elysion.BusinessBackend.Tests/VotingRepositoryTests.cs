@@ -49,7 +49,10 @@ public class VotingRepositoryTests
             db.VotingSessions.Add(session);
             db.Votes.Add(new Vote
             {
-                Id = Guid.CreateVersion7(), VotingSessionId = session.Id, UserId = _ada.Id, ElementId = "e1",
+                Id = Guid.CreateVersion7(),
+                VotingSessionId = session.Id,
+                UserId = _ada.Id,
+                ElementId = "e1",
                 CreatedAt = Now,
             });
             await db.SaveChangesAsync();
@@ -100,7 +103,10 @@ public class VotingRepositoryTests
 
     private Vote NewVote(VotingSession session, string elementId) => new()
     {
-        Id = Guid.CreateVersion7(), VotingSessionId = session.Id, UserId = _ada.Id, ElementId = elementId,
+        Id = Guid.CreateVersion7(),
+        VotingSessionId = session.Id,
+        UserId = _ada.Id,
+        ElementId = elementId,
         CreatedAt = Now,
     };
 

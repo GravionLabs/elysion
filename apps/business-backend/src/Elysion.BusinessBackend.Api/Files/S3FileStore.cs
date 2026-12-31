@@ -134,7 +134,8 @@ public sealed partial class S3FileStore : IFileStore, IDisposable
             await _s3.DeleteObjectsAsync(
                 new DeleteObjectsRequest
                 {
-                    BucketName = _bucket, Objects = batch.Select(key => new KeyVersion { Key = key }).ToList(),
+                    BucketName = _bucket,
+                    Objects = batch.Select(key => new KeyVersion { Key = key }).ToList(),
                 },
                 cancellationToken);
         }

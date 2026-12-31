@@ -146,7 +146,10 @@ public static class InvitationEndpoints
             boardId ?? roomId,
             new
             {
-                invitationId = invitation.Id, role = asked.Role.ToString(), invitation.ExpiresAt, invitation.MaxUses
+                invitationId = invitation.Id,
+                role = asked.Role.ToString(),
+                invitation.ExpiresAt,
+                invitation.MaxUses
             });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         var path = boardId is not null ? $"/boards/{boardId}/invitations" : $"/rooms/{roomId}/invitations";

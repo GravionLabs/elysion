@@ -4,6 +4,7 @@
 - Date: 2026-10-04
 - Issues: #144, #150, #107
 - Pull requests: #145, #153
+- Amended: 2026-12-31 by #1265: C# is formatted with `dotnet format`, see [Amendment](#amendment-2026-12-31-the-formatter-of-the-c)
 - Builds on: [ADR 0002](0002-typescript-version-split.md)
 - Superseded in part by: [ADR 0036](0036-dual-license-mit-or-apache-2-0.md) (item 7: the license is MIT OR Apache-2.0)
 
@@ -42,3 +43,13 @@ to build, test or lint everything. GravionLabs/ariadne already solved this with 
   chosen per app.
 - Ports for local runs are fixed in `launch.json` (frontend 4200, BFF 3000, realtime 3001, business
   backend 5174), and changing them means changing the configurations and the README table together.
+
+## Amendment (2026-12-31): the formatter of the C#
+
+The owner decided on 2026-12-31 that every project formats C# with `dotnet format` (#1265). This replaces the JetBrains
+command-line tools (`jb cleanupcode`, #482, #483): the development skills format with `dotnet format` by default, so a
+session and CI formatted differently, and the tools took almost 1 GB in the cache of CI.
+
+- `pnpm format:dotnet` and `pnpm lint:dotnet` run `dotnet format` on the solution of the business backend, without the
+  migrations. The style is in `apps/business-backend/.editorconfig`.
+- Consequence: the layout rules that only the JetBrains tools knew (`resharper_*`, such as wrapping a long line) are gone.

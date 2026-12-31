@@ -184,12 +184,12 @@ public class BoardRoomAccessTests
             CancellationToken.None);
 
         roles.ShouldBe(new Dictionary<string, BoardRole>
-            {
-                ["bea"] = BoardRole.Owner,
-                ["room-owner"] = BoardRole.Owner,
-                ["both"] = BoardRole.Editor,
-                ["via-groups"] = BoardRole.Editor
-            },
+        {
+            ["bea"] = BoardRole.Owner,
+            ["room-owner"] = BoardRole.Owner,
+            ["both"] = BoardRole.Editor,
+            ["via-groups"] = BoardRole.Editor
+        },
             ignoreOrder: true);
     }
 

@@ -6,14 +6,14 @@ using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
-using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Files;
+using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Quotas;
 using Elysion.BusinessBackend.Api.Snapshots;
 using Elysion.BusinessBackend.Api.Webhooks;
 
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 
 namespace Elysion.BusinessBackend.Api.Endpoints;
@@ -185,7 +185,10 @@ public static class BoardSnapshotEndpoints
         boards.Add(copy);
         documents.Add(new BoardDocument
         {
-            BoardId = copy.Id.ToString(), State = state, Version = 1, UpdatedAt = now,
+            BoardId = copy.Id.ToString(),
+            State = state,
+            Version = 1,
+            UpdatedAt = now,
         });
         await webhooks.RaiseAsync(WebhookEventTypes.BoardCreated,
             copy.Id,

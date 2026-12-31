@@ -220,7 +220,8 @@ public static class WebhookEndpoints
                 boardId,
                 new
                 {
-                    webhookId = endpoint.Id, previousHost = WebhookUrl.HostOf(endpoint.Url),
+                    webhookId = endpoint.Id,
+                    previousHost = WebhookUrl.HostOf(endpoint.Url),
                     host = WebhookUrl.HostOf(url)
                 });
             endpoint.Url = url;

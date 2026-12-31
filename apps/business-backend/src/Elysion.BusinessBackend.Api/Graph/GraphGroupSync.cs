@@ -40,7 +40,10 @@ public sealed class GraphGroupSync(
                         group.Id,
                         new
                         {
-                            renamed = r.Renamed, added = r.Added, removed = r.Removed, pendingAdded = r.PendingAdded,
+                            renamed = r.Renamed,
+                            added = r.Added,
+                            removed = r.Removed,
+                            pendingAdded = r.PendingAdded,
                             pendingRemoved = r.PendingRemoved
                         }),
                     cancellationToken);
