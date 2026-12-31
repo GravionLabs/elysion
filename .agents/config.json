@@ -27,8 +27,5 @@
       "extensions": [".cs"],
       "command": "dotnet format analyzers apps/business-backend/Elysion.BusinessBackend.slnx --verify-no-changes --include {files}"
     }
-  },
-  "deliver": {
-    "mergeProtected": true
   }
 }

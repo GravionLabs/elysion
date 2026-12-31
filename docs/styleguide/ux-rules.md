@@ -9,7 +9,7 @@ Read when you add a flow, a form, a dialog or an error message.
 
 ## Forms
 
-- Validate on blur and on submit; the error names the field and the fix.
+- Validate on blur and on submit.
 - Submit stays enabled; an invalid submit moves focus to the first error.
 
 ### Field anatomy
@@ -43,8 +43,3 @@ Read when you add a flow, a form, a dialog or an error message.
 - Empty: say what the view is for and offer the one action that fills it (`button create-first`).
 - Loading: the splash of #956 for sign-in; data views `Open: pattern`.
 - Error: say what happened and what to do next; a failed part of a view does not blank the rest.
-
-## Messages
-
-- Error text says what happened and what to do next, in plain words, without codes alone.
-- Empty states say how to fill the view.

@@ -21,6 +21,6 @@ Read when you add a color role, a theme, or a status color. Roles only: values l
 - A view has at most one primary action.
 - Every role is defined for light and dark (`:root` and `:root[data-theme='dark']` in the token file); a missing pair is a bug.
 - Status colors (success, warning, danger) always come with an icon or label.
-- Contrast: text 4.5:1, large text and icons 3:1, checked for each theme. The light `--c-primary` and `--c-text-subtle` were darkened for this (#739).
+- Contrast: text 4.5:1, large text and icons 3:1, checked for each theme.
 - A new role is added only when no existing role fits; name it by purpose, not by hue.
 - Canvas accents are content, not chrome: do not use them for shell controls.

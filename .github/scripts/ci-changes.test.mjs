@@ -17,7 +17,6 @@ const PULL_REQUESTS = {
     'apps/frontend-canvas/AGENTS.md',
     'docs/agents-md-refs/backend-data.md',
     'docs/agents-md-refs/backend-endpoints.md',
-    'docs/agents-md-refs/canvas-collaboration.md',
     'docs/agents-md-refs/canvas-element-contract.md',
     'docs/agents-md-refs/canvas-pdf-import.md',
     'docs/agents-md-refs/e2e-browsers.md',

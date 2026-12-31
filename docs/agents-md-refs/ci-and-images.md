@@ -2,12 +2,8 @@
 
 ## Which jobs run
 
-`.github/scripts/ci-changes.mjs` decides from the files of a pull request which jobs of `ci.yml` and `container.yml` run; the heads of the three files say what and why.
-
-- A new file under the docs and config set that a build or a test reads belongs in `CODE_IN_DOCS`, a file outside the backend that a .NET test reads in the rule of `dotnet`, and a file besides the source that goes into an image or that a job of `container.yml` reads in the lists of that workflow. Otherwise the change is merged untested.
+- A new file under the docs and config set of `.github/scripts/ci-changes.mjs` that a build or a test reads belongs in `CODE_IN_DOCS`, a file outside the backend that a .NET test reads in the rule of `dotnet`, and a file besides the source that goes into an image or that a job of `container.yml` reads in the lists of that workflow. Otherwise the change is merged untested.
 - The source of an app or a package builds no image and starts no stack (#1167). For a change of source that could break the stack or a browser test, start the whole run on the branch: `gh workflow run container.yml --ref <branch>`.
-- The job of `ci.yml` that calls `container.yml` grants every permission a job of `container.yml` asks for, skipped ones too, or `ci.yml` does not start.
-- The jobs `upgrade` and `side-by-side` run `scripts/upgrade-rehearsal.sh` and `scripts/side-by-side.sh`. Both delete the data of the compose project `elysion` when you run them locally ("Update" in [self-hosting.md](../self-hosting.md), "Two releases side by side" in [dev-stack.md](dev-stack.md)).
 
 ## Reproducing a CI job
 
@@ -33,11 +29,11 @@ A removal on purpose, possible only before 1.0.0, gets one entry per name in `sc
 
 ## Docker images
 
-- Build from the repo root (`docker build -f apps/<app>/Dockerfile .`): the Dockerfiles copy `pnpm-workspace.yaml` and the lockfile from there.
-- Every base image is `tag@sha256:<digest>`, never a floating tag alone, with the digest of the multi-platform index (`docker buildx imagetools inspect <image>:<tag>`), not of one platform.
+- Build the Node images from the repo root (`docker build -f apps/<app>/Dockerfile .`): the Dockerfiles copy `pnpm-workspace.yaml` and the lockfile from there. The context of the business backend is `apps/business-backend`.
+- The digest of a base image is that of the multi-platform index (`docker buildx imagetools inspect <image>:<tag>`), not of one platform.
 - The Node apps use `pnpm deploy --prod` in a multi-stage build, never a manual copy of `node_modules` (symlinks break across stages). Do the same for a new Node service.
 - Node 26 no longer bundles corepack: the build stage installs it with `npm install --global corepack@<version>` (the one use of npm); install it once the same way locally.
-- After changing `infra/docker`, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack.
+- After changing a compose file, a Dockerfile or the Keycloak realm, run `pnpm demo:check` (`scripts/demo-smoke.sh`) and then `pnpm test:browser` on the same running stack.
 
 ## Actions
 
