@@ -92,8 +92,8 @@ Other commands (each runs across the whole workspace):
 ```sh
 pnpm build           # build every app, including the .NET solution
 pnpm test            # unit tests: Vitest, NUnit, and the repo scripts' node tests
-pnpm lint            # oxlint (type-aware), ESLint for the Angular templates, and the JetBrains formatter check (`jb cleanupcode`) for the backend's C#
-pnpm format:dotnet  # formats the backend's C# with the JetBrains tools (oxfmt does the rest: `pnpm format`)
+pnpm lint            # oxlint (type-aware), ESLint for the Angular templates, and the `dotnet format` check for the backend's C#
+pnpm format:dotnet  # formats the backend's C# with `dotnet format` (oxfmt does the rest: `pnpm format`)
 pnpm format:check    # oxfmt (pnpm format fixes)
 pnpm check:changed   # format check, then lint, tests and build of what your change reaches
 ```
