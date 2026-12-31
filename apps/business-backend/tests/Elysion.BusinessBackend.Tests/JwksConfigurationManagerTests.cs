@@ -42,7 +42,7 @@ public class JwksConfigurationManagerTests
                 };
             });
             return Task.FromResult(new HttpResponseMessage(Status)
-                { Content = new StringContent(JsonSerializer.Serialize(new { keys })) });
+            { Content = new StringContent(JsonSerializer.Serialize(new { keys })) });
         }
     }
 

@@ -261,7 +261,11 @@ public class WebhookEventTests : WebhookTestBase
 
         (await ReportCommentsAsync(new
         {
-            type, threadId = "t-1", commentId = "m-1", authorId = "alice", at = "2026-01-02T03:04:05Z",
+            type,
+            threadId = "t-1",
+            commentId = "m-1",
+            authorId = "alice",
+            at = "2026-01-02T03:04:05Z",
         })).ShouldBe(HttpStatusCode.NoContent);
 
         var delivery = (await Deliveries()).ShouldHaveSingleItem();
@@ -288,11 +292,19 @@ public class WebhookEventTests : WebhookTestBase
         (await ReportCommentsAsync(
             new
             {
-                type = "comment.created", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+                type = "comment.created",
+                threadId = "t",
+                commentId = "m",
+                authorId = "a",
+                at = "2026-01-02T03:04:05Z"
             },
             new
             {
-                type = "comment.deleted", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+                type = "comment.deleted",
+                threadId = "t",
+                commentId = "m",
+                authorId = "a",
+                at = "2026-01-02T03:04:05Z"
             }
         )).ShouldBe(HttpStatusCode.NoContent);
 
@@ -311,7 +323,11 @@ public class WebhookEventTests : WebhookTestBase
         (await ReportCommentsAsync(
             new
             {
-                type = "comment.created", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z"
+                type = "comment.created",
+                threadId = "t",
+                commentId = "m",
+                authorId = "a",
+                at = "2026-01-02T03:04:05Z"
             },
             new { type = "board.deleted", threadId = "t", commentId = "m", authorId = "a", at = "2026-01-02T03:04:05Z" }
         )).ShouldBe(HttpStatusCode.BadRequest);

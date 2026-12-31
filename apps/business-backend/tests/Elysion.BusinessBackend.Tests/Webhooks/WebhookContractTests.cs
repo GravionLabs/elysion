@@ -122,7 +122,11 @@ public class WebhookContractTests : WebhookTestBase
         var events = WebhookEventTypes.All.Where(t => t.StartsWith("comment.", StringComparison.Ordinal))
             .Select(type => new
             {
-                type, threadId = "t-1", commentId = "m-1", authorId = "alice", at = "2026-01-02T03:04:05Z",
+                type,
+                threadId = "t-1",
+                commentId = "m-1",
+                authorId = "alice",
+                at = "2026-01-02T03:04:05Z",
             });
         await SendAsync(realtime.PostAsync($"/internal/boards/{Board.Id}/comment-events", Json(new { events })));
     }

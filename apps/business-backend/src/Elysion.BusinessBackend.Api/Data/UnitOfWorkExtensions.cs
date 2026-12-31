@@ -15,7 +15,7 @@ public static class UnitOfWorkExtensions
         Func<CancellationToken, Task<T>> work,
         CancellationToken cancellationToken)
     {
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {

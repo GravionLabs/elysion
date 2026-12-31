@@ -142,14 +142,14 @@ public sealed class WebhookEvents(IWebhookRepository webhooks, ICurrentUser curr
         Guid? actorId,
         object? data) =>
         JsonSerializer.Serialize(new
-            {
-                id = eventId,
-                type = eventType,
-                occurredAt = at,
-                boardId,
-                actorId,
-                data = data ?? new { },
-            },
+        {
+            id = eventId,
+            type = eventType,
+            occurredAt = at,
+            boardId,
+            actorId,
+            data = data ?? new { },
+        },
             Json);
 
     private Guid? Actor()

@@ -58,7 +58,7 @@ public sealed class InvitationService(
         }
 
         var hash = InvitationTokens.Hash(token);
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
@@ -84,7 +84,7 @@ public sealed class InvitationService(
         }
 
         var hash = InvitationTokens.Hash(token);
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
@@ -120,7 +120,7 @@ public sealed class InvitationService(
         }
 
         var hash = InvitationTokens.Hash(token);
-        for (var attempt = 1;; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
