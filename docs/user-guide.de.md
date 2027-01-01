@@ -56,6 +56,27 @@ in dem es liegt, steht als kleines Etikett dabei.
 
 ![Das Formular für ein neues Board mit den Vorlagen](images/02-new-board.png)
 
+## Die Einführung
+
+Wenn du dein Beispielboard zum ersten Mal öffnest, bietet eine Karte an, dich herumzuführen. **Einführung starten** beginnt sie,
+**Nicht jetzt** schließt das Angebot für immer. Du probierst jedes Werkzeug auf dem Board selbst aus; die Karte sagt, was zu tun ist, ein
+Ring markiert das Bedienelement, und die Karte geht weiter, wenn du es getan hast. **Überspringen** geht ohne den Schritt weiter,
+**Beenden** (oder Escape in der Karte) hört auf. Die Schritte:
+
+1. Eine Haftnotiz hinzufügen.
+2. Ihren Text ändern.
+3. Die Notiz und die Ansicht verschieben.
+4. Zwei Notizen verbinden (ist nur eine Notiz auf dem Board, füge zuerst eine weitere hinzu).
+5. Einen Timer starten. Die anderen auf dem Board sehen ihn auch.
+6. Eine Abstimmung ausprobieren: Notizen auswählen, sie starten, eine Stimme abgeben und sie beenden. Solange sie offen ist, kann
+   niemand das Board ändern.
+7. Andere mit **Teilen** einladen (nur für Eigentümer des Boards; andere haben sechs Schritte).
+
+Am Ende kannst du ein eigenes Board anlegen. Nach einem Neuladen geht es in diesem Browser an derselben Stelle weiter. Um die Einführung
+noch einmal zu sehen oder sie auf einem beliebigen Board zu starten, das du bearbeiten darfst, öffne das Canvas-Menü (`⋯`) und wähle
+**Einführung starten** unter **Hilfe**. Sie beginnt beim ersten Schritt, auch während sie läuft. Der Eintrag ist gesperrt, solange eine
+Abstimmung offen ist, und Betrachter haben ihn nicht.
+
 ## Das Board
 
 ![Das Board mit Kopfleiste und Werkzeugleiste](images/03-board.png)

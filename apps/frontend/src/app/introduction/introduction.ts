@@ -8,6 +8,7 @@ import {
   next,
   offerOn,
   readState,
+  startOn,
 } from './introduction-flow';
 import { INTRODUCTION_STEPS } from './introduction-steps';
 
@@ -43,6 +44,13 @@ export class Introduction {
 
   start(): void {
     this.#apply({ type: 'start' });
+  }
+
+  /** From the canvas menu: on this board from the first step, also while it runs or after it is over. */
+  startOn(boardId: string): void {
+    this.#farewell.set(false);
+    this.done.set(null);
+    this.#store(startOn(boardId, INTRODUCTION_STEPS));
   }
 
   /** Goes on to the next step: Skip, and Next in a step that has it. */

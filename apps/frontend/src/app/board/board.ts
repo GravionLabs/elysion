@@ -320,11 +320,11 @@ export class Board {
   readonly readOnly = computed(() => this.role() === 'viewer' || this.roleUnreadable());
 
   /** Somebody who can change the board: unlike {@link readOnly} not while the role loads, nor in a room without a record. */
-  readonly #isWriter = computed(() => this.role() !== null && !this.readOnly());
+  readonly isWriter = computed(() => this.role() !== null && !this.readOnly());
 
   /** Whether the introduction (#1311) has something to show on this board. */
   readonly introductionShown = computed(
-    () => this.#isWriter() && this.#introduction.boardId() === this.boardId(),
+    () => this.isWriter() && this.#introduction.boardId() === this.boardId(),
   );
 
   private readonly topBar = viewChild(TopBar);
@@ -437,7 +437,7 @@ export class Board {
     // longer tells which board it is, so the introduction remembers it.
     effect(() => {
       const lookup = this.#lookup();
-      if (lookup.status !== 'found' || !this.#isWriter()) return;
+      if (lookup.status !== 'found' || !this.isWriter()) return;
       const { id, starterTemplateId } = lookup.board;
       if (starterTemplateId || id === this.#sampleBoard.hintBoardId()) {
         untracked(() => this.#introduction.offer(id));
@@ -453,7 +453,7 @@ export class Board {
         this.#pendingTemplateId() === null &&
         this.status() === 'ready' &&
         this.syncStatus() === 'connected' &&
-        this.#isWriter()
+        this.isWriter()
       ) {
         untracked(() => void this.#takeStarterTemplate(lookup.board.id));
       }
@@ -690,9 +690,14 @@ export class Board {
 
   /** The person did something on the board; the introduction knows whether it waits for that. */
   onUserAction(event: Event): void {
-    if (!this.#isWriter()) return;
+    if (!this.isWriter()) return;
     const { kind } = (event as CustomEvent<{ kind: UserActionKind }>).detail;
     this.#introduction.did(this.boardId(), kind);
+  }
+
+  /** **Start the introduction** was chosen in the canvas menu. */
+  protected onStartIntroduction(): void {
+    if (this.isWriter()) this.#introduction.startOn(this.boardId());
   }
 
   /** The canvas could not load a part of its own (the PDF import or export, #1241); `App` says so. */

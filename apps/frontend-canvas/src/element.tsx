@@ -38,6 +38,7 @@ const OBSERVED_ATTRIBUTES = [
   'images-enabled',
   'max-elements',
   'can-moderate',
+  'introduction',
 ] as const;
 
 class ElysionCanvasElement extends HTMLElement {
@@ -404,6 +405,8 @@ class ElysionCanvasElement extends HTMLElement {
         onNotice={(message) => this.#emit('notice', { message })}
         onOpenBoard={(board) => this.#emit('openboard', board)}
         onRoleChange={(role) => this.#emit('role', { role })}
+        introduction={this.hasAttribute('introduction')}
+        onIntroduction={() => this.#emit('introduction', {})}
         onFileError={(error) => this.#emit('fileerror', { message: error.message })}
         onSynced={() => this.#emit('synced', {})}
         onPartFailed={() => this.#emit('partfailed', {})}

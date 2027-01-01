@@ -229,6 +229,7 @@
       [attr.user-id]="session.user()?.id"
       [attr.user-color]="session.user()?.color"
       [attr.member-id]="memberId()"
+      [attr.introduction]="isWriter() ? '' : null"
       (ready)="onCanvasReady()"
       (error)="onCanvasError()"
       (partfailed)="onPartFailed()"
@@ -248,6 +249,7 @@
       (openboard)="onOpenBoard($event)"
       (role)="onRole($event)"
       (useraction)="onUserAction($event)"
+      (introduction)="onStartIntroduction()"
     ></elysion-canvas>
   }
   <!-- Loaded the first time it is opened (#710): most visits never share. -->

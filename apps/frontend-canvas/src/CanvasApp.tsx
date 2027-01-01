@@ -308,6 +308,10 @@ export interface CanvasAppProps {
    * decides what follows from it, e.g. `readOnly`.
    */
   onRoleChange?: (role: BoardRole) => void;
+  /** Offers **Start the introduction** in the canvas menu, below Help, to a person who may edit; the host runs it. */
+  introduction?: boolean;
+  /** That item was chosen. */
+  onIntroduction?: () => void;
   /** "Open as new board" in the History panel made a board (#847): the host navigates to it. */
   onOpenBoard?: (board: OpenedBoard) => void;
   /**
@@ -424,6 +428,8 @@ export function CanvasApp({
   onError,
   onNotice,
   onRoleChange,
+  introduction = false,
+  onIntroduction,
   onOpenBoard,
   tokenProvider,
   clockOffsetMs = 0,
@@ -1577,6 +1583,18 @@ export function CanvasApp({
       hint: '?',
       onSelect: () => pressKey({ key: '?', code: 'Slash', shiftKey: true }),
     },
+    ...(introduction && !readOnly
+      ? [
+          {
+            type: 'item' as const,
+            id: 'introduction',
+            label: t.menuIntroduction,
+            // Its first step adds a note, which an open voting does not allow.
+            disabled: rights.locked,
+            onSelect: () => onIntroduction?.(),
+          },
+        ]
+      : []),
     ...(readOnly
       ? []
       : [

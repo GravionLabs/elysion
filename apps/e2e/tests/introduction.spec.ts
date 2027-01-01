@@ -1,6 +1,7 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
   canvasSynced,
+  createBoard,
   deleteBoardsNamed,
   elementCount,
   expectAccessible,
@@ -21,6 +22,7 @@ test.describe.configure({ mode: 'serial' });
 
 const PERSON = `e2e-introduction-${Date.now()}`;
 const BOARD = 'Welcome to Elysion';
+const OWN_BOARD = `${PERSON} own`;
 const ADMIN = `${KEYCLOAK_URL}/admin/realms/elysion/users`;
 
 let a: Page;
@@ -126,6 +128,7 @@ test.afterAll(async () => {
     const page = await usablePage(a);
     await openBoardList(page);
     await deleteBoardsNamed(page, BOARD);
+    await deleteBoardsNamed(page, OWN_BOARD);
     await page.context().close();
   }
   const headers = await adminHeaders();
@@ -292,4 +295,21 @@ test('Share is shown, and the introduction ends with an own board, once', async 
   await canvasSynced(a);
   await expect(a.getByTestId('elysion-tool-sticky')).toBeVisible();
   await expect(card(a)).toHaveCount(0);
+});
+
+test('it starts again from the canvas menu on an own board', async () => {
+  await openBoardList(a);
+  await createBoard(a, OWN_BOARD);
+  await canvasSynced(a);
+  await expect(card(a)).toHaveCount(0);
+
+  await a.getByTestId('elysion-menu').click();
+  await a.getByRole('menuitem', { name: 'Start the introduction' }).click();
+  await expect(card(a)).toContainText('Step 1 of 7');
+
+  await a.getByTestId('elysion-tool-sticky').click();
+  await expect(card(a)).toContainText('Step 2 of 7');
+  await a.getByTestId('elysion-menu').click();
+  await a.getByRole('menuitem', { name: 'Start the introduction' }).click();
+  await expect(card(a)).toContainText('Step 1 of 7');
 });

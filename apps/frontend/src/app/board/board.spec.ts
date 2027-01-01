@@ -2209,6 +2209,34 @@ describe('Board', () => {
         expect((await card())?.textContent).toContain('Step 2 of 7');
       });
 
+      it('starts from the canvas menu on an own board, from any state', async () => {
+        const canvas = await openNewBoard({}, 'editor', null);
+        expect(canvas.hasAttribute('introduction')).toBe(true);
+        expect(shown()).toBe(false);
+        const choose = async () => {
+          canvas.dispatchEvent(new CustomEvent('introduction', { detail: {} }));
+          await fixture.whenStable();
+          return (await card())?.textContent;
+        };
+
+        expect(await choose()).toContain('Step 1 of 6');
+        canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
+        await fixture.whenStable();
+        expect((await card())?.textContent).toContain('Step 2 of 6');
+        expect(await choose()).toContain('Step 1 of 6'); // while it runs
+        button('End').click();
+        await fixture.whenStable();
+        expect(shown()).toBe(false);
+        expect(await choose()).toContain('Step 1 of 6'); // after an end
+      });
+
+      it('does not ask a canvas of a viewer for the menu item, nor start for one', async () => {
+        const canvas = await openNewBoard({}, 'viewer', null);
+        expect(canvas.hasAttribute('introduction')).toBe(false);
+        canvas.dispatchEvent(new CustomEvent('introduction', { detail: {} }));
+        expect(localStorage.getItem('elysion.introduction')).toBeNull();
+      });
+
       describe('in the voting step', () => {
         const session = (change: object = {}) => ({
           id: 'v1',

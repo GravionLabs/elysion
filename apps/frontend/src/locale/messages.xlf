@@ -3363,7 +3363,7 @@
     </unit>
     <unit id="board.error.timerFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:824</note>
+        <note category="location">src/app/board/board.ts:829</note>
       </notes>
       <segment>
         <source>The timer could not be changed.</source>
@@ -3371,8 +3371,8 @@
     </unit>
     <unit id="board.error.nothingSelected">
       <notes>
-        <note category="location">src/app/board/board.ts:859</note>
-        <note category="location">src/app/board/board.ts:1033</note>
+        <note category="location">src/app/board/board.ts:864</note>
+        <note category="location">src/app/board/board.ts:1038</note>
       </notes>
       <segment>
         <source>Nothing is selected.</source>
@@ -3380,7 +3380,7 @@
     </unit>
     <unit id="board.error.exportEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:860</note>
+        <note category="location">src/app/board/board.ts:865</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to export.</source>
@@ -3388,7 +3388,7 @@
     </unit>
     <unit id="board.error.exportFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:870</note>
+        <note category="location">src/app/board/board.ts:875</note>
       </notes>
       <segment>
         <source>The export failed.</source>
@@ -3396,7 +3396,7 @@
     </unit>
     <unit id="board.notice.csv.one">
       <notes>
-        <note category="location">src/app/board/board.ts:904</note>
+        <note category="location">src/app/board/board.ts:909</note>
       </notes>
       <segment>
         <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3404,7 +3404,7 @@
     </unit>
     <unit id="board.notice.csv.many">
       <notes>
-        <note category="location">src/app/board/board.ts:905</note>
+        <note category="location">src/app/board/board.ts:910</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3412,9 +3412,9 @@
     </unit>
     <unit id="board.error.importFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:911</note>
-        <note category="location">src/app/board/board.ts:928</note>
-        <note category="location">src/app/board/board.ts:956</note>
+        <note category="location">src/app/board/board.ts:916</note>
+        <note category="location">src/app/board/board.ts:933</note>
+        <note category="location">src/app/board/board.ts:961</note>
       </notes>
       <segment>
         <source>The import failed.</source>
@@ -3422,7 +3422,7 @@
     </unit>
     <unit id="board.notice.imported.one">
       <notes>
-        <note category="location">src/app/board/board.ts:949</note>
+        <note category="location">src/app/board/board.ts:954</note>
       </notes>
       <segment>
         <source>Imported 1 element from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3430,7 +3430,7 @@
     </unit>
     <unit id="board.notice.imported.many">
       <notes>
-        <note category="location">src/app/board/board.ts:950</note>
+        <note category="location">src/app/board/board.ts:955</note>
       </notes>
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3438,7 +3438,7 @@
     </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:976</note>
+        <note category="location">src/app/board/board.ts:981</note>
       </notes>
       <segment>
         <source>The template could not be added.</source>
@@ -3446,7 +3446,7 @@
     </unit>
     <unit id="board.template.defaultSelectionName">
       <notes>
-        <note category="location">src/app/board/board.ts:987</note>
+        <note category="location">src/app/board/board.ts:992</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3454,7 +3454,7 @@
     </unit>
     <unit id="board.template.defaultBoardName">
       <notes>
-        <note category="location">src/app/board/board.ts:988</note>
+        <note category="location">src/app/board/board.ts:993</note>
       </notes>
       <segment>
         <source>Board</source>
@@ -3462,7 +3462,7 @@
     </unit>
     <unit id="board.template.nameRequired">
       <notes>
-        <note category="location">src/app/board/board.ts:1017</note>
+        <note category="location">src/app/board/board.ts:1022</note>
       </notes>
       <segment>
         <source>Give the template a name.</source>
@@ -3470,7 +3470,7 @@
     </unit>
     <unit id="board.error.templateEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:1034</note>
+        <note category="location">src/app/board/board.ts:1039</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to save as a template.</source>
@@ -3478,7 +3478,7 @@
     </unit>
     <unit id="board.notice.templateSaved">
       <notes>
-        <note category="location">src/app/board/board.ts:1045</note>
+        <note category="location">src/app/board/board.ts:1050</note>
       </notes>
       <segment>
         <source>Saved the template “<ph id="0" equiv="name" disp="name"/>”.</source>
@@ -3486,7 +3486,7 @@
     </unit>
     <unit id="board.error.templateSaveFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:1056</note>
+        <note category="location">src/app/board/board.ts:1061</note>
       </notes>
       <segment>
         <source>The template could not be saved.</source>
@@ -4034,7 +4034,7 @@
         <note category="location">src/app/introduction/introduction-steps.ts:38</note>
       </notes>
       <segment>
-        <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note.</source>
+        <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note. With fewer than two notes on the board, add another one first: press N.</source>
       </segment>
     </unit>
     <unit id="introduction.timer.title">

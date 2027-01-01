@@ -612,6 +612,22 @@ describe('elysion-canvas custom element', () => {
       await waitFor(() => expect(details).toEqual([{ kind: 'note-added' }]));
     });
 
+    it('offers the introduction with the attribute and sends the introduction event', async () => {
+      const el = await mount();
+      const heard = vi.fn();
+      el.addEventListener('introduction', heard);
+      const open = () => fireEvent.click(within(el).getByRole('button', { name: 'Canvas menu' }));
+      const item = () => within(el).queryByRole('menuitem', { name: 'Start the introduction' });
+
+      open();
+      expect(item()).toBeNull();
+      el.setAttribute('introduction', '');
+      await waitFor(() => expect(item()).toBeTruthy());
+      fireEvent.click(item()!);
+
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
     it('answers where a control is, the zoom buttons as one, and null for one that is not shown', async () => {
       const el = await mount();
       layOut({
