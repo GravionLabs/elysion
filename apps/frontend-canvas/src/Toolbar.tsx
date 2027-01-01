@@ -364,6 +364,7 @@ export function Toolbar({
             aria-label={t.connect}
             title={`${t.connectTitle} (C)`}
             data-testid="elysion-connect"
+            data-control="connect"
             onClick={onConnect}
           >
             {CONNECT_ICON}
@@ -403,6 +404,7 @@ export function Toolbar({
                 aria-label={t.stickyNote}
                 title={`${t.stickyNote} (N)`}
                 data-testid="elysion-tool-sticky"
+                data-control="sticky"
                 onClick={() => onAddSticky(stickyColor)}
               >
                 <StickyIcon color={stickyColor} theme={theme} />
@@ -465,6 +467,7 @@ export function Toolbar({
             aria-pressed={commentsOpen}
             title={`${t.toolCommentsTitle} (C)`}
             data-testid="elysion-tool-comments"
+            data-control="comments"
             onClick={onComments}
           >
             {COMMENT_ICON}
@@ -489,6 +492,7 @@ export function Toolbar({
             aria-label={t.zoomOut}
             title={`${t.zoomOut} (${ctrl}+-)`}
             data-testid="elysion-zoom-out"
+            data-control="zoom"
             onClick={() => onZoom('out')}
           >
             {ZOOM_OUT_ICON}
@@ -499,6 +503,7 @@ export function Toolbar({
             aria-label={`${percent((zoomPercent ?? 100) / 100)}: ${t.zoomResetLabel}`}
             title={`${t.zoomReset} (${ctrl}+0)`}
             data-testid="elysion-zoom-reset"
+            data-control="zoom"
             onClick={() => onZoom('reset')}
           >
             {percent((zoomPercent ?? 100) / 100)}
@@ -509,6 +514,7 @@ export function Toolbar({
             aria-label={t.zoomIn}
             title={`${t.zoomIn} (${ctrl}++)`}
             data-testid="elysion-zoom-in"
+            data-control="zoom"
             onClick={() => onZoom('in')}
           >
             {ZOOM_IN_ICON}
@@ -519,6 +525,7 @@ export function Toolbar({
             aria-label={t.zoomFit}
             title={`${t.zoomFit} (${t.keyShift}+1)`}
             data-testid="elysion-zoom-fit"
+            data-control="zoom"
             onClick={() => onZoom('fit')}
           >
             {FIT_ICON}
@@ -530,6 +537,7 @@ export function Toolbar({
               aria-label={t.menuHelp}
               title={`${t.menuHelp} (?)`}
               data-testid="elysion-help"
+              data-control="help"
               onClick={onHelp}
             >
               {HELP_ICON}

@@ -1,5 +1,6 @@
 import { type Root, createRoot } from 'react-dom/client';
 import { CanvasApp, type CanvasControls } from './CanvasApp';
+import type { ControlName } from './control-rect';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
@@ -224,6 +225,14 @@ class ElysionCanvasElement extends HTMLElement {
   }
 
   /**
+   * Where a control of the toolbar is in the window (`sticky`, `connect`, `zoom`, `comments` or `help`), or `null` when it is
+   * not shown or the canvas is not up. A host points at a control with it; the canvas's markup is not part of the contract.
+   */
+  controlRect(name: ControlName): DOMRect | null {
+    return this.#controls?.controlRect(name) ?? null;
+  }
+
+  /**
    * The board as the picture of its card (#729): a 480 by 300 PNG in the light theme, or `null` when the board is empty or the
    * canvas is not up. The shell uploads it when an editor leaves the board.
    */
@@ -382,6 +391,7 @@ class ElysionCanvasElement extends HTMLElement {
         onControls={(controls) => (this.#controls = controls)}
         onLibraryChange={(open) => this.#emit('librarychange', { open })}
         onSelectionCount={(count) => this.#emit('selectioncount', { count })}
+        onUserAction={(kind) => this.#emit('useraction', { kind })}
         onPresenceChange={(users) => this.#emit('presence', { users })}
         onFollowChange={(state) => this.#emit('follow', state)}
         onTimerChange={(state: TimerState | null) => this.#emit('timer', { state })}
