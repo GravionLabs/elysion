@@ -374,3 +374,13 @@
 .elysion-canvas .excalidraw .main-menu-trigger {
   display: none;
 }
+
+/*
+ * Excalidraw's own list of the people on the board (top right of the canvas, and in its compact layout in the main menu):
+ * the top bar shows them already. It appears as soon as there are `collaborators` and no option hides it, so its internal
+ * classes are hidden.
+ */
+.elysion-canvas .UserList__wrapper,
+.elysion-canvas .UserList-Wrapper {
+  display: none;
+}
