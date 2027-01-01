@@ -2,7 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasApp, type CanvasControls } from '../CanvasApp';
 import { excalidrawReady } from '../test-utils';
-import { CLICK_TOLERANCE, hintText, topRightCorner } from './VoteBadges';
+import {
+  CLICK_TOLERANCE,
+  DOT_SPACING,
+  countAnchor,
+  dotsAnchor,
+  hintText,
+  topRightCorner,
+} from './VoteBadges';
 import type { VotingView } from './voting';
 import { fakeVotingApi } from './fake-voting-api';
 
@@ -256,6 +263,38 @@ describe('the corner of an element', () => {
     const turned = topRightCorner(element(Math.PI / 2));
     expect(turned.x).toBeCloseTo(130, 5);
     expect(turned.y).toBeCloseTo(130, 5);
+  });
+});
+
+describe('the size and place of the marks', () => {
+  it('spaces the dots by the width of their clickable area, so neighbours do not overlap', async () => {
+    const { canvas, open, dots } = await setup();
+    await open(5);
+    press(canvas, [180, 150]);
+    press(canvas, [180, 150]);
+    press(canvas, [180, 150]);
+    await waitFor(() => expect(dots()).toHaveLength(3));
+
+    // Each dot is placed from the corner by its index: its button is DOT_SPACING wide, so the next one starts where it ends.
+    const offsets = Array.from(dots(), (dot) => parseFloat((dot as HTMLElement).style.right));
+    expect(DOT_SPACING).toBe(24);
+    expect(offsets).toEqual([0, 24, 48]);
+  });
+
+  it('leaves a mark on the corner of an element that is big enough for it', () => {
+    expect(countAnchor({ x: 140, y: 100 }, { x: 100, y: 120 })).toEqual({ x: 140, y: 100 });
+    expect(dotsAnchor({ x: 140, y: 100 }, { x: 100, y: 120 })).toEqual({ x: 140, y: 100 });
+  });
+
+  it('moves a count out along the diagonal when the middle of a small element would be under it', () => {
+    const anchor = countAnchor({ x: 10, y: 10 }, { x: 0, y: 0 });
+    expect(Math.hypot(anchor.x, anchor.y)).toBeCloseTo(24, 5);
+    expect(anchor.x).toBeGreaterThan(0);
+    expect(anchor.y).toBeGreaterThan(0);
+  });
+
+  it('raises the dots above the middle of an element that is too low for them', () => {
+    expect(dotsAnchor({ x: 50, y: 100 }, { x: 40, y: 104 })).toEqual({ x: 50, y: 92 });
   });
 });
 

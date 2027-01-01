@@ -21,22 +21,35 @@
   position: absolute;
 }
 
-/* The dots sit on the corner, the first one centered on it and the next ones to its left. */
+/*
+ * The dots sit on the corner, the first one centered on it and the next ones to its left, DOT_SPACING (24 px) apart.
+ * A dot is drawn 20 px across (the inset of the ::before); its button is the 24 px clickable area, so neighbours do not overlap.
+ * Keep the 24 px in step with DOT_SPACING in VoteBadges.tsx.
+ */
 .elysion-canvas .elysion-vote-dot {
   position: absolute;
-  top: -6px;
+  top: -12px;
   box-sizing: border-box;
-  width: 12px;
-  height: 12px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   padding: 0;
-  margin-right: -6px;
+  margin-right: -12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.elysion-canvas .elysion-vote-dot::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  box-sizing: border-box;
   background: var(--c-primary);
   border: 2px solid var(--c-surface-1);
   border-radius: 50%;
   box-shadow: var(--shadow-1);
-  cursor: pointer;
-  pointer-events: auto;
 }
 
 .elysion-canvas .elysion-vote-dot:disabled {
@@ -44,30 +57,35 @@
   pointer-events: none;
 }
 
-.elysion-canvas .elysion-vote-dot:hover:not(:disabled) {
+.elysion-canvas .elysion-vote-dot:hover:not(:disabled)::before {
   background: var(--c-danger);
 }
 
 .elysion-canvas .elysion-vote-more {
   position: absolute;
-  top: -8px;
-  margin-right: -6px;
+  top: -12px;
+  height: 24px;
+  line-height: 24px;
+  margin-right: -12px;
   color: var(--c-primary);
   font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* The result: a count on the corner of each element that got votes. */
+/*
+ * The result: a count on the corner of each element that got votes. 36 px high, digits of 16 px (--text-xl); it grows
+ * in width for three digits. Its circle is the COUNT_RADIUS of VoteBadges.tsx, which keeps it off an element's middle.
+ */
 .elysion-canvas .elysion-vote-count {
   display: grid;
   box-sizing: border-box;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
   place-items: center;
   color: var(--c-on-primary);
-  font-size: var(--text-s);
+  font-size: var(--text-xl);
   font-weight: 700;
   background: var(--c-primary);
   border: 2px solid var(--c-surface-1);
