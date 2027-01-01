@@ -138,7 +138,9 @@ test('the dialog of a board in the room says who else has access through it', as
   const person = dialog(a).getByRole('combobox', { name: 'Person' });
   await expect(person).toBeFocused();
   await person.fill(emailOf(USER_B));
-  await person.press('Escape');
+  await dialog(a)
+    .getByRole('option', { name: new RegExp(emailOf(USER_B)) })
+    .click();
   await dialog(a).getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dialog(a).getByRole('region', { name: 'Members' })).toContainText(emailOf(USER_B));
 
