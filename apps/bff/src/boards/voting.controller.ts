@@ -27,12 +27,22 @@ function startFrom(body: unknown): StartVotingInput {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new BadRequestException('Send the voting as a JSON object.');
   }
-  const { name, votesPerPerson, named } = body as Record<string, unknown>;
+  const { name, votesPerPerson, named, elementIds } = body as Record<string, unknown>;
   return {
     ...(typeof name === 'string' ? { name } : {}),
     ...(typeof votesPerPerson === 'number' ? { votesPerPerson } : {}),
     ...(typeof named === 'boolean' ? { named } : {}),
+    ...elementIdsFrom(elementIds),
   };
+}
+
+/** A list of another shape is refused, not dropped: without it the voting would silently be about every element. */
+function elementIdsFrom(value: unknown): { elementIds?: string[] } {
+  if (value === undefined || value === null) return {};
+  if (!Array.isArray(value) || !value.every((id): id is string => typeof id === 'string')) {
+    throw new BadRequestException('The element ids must be a list of texts.');
+  }
+  return { elementIds: value };
 }
 
 function elementFrom(body: unknown): string {

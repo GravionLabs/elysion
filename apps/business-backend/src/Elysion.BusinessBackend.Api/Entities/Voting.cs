@@ -16,6 +16,7 @@ public class VotingSession
     public const int MaxNameLength = 80;
     public const int MaxVotesPerPerson = 100;
     public const int MaxElementIdLength = 128;
+    public const int MaxElementIds = 500;
     public const string DefaultName = "Voting";
 
     public Guid Id { get; set; }
@@ -26,6 +27,12 @@ public class VotingSession
 
     /// <summary>Whether the closed result names who voted for what (the facilitator's choice at the start).</summary>
     public bool Named { get; set; }
+
+    /// <summary>
+    /// The elements that can be voted on, in the order they were sent; null means every element, as in every voting made before
+    /// the column (#1307). Set at the start and never changed.
+    /// </summary>
+    public List<string>? ElementIds { get; set; }
 
     /// <summary>The starter as the identity provider and the canvas know them (the token's subject), with the name at that time.</summary>
     public required string StartedBySubject { get; set; }

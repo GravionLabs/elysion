@@ -35,7 +35,7 @@ import { ThumbnailUploader } from './thumbnail-uploader';
 import { ShareDialog } from '../share/share-dialog';
 import { MembersApi } from '../share/members-api';
 import { MIN_USER_QUERY, UsersApi } from '../share/users-api';
-import type { CanvasElement } from './canvas-element';
+import type { CanvasControlName, CanvasElement, UserActionKind } from './canvas-element';
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
@@ -47,6 +47,9 @@ import { PresenceStore } from './presence-store';
 import type { FollowState, OfflineState, TimerState, VotingSession } from './canvas-element';
 import { OFFLINE_BAR_AFTER_MS, OfflineBar } from './offline-bar';
 import { OutdatedBar } from './outdated-bar';
+import { SampleBoard } from '../board-list/sample-board';
+import { Introduction } from '../introduction/introduction';
+import { IntroductionCard } from '../introduction/introduction-card';
 import { TEMPLATE_STATE_KEY, TemplateApi } from './template-api';
 
 /** What the user is typing into the Save as template form. */
@@ -92,6 +95,7 @@ const LEAVE_WAIT_MS = 1000;
 @Component({
   imports: [
     AppBrand,
+    IntroductionCard,
     OfflineBar,
     OutdatedBar,
     PartFailed,
@@ -123,6 +127,8 @@ export class Board {
   readonly #templates = inject(TemplateApi);
   readonly #location = inject(Location);
   readonly #document = inject(DOCUMENT);
+  readonly #sampleBoard = inject(SampleBoard);
+  readonly #introduction = inject(Introduction);
   protected readonly language = inject(LanguageService);
   protected readonly presence = inject(PresenceStore);
   protected readonly session = inject(SessionService);
@@ -303,6 +309,18 @@ export class Board {
    */
   readonly readOnly = computed(() => this.role() === 'viewer' || this.roleUnreadable());
 
+  /** Somebody who can change the board: unlike {@link readOnly} not while the role loads, nor in a room without a record. */
+  readonly #isWriter = computed(() => this.role() !== null && !this.readOnly());
+
+  /** Whether the introduction (#1311) has something to show on this board. */
+  readonly introductionShown = computed(
+    () => this.#isWriter() && this.#introduction.boardId() === this.boardId(),
+  );
+
+  /** Where a control of the canvas is, for the introduction. */
+  protected readonly controlRect = (name: CanvasControlName): DOMRect | null =>
+    this.canvas()?.nativeElement.controlRect?.(name) ?? null;
+
   /** Whether the Share dialog is open. */
   readonly shareOpen = signal(false);
 
@@ -381,6 +399,16 @@ export class Board {
         untracked(() => void this.#applyTemplate(templateId));
       }
     });
+    // The introduction is offered on the person's sample board. Before its template is taken (below): after that the server no
+    // longer tells which board it is, so the introduction remembers it.
+    effect(() => {
+      const lookup = this.#lookup();
+      if (lookup.status !== 'found' || !this.#isWriter()) return;
+      const { id, starterTemplateId } = lookup.board;
+      if (starterTemplateId || id === this.#sampleBoard.hintBoardId()) {
+        untracked(() => this.#introduction.offer(id));
+      }
+    });
     // The sample board (#960) carries its template on the server: the first writer to open it takes it off and applies it.
     effect(() => {
       const lookup = this.#lookup();
@@ -391,8 +419,7 @@ export class Board {
         this.#pendingTemplateId() === null &&
         this.status() === 'ready' &&
         this.syncStatus() === 'connected' &&
-        this.role() !== null &&
-        !this.readOnly()
+        this.#isWriter()
       ) {
         untracked(() => void this.#takeStarterTemplate(lookup.board.id));
       }
@@ -625,6 +652,13 @@ export class Board {
 
   onCanvasError(): void {
     this.status.set('error');
+  }
+
+  /** The person did something on the board; the introduction knows whether it waits for that. */
+  onUserAction(event: Event): void {
+    if (!this.#isWriter()) return;
+    const { kind } = (event as CustomEvent<{ kind: UserActionKind }>).detail;
+    this.#introduction.did(this.boardId(), kind);
   }
 
   /** The canvas could not load a part of its own (the PDF import or export, #1241); `App` says so. */

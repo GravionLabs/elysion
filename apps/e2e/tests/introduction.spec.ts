@@ -1,0 +1,203 @@
+import { type Page, expect, test } from '@playwright/test';
+import {
+  canvasSynced,
+  deleteBoardsNamed,
+  elementCount,
+  expectAccessible,
+  glide,
+  login,
+  openBoardList,
+  pan,
+  usablePage,
+} from './helpers.js';
+import { KEYCLOAK_URL } from './stack.js';
+
+/**
+ * The introduction on the sample board (#1311): a person who signs in for the first time goes through the four steps with the
+ * mouse on the real canvas, with a reload in the middle. The person is made in Keycloak with the service account of the dev
+ * realm's `elysion-bff` and removed again; their Elysion user stays, without any board. The tests run in order on one board.
+ */
+test.describe.configure({ mode: 'serial' });
+
+const PERSON = `e2e-introduction-${Date.now()}`;
+const BOARD = 'Welcome to Elysion';
+const ADMIN = `${KEYCLOAK_URL}/admin/realms/elysion/users`;
+
+let a: Page;
+
+async function adminHeaders(): Promise<Record<string, string>> {
+  const answer = await fetch(`${KEYCLOAK_URL}/realms/elysion/protocol/openid-connect/token`, {
+    method: 'POST',
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: 'elysion-bff',
+      client_secret: 'elysion-bff-dev-secret',
+    }),
+  });
+  const { access_token: token } = (await answer.json()) as { access_token: string };
+  return { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+}
+
+const card = (page: Page) => page.getByRole('region', { name: 'Introduction' });
+const ring = (page: Page) => page.locator('app-introduction-card .spot');
+
+/** The ring lies around this control of the toolbar, and a click in its middle still meets the control. */
+async function expectRingAround(page: Page, testId: string): Promise<void> {
+  const control = (await page.getByTestId(testId).boundingBox())!;
+  await expect
+    .poll(async () => {
+      const box = await ring(page).boundingBox();
+      return (
+        box !== null && box.x <= control.x + 1 && box.x + box.width >= control.x + control.width - 1
+      );
+    })
+    .toBe(true);
+  await page.getByTestId(testId).click({ trial: true });
+}
+
+/** The card lies inside the window and on neither the top bar nor the toolbar. */
+async function expectCardClear(page: Page): Promise<void> {
+  const box = (await card(page).boundingBox())!;
+  const bar = (await page.locator('app-top-bar').boundingBox())!;
+  const tools = (await page.locator('.elysion-toolbar').boundingBox())!;
+  const window = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(window.width);
+  expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  expect(box.y + box.height).toBeLessThanOrEqual(tools.y);
+  for (const button of await card(page).getByRole('button').all()) {
+    const { y, height } = (await button.boundingBox())!;
+    expect(y).toBeGreaterThanOrEqual(box.y);
+    expect(y + height).toBeLessThanOrEqual(box.y + box.height);
+  }
+}
+
+/** The same in a phone's window; the window is put back. */
+async function expectCardClearOnPhone(page: Page): Promise<void> {
+  const before = page.viewportSize()!;
+  for (const size of [
+    { width: 360, height: 640 },
+    { width: 640, height: 360 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(async () => expectCardClear(page)).toPass({ timeout: 5000 });
+  }
+  await page.setViewportSize(before);
+}
+
+/** A new note lies in the middle of the board. */
+const middle = async (page: Page) => {
+  const box = (await page.locator('elysion-canvas').boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, top: box.y };
+};
+
+async function dragNoteAside(page: Page): Promise<void> {
+  const { x, y } = await middle(page);
+  await page.mouse.move(x - 30, y - 30);
+  await page.mouse.down();
+  await glide(page, { x: x - 30, y: y - 30 }, { x: x - 290, y: y - 30 });
+  await page.mouse.up();
+}
+
+test.beforeAll(async ({ browser }) => {
+  const created = await fetch(ADMIN, {
+    method: 'POST',
+    headers: await adminHeaders(),
+    body: JSON.stringify({
+      username: PERSON,
+      email: `${PERSON}@example.com`,
+      emailVerified: true,
+      enabled: true,
+      firstName: 'Nora',
+      lastName: 'Neu',
+      credentials: [{ type: 'password', value: PERSON, temporary: false }],
+    }),
+  });
+  expect(created.status).toBe(201);
+  a = await login(browser, PERSON);
+});
+
+test.afterAll(async () => {
+  if (a) {
+    const page = await usablePage(a);
+    await openBoardList(page);
+    await deleteBoardsNamed(page, BOARD);
+    await page.context().close();
+  }
+  const headers = await adminHeaders();
+  const found = (await (
+    await fetch(`${ADMIN}?username=${PERSON}&exact=true`, { headers })
+  ).json()) as { id: string }[];
+  for (const { id } of found) await fetch(`${ADMIN}/${id}`, { method: 'DELETE', headers });
+});
+
+test('the sample board offers the introduction, which waits for the person', async () => {
+  await a.getByRole('link', { name: 'Open it' }).click();
+  await canvasSynced(a);
+  await expect.poll(() => elementCount(a)).toBeGreaterThan(10); // its template was written
+  await expect(card(a).getByRole('button', { name: 'Not now' })).toBeVisible();
+  await expect(card(a)).not.toContainText('of 4');
+  await expectAccessible(a, 'the offer of the introduction');
+  await expectCardClearOnPhone(a);
+
+  await card(a).getByRole('button', { name: 'Start the introduction' }).press('Space');
+  await expect(card(a)).toContainText('Step 1 of 4');
+  await expectRingAround(a, 'elysion-tool-sticky');
+  await expectAccessible(a, 'a step of the introduction');
+  await expectCardClearOnPhone(a);
+});
+
+test('a note, its text and its place are the first steps', async () => {
+  await a.getByTestId('elysion-tool-sticky').click();
+  await expect(card(a)).toContainText('Done: Add a sticky note');
+  await expect(card(a)).toContainText('Step 2 of 4');
+  await expect(ring(a)).toHaveCount(0);
+
+  const { x, y, top } = await middle(a);
+  await a.mouse.dblclick(x, y);
+  await a.keyboard.type('Mine');
+  await a.mouse.click(x, top + 30);
+  await expect(card(a)).toContainText('Step 3 of 4');
+  await expectRingAround(a, 'elysion-zoom-in');
+
+  await dragNoteAside(a);
+  await expect(card(a).getByRole('listitem').filter({ hasText: 'Note moved' })).toContainText(
+    '(done)',
+  );
+});
+
+test('after a reload it goes on where it was', async () => {
+  await a.reload();
+  await canvasSynced(a);
+  await expect(card(a)).toContainText('Step 3 of 4');
+  await expect(card(a).getByRole('listitem').filter({ hasText: 'Note moved' })).toContainText(
+    '(done)',
+  );
+
+  await pan(a, 130);
+  await expect(card(a)).toContainText('Step 4 of 4');
+  await expectCardClearOnPhone(a);
+});
+
+test('two notes are connected, and the introduction does not come back', async () => {
+  await expect(ring(a)).toHaveCount(0); // nothing to connect is selected
+  await a.keyboard.press('n');
+  await dragNoteAside(a);
+  await a.keyboard.press('n');
+  const { x, y } = await middle(a);
+  await a.mouse.click(x - 290, y - 30);
+  await a.keyboard.down('Shift');
+  await a.mouse.click(x - 30, y - 30);
+  await a.keyboard.up('Shift');
+  await expectRingAround(a, 'elysion-connect');
+  await a.getByTestId('elysion-connect').click();
+
+  await expect(card(a)).toContainText('Done: Connect two notes');
+  await card(a).getByRole('button', { name: 'Close' }).click();
+  await expect(card(a)).toHaveCount(0);
+
+  await a.reload();
+  await canvasSynced(a);
+  await expect(a.getByTestId('elysion-tool-sticky')).toBeVisible();
+  await expect(card(a)).toHaveCount(0);
+});
