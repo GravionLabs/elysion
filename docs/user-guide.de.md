@@ -330,6 +330,10 @@ für den Signalton. Der Timer gehört zum Board: Wer später dazukommt oder neu 
    sind deine eigenen Stimmen; ein Klick auf einen Punkt nimmt die Stimme zurück. Der Knopf in der Kopfleiste und ein Hinweis über der
    Werkzeugleiste sagen, wie viele Stimmen du noch hast.
 
+   Während die Abstimmung läuft, **kann niemand das Board ändern**, auch nicht, wer sie gestartet hat: Die Zeichenwerkzeuge sind gesperrt, und
+   ein Import oder eine Vorlage wird abgelehnt. Verschieben der Ansicht, Zoomen, Kommentare, Timer und Agenda gehen wie immer. Ein Text, den du
+   beim Start gerade schreibst, bleibt erhalten. Endet die Abstimmung, können alle, die bearbeiten dürfen, wieder bearbeiten.
+
    ![Eine laufende Abstimmung](images/10-voting-open.png)
 
 3. Die Abstimmung endet, wenn die Moderation **Abstimmung beenden** drückt, **oder von selbst, wenn alle, die auf dem Board sind und abstimmen

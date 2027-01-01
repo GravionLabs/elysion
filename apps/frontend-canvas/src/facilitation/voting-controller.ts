@@ -25,6 +25,9 @@ export interface VotingControllerOptions {
   messages: () => { notReady: string; votesPerPerson: (max: number) => string };
 }
 
+/** How long after a failed question for the state it is asked again, while the voting known here is open. */
+export const RETRY_MS = 5000;
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -39,6 +42,7 @@ export class VotingController {
   #sent = 0;
   #applied = 0;
   #destroyed = false;
+  #retry: ReturnType<typeof setTimeout> | undefined;
   readonly #options: VotingControllerOptions;
 
   constructor(options: VotingControllerOptions) {
@@ -69,7 +73,10 @@ export class VotingController {
     this.#options.onChange(snapshot);
   }
 
-  /** Asks the server for the state (when connecting, and after a failed call). A failure keeps what is known. */
+  /**
+   * Asks the server for the state (when connecting, and after a failed call). A failure keeps what is known; an open voting
+   * is asked for again, as it locks the board (#1306) and may have ended meanwhile.
+   */
   async refresh(): Promise<void> {
     const api = this.#options.api();
     if (!api) return;
@@ -78,6 +85,9 @@ export class VotingController {
       this.#apply(await api.get(), seq);
     } catch {
       // Offline or the server is down: the next connect asks again.
+      if (this.#destroyed || this.#current?.status !== 'open') return;
+      clearTimeout(this.#retry);
+      this.#retry = setTimeout(() => void this.refresh(), RETRY_MS);
     }
   }
 
@@ -175,5 +185,6 @@ export class VotingController {
 
   destroy(): void {
     this.#destroyed = true;
+    clearTimeout(this.#retry);
   }
 }

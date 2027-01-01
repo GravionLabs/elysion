@@ -21,8 +21,6 @@ export interface VoteBadgesProps {
   /** Tells that the scene, the selection or the view changed. */
   store: SceneStore;
   voting: VotingSnapshot;
-  /** A viewer votes like anybody else (ADR 0029); the tool check differs because a read-only canvas has no tools. */
-  readOnly: boolean;
   /** The person clicked an element (or a dot of their own, `onRetract`) while a voting was open. */
   onVote: (elementId: string) => void;
   onRetract: (elementId: string) => void;
@@ -51,26 +49,18 @@ export function hintText(left: number, total: number, t: Messages = en): string 
 
 /**
  * Dot voting on the canvas (docs/specs/frontend.md, "Facilitation: voting"; viewers vote too, ADR 0029). While a session is open, each element
- * shows the person's **own** votes as small dots at its top-right corner (nobody else's), a click on an element in the
- * selection tool, without a drag, casts a vote, and a click on one of the dots takes one back. Once the session is
+ * shows the person's **own** votes as small dots at its top-right corner (nobody else's), a click on an element,
+ * without a drag and whatever the tool, casts a vote, and a click on one of the dots takes one back. Once the session is
  * closed, every element with votes shows a count. A layer of our own over the canvas, like the connection points: it
  * lets every pointer event through except those on the dots, and is no part of the scene (not synced, not exported).
  */
-export function VoteBadges({
-  apiRef,
-  rootRef,
-  store,
-  voting,
-  readOnly,
-  onVote,
-  onRetract,
-}: VoteBadgesProps) {
+export function VoteBadges({ apiRef, rootRef, store, voting, onVote, onRetract }: VoteBadgesProps) {
   const { t } = useI18n();
   // Re-render whenever Excalidraw reports a change of the scene, the selection or the view.
   useSyncExternalStore(store.subscribe, store.get);
   // The listeners below are added once; they read the latest of these.
-  const latest = useRef({ voting, readOnly, onVote });
-  latest.current = { voting, readOnly, onVote };
+  const latest = useRef({ voting, onVote });
+  latest.current = { voting, onVote };
 
   // The vote mode: a click (a press and a release at nearly the same place) on an element casts a vote.
   useEffect(() => {
@@ -86,16 +76,13 @@ export function VoteBadges({
     const onUp = (event: PointerEvent) => {
       const pressed = down;
       down = null;
-      const { voting: state, readOnly: viewer } = latest.current;
+      const { voting: state } = latest.current;
       const api = apiRef.current;
       if (!pressed || !api || state.openSessionId === null) return;
       if (event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return;
       if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > CLICK_TOLERANCE)
         return;
-      const appState = api.getAppState();
-      // Drawing, editing text and moving things keep working: only a click with the selection tool votes.
-      if (!viewer && (appState.activeTool.type !== 'selection' || appState.editingTextElement))
-        return;
+      // The tool does not matter: nobody can draw while a voting is open (voting-lock.ts), whatever was picked before.
       const box = root.getBoundingClientRect();
       const view = currentView(api);
       const point = toScene({ x: event.clientX - box.left, y: event.clientY - box.top }, view);

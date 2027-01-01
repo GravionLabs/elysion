@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { VotingController } from './voting-controller';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { RETRY_MS, VotingController } from './voting-controller';
 import type { ApiVoting, VotingApi, VotingSnapshot } from './voting';
 
 const voting = (extra: Partial<ApiVoting> = {}): ApiVoting => ({
@@ -56,6 +56,25 @@ describe('VotingController', () => {
     await controller.refresh();
 
     expect(seen.at(-1)?.openSessionId).toBe('v1');
+  });
+
+  it('asks again when it could not learn whether an open voting has ended, until it is gone', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const { api, controller, seen } = setup(voting());
+    await controller.refresh();
+    api.get.mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'));
+    api.get.mockResolvedValue(voting({ status: 'closed', result: [] }));
+
+    await controller.refresh();
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(seen.at(-1)?.openSessionId).toBe('v1');
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(seen.at(-1)?.openSessionId).toBeNull();
+
+    const asked = api.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(3 * RETRY_MS);
+    expect(api.get).toHaveBeenCalledTimes(asked);
   });
 
   it('starts a voting with the options sent on, anonymous by default', async () => {

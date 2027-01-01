@@ -177,6 +177,66 @@ describe('Toolbar help button', () => {
   });
 });
 
+describe('Toolbar while the board is locked', () => {
+  const reason = 'The voting “Pick” is open.';
+  const handlers = () => ({
+    onSelect: vi.fn(),
+    onAddSticky: vi.fn(),
+    onHistory: vi.fn(),
+    onZoom: vi.fn(),
+    onHelp: vi.fn(),
+    onComments: vi.fn(),
+  });
+
+  it('shows the tools, the note, undo and redo as disabled with the reason, and they do nothing', () => {
+    const on = handlers();
+    render(<Toolbar activeTool="selection" lockedReason={reason} {...on} />);
+
+    for (const [name, title] of [
+      ['Rectangle', 'Rectangle (R)'],
+      ['Eraser', 'Eraser (E)'],
+      ['Sticky note', 'Sticky note (N)'],
+      ['Undo', 'Undo (Ctrl+Z)'],
+      ['Redo', 'Redo (Ctrl+Shift+Z)'],
+    ]) {
+      const button = screen.getByRole('button', { name });
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.getAttribute('title')).toBe(`${title}: ${reason}`);
+      fireEvent.click(button);
+    }
+    fireEvent.click(screen.getByTestId('elysion-sticky-color'));
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(on.onSelect).not.toHaveBeenCalled();
+    expect(on.onAddSticky).not.toHaveBeenCalled();
+    expect(on.onHistory).not.toHaveBeenCalled();
+  });
+
+  it('keeps zoom, help and comments usable', () => {
+    const on = handlers();
+    render(<Toolbar activeTool="selection" lockedReason={reason} {...on} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(screen.getByTestId('elysion-tool-comments'));
+
+    expect(on.onZoom).toHaveBeenCalledWith('in');
+    expect(on.onHelp).toHaveBeenCalled();
+    expect(on.onComments).toHaveBeenCalled();
+  });
+
+  it('closes the open color menu of the notes', () => {
+    const on = handlers();
+    const { rerender } = render(<Toolbar activeTool="selection" {...on} />);
+    fireEvent.click(screen.getByTestId('elysion-sticky-color'));
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    rerender(<Toolbar activeTool="selection" lockedReason={reason} {...on} />);
+
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
+
 describe('Toolbar inside CanvasApp', () => {
   it('switches the Excalidraw tool on click and stays in sync with keyboard shortcuts', async () => {
     const { container } = render(<CanvasApp boardId="test-board" />);
