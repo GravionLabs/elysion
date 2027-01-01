@@ -1,0 +1,85 @@
+<section
+  #card
+  class="card"
+  tabindex="-1"
+  aria-label="Introduction"
+  i18n-aria-label="@@introduction.label"
+  role="region"
+  (keydown)="onKeydown($event)"
+>
+  <div class="message" aria-live="polite" aria-atomic="true">
+    @if (introduction.done(); as title) {
+      <p class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <span i18n="@@introduction.done">Done: {{ title }}</span>
+      </p>
+    }
+    @if (step(); as current) {
+      <p class="progress" i18n="@@introduction.progress">
+        Step {{ stepNumber() }} of {{ stepCount }}
+      </p>
+      <h2>{{ current.title }}</h2>
+      <p>{{ current.text }}</p>
+      @if (goals().length > 0) {
+        <ul class="goals">
+          @for (goal of goals(); track goal.kind) {
+            <li [class.reached]="goal.reached">
+              <span class="mark" aria-hidden="true">{{ goal.reached ? '✓' : '○' }}</span>
+              {{ goal.label }}
+              @if (goal.reached) {
+                <span class="visually-hidden" i18n="@@introduction.goalReached">(done)</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else if (status() === 'offered') {
+      <h2 i18n="@@introduction.offer.title">New here?</h2>
+      <p i18n="@@introduction.offer.text">
+        A short introduction shows you where the tools are. You try each one on this board.
+      </p>
+    } @else {
+      <h2 i18n="@@introduction.finished.title">That was the introduction</h2>
+      <p i18n="@@introduction.finished.text">The board is yours: try out whatever you like.</p>
+    }
+  </div>
+  <div class="actions">
+    @if (step()) {
+      <button type="button" class="button" (click)="skip()" i18n="@@introduction.skip">Skip</button>
+      <button type="button" class="button" (click)="introduction.end()" i18n="@@introduction.end">
+        End
+      </button>
+    } @else if (status() === 'offered') {
+      <button type="button" class="button primary" (click)="start()" i18n="@@introduction.start">
+        Start the introduction
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="introduction.end()"
+        i18n="@@introduction.notNow"
+      >
+        Not now
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="button primary"
+        (click)="introduction.end()"
+        i18n="@@introduction.close"
+      >
+        Close
+      </button>
+    }
+  </div>
+</section>
+@if (spot(); as place) {
+  <div
+    class="spot"
+    aria-hidden="true"
+    [style.left.px]="place.left"
+    [style.top.px]="place.top"
+    [style.width.px]="place.width"
+    [style.height.px]="place.height"
+  ></div>
+}

@@ -3850,6 +3850,213 @@
         <target>Konto deaktiviert · Elysion</target>
       </segment>
     </unit>
+    <unit id="introduction.label">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:5,6</note>
+      </notes>
+      <segment>
+        <source>Introduction</source>
+        <target>Einführung</target>
+      </segment>
+    </unit>
+    <unit id="introduction.done">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:14,15</note>
+      </notes>
+      <segment>
+        <source>Done: <ph id="0" equiv="INTERPOLATION" disp="{{ title }}"/></source>
+        <target>Erledigt: <ph id="0" equiv="INTERPOLATION" disp="{{ title }}"/></target>
+      </segment>
+    </unit>
+    <unit id="introduction.progress">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:19,21</note>
+      </notes>
+      <segment>
+        <source> Step <ph id="0" equiv="INTERPOLATION" disp="{{ stepNumber() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ stepCount }}"/> </source>
+        <target> Schritt <ph id="0" equiv="INTERPOLATION" disp="{{ stepNumber() }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ stepCount }}"/> </target>
+      </segment>
+    </unit>
+    <unit id="introduction.goalReached">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:30,32</note>
+      </notes>
+      <segment>
+        <source>(done)</source>
+        <target>(erledigt)</target>
+      </segment>
+    </unit>
+    <unit id="introduction.offer.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:37,38</note>
+      </notes>
+      <segment>
+        <source>New here?</source>
+        <target>Neu hier?</target>
+      </segment>
+    </unit>
+    <unit id="introduction.offer.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:39,42</note>
+      </notes>
+      <segment>
+        <source> A short introduction shows you where the tools are. You try each one on this board. </source>
+        <target>Eine kurze Einführung zeigt dir, wo die Werkzeuge sind. Du probierst jedes gleich auf diesem Board aus.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.finished.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:42,43</note>
+      </notes>
+      <segment>
+        <source>That was the introduction</source>
+        <target>Das war die Einführung</target>
+      </segment>
+    </unit>
+    <unit id="introduction.finished.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:43,46</note>
+      </notes>
+      <segment>
+        <source>The board is yours: try out whatever you like.</source>
+        <target>Das Board gehört dir: Probier aus, was du möchtest.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.skip">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:48,49</note>
+      </notes>
+      <segment>
+        <source>Skip</source>
+        <target>Überspringen</target>
+      </segment>
+    </unit>
+    <unit id="introduction.end">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:50,52</note>
+      </notes>
+      <segment>
+        <source> End </source>
+        <target>Beenden</target>
+      </segment>
+    </unit>
+    <unit id="introduction.start">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:54,56</note>
+      </notes>
+      <segment>
+        <source> Start the introduction </source>
+        <target>Einführung starten</target>
+      </segment>
+    </unit>
+    <unit id="introduction.notNow">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:62,64</note>
+      </notes>
+      <segment>
+        <source> Not now </source>
+        <target>Jetzt nicht</target>
+      </segment>
+    </unit>
+    <unit id="introduction.close">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:71,74</note>
+      </notes>
+      <segment>
+        <source> Close </source>
+        <target>Schließen</target>
+      </segment>
+    </unit>
+    <unit id="introduction.addNote.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:7</note>
+      </notes>
+      <segment>
+        <source>Add a sticky note</source>
+        <target>Füge eine Haftnotiz hinzu</target>
+      </segment>
+    </unit>
+    <unit id="introduction.addNote.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:8</note>
+      </notes>
+      <segment>
+        <source>Choose Sticky note in the toolbar, or press N.</source>
+        <target>Wähle Haftnotiz in der Werkzeugleiste oder drück N.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.editText.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:14</note>
+      </notes>
+      <segment>
+        <source>Change its text</source>
+        <target>Ändere ihren Text</target>
+      </segment>
+    </unit>
+    <unit id="introduction.editText.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:15</note>
+      </notes>
+      <segment>
+        <source>Double-click the note, type something and click beside the note.</source>
+        <target>Doppelklicke auf die Notiz, schreib etwas und klick neben die Notiz.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.move.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:21</note>
+      </notes>
+      <segment>
+        <source>Move the note and the view</source>
+        <target>Bewege die Notiz und die Ansicht</target>
+      </segment>
+    </unit>
+    <unit id="introduction.move.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:22</note>
+      </notes>
+      <segment>
+        <source>Drag the note to another place. Then scroll over the board, or use the zoom buttons.</source>
+        <target>Zieh die Notiz an eine andere Stelle. Scroll dann über das Board oder nutze die Zoom-Schaltflächen.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.move.note">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:27</note>
+      </notes>
+      <segment>
+        <source>Note moved</source>
+        <target>Notiz bewegt</target>
+      </segment>
+    </unit>
+    <unit id="introduction.move.view">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:31</note>
+      </notes>
+      <segment>
+        <source>View moved</source>
+        <target>Ansicht bewegt</target>
+      </segment>
+    </unit>
+    <unit id="introduction.connect.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:37</note>
+      </notes>
+      <segment>
+        <source>Connect two notes</source>
+        <target>Verbinde zwei Notizen</target>
+      </segment>
+    </unit>
+    <unit id="introduction.connect.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:38</note>
+      </notes>
+      <segment>
+        <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note.</source>
+        <target>Klick auf eine Notiz, dann mit gedrückter Umschalttaste auf eine zweite, und wähle Verbinden in der Werkzeugleiste. Oder zieh von einem Punkt am Rand einer Notiz zu einer anderen.</target>
+      </segment>
+    </unit>
     <unit id="invite.welcome.title">
       <notes>
         <note category="location">src/app/invite/invite.html:4,5</note>
