@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { render, waitFor } from '@testing-library/react';
+import * as awarenessProtocol from 'y-protocols/awareness';
 import * as Y from 'yjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApp } from '../CanvasApp';
@@ -95,6 +96,32 @@ describe('LocalBoardSocket', () => {
       expect([...a.awareness.getStates().keys()]).toEqual([a.doc.clientID]);
       expect([...b.awareness.getStates().keys()]).toEqual([b.doc.clientID]);
     });
+  });
+
+  it('keeps a client that another one timed out when that one closes', async () => {
+    const boardId = nextBoard();
+    const a = await join(boardId);
+    const b = await join(boardId);
+    const c = await join(boardId);
+    b.awareness.setLocalStateField('name', 'Ben');
+    const sees = (client: YjsWebsocketClient) => client.awareness.getStates().has(b.doc.clientID);
+    await waitFor(() => expect(sees(a) && sees(c)).toBe(true));
+
+    // What y-protocols does with a client that did not renew in time; the client sends it on.
+    awarenessProtocol.removeAwarenessStates(a.awareness, [b.doc.clientID], 'timeout');
+    await waitFor(() => expect(sees(c)).toBe(false));
+    b.awareness.setLocalStateField('name', 'Ben');
+    await waitFor(() => expect(sees(a) && sees(c)).toBe(true));
+    const removed: number[] = [];
+    c.awareness.on('change', (changes: { removed: number[] }) => removed.push(...changes.removed));
+
+    a.destroy();
+    // A change sent after the close arrives after everything the close sent.
+    b.doc.getMap('board').set('after', true);
+
+    await waitFor(() => expect(content(c)).toEqual({ after: true }));
+    expect(removed).toEqual([a.doc.clientID]);
+    expect(sees(c)).toBe(true);
   });
 
   it('keeps two board ids apart', async () => {

@@ -110,7 +110,11 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
       if (encoding.length(reply) > 1) this.#deliver(encoding.toUint8Array(reply));
     } else if (type === MESSAGE_AWARENESS) {
       const update = decoding.readVarUint8Array(decoder);
-      for (const id of awarenessIds(update)) this.#own.add(id);
+      // The client also sends the removal of another client that it timed out, so a removal owns nothing.
+      for (const { id, removed } of awarenessEntries(update)) {
+        if (removed) this.#own.delete(id);
+        else this.#own.add(id);
+      }
       awarenessProtocol.applyAwarenessUpdate(this.#awareness, update, this);
       this.#post({ type: 'awareness', update });
     }
@@ -279,13 +283,12 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
   }
 }
 
-/** The client ids an awareness update is about (y-protocols has no reader for them). */
-function awarenessIds(update: Uint8Array): number[] {
+/** The clients an awareness update is about, and which of them it removes (y-protocols has no reader for them). */
+function awarenessEntries(update: Uint8Array): { id: number; removed: boolean }[] {
   const decoder = decoding.createDecoder(update);
   return Array.from({ length: decoding.readVarUint(decoder) }, () => {
     const id = decoding.readVarUint(decoder);
     decoding.readVarUint(decoder); // clock
-    decoding.readVarString(decoder); // state
-    return id;
+    return { id, removed: decoding.readVarString(decoder) === 'null' };
   });
 }
