@@ -1,0 +1,198 @@
+<section
+  #card
+  class="card"
+  [class.beside-results]="besideResults()"
+  tabindex="-1"
+  aria-label="Introduction"
+  i18n-aria-label="@@introduction.label"
+  role="region"
+  (keydown)="onKeydown($event)"
+>
+  <div class="message" aria-live="polite" aria-atomic="true">
+    @if (doneTitle(); as title) {
+      <p class="done">
+        <span class="mark" aria-hidden="true">✓</span>
+        <span i18n="@@introduction.done">Done: {{ title }}</span>
+      </p>
+    }
+    @if (leaving()) {
+      <h2 i18n="@@introduction.voting.leave.title">End the voting?</h2>
+      <p i18n="@@introduction.voting.leave.text">
+        It is still open. Until it ends, nobody can change this board.
+      </p>
+    } @else if (step(); as current) {
+      <p class="progress" i18n="@@introduction.progress">
+        Step {{ stepNumber() }} of {{ stepCount() }}
+      </p>
+      <h2>{{ current.title }}</h2>
+      @switch (timerPhase()) {
+        @case ('started') {
+          <p i18n="@@introduction.timer.started">It runs for everybody on this board.</p>
+        }
+        @case ('found') {
+          <p i18n="@@introduction.timer.found">A timer is already running on this board.</p>
+        }
+        @default {
+          @if (votingPhase() !== 'closed') {
+            <p>{{ current.text }}</p>
+          }
+          @if (timerPhase() === 'waiting' && others()) {
+            <p i18n="@@introduction.timer.others">
+              The other people on this board will see the timer too.
+            </p>
+          }
+        }
+      }
+      @switch (votingPhase()) {
+        @case ('closed') {
+          <p i18n="@@introduction.voting.closed">
+            The voting is over, and the board can be changed again. The results show what got votes.
+          </p>
+        }
+        @case ('found') {
+          <p i18n="@@introduction.voting.found">
+            This board already has a voting or its results, which stay as they are. For a voting of
+            your own, select notes, choose Voting in the bar at the top and press Start. A click on
+            a note is a vote, and nobody can draw until the voting ends.
+          </p>
+        }
+        @case ('waiting') {
+          @if (others()) {
+            <p i18n="@@introduction.voting.others">
+              The other people on this board will see the voting and cannot draw while it is open.
+            </p>
+          }
+        }
+      }
+      @if (votingParts().length > 0) {
+        <ol class="goals parts">
+          @for (part of votingParts(); track part.part) {
+            <li [class.next]="part.next" [attr.aria-current]="part.next ? 'step' : null">
+              <span class="mark" aria-hidden="true">{{ part.reached ? '✓' : '○' }}</span>
+              {{ part.label }}
+              @if (part.reached) {
+                <span class="visually-hidden" i18n="@@introduction.goalReached">(done)</span>
+              }
+              @if (part.next) {
+                <p class="part-text">
+                  @if (part.part === 'vote' && votesOnEverything()) {
+                    <ng-container i18n="@@introduction.voting.everything"
+                      >Nothing was selected, so everything on the board can be voted on. Click a
+                      note to vote for it.</ng-container
+                    >
+                  } @else {
+                    {{ part.text }}
+                  }
+                </p>
+              }
+            </li>
+          }
+        </ol>
+      }
+      @if (goals().length > 0) {
+        <ul class="goals">
+          @for (goal of goals(); track goal.kind) {
+            <li [class.reached]="goal.reached">
+              <span class="mark" aria-hidden="true">{{ goal.reached ? '✓' : '○' }}</span>
+              {{ goal.label }}
+              @if (goal.reached) {
+                <span class="visually-hidden" i18n="@@introduction.goalReached">(done)</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else if (status() === 'offered') {
+      <h2 i18n="@@introduction.offer.title">New here?</h2>
+      <p i18n="@@introduction.offer.text">
+        A short introduction shows you where the tools are. You try each one on this board.
+      </p>
+    } @else {
+      <h2 i18n="@@introduction.finished.title">You have finished the introduction</h2>
+      <p i18n="@@introduction.finished.text">Make a board of your own, or stay on this one.</p>
+    }
+  </div>
+  <div class="actions">
+    @if (leaving()) {
+      <button
+        type="button"
+        class="button primary"
+        (click)="leaveVoting('end-voting')"
+        i18n="@@introduction.voting.leave.end"
+      >
+        End the voting
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="leaveVoting('leave-open')"
+        i18n="@@introduction.voting.leave.open"
+      >
+        Leave it open
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="leaveVoting('stay')"
+        i18n="@@introduction.voting.leave.back"
+      >
+        Back
+      </button>
+    } @else if (step()) {
+      @if (timerPhase() === 'started' && timerRunning()) {
+        <button type="button" class="button" (click)="stopTimer()" i18n="@@introduction.timer.stop">
+          Stop the timer
+        </button>
+      }
+      @if (hasNext()) {
+        <button type="button" class="button primary" (click)="skip()" i18n="@@introduction.next">
+          Next
+        </button>
+      } @else {
+        <button type="button" class="button" (click)="skip()" i18n="@@introduction.skip">
+          Skip
+        </button>
+      }
+      <button type="button" class="button" (click)="end()" i18n="@@introduction.end">End</button>
+    } @else if (status() === 'offered') {
+      <button type="button" class="button primary" (click)="start()" i18n="@@introduction.start">
+        Start the introduction
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="introduction.end()"
+        i18n="@@introduction.notNow"
+      >
+        Not now
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="button primary"
+        (click)="newBoard()"
+        i18n="@@introduction.newBoard"
+      >
+        New board
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="introduction.end()"
+        i18n="@@introduction.finished.dismiss"
+      >
+        Done
+      </button>
+    }
+  </div>
+</section>
+@if (spot(); as place) {
+  <div
+    class="spot"
+    aria-hidden="true"
+    [style.left.px]="place.left"
+    [style.top.px]="place.top"
+    [style.width.px]="place.width"
+    [style.height.px]="place.height"
+  ></div>
+}

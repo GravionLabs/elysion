@@ -78,6 +78,37 @@ describe('Dot voting (e2e, against a fake business backend)', () => {
     });
   });
 
+  it('forwards the elements a voting is limited to, and the answer that names them', async () => {
+    const limited = { ...voting, elementIds: ['e2', 'e1'] };
+    upstream.votingAnswer = { status: 201, body: limited };
+
+    const { body } = await authed(api().post(`/api/boards/${boardId}/votings`))
+      .send({ votesPerPerson: 3, elementIds: ['e2', 'e1'] })
+      .expect(201);
+
+    expect(body).toEqual(limited);
+    expect(upstream.lastVotingRequest?.body).toEqual({
+      votesPerPerson: 3,
+      elementIds: ['e2', 'e1'],
+    });
+  });
+
+  it('starts an unlimited voting for a null list and refuses one of another shape', async () => {
+    upstream.votingAnswer = { status: 201, body: voting };
+    await authed(api().post(`/api/boards/${boardId}/votings`))
+      .send({ votesPerPerson: 3, elementIds: null })
+      .expect(201);
+    expect(upstream.lastVotingRequest?.body).toEqual({ votesPerPerson: 3 });
+
+    const before = upstream.requests;
+    for (const elementIds of ['e1', { 0: 'e1' }, ['e1', 2]]) {
+      await authed(api().post(`/api/boards/${boardId}/votings`))
+        .send({ votesPerPerson: 3, elementIds })
+        .expect(400);
+    }
+    expect(upstream.requests).toBe(before);
+  });
+
   it('refuses a start that is no object', async () => {
     await authed(api().post(`/api/boards/${boardId}/votings`))
       .send('[1]')

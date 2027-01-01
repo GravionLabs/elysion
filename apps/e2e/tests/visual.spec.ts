@@ -39,7 +39,8 @@ const BOARD_B = 'E2E visual second board';
 const BOARD_OUTSIDE = 'E2E visual board outside the room';
 const BOARD_WORKSHOP = 'E2E visual workshop';
 const BOARD_HISTORY = 'E2E visual history';
-const NOTE_TEXT = 'Pairing made the release smooth';
+/** Longer than the narrowest results dialog, which grows for it, and not longer than the 60 characters a label keeps. */
+const NOTE_TEXT = 'Pairing made the release smooth, and the review was quick';
 /** The first note of the Retrospective template in a 1280x800 window (`collaboration.spec.ts`). */
 const FIRST_NOTE = { x: 360, y: 345 };
 const THEMES = ['light', 'dark'] as const;
@@ -88,10 +89,9 @@ const partShot = (part: Locator, name: string, mask: Locator[] = []) =>
     maxDiffPixelRatio: 0.002,
   });
 
-/** Opens the agenda panel from the canvas menu (Facilitation, Agenda), in the language of the page. */
-async function openAgenda(page: Page, menu = 'Canvas menu'): Promise<Locator> {
-  await page.getByRole('button', { name: menu }).click();
-  await page.getByRole('menuitem', { name: /Agenda/ }).click();
+/** Opens the agenda panel with the button of the top bar, which reads the same in German. */
+async function openAgenda(page: Page): Promise<Locator> {
+  await page.getByRole('banner').getByRole('button', { name: 'Agenda', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Agenda' });
   await expect(panel.getByRole('listitem')).toHaveCount(2);
   // "Planned end" counts from now: "Total: 20 min · Planned end: <time>".
@@ -281,8 +281,7 @@ test('a board with a comment thread, an agenda and an ended voting, and one with
   await expect(comments.getByText('Yes, the oldest first.')).toBeVisible();
 
   await openBoard(a, workshopUrl);
-  await a.getByRole('button', { name: 'Canvas menu' }).click();
-  await a.getByRole('menuitem', { name: /Agenda/ }).click();
+  await a.getByRole('banner').getByRole('button', { name: 'Agenda', exact: true }).click();
   const agenda = a.getByRole('complementary', { name: 'Agenda' });
   for (const [index, item] of ['Warm-up', 'Collect ideas'].entries()) {
     await agenda.getByRole('textbox', { name: 'New item' }).fill(item);
@@ -414,7 +413,7 @@ test('the agenda panel in German', async ({ browser }) => {
     await german.goto(workshopUrl);
     await expect(german.getByText('Verbunden', { exact: true })).toBeVisible();
     await canvasSynced(german);
-    await partShot(await openAgenda(german, 'Canvas-Menü'), 'agenda-panel-german');
+    await partShot(await openAgenda(german), 'agenda-panel-german');
   } finally {
     await german.context().close();
   }

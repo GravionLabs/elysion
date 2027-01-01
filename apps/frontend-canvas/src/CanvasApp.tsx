@@ -20,8 +20,10 @@ import {
   type GridSize,
 } from './board-settings';
 import { forgetLegacyGridSettings, readStickyColor, writeStickyColor } from './canvas-settings';
+import { controlRect, type ControlName } from './control-rect';
 import { ConnectionPoints } from './ConnectionPoints';
 import { VoteBadges } from './facilitation/VoteBadges';
+import { VotingFrames } from './facilitation/VotingFrames';
 import { commitConnector } from './connector-commit';
 import {
   connectableSelection,
@@ -44,15 +46,27 @@ import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
+import { type LastPointer, finishEditing } from './finish-editing';
 import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
-import { createStickyNote, type StickyColor } from './sticky-note';
+import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
+import { storedToScene } from './sticky-dark';
+import { StickyBar } from './sticky-bar/StickyBar';
+import { selectedNotes, selectionKey, type TextSize } from './sticky-bar/sticky-selection';
+import { textBefore, textEdited, type TextBefore, type UserActionKind } from './user-action';
+import { UserActionWatch, VIEW_ANIMATION_MS } from './user-action-watch';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
   CaptureUpdateAction,
+  newElementWith,
   DefaultSidebar,
   Excalidraw,
+  convertToExcalidrawElements,
   viewportCoordsToSceneCoords,
 } from '@excalidraw/excalidraw';
+import type {
+  ExcalidrawElement,
+  ExcalidrawTextElement,
+} from '@excalidraw/excalidraw/element/types';
 import '@excalidraw/excalidraw/index.css';
 import '@elysion/design-tokens/tokens.css';
 import './styles/excalidraw-theme.css';
@@ -65,6 +79,7 @@ import './styles/comments.css';
 import './styles/history.css';
 import './styles/agenda.css';
 import './styles/pdf-import.css';
+import './styles/sticky-bar.css';
 import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
@@ -114,6 +129,7 @@ import { buildAgendaPage } from './facilitation/agenda-export';
 import { boardFrames, frameViewport, type BoardFrames } from './facilitation/agenda-frames';
 import { type AllVotedWatch, publishVoter, watchAllVoted } from './facilitation/voting-auto-end';
 import { VotingController } from './facilitation/voting-controller';
+import { contentRights } from './facilitation/voting-lock';
 import { dropLegacyVoting } from './facilitation/voting-legacy';
 import {
   type StartOptions,
@@ -122,7 +138,7 @@ import {
   type VotingView,
   NO_VOTING,
 } from './facilitation/voting';
-import { elementLabel } from './facilitation/voting';
+import { elementLabel, votableSelection } from './facilitation/voting';
 import {
   type CommentAnchor,
   type CommentThread,
@@ -190,7 +206,8 @@ export interface CanvasControls {
    * without a `votingApi`. `startVoting` rejects while a voting is open (the server says so). Viewers vote on the canvas
    * like anybody else. The canvas keeps the state and announces it (`onVotingChange`).
    */
-  startVoting(options: StartOptions): Promise<void>;
+  // The elements are the canvas's to know: those selected at the start that can take votes, and everything without any.
+  startVoting(options: Omit<StartOptions, 'elementIds'>): Promise<void>;
   /** Closes the open voting: nobody can vote any more and the result is shown. A no-op when none is open. */
   endVoting(): Promise<void>;
   /** Removes the results: every closed voting, with its votes. An open voting stays. A no-op when there are none. */
@@ -205,6 +222,8 @@ export interface CanvasControls {
   follow(userId: string): Promise<void>;
   /** Ends following a person or the presenter (what Esc does). */
   stopFollowing(): Promise<void>;
+  /** Where a control of the toolbar is in the window, or `null` when it is not shown. */
+  controlRect(name: ControlName): DOMRect | null;
   /** Goes back into the presentation this person stepped out of. */
   followPresenter(): Promise<void>;
   /**
@@ -254,8 +273,13 @@ export interface CanvasAppProps {
   onControls?: (controls: CanvasControls) => void;
   /** The library sidebar opened or closed, by the host or by the user. */
   onLibraryChange?: (open: boolean) => void;
-  /** The number of selected elements changed. */
-  onSelectionCount?: (count: number) => void;
+  /** The number of selected elements changed, or how many of them can take votes (`votable`). */
+  onSelectionCount?: (count: number, votable: number) => void;
+  /**
+   * This person finished an action on the board: once per action, and never for what others, a sync, an import, undo or redo
+   * changed.
+   */
+  onUserAction?: (kind: UserActionKind) => void;
   /** The other people on the board changed (somebody joined, left or was renamed); settled, not per pointer move. */
   onPresenceChange?: (users: PresentUser[]) => void;
   /**
@@ -284,6 +308,10 @@ export interface CanvasAppProps {
    * decides what follows from it, e.g. `readOnly`.
    */
   onRoleChange?: (role: BoardRole) => void;
+  /** Offers **Start the introduction** in the canvas menu, below Help, to a person who may edit; the host runs it. */
+  introduction?: boolean;
+  /** That item was chosen. */
+  onIntroduction?: () => void;
   /** "Open as new board" in the History panel made a board (#847): the host navigates to it. */
   onOpenBoard?: (board: OpenedBoard) => void;
   /**
@@ -376,6 +404,8 @@ const LIBRARY_ADAPTER = libraryAdapter();
 const LIBRARY_SIDEBAR = 'default';
 const LIBRARY_TAB = 'library';
 
+type SidePanel = 'agenda' | 'comments' | 'history';
+
 export function CanvasApp({
   boardId = 'default',
   yjsServerUrl,
@@ -389,6 +419,7 @@ export function CanvasApp({
   onControls,
   onLibraryChange,
   onSelectionCount,
+  onUserAction,
   onPresenceChange,
   onFollowChange,
   onTimerChange,
@@ -397,6 +428,8 @@ export function CanvasApp({
   onError,
   onNotice,
   onRoleChange,
+  introduction = false,
+  onIntroduction,
   onOpenBoard,
   tokenProvider,
   clockOffsetMs = 0,
@@ -451,7 +484,12 @@ export function CanvasApp({
   const libraryOpen = useRef(false);
   const selectionCallback = useRef(onSelectionCount);
   selectionCallback.current = onSelectionCount;
-  const selectionCount = useRef(0);
+  const selectionCount = useRef({ count: 0, votable: 0 });
+  const userActionCallback = useRef(onUserAction);
+  userActionCallback.current = onUserAction;
+  const userActionWatch = useRef<UserActionWatch | null>(null);
+  /** The text that is being edited, as it was when the editing began. */
+  const editedText = useRef<TextBefore | null>(null);
   const presenceCallback = useRef(onPresenceChange);
   const followCallback = useRef(onFollowChange);
   followCallback.current = onFollowChange;
@@ -574,22 +612,30 @@ export function CanvasApp({
   const [voting, setVoting] = useState<VotingSnapshot>(NO_VOTING);
   const votingRef = useRef(voting);
   votingRef.current = voting;
+  // `readOnly` is the role (who leads the session); this is whether the elements can be changed, which an open voting stops
+  // too (#1306). What runs outside a render asks `rightsNow`.
+  const rights = contentRights(readOnly, voting);
+  const rightsNow = () => contentRights(readOnlyRef.current, votingRef.current);
+  const refusalNow = () => rightsNow().refusal?.(tRef.current) ?? null;
+  const lastPointer = useRef<LastPointer | null>(null);
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
-  // Comments (#733): the threads of the document, whether the panel is open, whether the next click places a comment, where a
+  // The panel on the right edge, one at a time; Excalidraw's library sidebar shares the edge (`showPanel`).
+  const [panel, setPanel] = useState<SidePanel | null>(null);
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+  const commentsOpen = panel === 'comments';
+  const historyOpen = panel === 'history';
+  const agendaOpen = panel === 'agenda';
+  // Comments (#733): the threads of the document, whether the next click places a comment, where a
   // new comment is being written, and the thread a marker was clicked for.
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const threadsRef = useRef(threads);
   threadsRef.current = threads;
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), whether the panel is
-  // open, and the frames of the board (only followed while the panel is open).
+  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), and the frames of the
+  // board (only followed while the panel is open).
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
   const [timerState, setTimerState] = useState<TimerState | null>(null);
-  const [agendaOpen, setAgendaOpen] = useState(false);
-  const agendaOpenRef = useRef(agendaOpen);
-  agendaOpenRef.current = agendaOpen;
   const [frames, setFrames] = useState<BoardFrames>(() => boardFrames([], {}));
   const framesKey = useRef(frames.key);
   const [placing, setPlacing] = useState(false);
@@ -610,6 +656,11 @@ export function CanvasApp({
   const [zoomPercent, setZoomPercent] = useState(100);
   // Exactly two connectable elements are selected: the Connect button is shown, and C connects them.
   const [canConnect, setCanConnect] = useState(false);
+  // The selection when it is sticky notes only (their bar replaces Excalidraw's panel), and whether the person asked for
+  // the panel with "More options" for it; another selection starts with the bar again.
+  const [noteSelection, setNoteSelection] = useState<string | null>(null);
+  const noteSelectionRef = useRef<string | null>(null);
+  const [moreOptions, setMoreOptions] = useState(false);
   // The grid is a setting of the board (board-settings.ts, #754): everybody sees the same one. `show` draws the dots in the
   // background (grid-dots.ts), `snap` is Excalidraw's grid mode. The defaults hold until the document has synced.
   const [grid, setGrid] = useState<GridSettings>(DEFAULT_GRID);
@@ -629,13 +680,15 @@ export function CanvasApp({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const pdfSettle = useRef<((inserted: number) => void) | null>(null);
   const finishPdf = (inserted: number, notice?: string) => {
+    userActionWatch.current?.sceneReplaced();
     setPdfFile(null);
     pdfSettle.current?.(inserted);
     pdfSettle.current = null;
     if (notice) noticeCallback.current?.(notice);
   };
   const startPdf = (file: Blob): Promise<number> => {
-    if (readOnlyRef.current) return Promise.reject(new Error(tRef.current.errorReadOnly));
+    const refusal = refusalNow();
+    if (refusal) return Promise.reject(new Error(refusal));
     if (!imagesEnabledRef.current) return Promise.reject(new Error(tRef.current.pdfNeedsImages));
     if (pdfSettle.current) return Promise.reject(new Error(tRef.current.errorBusy));
     return new Promise<number>((resolve) => {
@@ -649,6 +702,29 @@ export function CanvasApp({
   startPdfRef.current = startPdf;
 
   /**
+   * The API for what reads a file first and changes the board afterwards: a voting can open in between, so the change itself
+   * is refused then.
+   */
+  const guarded = (api: ExcalidrawImperativeAPI): ExcalidrawImperativeAPI => ({
+    ...api,
+    updateScene: (scene) => {
+      const refusal = scene.elements ? refusalNow() : null;
+      if (refusal) throw new Error(refusal);
+      api.updateScene(scene);
+    },
+  });
+
+  /** Takes a drop or a paste away from Excalidraw while a voting is open, and says why; its own drop ignores the view mode. */
+  const refuseWhileLocked = (event: Event): boolean => {
+    const { locked, refusal } = rightsNow();
+    if (!locked || !refusal) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    noticeCallback.current?.(refusal(tRef.current));
+    return true;
+  };
+
+  /**
    * Image files dropped on the canvas or pasted into it (#724): several become a row, an SVG a PNG, and what cannot be
    * added is said. Taken before Excalidraw sees the event (capture phase) so that it does not insert the first one a second
    * time. With images off Excalidraw answers itself ("Images are disabled"); a viewer's drop is swallowed.
@@ -658,6 +734,7 @@ export function CanvasApp({
     files: FileList | null | undefined,
     at?: { x: number; y: number },
   ) => {
+    if (files?.length && refuseWhileLocked(event)) return;
     const pdf = [...(files ?? [])].find(isPdf);
     if (pdf && imagesEnabledRef.current && apiRef.current && !pdfSettle.current) {
       event.preventDefault();
@@ -673,17 +750,20 @@ export function CanvasApp({
     if (readOnlyRef.current) return;
     void insertImages(
       {
-        api,
+        api: guarded(api),
         notify: (message) => noticeCallback.current?.(message),
         messages: tRef.current,
       },
       images,
       at,
+    ).catch((error: unknown) =>
+      noticeCallback.current?.(error instanceof Error ? error.message : String(error)),
     );
   };
   const takeImagesRef = useRef(takeImages);
   takeImagesRef.current = takeImages;
   const onDropCapture = (event: React.DragEvent) => {
+    if (refuseWhileLocked(event.nativeEvent)) return;
     const api = apiRef.current;
     const point =
       api &&
@@ -705,6 +785,27 @@ export function CanvasApp({
     };
     document.addEventListener('paste', onPaste, true);
     return () => document.removeEventListener('paste', onPaste, true);
+  }, []);
+
+  // What this person does (user-action-watch.ts). Before the effect below, whose first changes it hears of.
+  useEffect(() => {
+    if (!rootRef.current) return;
+    const watch = new UserActionWatch({
+      scene: () => {
+        const api = apiRef.current;
+        if (!api) return null;
+        const { scrollX, scrollY, zoom } = api.getAppState();
+        return { elements: api.getSceneElements(), view: { scrollX, scrollY, zoom: zoom.value } };
+      },
+      isTextEntry: (event) => isTextEntry(event, apiRef.current),
+      send: (kind) => userActionCallback.current?.(kind),
+    });
+    userActionWatch.current = watch;
+    const stop = watch.listen(rootRef.current);
+    return () => {
+      stop();
+      userActionWatch.current = null;
+    };
   }, []);
 
   // Connection setup lives in the effect, not render, and is re-created (not
@@ -738,12 +839,22 @@ export function CanvasApp({
       api: () => votingApiRef.current,
       elements: () => apiRef.current?.getSceneElements() ?? [],
       onChange: (snapshot) => {
+        const wasLocked = rightsNow().locked;
+        // Before the lock holds: what the person is typing or dragging is kept as it is now.
+        if (!wasLocked && contentRights(readOnlyRef.current, snapshot).locked) {
+          if (apiRef.current && rootRef.current)
+            finishEditing(apiRef.current, rootRef.current, lastPointer.current);
+          if (pdfSettle.current)
+            finishPdf(0, tRef.current.errorVotingOpen(snapshot.view?.name ?? ''));
+        }
+        votingRef.current = snapshot;
         setVoting(snapshot);
         votingCallback.current?.(snapshot.view);
       },
       messages: () => ({
         notReady: tRef.current.errorNotReady,
         votesPerPerson: tRef.current.errorVotesPerPerson,
+        votingElements: tRef.current.errorVotingElements,
       }),
     });
     votingControllerRef.current = votingSync;
@@ -753,6 +864,7 @@ export function CanvasApp({
       fileStore: () => fileStoreRef.current,
       canWrite: () => !readOnlyRef.current,
       waitingImages,
+      onRemoteElements: (elements) => userActionWatch.current?.takenOver(elements),
       onError: (error) => fileErrorCallback.current?.(error),
       messages: () => ({
         imageNotStored: tRef.current.errorImageNotStored,
@@ -796,6 +908,7 @@ export function CanvasApp({
         // Before following starts, so that a follower's view of the target is not overwritten.
         if (!openFitted.current && apiRef.current) {
           openFitted.current = true;
+          userActionWatch.current?.viewTaken();
           const api = apiRef.current;
           fitOnOpen({
             getSceneElements: () => api.getSceneElements(),
@@ -892,6 +1005,7 @@ export function CanvasApp({
         setFollow(state);
         followCallback.current?.(state);
       },
+      onShow: (view) => userActionWatch.current?.viewTaken(view),
     });
     followRef.current = followController;
 
@@ -1046,38 +1160,40 @@ export function CanvasApp({
   const deleteComment = (threadId: string, messageId: string) =>
     void deleteMessage(commentDoc(), threadId, messageId);
 
+  /**
+   * Which panel is on the right edge: the one before it closes, opening one closes the library sidebar too, and a comment
+   * that was being placed is given up. `null` leaves the sidebar as it is: that is how the sidebar itself opens.
+   */
+  const showPanel = (next: SidePanel | null) => {
+    panelRef.current = next;
+    setPanel(next);
+    setPlacing(false);
+    setPendingAnchor(null);
+    if (next) apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
+  };
   /** Opens the comments with the tool armed, or closes them. */
   const toggleComments = () => {
     if (commentsOpen) {
-      setCommentsOpen(false);
-      setPlacing(false);
-      setPendingAnchor(null);
+      showPanel(null);
       return;
     }
     openComments(null);
   };
   const openComments = (threadId: string | null) => {
-    setHistoryOpen(false); // the panels sit on the right edge
-    setAgendaOpen(false);
+    showPanel('comments');
     if (!commentsOpen) setMentionsOnly(false);
     setOpenedThread(threadId);
-    setCommentsOpen(true);
     setActiveThread(threadId);
     setPlacing(threadId === null);
-    setPendingAnchor(null);
     // The people to offer for `@`, asked for each time the panel opens (members change).
     void Promise.resolve(mentionDirectoryRef.current?.())
       .then((people) => setDirectory(people ?? []))
       .catch(() => setDirectory([]));
   };
-  /** Opens or closes the History panel (#846); the comments make room for it. */
+  /** Opens or closes the History panel (#846). */
   const toggleHistory = () => {
     if (!snapshotApiRef.current) return;
-    setHistoryOpen((open) => !open);
-    setAgendaOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(panelRef.current === 'history' ? null : 'history');
   };
   const toggleHistoryRef = useRef(toggleHistory);
   toggleHistoryRef.current = toggleHistory;
@@ -1099,17 +1215,14 @@ export function CanvasApp({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-  /** Opens or closes the agenda (#849); the comments and the history make room for it. */
+  /** Opens or closes the agenda (#849). */
   const toggleAgenda = () => {
     const api = apiRef.current;
-    if (!agendaOpenRef.current && api) {
+    const opening = panelRef.current !== 'agenda';
+    if (opening && api) {
       readFramesOf(api.getSceneElements(), api.getAppState().selectedElementIds);
     }
-    setAgendaOpen((open) => !open);
-    setHistoryOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(opening ? 'agenda' : null);
   };
   const toggleAgendaRef = useRef(toggleAgenda);
   toggleAgendaRef.current = toggleAgenda;
@@ -1157,6 +1270,7 @@ export function CanvasApp({
     if (followRef.current?.state.following) followRef.current.stop();
     const { width, height, zoom } = api.getAppState();
     const view = fitViewport(target, { width, height });
+    userActionWatch.current?.viewTaken(view);
     api.updateScene({
       appState: {
         scrollX: view.scrollX,
@@ -1198,6 +1312,7 @@ export function CanvasApp({
     const api = apiRef.current;
     if (!thread || !api) return;
     setActiveThread(threadId);
+    userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
     if ('elementId' in thread.anchor) {
       const id = thread.anchor.elementId;
       const target = api.getSceneElements().find((element) => element.id === id);
@@ -1265,12 +1380,14 @@ export function CanvasApp({
     else {
       const elements = api.getSceneElements();
       if (elements.length === 0) zoomTo(1);
-      else
+      else {
+        userActionWatch.current?.viewAnimates();
         api.scrollToContent(elements, {
           fitToViewport: true,
           viewportZoomFactor: 0.9,
           animate: true,
         });
+      }
     }
   };
 
@@ -1299,7 +1416,7 @@ export function CanvasApp({
   /** Connects the two selected elements (the button and the key C): first picked to second picked, else left to right. */
   const connectSelection = () => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     const elements = api.getSceneElements();
     const pair = connectableSelection(elements, api.getAppState().selectedElementIds);
     if (!pair) return;
@@ -1333,13 +1450,13 @@ export function CanvasApp({
         // C connects two selected elements; with nothing to connect it opens the comments (#733).
         const api = apiRef.current;
         const connectable =
-          !readOnlyRef.current &&
+          rightsNow().edit &&
           api &&
           connectableSelection(api.getSceneElements(), api.getAppState().selectedElementIds) !==
             null;
         if (connectable) connectSelectionRef.current();
         else toggleCommentsRef.current();
-      } else if (!readOnlyRef.current) addStickyRef.current(stickyColorRef.current);
+      } else if (rightsNow().edit) addStickyRef.current(stickyColorRef.current);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1413,7 +1530,7 @@ export function CanvasApp({
   /** Removes everything from the board, as tombstones (a sync-safe delete), in one undo step. */
   const clearBoard = () => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     api.updateScene({
       elements: clearScene(api.getSceneElementsIncludingDeleted()),
       appState: { selectedElementIds: {} },
@@ -1458,23 +1575,7 @@ export function CanvasApp({
       keepOpen: true,
       onSelect: () => setGridSize(size),
     })),
-    { type: 'heading', label: t.menuFacilitation },
-    {
-      type: 'item',
-      id: 'agenda',
-      label: t.menuAgenda,
-      hint: 'Alt+A',
-      onSelect: toggleAgenda,
-    },
     { type: 'heading', label: t.menuCanvas },
-    {
-      type: 'item',
-      id: 'history',
-      label: t.menuHistory,
-      hint: 'Alt+H',
-      disabled: !snapshotApi,
-      onSelect: toggleHistory,
-    },
     {
       type: 'item',
       id: 'help',
@@ -1482,6 +1583,18 @@ export function CanvasApp({
       hint: '?',
       onSelect: () => pressKey({ key: '?', code: 'Slash', shiftKey: true }),
     },
+    ...(introduction && !readOnly
+      ? [
+          {
+            type: 'item' as const,
+            id: 'introduction',
+            label: t.menuIntroduction,
+            // Its first step adds a note, which an open voting does not allow.
+            disabled: rights.locked,
+            onSelect: () => onIntroduction?.(),
+          },
+        ]
+      : []),
     ...(readOnly
       ? []
       : [
@@ -1489,6 +1602,8 @@ export function CanvasApp({
             type: 'item' as const,
             id: 'clear',
             label: t.menuClear,
+            danger: true,
+            disabled: !rights.edit,
             onSelect: clearBoard,
             confirm: {
               message: t.clearMessage,
@@ -1499,9 +1614,110 @@ export function CanvasApp({
         ]),
   ];
 
+  /** Paper and border of all selected notes in one color, as one undo step, in the colors the scene of this theme carries. */
+  const recolorNotes = (color: StickyColor) => {
+    const api = apiRef.current;
+    if (!api || !rightsNow().edit) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
+    if (!notes) return;
+    const ids = new Set(notes.map((note) => note.element.id));
+    const scene = (stored: string) =>
+      activeThemeRef.current === 'dark' ? storedToScene(stored) : stored;
+    const backgroundColor = scene(paperColor(color));
+    const strokeColor = scene(borderColor(color));
+    api.updateScene({
+      elements: elements.map((element) =>
+        ids.has(element.id) ? newElementWith(element, { backgroundColor, strokeColor }) : element,
+      ),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  /**
+   * The text of all selected notes in one size, as one undo step. Excalidraw's own way to lay out the text of a shape
+   * (`convertToExcalidrawElements`, which measures like the panel does) gives the new lines and place; a note whose text
+   * does not fit grows.
+   */
+  const resizeNoteText = ({ fontSize }: TextSize) => {
+    const api = apiRef.current;
+    if (!api || !rightsNow().edit) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
+    if (!notes) return;
+    const cards = new Map(notes.map((note) => [note.element.id, note.element]));
+    const changed = new Map<string, ExcalidrawElement>();
+    for (const text of elements) {
+      if (text.type !== 'text' || text.isDeleted || !text.containerId) continue;
+      const card = cards.get(text.containerId);
+      if (!card || text.fontSize === fontSize) continue;
+      // Nothing to lay out, and Excalidraw makes no text element for an empty label. A text is empty while somebody
+      // else clears it to type another one.
+      if (!text.originalText) {
+        changed.set(text.id, newElementWith(text, { fontSize }));
+        continue;
+      }
+      const { id, x, y, width, height, angle } = card;
+      const { fontFamily, lineHeight, textAlign, verticalAlign } = text;
+      // A variable, not a literal: the library's type of a label leaves out `lineHeight`, which it does take.
+      const label = {
+        text: text.originalText,
+        fontSize,
+        fontFamily,
+        lineHeight,
+        textAlign,
+        verticalAlign,
+      };
+      // The id is kept: Excalidraw remembers the height of a shape by it while its text is edited.
+      const [box, laidText] = convertToExcalidrawElements(
+        [{ type: 'rectangle', id, x, y, width, height, angle, label }],
+        { regenerateIds: false },
+      );
+      const laid = laidText as ExcalidrawTextElement;
+      changed.set(id, newElementWith(card, { width: box.width, height: box.height }));
+      changed.set(
+        text.id,
+        newElementWith(text, {
+          fontSize,
+          text: laid.text,
+          x: laid.x,
+          y: laid.y,
+          width: laid.width,
+          height: laid.height,
+        }),
+      );
+    }
+    if (changed.size === 0) return;
+    api.updateScene({
+      elements: elements.map((element) => changed.get(element.id) ?? element),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  // Duplicate and Delete go the way of their keys, so that Excalidraw keeps its rules for bindings, groups and selection.
+  // `pressKey` focuses the canvas first, where the keyboard stays after the bar is gone.
+  const duplicateNotes = () => {
+    if (!rightsNow().edit) return;
+    // Excalidraw reads Ctrl or Cmd depending on the platform; sending both is correct on each.
+    pressKey({ key: 'd', code: 'KeyD', ctrlKey: true, metaKey: true });
+  };
+  const deleteNotes = () => {
+    if (rightsNow().edit) pressKey({ key: 'Delete', code: 'Delete' });
+  };
+
+  /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
+  const showMoreOptions = () => {
+    setMoreOptions(true);
+    // The compact layout of Excalidraw renders its panel only while it is opened; its own container tells that layout
+    // apart, as in styles/toolbar.css.
+    if (rootRef.current?.querySelector('.mobile-misc-tools-container'))
+      apiRef.current?.updateScene({ appState: { openMenu: 'shape' } });
+    rootRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({ preventScroll: true });
+  };
+
   const addSticky = (color: StickyColor) => {
     const api = apiRef.current;
-    if (!api) return;
+    if (!api || !rightsNow().edit) return;
     setStickyColor(color);
     writeStickyColor(color);
     const { scrollX, scrollY, zoom, width, height } = api.getAppState();
@@ -1524,8 +1740,14 @@ export function CanvasApp({
     <I18nProvider locale={locale}>
       <div
         ref={rootRef}
-        className="elysion-canvas"
+        className={
+          noteSelection !== null && !moreOptions && rights.edit
+            ? 'elysion-canvas elysion-canvas--sticky-bar'
+            : 'elysion-canvas'
+        }
         onDropCapture={onDropCapture}
+        onPointerDownCapture={(event) => (lastPointer.current = event.nativeEvent)}
+        onPointerMoveCapture={(event) => (lastPointer.current = event.nativeEvent)}
         data-theme={activeTheme}
         data-grid={grid.show ? 'dots' : undefined}
         data-comment-mode={placing ? '' : undefined}
@@ -1551,7 +1773,11 @@ export function CanvasApp({
         <Excalidraw
           theme={activeTheme}
           langCode={excalidrawLangCode(locale)}
-          viewModeEnabled={readOnly}
+          viewModeEnabled={!rights.edit}
+          // In the view mode a click anywhere on an element with a link opens it: not the click that votes.
+          onLinkOpen={(_element, event) => {
+            if (rightsNow().locked) event.preventDefault();
+          }}
           // Excalidraw's grid mode is snapping (its lines are switched off, the dots are ours): set by the setting, never by the user's keys.
           gridModeEnabled={grid.snap && !readOnly}
           // Snap to the edges and centers of other elements, with guide lines: a board setting too (#755). Excalidraw reads this
@@ -1584,7 +1810,12 @@ export function CanvasApp({
             controlsCallback.current?.({
               whenSettled: (timeoutMs) =>
                 bindingRef.current?.whenSettled(timeoutMs) ?? Promise.resolve(),
-              toggleLibrary: () => api.toggleSidebar({ name: LIBRARY_SIDEBAR, tab: LIBRARY_TAB }),
+              toggleLibrary: () => {
+                // An item of the library is added with a click: it stays closed during a voting.
+                const { locked, refusal } = rightsNow();
+                if (locked && refusal) noticeCallback.current?.(refusal(tRef.current));
+                else api.toggleSidebar({ name: LIBRARY_SIDEBAR, tab: LIBRARY_TAB });
+              },
               exportBoard: (format, options) =>
                 exportBoard(
                   api,
@@ -1612,10 +1843,12 @@ export function CanvasApp({
                 ),
               exportThumbnail: () => exportThumbnail(api),
               importFile: async (file) => {
-                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
-                const count = await importFile(api, file).catch((error: unknown) => {
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
+                const count = await importFile(guarded(api), file).catch((error: unknown) => {
                   throw localized(error, tRef.current);
                 });
+                userActionWatch.current?.sceneReplaced();
                 // A file that carries an agenda (a template, #849) brings it as a plan to start from; one without leaves it.
                 const plan = agendaFromFile(await file.text());
                 const doc = docRef.current;
@@ -1624,9 +1857,12 @@ export function CanvasApp({
               },
               importPdf: (file) => startPdfRef.current(file),
               importCsv: async (file) => {
-                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
                 try {
-                  return await importCsvNotes(api, file);
+                  const count = await importCsvNotes(guarded(api), file);
+                  userActionWatch.current?.sceneReplaced();
+                  return count;
                 } catch (error) {
                   if (!(error instanceof CsvImportError)) throw error;
                   const text = tRef.current;
@@ -1640,12 +1876,16 @@ export function CanvasApp({
                   );
                 }
               },
-              insertFile: (file) =>
-                readOnlyRef.current
-                  ? Promise.reject(new Error(tRef.current.errorReadOnly))
-                  : insertFile(api, file).catch((error: unknown) => {
-                      throw localized(error, tRef.current);
-                    }),
+              insertFile: async (file) => {
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
+                const count = await insertFile(guarded(api), file).catch((error: unknown) => {
+                  throw localized(error, tRef.current);
+                });
+                userActionWatch.current?.sceneReplaced();
+                return count;
+              },
+              controlRect: (name) => rootRef.current && controlRect(rootRef.current, name),
               startTimer: (durationMs) =>
                 timerCommand((doc) =>
                   startTimer(
@@ -1662,7 +1902,18 @@ export function CanvasApp({
               resumeTimer: () => timerCommand((doc) => resumeTimer(doc, serverNow())),
               extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms, serverNow())),
               stopTimer: () => timerCommand((doc) => stopTimer(doc)),
-              startVoting: (options) => votingCommand((controller) => controller.start(options)),
+              startVoting: (options) =>
+                votingCommand((controller) => {
+                  // Read now, once: the lock clears the selection as soon as the voting is open.
+                  const canvas = apiRef.current;
+                  const elementIds = canvas
+                    ? votableSelection(
+                        canvas.getSceneElements(),
+                        canvas.getAppState().selectedElementIds,
+                      )
+                    : [];
+                  return controller.start({ ...options, elementIds });
+                }),
               endVoting: () => votingCommand((controller) => controller.end()),
               // All the results: every closed voting goes, so an older one does not show up after the last was cleared.
               clearVotingResults: () => votingCommand((controller) => controller.clear()),
@@ -1715,6 +1966,7 @@ export function CanvasApp({
               scrollToElement: (elementId) => {
                 const target = api.getSceneElements().find((element) => element.id === elementId);
                 if (!target) return Promise.reject(new Error(tRef.current.errorNotOnBoard));
+                userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
                 api.scrollToContent(target, { fitToViewport: false, animate: true });
                 return Promise.resolve();
               },
@@ -1743,7 +1995,30 @@ export function CanvasApp({
                 presenceRef.current?.viewportChanged(viewportOf(view, size));
               }
             }
+            const editing =
+              appState.editingTextElement?.type === 'text' ? appState.editingTextElement : null;
+            if (editing?.id !== editedText.current?.id) {
+              const before = editedText.current;
+              editedText.current = editing && textBefore(editing, elements);
+              if (before && textEdited(before, elements))
+                userActionCallback.current?.('text-edited');
+            }
             setActiveTool(appState.activeTool.type);
+            if (rightsNow().locked) {
+              // The view mode still selects with the right button (for its menu) and keeps the library open.
+              if (!appState.contextMenu && Object.keys(appState.selectedElementIds).length > 0) {
+                apiRef.current?.updateScene({
+                  appState: { selectedElementIds: {} },
+                  captureUpdate: CaptureUpdateAction.NEVER,
+                });
+              }
+              if (
+                appState.openSidebar?.name === LIBRARY_SIDEBAR &&
+                appState.openSidebar.tab === LIBRARY_TAB
+              ) {
+                apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
+              }
+            }
             if (appState.objectsSnapModeEnabled !== guidesOnRef.current) {
               apiRef.current?.updateScene({
                 appState: { objectsSnapModeEnabled: guidesOnRef.current },
@@ -1763,17 +2038,40 @@ export function CanvasApp({
               appState.selectedElementIds,
             );
             setCanConnect(connectableSelection(elements, appState.selectedElementIds) !== null);
-            if (agendaOpenRef.current) readFramesOf(elements, appState.selectedElementIds);
+            const notesKey = selectionKey(
+              selectedNotes(
+                elements,
+                appState.selectedElementIds,
+                appState.editingTextElement?.type === 'text'
+                  ? appState.editingTextElement.containerId
+                  : null,
+              ),
+            );
+            if (notesKey !== noteSelectionRef.current) {
+              noteSelectionRef.current = notesKey;
+              setNoteSelection(notesKey);
+              setMoreOptions(false);
+              // A panel still open from before (compact layout) would show next to the bar.
+              if (notesKey !== null && appState.openMenu === 'shape')
+                apiRef.current?.updateScene({ appState: { openMenu: null } });
+            } else if (notesKey !== null && appState.openMenu === 'shape') {
+              setMoreOptions(true); // opened with Excalidraw's own Edit button
+            }
+            if (panelRef.current === 'agenda') readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));
             const selected = Object.values(appState.selectedElementIds).filter(Boolean).length;
-            if (selected !== selectionCount.current) {
-              selectionCount.current = selected;
-              selectionCallback.current?.(selected);
+            const votable = votableSelection(elements, appState.selectedElementIds).length;
+            const known = selectionCount.current;
+            if (selected !== known.count || votable !== known.votable) {
+              selectionCount.current = { count: selected, votable };
+              selectionCallback.current?.(selected, votable);
             }
             const open = appState.openSidebar?.name === LIBRARY_SIDEBAR;
             if (open !== libraryOpen.current) {
               libraryOpen.current = open;
               libraryCallback.current?.(open);
+              // Opened by the host, by Excalidraw itself or by a library that was added: the panel makes room.
+              if (open) showPanel(null);
             }
             if (appState.theme !== lastReportedTheme.current) {
               lastReportedTheme.current = appState.theme;
@@ -1800,15 +2098,32 @@ export function CanvasApp({
           state={follow}
           onFollowPresenter={() => followRef.current?.followPresenter()}
         />
-        {!readOnly && (
+        {rights.edit && (
           <ConnectionPoints apiRef={apiRef} rootRef={rootRef} store={sceneStoreRef.current} />
         )}
+        {noteSelection !== null && !moreOptions && rights.edit && (
+          <StickyBar
+            apiRef={apiRef}
+            rootRef={rootRef}
+            store={sceneStoreRef.current}
+            theme={activeTheme}
+            onColor={recolorNotes}
+            onTextSize={resizeNoteText}
+            onDuplicate={duplicateNotes}
+            onDelete={deleteNotes}
+            onMore={showMoreOptions}
+          />
+        )}
+        <VotingFrames
+          apiRef={apiRef}
+          store={sceneStoreRef.current}
+          elementIds={voting.elementIds}
+        />
         <VoteBadges
           apiRef={apiRef}
           rootRef={rootRef}
           store={sceneStoreRef.current}
           voting={voting}
-          readOnly={readOnly}
           onVote={voteFor}
           onRetract={retractFor}
         />
@@ -1861,7 +2176,7 @@ export function CanvasApp({
             canDelete={canModerate}
             canRestore={canModerate}
             onOpenBoard={(board) => openBoardCallback.current?.(board)}
-            onClose={() => setHistoryOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         {agendaOpen && (
@@ -1875,7 +2190,7 @@ export function CanvasApp({
             onChange={changeAgendaItems}
             onStart={startAgendaItem}
             onNext={nextAgendaItem}
-            onClose={() => setAgendaOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         <Toolbar
@@ -1885,7 +2200,7 @@ export function CanvasApp({
           stickyColor={stickyColor}
           theme={activeTheme}
           onHistory={onHistory}
-          onConnect={canConnect && !readOnly ? connectSelection : undefined}
+          onConnect={canConnect && rights.edit ? connectSelection : undefined}
           onComments={toggleComments}
           commentsOpen={commentsOpen}
           openThreads={countThreads(threads).unresolved}
@@ -1894,6 +2209,7 @@ export function CanvasApp({
           onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
           menuItems={menuItems}
           readOnly={readOnly}
+          lockedReason={rights.locked ? rights.refusal?.(t) : undefined}
           imagesEnabled={imagesEnabled}
         />
       </div>

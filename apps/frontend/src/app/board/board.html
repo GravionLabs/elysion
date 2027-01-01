@@ -27,9 +27,9 @@
     [timer]="timer()"
     [clockOffsetMs]="clockOffsetMs()"
     [voting]="voting()"
+    [votableCount]="votableCount()"
     [followState]="follow()"
     (renameRequested)="rename($event)"
-    (themeToggle)="toggleTheme()"
     (libraryToggle)="toggleLibrary()"
     (historyToggle)="pressCanvasShortcut('KeyH')"
     (agendaToggle)="pressCanvasShortcut('KeyA')"
@@ -186,6 +186,24 @@
       </button>
     </div>
   }
+  <!-- Before the canvas, so that it is reached with the keyboard before the many controls of the board. -->
+  @defer (when introductionShown()) {
+    @if (introductionShown()) {
+      <app-introduction-card
+        [controlRect]="controlRect"
+        [canShare]="canShare()"
+        [timerRunning]="timerRunning()"
+        [voting]="knownVoting()"
+        [votableCount]="votableCount()"
+        [others]="presence.users().length > 0"
+        (stopTimerRequested)="timerCommand((c) => c.stopTimer?.())"
+        (endVotingRequested)="endVoting($event)"
+        (newBoardRequested)="openNewBoard()"
+      />
+    }
+  } @error {
+    <ng-container appPartFailed />
+  }
   @if (canvasVisible()) {
     <elysion-canvas
       #canvas
@@ -211,6 +229,7 @@
       [attr.user-id]="session.user()?.id"
       [attr.user-color]="session.user()?.color"
       [attr.member-id]="memberId()"
+      [attr.introduction]="isWriter() ? '' : null"
       (ready)="onCanvasReady()"
       (error)="onCanvasError()"
       (partfailed)="onPartFailed()"
@@ -229,6 +248,8 @@
       (follow)="onFollow($event)"
       (openboard)="onOpenBoard($event)"
       (role)="onRole($event)"
+      (useraction)="onUserAction($event)"
+      (introduction)="onStartIntroduction()"
     ></elysion-canvas>
   }
   <!-- Loaded the first time it is opened (#710): most visits never share. -->

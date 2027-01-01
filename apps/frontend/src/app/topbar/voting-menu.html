@@ -103,6 +103,33 @@
             <input type="checkbox" [checked]="named()" (change)="updateNamed($event)" />
             <span i18n="@@topbar.voting.named">Show who voted for what in the result</span>
           </label>
+          <div class="scope">
+            <span class="field-label" i18n="@@topbar.voting.scope">What is voted on</span>
+            <p class="scope-text" role="status">
+              @if (votableCount() > 0) {
+                <ng-container i18n="@@topbar.voting.scope-selected">{votableCount(), plural,
+                  =1 {1 selected element}
+                  other {{{ votableCount() }} selected elements}
+                }</ng-container>
+              } @else {
+                <ng-container i18n="@@topbar.voting.scope-all"
+                  >Everything on the board</ng-container
+                >
+              }
+            </p>
+            <p class="note">
+              @if (votableCount() > 0) {
+                <ng-container i18n="@@topbar.voting.scope-selected-hint"
+                  >Change the selection on the board, or select nothing to vote on
+                  everything.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@topbar.voting.scope-all-hint"
+                  >To vote on some elements only, select them on the board.</ng-container
+                >
+              }
+            </p>
+          </div>
           @if (error(); as message) {
             <p class="error" role="alert">{{ message }}</p>
           }

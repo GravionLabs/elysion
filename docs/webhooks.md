@@ -6,7 +6,7 @@ the events and their payloads, says how delivery and retries work, and shows how
 
 ## Registering a webhook
 
-- **For one board:** an owner of the board opens **Share** and the section **Webhooks**, or calls the public API with a token that has
+- **For one board:** an owner of the board opens **Share** and the tab **Webhooks**, or calls the public API with a token that has
   the scope `webhooks:write`: `POST /public/v1/boards/{id}/webhooks` ([api.md](api.md), the
   [reference](api/reference.mdx)).
 - **For every board:** an administrator opens **Administration → Webhooks** (`/admin/webhooks`), or calls
@@ -104,7 +104,7 @@ no change without its event. A worker in the business backend sends it within a 
 - **Retries:** a failed delivery is sent again after 30 seconds, then after 1, 2, 4, … minutes, at most an hour apart, for **24
   hours** from the event. Then it is given up (`failed`).
 - **Switched off:** when no delivery to a webhook has succeeded for **24 hours**, Elysion switches the webhook off, gives up what still
-  waits for it, and shows the owners why (the reason with the last error, in the Webhooks section and as `disabledReason` in the API).
+  waits for it, and shows the owners why (the reason with the last error, on the Webhooks tab and as `disabledReason` in the API).
   Switch it on again when the receiver works; nothing is sent while it is off. Switching a webhook off by hand also gives up what
   still waits for it (`failed`, "Not sent: the endpoint was switched off."), and switching it on does not send those again: use "Send
   again" for one you still need. While it is off, **Send test event** and "Send again" are refused (`409`).

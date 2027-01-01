@@ -25,6 +25,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 ## Spacing
 
 - Gaps between siblings come from the parent, not the child. Use the gaps the existing components use (for example 14 px in the top bar) until a spacing scale exists.
+- Forms: 6 px between a label and its field, 12 px between fields, 8 px between buttons. Less than 12 px looks closed up, because the focus ring takes 3 px of it.
 - `Open: spacing scale in the token file, intended?`
 
 ## Radius and elevation
@@ -54,7 +55,13 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 - Supported targets: `Open: browsers, OS and minimum window width, not yet written down.`
 - Keyboard: every action is reachable without a mouse, with visible focus. `Open: Cmd or Ctrl per platform for shortcuts; check the existing shortcuts before adding one.`
 - Motion: `prefers-reduced-motion` ends transitions at once (`apps/frontend/src/styles.scss`); keep that when you add an animation.
-- Layout works down to a narrow window without horizontal scroll. `Open: breakpoints.`
+- Layout works down to a narrow window without horizontal scroll.
+- The top bar of a board works from 390 px; what matters least goes first. A word that goes is hidden visually, never removed, so the accessible name stays. The widths are media queries, no script measures the window.
+  - Below 1200 px: the labels of the facilitation buttons and of **Board** go.
+  - Below 1024 px: the word "Elysion", the name of the person and the text "Connected" go; the mark, the avatar and the dot stay. Any other connection state keeps its text.
+  - Below 768 px: the bar has two rows, facilitation and the other people on the second. With a running timer this starts at 1024 px.
+  - Below 600 px: the label of **Share** and the text of every connection state go; the dot stays.
+- `Open: breakpoints of the other screens.`
 
 ## When this guide is silent
 

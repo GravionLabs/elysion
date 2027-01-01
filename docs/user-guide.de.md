@@ -32,7 +32,7 @@ Die Adresse ändert sich dabei nicht.
 ![Die Übersicht der Boards](images/01-boards.png)
 
 Die Startseite listet **deine Boards**: die selbst erstellten und die mit dir geteilten. Eine Karte zeigt ein kleines Bild des Boards (es entsteht,
-wenn jemand, der es bearbeiten darf, es zuletzt verlassen hat; bis dahin die Initialen des Boards), seinen Namen und das Erstellungsdatum; der Raum,
+wenn jemand, der es bearbeiten darf, es zuletzt verlassen hat; bis dahin die Initialen des Boards), seinen Namen und das Datum der letzten Änderung am Inhalt (oder das Erstellungsdatum, wenn er nie gespeichert wurde); der Raum,
 in dem es liegt, steht als kleines Etikett dabei.
 
 - Beim ersten Mal steht in der Liste ein Board **Willkommen bei Elysion** (sofern dein Betreiber das nicht abgeschaltet hat), das Haftnotizen, die
@@ -40,7 +40,9 @@ in dem es liegt, steht als kleines Etikett dabei.
 - **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Brainstorming, Kanban,
   Retrospektive, Willkommen bei Elysion und eigene, siehe [Vorlagen](#vorlagen)).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
-  ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name oder zuletzt geöffnet; der Browser merkt sich deine Wahl.
+  ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name, zuletzt geöffnet oder zuletzt geändert; der Browser merkt sich deine Wahl.
+- **Zuletzt geöffnet** zeigt über der Liste die sechs Boards, die du zuletzt geöffnet hast, sobald die Liste mehr als 12 Boards hat (nicht in
+  einem Raum und nicht während der Suche).
 - Der **Stern** auf einer Karte (oder in der Kopfleiste eines Boards) macht das Board zum **Favoriten**: Es erscheint links unter
   **Favoriten** und steht in der Liste aller Boards ganz oben. Deine Sterne siehst nur du.
 - Auf einer Karte **verschieben**, **duplizieren** und **löschen** die Symbole in der Ecke das Board (Löschen fragt vorher nach und lässt sich
@@ -54,6 +56,27 @@ in dem es liegt, steht als kleines Etikett dabei.
 
 ![Das Formular für ein neues Board mit den Vorlagen](images/02-new-board.png)
 
+## Die Einführung
+
+Wenn du dein Beispielboard zum ersten Mal öffnest, bietet eine Karte an, dich herumzuführen. **Einführung starten** beginnt sie,
+**Nicht jetzt** schließt das Angebot für immer. Du probierst jedes Werkzeug auf dem Board selbst aus; die Karte sagt, was zu tun ist, ein
+Ring markiert das Bedienelement, und die Karte geht weiter, wenn du es getan hast. **Überspringen** geht ohne den Schritt weiter,
+**Beenden** (oder Escape in der Karte) hört auf. Die Schritte:
+
+1. Eine Haftnotiz hinzufügen.
+2. Ihren Text ändern.
+3. Die Notiz und die Ansicht verschieben.
+4. Zwei Notizen verbinden (ist nur eine Notiz auf dem Board, füge zuerst eine weitere hinzu).
+5. Einen Timer starten. Die anderen auf dem Board sehen ihn auch.
+6. Eine Abstimmung ausprobieren: Notizen auswählen, sie starten, eine Stimme abgeben und sie beenden. Solange sie offen ist, kann
+   niemand das Board ändern.
+7. Andere mit **Teilen** einladen (nur für Eigentümer des Boards; andere haben sechs Schritte).
+
+Am Ende kannst du ein eigenes Board anlegen. Nach einem Neuladen geht es in diesem Browser an derselben Stelle weiter. Um die Einführung
+noch einmal zu sehen oder sie auf einem beliebigen Board zu starten, das du bearbeiten darfst, öffne das Canvas-Menü (`⋯`) und wähle
+**Einführung starten** unter **Hilfe**. Sie beginnt beim ersten Schritt, auch während sie läuft. Der Eintrag ist gesperrt, solange eine
+Abstimmung offen ist, und Betrachter haben ihn nicht.
+
 ## Das Board
 
 ![Das Board mit Kopfleiste und Werkzeugleiste](images/03-board.png)
@@ -64,8 +87,9 @@ führt zusammen, was inzwischen geschah.
 
 **Kopfleiste, von links:** _Alle Boards_, der Name des Boards (Klick zum Umbenennen), der Favoritenstern, der Verbindungsstatus; in der Mitte
 **Timer**, **Abstimmung**, **Agenda** und **Präsentieren**; dann die Personen auf dem Board, **Teilen** (für Eigentümer), das Menü **Board** und
-das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek**, **Verlauf** und der Schalter
-**Hell** / **Dunkel**; Betrachter finden dort nur **Exportieren**, **Verlauf** und das Farbschema und haben keinen Knopf **Präsentieren**.
+das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek** und **Verlauf**; Betrachter
+finden dort nur **Exportieren** und **Verlauf** und haben keinen Knopf **Präsentieren**. Das Menü deines Kontos, auf jeder Seite, enthält das
+[Farbschema](#hell-und-dunkel), die Sprache, deine Zugriffstoken und **Abmelden**.
 
 **Die Werkzeugleiste unten** hat Rückgängig und Wiederholen, die Hand (Ansicht verschieben), die Auswahl, Rechteck, Raute, Ellipse, Pfeil, Linie,
 Freihandzeichnen, Text, die **Haftnotiz**, das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
@@ -79,7 +103,7 @@ einer Meldung abgelehnt, die sie nennt, und bleibt nicht auf dem Board. Der Knop
 Rastereinstellungen: **Raster anzeigen** (ein dezentes Punktraster im Hintergrund; `Strg+'` schaltet es um), **Am Raster ausrichten** (Elemente
 richten sich an den Rasterpunkten aus, ob die Punkte sichtbar sind oder nicht), **An Objekten ausrichten** (beim Ziehen oder Skalieren rastet ein
 Element an Kanten und Mitten der anderen ein, mit roten Hilfslinien) und die Rastergröße. Raster und Hilfslinien sind standardmäßig an und gehören
-zum Board: Alle darauf sehen dieselben, und nur Bearbeiter ändern sie. Die kleine **Übersicht** unten links zeigt das ganze Board und den Teil, den
+zum Board: Alle darauf sehen dieselben, und nur Bearbeiter ändern sie. Darunter stehen **Hilfe** und, für Bearbeiter, **Canvas leeren…**, das vorher nachfragt. Die kleine **Übersicht** unten links zeigt das ganze Board und den Teil, den
 du siehst; klicke oder ziehe darin, um dorthin zu gelangen.
 
 ### Haftnotizen
@@ -89,6 +113,11 @@ du siehst; klicke oder ziehe darin, um dorthin zu gelangen.
 Der Knopf für Haftnotizen erzeugt eine Notiz in der aktuellen Farbe (oder drücke **N**). Der kleine Pfeil daneben öffnet die acht Farben: Gelb,
 Orange, Rot, Pink, Lila, Blau, Türkis und Grün. Ein Doppelklick auf eine Notiz lässt dich darin schreiben. Notizen, Formen und Pfeile funktionieren
 wie in Excalidraw: Ziehen verschiebt, die Anfasser ändern die Größe, und links erscheint das Eigenschaftenfeld, sobald etwas ausgewählt ist.
+
+Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit den acht Farben neben ihnen: Ein Klick färbt alle ausgewählten Notizen
+um (**Rückgängig** nimmt das in einem Schritt zurück). Unter den Farben stehen die Schriftgrößen **S, M, L, XL**, die den Text aller ausgewählten
+Notizen ändern, **Duplizieren** (wie Strg+D oder Cmd+D) und **Löschen** (wie die Entf-Taste). **Weitere Optionen** (`⋯`) öffnet das Feld für
+diese Auswahl.
 
 ### Dinge verbinden
 
@@ -144,8 +173,9 @@ Kopie hast, exportiere das Board als Datei.
 
 ![Das dunkle Farbschema](images/16-dark.png)
 
-**Dunkel** / **Hell** im Menü **Board** wechselt das Farbschema. Ohne eigene Wahl folgt Elysion der Einstellung deines Systems. Die Wahl wird im
-Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
+Unter **Farbschema** im Menü deines Kontos (dein Name oben rechts, auf jeder Seite) wählst du **Hell**, **Dunkel** oder **System**. **System**,
+markiert, solange du nichts gewählt hast, folgt der Einstellung deines Systems, auch während eine Seite offen ist. **Hell** und **Dunkel** werden
+im Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
 gelbe Notiz bleibt gelb, in einem tiefen Ton). Die Farbe, die eine Notiz im Board hat, ändert sich nicht: Alle anderen sehen sie in ihrem eigenen
 Schema.
 
@@ -161,7 +191,7 @@ installieren.
 
 ![Das Fenster zum Teilen](images/05-share.png)
 
-**Teilen** (für Eigentümer) zeigt, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
+**Teilen** (für Eigentümer) öffnet ein Fenster mit den Reitern **Zugriff**, **Verlauf** und bei einem Board **Webhooks**. Es öffnet sich auf **Zugriff**, wo steht, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
 haben und passen, werden gelistet (wähle mit den Pfeiltasten und Enter oder per Klick). Wähle eine **Rolle** und drücke **Hinzufügen**. Eine
 vollständige E-Mail-Adresse, zu der niemand passt, lässt sich trotzdem hinzufügen, wenn sich diese Person einmal angemeldet hat:
 
@@ -181,7 +211,7 @@ Ein **Raum** lässt sich auch mit einer **Gruppe** teilen (etwa einer Abteilung 
 Raums im Abschnitt **Gruppen** nach Namen, wähle eine Gruppe, gib ihr eine Rolle und drücke **Hinzufügen**. Alle in der Gruppe bekommen diese Rolle
 auf jedem Board im Raum. Das Fenster eines Boards in einem Raum sagt dir, wer sonst über den Raum Zugriff hat.
 
-**Verlauf** (unten im Fenster, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
+**Verlauf** (ein Reiter des Fensters, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
 Boards oder Raums: wer wem welche Rolle gegeben hat, wer Zugriff genommen hat, welche Links erstellt, widerrufen oder benutzt wurden. Er wird erst
 beim Öffnen geladen.
 
@@ -261,8 +291,7 @@ keiner der Exporte ist, oder eine ohne Notizen wird mit einer Meldung abgelehnt.
 
 ## Versionen und der Verlauf
 
-Elysion bewahrt frühere Stände eines Boards auf, damit du zurückgehen kannst. Öffne das Fenster **Verlauf** über das Menü **Board**, das
-Canvas-Menü (**⋯**, **Verlauf**) oder mit **Alt+H**. Es listet die Versionen nach Tagen gruppiert, neueste zuerst, jede mit einem Vorschaubild
+Elysion bewahrt frühere Stände eines Boards auf, damit du zurückgehen kannst. Öffne das Fenster **Verlauf** über das Menü **Board** oder mit **Alt+H**. Es listet die Versionen nach Tagen gruppiert, neueste zuerst, jede mit einem Vorschaubild
 (ohne Bilder), Name oder Art, Uhrzeit, Urheber, Zahl der Elemente und Größe.
 
 - **Version speichern** (Eigentümer und Bearbeiter) behält das Board, wie es jetzt ist, auf Wunsch mit einem Namen bis 120 Zeichen.
@@ -283,13 +312,12 @@ Agenda, Timer und Abstimmung sind für die, die eine Sitzung leiten. Alle auf de
 
 ### Die Agenda
 
-Die **Agenda** plant einen Workshop Schritt für Schritt und führt ihn. Öffne sie über das Canvas-Menü (**⋯** am Ende der Werkzeugleiste, unter
-**Moderation**, **Agenda**), mit dem Knopf **Agenda** in der Kopfleiste oder mit **Alt+A**; sie liegt rechts, wo auch Kommentare und Verlauf sind.
+Die **Agenda** plant einen Workshop Schritt für Schritt und führt ihn. Öffne sie mit dem Knopf **Agenda** in der Kopfleiste oder mit **Alt+A**; sie liegt rechts, wo auch Kommentare und Verlauf sind.
 
 1. **Füge** die Schritte **hinzu**: Titel (bis zu 200 Zeichen) und geplante Minuten. Benenne einen Schritt um oder ändere seine Minuten direkt;
    ordne neu durch Ziehen, mit den Pfeilknöpfen oder mit **Alt+Pfeil nach oben** und **Alt+Pfeil nach unten** auf ihm; das **×** löscht ihn. Die
    unterste Zeile zeigt die Summe und das geplante Ende.
-2. Wähle einen **Rahmen** auf dem Board und drücke **Mit ausgewähltem Rahmen verknüpfen** an einem Schritt: Der Schritt nennt seinen Rahmen
+2. Wähle einen **Rahmen** auf dem Board und drücke **Mit Rahmen verknüpfen** an einem Schritt: Der Schritt nennt seinen Rahmen
    (das kleine **×** löst ihn).
 3. **Starten** an einem Schritt macht ihn für alle zum aktuellen (er ist hervorgehoben, und ein Screenreader sagt ihn an), startet den **Timer** mit
    seinen Minuten und bringt alle einmal zu seinem Rahmen, wie **Alle zu mir holen**: Niemand folgt dir danach.
@@ -319,9 +347,20 @@ für den Signalton. Der Timer gehört zum Board: Wer später dazukommt oder neu 
 
 1. **Abstimmung** öffnet ein Formular: ein **Name**, die **Stimmen pro Person** (3, 5, 10 oder eine eigene Zahl) und, wenn du willst, **Zeigen, wer
    wofür gestimmt hat** (aus: Das Ergebnis zeigt nur Zahlen). Drücke **Starten**.
+
+   **Um nur über bestimmte Elemente abzustimmen**, wähle sie auf dem Board aus, bevor du das Formular öffnest oder während es offen ist: Das
+   Formular zeigt, worüber abgestimmt wird, „3 ausgewählte Elemente“ oder „Alles auf dem Board“. Mehrere wählst du mit gedrückter
+   Umschalttaste aus, oder indem du einen Rahmen um sie ziehst. Linien, Pfeile und Zeichnungen bekommen keine Stimmen und zählen nicht mit.
+   Ist nichts ausgewählt, kann über alles abgestimmt werden. Eine Abstimmung kann sich auf höchstens 500 Elemente beziehen.
+
 2. Während die Abstimmung läuft, **klicke ein Element an** (eine Haftnotiz, eine Form), um ihm eine Stimme zu geben. Kleine Punkte an seiner Ecke
    sind deine eigenen Stimmen; ein Klick auf einen Punkt nimmt die Stimme zurück. Der Knopf in der Kopfleiste und ein Hinweis über der
-   Werkzeugleiste sagen, wie viele Stimmen du noch hast.
+   Werkzeugleiste sagen, wie viele Stimmen du noch hast. Geht es um ausgewählte Elemente, sehen alle diese bis zum Ende in einem **fetten
+   Rahmen**, und nur sie bekommen Stimmen.
+
+   Während die Abstimmung läuft, **kann niemand das Board ändern**, auch nicht, wer sie gestartet hat: Die Zeichenwerkzeuge sind gesperrt, und
+   ein Import oder eine Vorlage wird abgelehnt. Verschieben der Ansicht, Zoomen, Kommentare, Timer und Agenda gehen wie immer. Ein Text, den du
+   beim Start gerade schreibst, bleibt erhalten. Endet die Abstimmung, können alle, die bearbeiten dürfen, wieder bearbeiten.
 
    ![Eine laufende Abstimmung](images/10-voting-open.png)
 
@@ -363,7 +402,7 @@ Um Elysion aus einem Skript zu benutzen, öffne im Menü unter deinem Namen **Zu
 braucht, wähle, wie lange es gilt (7, 30 oder 90 Tage oder ein Jahr), und kopiere es, wenn es erstellt ist, denn es wird nur einmal gezeigt.
 **Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch).
 
-Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer im Abschnitt **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
+Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer auf dem Reiter **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
 (ein Board hat höchstens 10). Siehe [webhooks](./webhooks.md) (englisch).
 
 ## Tipps

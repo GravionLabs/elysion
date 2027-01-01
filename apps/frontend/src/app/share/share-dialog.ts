@@ -33,11 +33,15 @@ import {
 
 export { describeError };
 
+type ShareTab = 'access' | 'history' | 'webhooks';
+
 /**
  * Who may open the board and as what: the list of members with their roles, adding a person found by name or email (or by a
  * full email address), changing a role and removing a member. A room's dialog also has the room's groups, a board's dialog in a
  * room says who else has access through it. The API's messages (an unknown email, the creator whose role cannot change, a duplicate) are
  * shown inline, next to what caused them.
+ *
+ * All of that is the Access tab, on which the dialog always opens; History and, for a board, Webhooks are tabs beside it.
  */
 @Component({
   imports: [InviteLinks, RoomAccess, RoomGroups, ShareHistory, Typeahead, Webhooks],
@@ -59,6 +63,13 @@ export class ShareDialog {
 
   /** Where the board's webhooks are (#853): its owners manage them in this dialog. */
   protected readonly webhooksBase = computed(() => boardWebhooksBase(this.boardId()));
+
+  protected readonly tabs = computed<ShareTab[]>(() =>
+    this.scope() === 'room' ? ['access', 'history'] : ['access', 'history', 'webhooks'],
+  );
+  protected readonly tab = signal<ShareTab>('access');
+  /** The tabs that were opened at least once: their content is made then and kept, with what was typed in it. */
+  protected readonly opened = signal<ReadonlySet<ShareTab>>(new Set(['access']));
 
   protected readonly roles = MEMBER_ROLES;
   protected readonly members = signal<Member[]>([]);
@@ -113,6 +124,29 @@ export class ShareDialog {
         untracked(() => field.focus());
       }
     });
+  }
+
+  protected selectTab(tab: ShareTab): void {
+    this.tab.set(tab);
+    this.opened.update((opened) => new Set(opened).add(tab));
+  }
+
+  /** The keys of a tab list (WAI-ARIA): the arrows go round, Home and End to the first and the last; the focus follows. */
+  protected moveTab(event: KeyboardEvent): void {
+    const tabs = this.tabs();
+    const at = tabs.indexOf(this.tab());
+    const to: Record<string, number> = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const index = to[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    const next = tabs[(index + tabs.length) % tabs.length];
+    this.selectTab(next);
+    this.panel().nativeElement.querySelector<HTMLElement>(`#share-tab-${next}`)?.focus();
   }
 
   protected load(): void {

@@ -60,10 +60,10 @@ app-root {
 }
 
 /*
- * Text that only assistive technology reads (#951). Below 900 px the labels of the top bar's buttons are icons: the label
- * stays in the DOM, so the accessible name is unchanged, and the `title` is the tooltip.
+ * Text that only assistive technology reads (#951). In a narrower window the words of the top bar go (#1274, the widths are
+ * in docs/STYLEGUIDE.md, "Cross-platform"): they stay in the DOM, so the accessible names are unchanged.
  */
-.visually-hidden {
+@mixin visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -72,13 +72,52 @@ app-root {
   white-space: nowrap;
 }
 
-@media (max-width: 899px) {
+.visually-hidden {
+  @include visually-hidden;
+}
+
+@media (max-width: 1199px) {
   app-top-bar .menu-button > .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    @include visually-hidden;
+  }
+}
+
+@media (max-width: 1023px) {
+  app-top-bar .app-title,
+  app-top-bar .user-name,
+  app-top-bar .status[data-status='connected'] .status-label {
+    @include visually-hidden;
+  }
+}
+
+@media (max-width: 599px) {
+  app-top-bar .share-button .share-label,
+  app-top-bar .status .status-label {
+    @include visually-hidden;
+  }
+}
+
+// The bar has two rows (top-bar.scss). A menu opens under it at the window's edge, not under its button, which can be
+// anywhere in a row.
+@media (max-width: 767px) {
+  app-top-bar .topbar app-timer-menu,
+  app-top-bar .topbar app-voting-menu,
+  app-top-bar .topbar app-present-menu,
+  app-top-bar .topbar app-board-menu,
+  app-top-bar .topbar app-user-menu {
+    position: static;
+  }
+
+  app-top-bar .topbar app-timer-menu .menu,
+  app-top-bar .topbar app-voting-menu .menu,
+  app-top-bar .topbar app-present-menu .menu {
+    top: calc(100% + 6px);
+    left: 8px;
+  }
+
+  app-top-bar .topbar app-board-menu .panel,
+  app-top-bar .topbar app-user-menu .menu {
+    top: calc(100% + 6px);
+    right: 8px;
   }
 }

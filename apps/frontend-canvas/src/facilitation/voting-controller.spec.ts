@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { VotingController } from './voting-controller';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { RETRY_MS, VotingController } from './voting-controller';
 import type { ApiVoting, VotingApi, VotingSnapshot } from './voting';
 
 const voting = (extra: Partial<ApiVoting> = {}): ApiVoting => ({
@@ -18,7 +18,13 @@ function setup(initial: ApiVoting | null = null) {
   const api = {
     get: vi.fn(() => Promise.resolve(initial)),
     start: vi.fn((options) =>
-      Promise.resolve(voting({ name: options.name ?? 'Voting', named: options.named })),
+      Promise.resolve(
+        voting({
+          name: options.name ?? 'Voting',
+          named: options.named,
+          elementIds: options.elementIds,
+        }),
+      ),
     ),
     vote: vi.fn((_id: string, elementId: string) =>
       Promise.resolve(voting({ myVotes: 1, myElementVotes: { [elementId]: 1 } })),
@@ -33,7 +39,11 @@ function setup(initial: ApiVoting | null = null) {
     api: () => host,
     elements: () => [{ id: 'a', type: 'rectangle' }],
     onChange: (snapshot) => seen.push(snapshot),
-    messages: () => ({ notReady: 'not ready', votesPerPerson: (max) => `between 1 and ${max}` }),
+    messages: () => ({
+      notReady: 'not ready',
+      votesPerPerson: (max) => `between 1 and ${max}`,
+      votingElements: (max) => `at most ${max} elements`,
+    }),
   });
   return { api, controller, seen, withoutApi: () => (host = undefined) };
 }
@@ -58,6 +68,25 @@ describe('VotingController', () => {
     expect(seen.at(-1)?.openSessionId).toBe('v1');
   });
 
+  it('asks again when it could not learn whether an open voting has ended, until it is gone', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const { api, controller, seen } = setup(voting());
+    await controller.refresh();
+    api.get.mockRejectedValueOnce(new Error('down')).mockRejectedValueOnce(new Error('down'));
+    api.get.mockResolvedValue(voting({ status: 'closed', result: [] }));
+
+    await controller.refresh();
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(seen.at(-1)?.openSessionId).toBe('v1');
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(seen.at(-1)?.openSessionId).toBeNull();
+
+    const asked = api.get.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(3 * RETRY_MS);
+    expect(api.get).toHaveBeenCalledTimes(asked);
+  });
+
   it('starts a voting with the options sent on, anonymous by default', async () => {
     const { api, controller } = setup();
 
@@ -71,6 +100,45 @@ describe('VotingController', () => {
 
     await expect(controller.start({ votesPerPerson: votes })).rejects.toThrow('between 1 and');
     expect(api.start).not.toHaveBeenCalled();
+  });
+
+  describe('limited to elements', () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `e${index}`);
+
+    it('sends the list, and leaves it out when it is empty', async () => {
+      const { api, controller, seen } = setup();
+
+      await controller.start({ votesPerPerson: 3, elementIds: ['a', 'b'] });
+      expect(api.start.mock.lastCall?.[0].elementIds).toEqual(['a', 'b']);
+      expect(seen.at(-1)?.elementIds).toEqual(['a', 'b']);
+
+      await controller.start({ votesPerPerson: 3, elementIds: [] });
+      expect(api.start.mock.lastCall?.[0]).not.toHaveProperty('elementIds');
+    });
+
+    it('takes 500 elements and refuses more before asking the server', async () => {
+      const { api, controller } = setup();
+
+      await expect(controller.start({ votesPerPerson: 3, elementIds: ids(501) })).rejects.toThrow(
+        'at most 500 elements',
+      );
+      expect(api.start).not.toHaveBeenCalled();
+
+      await controller.start({ votesPerPerson: 3, elementIds: ids(500) });
+      expect(api.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes by the list of the server, through the news of votes until the end', async () => {
+      const { controller, seen } = setup(voting({ elementIds: ['a'] }));
+      const limited = voting({ elementIds: ['a'] });
+
+      controller.handleBroadcast({ event: 'start', voting: limited });
+      expect(seen.at(-1)?.elementIds).toEqual(['a']);
+      controller.handleBroadcast({ event: 'vote', voting: { ...limited, placed: { u2: 1 } } });
+      expect(controller.read().elementIds).toEqual(['a']);
+      controller.handleBroadcast({ event: 'close', voting: { ...limited, status: 'closed' } });
+      expect(seen.at(-1)?.elementIds).toBeNull();
+    });
   });
 
   it('rejects without a host API', async () => {
@@ -190,6 +258,71 @@ describe('VotingController', () => {
       controller.handleBroadcast({ voting: { nonsense: true } });
 
       expect(seen).toHaveLength(count);
+    });
+  });
+
+  describe('an answer that was on its way when the voting ended', () => {
+    const closed = voting({ status: 'closed', result: [] });
+
+    it.each([
+      ['closed', { event: 'close', voting: closed }],
+      ['cleared', { event: 'clear', voting: null }],
+    ])('does not reopen a voting that was %s', async (_how, broadcast) => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const late = controller.vote('a');
+      controller.handleBroadcast(broadcast);
+
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('does not reopen it when the end came with the answer of an earlier call', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.get.mockResolvedValueOnce(closed);
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const asked = controller.refresh();
+      const late = controller.vote('a');
+      await asked;
+
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('does not reopen it for the late news of a vote', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      controller.handleBroadcast({ event: 'close', voting: closed });
+      api.get.mockResolvedValue(closed);
+
+      controller.handleBroadcast({ event: 'vote', voting: { ...voting(), placed: { u2: 1 } } });
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('takes the own votes of an answer after the news of another vote, and the next voting', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const late = controller.vote('a');
+      controller.handleBroadcast({ event: 'vote', voting: { ...voting(), placed: { u2: 1 } } });
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+      expect(seen.at(-1)?.own).toEqual({ a: 1 });
+
+      controller.handleBroadcast({ event: 'close', voting: closed });
+      api.start.mockResolvedValueOnce(voting({ id: 'v2' }));
+      await controller.start({ votesPerPerson: 2 });
+      expect(seen.at(-1)?.openSessionId).toBe('v2');
     });
   });
 

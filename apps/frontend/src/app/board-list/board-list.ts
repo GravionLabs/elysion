@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -24,7 +24,7 @@ import { UserMenu } from '../topbar/user-menu';
 import { ThemeService } from '../theme/theme.service';
 import { ThumbnailUploader } from '../board/thumbnail-uploader';
 import type { BoardInfo } from '../board/board-api';
-import { BoardApi, MAX_BOARD_NAME_LENGTH } from '../board/board-api';
+import { BoardApi, MAX_BOARD_NAME_LENGTH, NEW_BOARD_STATE_KEY } from '../board/board-api';
 import type { TemplateInfo } from '../board/template-api';
 import { TEMPLATE_STATE_KEY, TemplateApi } from '../board/template-api';
 import type { RoomInfo } from '../board/room-api';
@@ -74,18 +74,23 @@ export function boardTint(id: string): string {
   return `var(${PREVIEW_TINTS[hash % PREVIEW_TINTS.length]})`;
 }
 
-/** Newest first by default; `opened` puts the boards never opened last; in the all-boards view the starred ones come first. */
+/**
+ * Newest first by default; `opened` puts the boards never opened last, `changed` counts a board never saved with its
+ * creation; in the all-boards view the starred ones come first.
+ */
 export function sortBoards(
   boards: readonly BoardInfo[],
   sort: BoardSort,
   favoritesFirst: boolean,
 ): BoardInfo[] {
   const byNewest = (a: BoardInfo, b: BoardInfo) => b.createdAt.localeCompare(a.createdAt);
+  const changed = (board: BoardInfo) => Date.parse(board.contentUpdatedAt ?? board.createdAt);
   const order: Record<BoardSort, (a: BoardInfo, b: BoardInfo) => number> = {
     newest: byNewest,
     name: (a, b) =>
       a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || byNewest(a, b),
     opened: (a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? '') || byNewest(a, b),
+    changed: (a, b) => changed(b) - changed(a) || byNewest(a, b),
   };
   return [...boards].sort((a, b) => {
     if (favoritesFirst && (a.isFavorite === true) !== (b.isFavorite === true)) {
@@ -120,6 +125,8 @@ type CreateState = 'closed' | 'editing' | 'saving';
 
 /** How many boards "Recently opened" shows. */
 const RECENT_BOARDS = 6;
+/** "Recently opened" saves a search only in a view with more boards than this; with fewer it repeats the list. */
+const RECENT_MIN_VIEW_BOARDS = 12;
 
 /** One way to move a board: into a room, or (`roomId` null) out of its room. */
 export interface MoveOption {
@@ -160,6 +167,7 @@ export class BoardList {
   readonly #roomExporter = inject(RoomPdfExporter);
   readonly #sampleBoard = inject(SampleBoard);
   readonly #thumbnails = inject(ThumbnailUploader);
+  readonly #location = inject(Location);
 
   /** The view, from the route: `undefined` for all boards, `none` for boards in no room, `favorites` for the starred ones, else a room's id. */
   readonly roomId = input<string | undefined>();
@@ -258,9 +266,13 @@ export class BoardList {
     }
   });
 
-  /** The last opened boards of the user, newest first, at most six; none in a room view. */
+  /**
+   * The last opened boards of the user, newest first, at most six; none in a room view, while a search is active, or when
+   * the view has no more than twelve boards.
+   */
   protected readonly recentBoards = computed(() => {
-    if (this.view() === 'room') return [];
+    if (this.view() === 'room' || this.searching()) return [];
+    if (this.#inView().length <= RECENT_MIN_VIEW_BOARDS) return [];
     return this.boards()
       .filter((board) => board.lastOpenedAt)
       .sort((a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''))
@@ -347,6 +359,7 @@ export class BoardList {
   constructor() {
     this.#pageTitle.setTitle($localize`:@@boards.pageTitle:Boards · Elysion`);
     this.load();
+    this.#openRequestedCreate();
     // The first run (#960): the sample board is made once per person; a board made now joins the list.
     this.#sampleBoard.offer().subscribe((sample) => {
       if (sample) {
@@ -402,6 +415,18 @@ export class BoardList {
     });
   }
 
+  /** Arriving from the introduction's New board (#1312) opens the dialog, once: a reload does not open it again. */
+  #openRequestedCreate(): void {
+    const state = this.#location.getState() as Record<string, unknown> | null;
+    if (state?.[NEW_BOARD_STATE_KEY] !== true) return;
+    this.#location.replaceState(this.#location.path(), '', {
+      ...state,
+      [NEW_BOARD_STATE_KEY]: undefined,
+    });
+    this.openCreate();
+    this.#createOpener = null; // nothing here opened it: closing it focuses the New board button
+  }
+
   protected updateSearch(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.search.set(value);
@@ -436,6 +461,8 @@ export class BoardList {
         return $localize`:@@boards.sort.name:Name`;
       case 'opened':
         return $localize`:@@boards.sort.opened:Last opened`;
+      case 'changed':
+        return $localize`:@@boards.sort.changed:Last changed`;
       default:
         return $localize`:@@boards.sort.newest:Newest`;
     }
@@ -904,7 +931,12 @@ export class BoardList {
     }
     this.#api.moveToRoom(board.id, roomId).subscribe({
       next: (moved) =>
-        this.boards.update((boards) => boards.map((b) => (b.id === moved.id ? moved : b))),
+        this.boards.update((boards) =>
+          // The answer of a move does not carry the time of the last save, and a move does not change it.
+          boards.map((b) =>
+            b.id === moved.id ? { ...moved, contentUpdatedAt: b.contentUpdatedAt } : b,
+          ),
+        ),
       error: (error: unknown) =>
         this.roomError.set(
           `${$localize`:@@boards.error.move:The board “${board.name}:board:” could not be moved.`} ${describeError(

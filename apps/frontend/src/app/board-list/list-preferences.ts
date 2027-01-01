@@ -1,7 +1,7 @@
 /** How the board overview is ordered (#730). */
-export type BoardSort = 'newest' | 'name' | 'opened';
+export type BoardSort = 'newest' | 'name' | 'opened' | 'changed';
 
-export const BOARD_SORTS: readonly BoardSort[] = ['newest', 'name', 'opened'];
+export const BOARD_SORTS: readonly BoardSort[] = ['newest', 'name', 'opened', 'changed'];
 
 const STORAGE_KEY = 'elysion.board-sort';
 

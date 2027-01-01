@@ -29,13 +29,15 @@ the top right and choose **English** or **Deutsch**; the page loads again, the c
 ![The board overview](images/01-boards.png)
 
 The start page lists **your boards**: the ones you made and the ones shared with you. A card shows a small picture of the board (made when someone who can edit it last left it; the board's initials until then), its name and the date
-it was made; the room it is in is shown as a small label.
+its content was last changed (or it was made, if it was never saved); the room it is in is shown as a small label.
 
 - The first time, the list has a board **Welcome to Elysion** (unless your operator switched that off), made for you to show sticky notes, voting and the timer; delete it like any other.
 - **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, Welcome to Elysion, and your own,
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
-  **Sort by** orders the list by newest, name or last opened, and the browser remembers your choice.
+  **Sort by** orders the list by newest, name, last opened or last changed, and the browser remembers your choice.
+- **Recently opened** shows the last six boards you opened above the list, once the list has more than 12 boards (not in a room, and not
+  while you search).
 - The **star** on a card (or in the top bar of a board) makes the board a **favorite**: it shows up under **Favorites** on the left and
   comes first in the list of all boards. Stars are yours alone.
 - On a card, the icons in the corner **move** the board to a room, **duplicate** it and **delete** it (delete asks first and cannot be undone).
@@ -47,6 +49,24 @@ it was made; the room it is in is shown as a small label.
 
 ![The new board form with the templates](images/02-new-board.png)
 
+## The introduction
+
+The first time you open your sample board, a card offers to show you around. **Start the introduction** begins it, **Not now** closes the
+offer for good. You try each tool on the board itself; the card says what to do, a ring marks the control, and the card moves on when you
+have done it. **Skip** goes on without a step, **End** (or Escape in the card) stops. The steps:
+
+1. Add a sticky note.
+2. Change its text.
+3. Move the note and the view.
+4. Connect two notes (with only one note on the board, add another one first).
+5. Start a timer. Others on the board see it too.
+6. Try a voting: select notes, start it, give a vote and end it. While it is open, nobody can change the board.
+7. Invite others with **Share** (only for owners of the board; others have six steps).
+
+At the end you can make a board of your own. A reload keeps your place, in this browser. To see the introduction again, or to start it
+on any board you may edit, open the canvas menu (`⋯`) and choose **Start the introduction** below **Help**. It starts at the first step,
+also while it is running. The item is disabled while a voting is open, and viewers do not have it.
+
 ## The board
 
 ![The board with the top bar and the toolbar](images/03-board.png)
@@ -56,8 +76,9 @@ bar means your changes are being sent; if the connection drops, Elysion reconnec
 
 **Top bar, from the left:** _All boards_, the board's name (click to rename), the favorite star, the connection state; then **Timer**,
 **Voting**, **Agenda** and **Present** in the middle; then the people on the board, **Share** (for owners), the **Board** menu and your account menu.
-The **Board** menu holds **Import**, **Templates**, **Export**, **Library**, **History** and the **Light** / **Dark** switch; a viewer finds only
-**Export**, **History** and the theme there, and has no **Present** button.
+The **Board** menu holds **Import**, **Templates**, **Export**, **Library** and **History**; a viewer finds only **Export** and **History**
+there, and has no **Present** button. The account menu, on every page, holds the [theme](#light-and-dark), the language, your access tokens
+and **Log out**.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
 drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
@@ -65,7 +86,7 @@ drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a r
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
 images but cannot add any. A file that is too large, of another type or one too many is refused with a message that names it and does not stay on the board.
-The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. The small **map** at the bottom left shows the whole board and
+The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
 the part you see; click or drag in it to move there.
 
 ### Sticky notes
@@ -75,6 +96,10 @@ the part you see; click or drag in it to move there.
 The sticky note button makes a note in the current color (or press **N**). The small arrow next to it opens the eight colors: yellow, orange,
 red, pink, purple, blue, teal and green. Double-click a note to write in it. Notes, shapes and arrows work as in Excalidraw: drag to move,
 drag the handles to resize, and the property panel on the left appears when something is selected.
+
+With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
+(**Undo** takes it back in one step). Below the colors are the text sizes **S, M, L, XL**, which size the text of all selected notes,
+**Duplicate** (like Ctrl+D or Cmd+D) and **Delete** (like the Delete key). **More options** (`⋯`) opens the panel for this selection.
 
 ### Connecting things
 
@@ -124,7 +149,8 @@ this board are stored again.** If you would rather have a copy of your own, expo
 
 ![The dark theme](images/16-dark.png)
 
-**Dark** / **Light** in the **Board** menu switches the theme. Without a choice Elysion follows your system setting. The choice is kept in your browser.
+Under **Theme** in your account menu (your name at the top right, on every page) choose **Light**, **Dark** or **System**. **System**, which is
+marked as long as you have not chosen, follows your system setting, also while a page is open. **Light** and **Dark** are kept in your browser.
 In the dark theme the canvas is darkened and sticky notes are drawn in the colors of the dark palette (a yellow note stays a yellow note, in a deep shade). The color a note has in the board does not change: everybody else sees it in their own theme.
 
 ### The shape library
@@ -137,7 +163,7 @@ In the dark theme the canvas is darkened and sticky notes are drawn in the color
 
 ![The share dialog](images/05-share.png)
 
-**Share** (for the owner) lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
+**Share** (for the owner) opens a window with the tabs **Access**, **History** and, for a board, **Webhooks**. It opens on **Access**, which lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
 
 | Role       | Can                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------ |
@@ -153,7 +179,7 @@ A room has the same section and gives access to all its boards.
 
 A **room** can also be shared with a **group** (for example a department from your company's sign-in): in the room's **Members** window, search the **Groups** section by name, choose a group, give it a role and press **Add**. Everybody in the group gets that role on every board in the room. The window of a board that is in a room tells you who else has access through the room.
 
-**History** (at the bottom of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
+**History** (a tab of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
 away, which links were made, revoked or used. Open it to load it.
 
 Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. A new role also reaches somebody who has the board open, within about 15 seconds and without a reload: a message says what changed, and a viewer can no longer edit. For a whole team
@@ -229,8 +255,7 @@ whose header is neither export, or a file without notes, is refused with a messa
 
 ## Versions and the History panel
 
-Elysion keeps earlier states of a board, so you can go back. Open the **History** panel from the **Board** menu, from the canvas menu (**⋯**, **History**)
-or with **Alt+H**. It lists the versions grouped by day, newest first, each with a preview picture (without images), its name or kind, the time,
+Elysion keeps earlier states of a board, so you can go back. Open the **History** panel from the **Board** menu, or with **Alt+H**. It lists the versions grouped by day, newest first, each with a preview picture (without images), its name or kind, the time,
 the author, the number of elements and the size.
 
 - **Save version** (owners and editors) keeps the board as it is now, with a name of up to 120 characters if you like.
@@ -249,8 +274,7 @@ The agenda, the timer and the voting are for the people who lead a session. Ever
 
 ### The agenda
 
-The **agenda** plans a workshop step by step and runs it. Open it from the canvas menu (**⋯** at the end of the toolbar, under
-**Facilitation**, **Agenda**), with the **Agenda** button in the top bar or with **Alt+A**; it sits on the right, where the comments and the history do.
+The **agenda** plans a workshop step by step and runs it. Open it with the **Agenda** button in the top bar or with **Alt+A**; it sits on the right, where the comments and the history do.
 
 1. **Add** the steps: a title (up to 200 characters) and the planned minutes. Rename a step or change its minutes in place; reorder by dragging a
    step, with the arrow buttons, or with **Alt+Arrow Up** and **Alt+Arrow Down** on it; the **×** deletes it. The bottom line has the total and
@@ -283,8 +307,18 @@ part of the board, so somebody who joins later or reloads sees the time that is 
 ![Starting a voting](images/09-voting-start.png)
 
 1. **Voting** opens a form: a **name**, the **votes per person** (3, 5, 10 or your own number) and, if you want, **Show who voted for what in the result** (off: the result shows counts only). Press **Start**.
+
+   **To vote on some elements only**, select them on the board, before you open the form or while it is open: the form says what the voting is
+   about, "3 selected elements" or "Everything on the board". Hold Shift to select several, or drag a box around them. Lines, arrows and
+   drawings take no votes and are not counted. With nothing selected, everything can be voted on. A voting can be about 500 elements at most.
+
 2. While the voting is open, **click an element** (a sticky note, a shape) to give it a vote. Small dots at its corner are your own votes; click
    a dot to take that vote back. The button in the top bar and a hint above the toolbar say how many votes you have left.
+   When the voting is about chosen elements, everybody sees these in a **bold frame** until it ends, and only they take votes.
+
+   While the voting is open **nobody can change the board**, not even the person who started it: the drawing tools are disabled, and an import or
+   a template is refused. Moving around, zooming, comments, the timer and the agenda work as always. A text you are typing when the voting starts
+   is kept. When the voting ends, everybody who may edit can edit again.
 
    ![A voting that is open](images/10-voting-open.png)
 
@@ -325,7 +359,7 @@ To use Elysion from a script, open the menu under your name, **Access tokens**: 
 it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
 active tokens. What a token can do is in [the public API](./api.md).
 
-To be told when something happens on a board, its owner adds a **webhook** in the **Webhooks** section of the **Share** window (a board has at
+To be told when something happens on a board, its owner adds a **webhook** on the **Webhooks** tab of the **Share** window (a board has at
 most 10). See [webhooks](./webhooks.md).
 
 ## Tips

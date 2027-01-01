@@ -8,6 +8,7 @@ import { de, en, type Messages } from './i18n';
 /** Every text of an error a person can see (the banner of the host, a dialog of the canvas). A new one is added here. */
 const ERROR_TEXTS = [
   'errorReadOnly',
+  'errorVotingOpen',
   'errorBusy',
   'errorNotReady',
   'errorNotOnBoard',
@@ -20,6 +21,7 @@ const ERROR_TEXTS = [
   'errorTimerDuration',
   'errorTimerExtension',
   'errorVotesPerPerson',
+  'errorVotingElements',
   'errorImageNotStored',
   'errorImageNotLoaded',
   'errorImageWaiting',

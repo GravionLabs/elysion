@@ -37,10 +37,20 @@ describe('VotingApi', () => {
   });
 
   it('starts a voting with the options as the body', async () => {
-    const started = api.start({ name: 'Pick', votesPerPerson: 3, named: true });
+    const started = api.start({
+      name: 'Pick',
+      votesPerPerson: 3,
+      named: true,
+      elementIds: ['e1', 'e2'],
+    });
     const request = http.expectOne('/api/boards/b%2F1/votings');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ name: 'Pick', votesPerPerson: 3, named: true });
+    expect(request.request.body).toEqual({
+      name: 'Pick',
+      votesPerPerson: 3,
+      named: true,
+      elementIds: ['e1', 'e2'],
+    });
     request.flush({ id: 'v1' });
 
     expect(await started).toEqual({ id: 'v1' });

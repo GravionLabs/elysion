@@ -48,7 +48,11 @@ describe('Minimap', () => {
     // jsdom has no PointerEvent; React only reads clientX/clientY off the event.
     act(() => {
       canvas.dispatchEvent(
-        new MouseEvent('pointerdown', { clientX: 10 + 80, clientY: 20 + 60, bubbles: true }),
+        new MouseEvent('pointerdown', {
+          clientX: 10 + MINIMAP_SIZE.width / 2,
+          clientY: 20 + 60,
+          bubbles: true,
+        }),
       );
     });
 
@@ -137,5 +141,26 @@ describe('Minimap while and after moving the view through it', () => {
     const cornerY = MINIMAP_SIZE.height / edge.scale + edge.originY;
     expect(farthest.x).toBeCloseTo(cornerX);
     expect(farthest.y).toBeCloseTo(cornerY);
+  });
+});
+
+describe('Minimap at the width the page gives it', () => {
+  // 250px: the panel's 12.5rem at a root font size of 20px.
+  it.each([198, 248])('pans to the point clicked and dragged to at %ipx', (width) => {
+    const store = new SceneStore();
+    const onPan = vi.fn();
+    const { container } = render(<Minimap store={store} onPan={onPan} />);
+    act(() => store.set(snapshot));
+    const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+    Object.defineProperty(canvas, 'clientWidth', { value: width });
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0 }) as DOMRect;
+    const layout = computeLayout(snapshot, { width, height: MINIMAP_SIZE.height });
+
+    pointer(canvas, 'pointerdown', width / 2, 60);
+    expect(onPan.mock.calls.at(-1)![0].x).toBeCloseTo(400);
+    expect(onPan.mock.calls.at(-1)![0].y).toBeCloseTo(300);
+
+    pointer(canvas, 'pointermove', 5000, 60);
+    expect(onPan.mock.calls.at(-1)![0].x).toBeCloseTo(width / layout.scale + layout.originX);
   });
 });

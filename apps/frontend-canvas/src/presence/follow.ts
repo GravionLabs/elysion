@@ -65,6 +65,8 @@ export interface FollowDeps {
   /** Whether this client may write the document (a viewer may not delete a stale presentation). */
   canWrite: () => boolean;
   onChange: (state: FollowState) => void;
+  /** The controller is about to show this view: it is not the person's own movement. */
+  onShow?: (view: ViewTransform) => void;
 }
 
 interface Client {
@@ -242,6 +244,7 @@ export class FollowController {
     if (!(width > 0 && height > 0)) return false;
     const view = fitViewport(target, { width, height });
     this.#applied = { view, size: { width, height } };
+    this.#deps.onShow?.(view);
     api.updateScene({
       appState: {
         scrollX: view.scrollX,

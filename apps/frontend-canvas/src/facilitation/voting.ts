@@ -1,3 +1,7 @@
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import { connectableAt, isConnectable } from '../connection-points';
+import type { ScenePoint } from '../connector';
+
 /**
  * Dot voting (ADR 0029): the sessions and the votes of a board live in the business backend, not in the Yjs document.
  * The server decides what each person may see: while a voting is open a person has their own votes only (and, in
@@ -8,6 +12,8 @@
  */
 export const MAX_VOTES_PER_PERSON = 100;
 export const MAX_SESSION_NAME_LENGTH = 80;
+/** The most elements a voting can be limited to (the server's rule). */
+export const MAX_VOTING_ELEMENTS = 500;
 export const DEFAULT_SESSION_NAME = 'Voting';
 
 export type VotingStatus = 'open' | 'closed';
@@ -42,6 +48,8 @@ export interface ApiVoting {
   placed?: Readonly<Record<string, number>>;
   /** Once closed: the counts per element. */
   result?: readonly ResultEntry[];
+  /** The only elements that take votes. Missing (also from an older host or server) or empty: every element does. */
+  elementIds?: readonly string[] | null;
 }
 
 export interface StartOptions {
@@ -49,6 +57,8 @@ export interface StartOptions {
   votesPerPerson: number;
   /** Show who voted for what in the result. Anonymous by default. */
   named?: boolean;
+  /** Limits the voting to these elements; without it every element takes votes. */
+  elementIds?: readonly string[];
 }
 
 /**
@@ -109,9 +119,46 @@ export interface VotingSnapshot {
   own: Readonly<Record<string, number>>;
   /** The id of the open voting, or `null`: what a click on an element votes in. */
   openSessionId: string | null;
+  /** The elements the open voting is limited to, each with a frame; `null` when it is not limited or none is open. */
+  elementIds: readonly string[] | null;
 }
 
-export const NO_VOTING: VotingSnapshot = { view: null, own: {}, openSessionId: null };
+export const NO_VOTING: VotingSnapshot = {
+  view: null,
+  own: {},
+  openSessionId: null,
+  elementIds: null,
+};
+
+/** The ids of the selected elements that can take votes, by the rule a click goes by (`isConnectable`). */
+export function votableSelection(
+  elements: readonly ExcalidrawElement[],
+  selectedIds: Readonly<Record<string, boolean>>,
+): string[] {
+  return elements
+    .filter((element) => selectedIds[element.id] && isConnectable(element))
+    .map((element) => element.id);
+}
+
+/**
+ * The element a click votes for: the topmost one that can take votes, and in a limited voting (`elementIds`) only when it
+ * is one of them. A frame outside the list is looked through: it lies above what it holds and would keep that from votes.
+ */
+export function voteTarget(
+  elements: readonly ExcalidrawElement[],
+  point: ScenePoint,
+  zoom: number,
+  elementIds: readonly string[] | null,
+): ExcalidrawElement | undefined {
+  if (!elementIds) return connectableAt(elements, point, zoom);
+  const listed = new Set(elementIds);
+  const hit = connectableAt(
+    elements.filter((element) => element.type !== 'frame' || listed.has(element.id)),
+    point,
+    zoom,
+  );
+  return hit && listed.has(hit.id) ? hit : undefined;
+}
 
 /** What an element is called in the results. */
 export function elementLabel(element: VotableElement, all: readonly VotableElement[]): string {
@@ -176,5 +223,6 @@ export function snapshotOf(
     },
     own: open ? { ...voting.myElementVotes } : {},
     openSessionId: open ? voting.id : null,
+    elementIds: open && voting.elementIds?.length ? voting.elementIds : null,
   };
 }

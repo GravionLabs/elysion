@@ -20,6 +20,14 @@
   display: none;
 }
 
+/*
+ * With sticky notes selected their own bar (StickyBar.tsx) stands for Excalidraw's property panel until "More options".
+ * Excalidraw has no option to hide the panel, so its internal class is hidden, like the ones above.
+ */
+.elysion-canvas--sticky-bar .selected-shape-actions {
+  display: none;
+}
+
 /* ariadne's `.floating` + `.toolbox` (apps/web/src/app/editor/editor.scss). */
 .elysion-toolbar {
   position: absolute;
@@ -96,7 +104,7 @@
     color var(--transition-fast);
 }
 
-.elysion-icon-button:hover:not(:disabled) {
+.elysion-icon-button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--c-surface-3);
   color: var(--c-text);
 }
@@ -106,7 +114,8 @@
   outline-offset: -2px;
 }
 
-.elysion-icon-button:disabled {
+.elysion-icon-button:disabled,
+.elysion-icon-button[aria-disabled='true'] {
   opacity: 0.3;
   cursor: default;
 }
@@ -187,18 +196,26 @@
   outline-offset: 1px;
 }
 
+/* The width of Excalidraw's property panel (`.App-menu__left`), which the minimap sits below. */
+.elysion-canvas {
+  --elysion-minimap-width: 12.5rem;
+}
+
 /*
- * ariadne's minimap (editor.scss `.minimap`): 160x120 at the bottom left. It sits above Excalidraw's
+ * ariadne's minimap (editor.scss `.minimap`) at the bottom left, as wide as the property panel. It sits above Excalidraw's
  * own zoom and undo controls until those move into the toolbar (#181); then the bottom is 16px.
  * Below Excalidraw's UI layer (z-index 4), so its property panel is never covered.
  */
 .elysion-minimap {
   position: absolute;
   z-index: 3;
-  left: 16px;
+  /* Excalidraw's `--editor-container-padding`: where the panel starts. */
+  left: 1rem;
   bottom: var(--elysion-minimap-bottom, 16px);
-  width: 160px;
-  height: 120px;
+  box-sizing: border-box;
+  width: var(--elysion-minimap-width);
+  /* 120px of canvas and the border. */
+  height: 122px;
   overflow: hidden;
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
@@ -217,7 +234,7 @@
 /* The toolbar has grown by undo/redo and the zoom buttons: next to the minimap it wraps instead of
    running under it... */
 .elysion-canvas:has(.elysion-minimap) .elysion-toolbar {
-  max-width: calc(100% - 2 * (160px + 32px));
+  max-width: calc(100% - 2 * (var(--elysion-minimap-width) + 32px));
 }
 
 /* ...and on a narrower canvas the minimap moves above the toolbar (up to two rows) instead. */
@@ -312,6 +329,10 @@
   cursor: default;
 }
 
+.elysion-menu__item--danger {
+  color: var(--c-danger);
+}
+
 .elysion-menu__mark {
   width: 14px;
   color: var(--c-primary);
@@ -372,5 +393,15 @@
 
 /* Excalidraw's own hamburger (an internal class, like the others in this file): the menu is in the toolbar now. */
 .elysion-canvas .excalidraw .main-menu-trigger {
+  display: none;
+}
+
+/*
+ * Excalidraw's own list of the people on the board (top right of the canvas, and in its compact layout in the main menu):
+ * the top bar shows them already. It appears as soon as there are `collaborators` and no option hides it, so its internal
+ * classes are hidden.
+ */
+.elysion-canvas .UserList__wrapper,
+.elysion-canvas .UserList-Wrapper {
   display: none;
 }

@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import type { Writable } from 'node:stream';
 import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
 import { Test } from '@nestjs/testing';
 import { Logger } from 'nestjs-pino';
@@ -11,6 +12,7 @@ import * as Y from 'yjs';
 import type { ClientOptions, RawData } from 'ws';
 import { WebSocket } from 'ws';
 import { AppModule } from '../src/app.module.js';
+import { applyHttpLimits } from '../src/http-limits.js';
 import {
   CONNECTION_OPTIONS,
   type ConnectionOptions,
@@ -162,7 +164,8 @@ export async function startInstance(
       ...options,
     })
     .compile();
-  const app = moduleFixture.createNestApplication();
+  const app = moduleFixture.createNestApplication<NestExpressApplication>();
+  applyHttpLimits(app);
   app.useWebSocketAdapter(new WsAdapter(app));
   // As main.ts does: Nest's own logger calls go through pino. Only when a test reads the log lines.
   if (logStream) app.useLogger(app.get(Logger));

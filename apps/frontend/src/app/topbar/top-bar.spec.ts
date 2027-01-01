@@ -9,7 +9,7 @@ import { TopBar } from './top-bar';
 describe('TopBar', () => {
   let fixture: ComponentFixture<TopBar>;
   const el = () => fixture.nativeElement as HTMLElement;
-  /** Import, Templates, Export, Library and the theme are in the board menu (#951). */
+  /** Import, Templates, Export and Library are in the board menu (#951). */
   const openBoardMenu = async () => {
     (el().querySelector('app-board-menu > .menu-button') as HTMLButtonElement).click();
     await fixture.whenStable();
@@ -33,6 +33,24 @@ describe('TopBar', () => {
     expect(brand.getAttribute('href')).toBe('/');
     expect(back.getAttribute('href')).toBe('/');
     expect(back.textContent).toContain('All boards');
+  });
+
+  it('tells where Timer, Voting and Share are for the introduction, and null when not shown', async () => {
+    const bar = fixture.componentInstance;
+    expect(bar.controlRect('share')).toBeNull();
+    fixture.componentRef.setInput('canShare', true);
+    await fixture.whenStable();
+    const rect = { width: 30, height: 20 } as DOMRect;
+    for (const name of ['timer', 'voting', 'share']) {
+      vi.spyOn(
+        el().querySelector(`[data-control="${name}"]`)!,
+        'getBoundingClientRect',
+      ).mockReturnValue(rect);
+    }
+
+    expect(bar.controlRect('timer')).toBe(rect);
+    expect(bar.controlRect('voting')).toBe(rect);
+    expect(bar.controlRect('share')).toBe(rect);
   });
 
   it('shows the app title', () => {
@@ -88,29 +106,6 @@ describe('TopBar', () => {
 
     const chip = el().querySelector('[role="status"]') as HTMLElement;
     expect(chip.title).toBe('No connection. Elysion was updated: reload the page.');
-  });
-
-  it('offers the theme to switch to, like ariadne', async () => {
-    await openBoardMenu();
-    const button = () => el().querySelector('.theme-toggle') as HTMLButtonElement;
-    expect(button().textContent).toContain('Dark');
-    expect(button().getAttribute('aria-label')).toBe('Switch to the dark theme');
-
-    fixture.componentRef.setInput('theme', 'dark');
-    await fixture.whenStable();
-
-    expect(button().textContent).toContain('Light');
-    expect(button().getAttribute('aria-label')).toBe('Switch to the light theme');
-  });
-
-  it('emits when the theme button is clicked', async () => {
-    await openBoardMenu();
-    const toggled = vi.fn();
-    fixture.componentInstance.themeToggle.subscribe(toggled);
-
-    (el().querySelector('.theme-toggle') as HTMLButtonElement).click();
-
-    expect(toggled).toHaveBeenCalledTimes(1);
   });
 
   it('has a Library button that reflects whether the sidebar is open', async () => {

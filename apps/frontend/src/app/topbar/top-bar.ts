@@ -1,8 +1,9 @@
-import type { ElementRef } from '@angular/core';
 import {
   Component,
+  ElementRef,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -28,6 +29,9 @@ import type { SessionUser } from '../auth/session.service';
 /** The Yjs connection of the canvas, as its `status` event reports it. */
 export type SyncStatus = 'connecting' | 'connected' | 'disconnected';
 
+/** The controls of the bar that the introduction highlights (#1312); each carries its name in `data-control`. */
+export type TopBarControlName = 'timer' | 'voting' | 'share';
+
 const MAX_AVATARS = 3;
 
 const STATUS_LABEL: Record<SyncStatus, string> = {
@@ -44,6 +48,8 @@ const STATUS_LABEL: Record<SyncStatus, string> = {
   templateUrl: './top-bar.html',
 })
 export class TopBar {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly boardId = input.required<string>();
   /** The board's name when it has one; a room without a record shows its id. */
   readonly boardName = input<string | null>(null);
@@ -65,6 +71,8 @@ export class TopBar {
   readonly clockOffsetMs = input(0);
   /** The board's current dot voting, or `null` (ADR 0020): everybody sees it, only those who may write control it. */
   readonly voting = input<VotingSession | null>(null);
+  /** How many selected elements can take votes: what a voting started now is about (0: everything). */
+  readonly votableCount = input(0);
   /** Whether the library sidebar is open. */
   readonly libraryOpen = input(false);
   /** Whether the user may share the board (an owner): the Share button is shown. */
@@ -83,7 +91,6 @@ export class TopBar {
 
   /** The user confirmed a new name (trimmed, different from the current one). */
   readonly renameRequested = output<string>();
-  readonly themeToggle = output();
   readonly favoriteToggle = output();
   readonly libraryToggle = output();
   /** The canvas's own History and Agenda panels are toggled by the board page. */
@@ -144,6 +151,14 @@ export class TopBar {
         });
       }
     });
+  }
+
+  /** Where a control of the bar is in the window, or `null` when it is not shown. */
+  controlRect(name: TopBarControlName): DOMRect | null {
+    const rect = this.#host.nativeElement
+      .querySelector(`[data-control="${name}"]`)
+      ?.getBoundingClientRect();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : null;
   }
 
   protected startRename(): void {
@@ -242,9 +257,4 @@ export class TopBar {
       ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are sent when it is back.`
       : $localize`:@@topbar.status.connecting.hint:Connecting to the board server.`;
   });
-  protected readonly themeTitle = computed(() =>
-    this.theme() === 'dark'
-      ? $localize`:@@topbar.theme.to-light:Switch to the light theme`
-      : $localize`:@@topbar.theme.to-dark:Switch to the dark theme`,
-  );
 }

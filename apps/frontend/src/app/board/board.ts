@@ -26,7 +26,7 @@ import { AppBrand } from '../shared/app-brand';
 import { PartFailed } from '../parts/part-failed';
 import { PartLoading } from '../parts/part-loading';
 import type { BoardLookup, BoardRole } from './board-api';
-import { BoardApi, isStoredBoardId } from './board-api';
+import { BoardApi, NEW_BOARD_STATE_KEY, isStoredBoardId } from './board-api';
 import { ServerClock } from './server-clock';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
@@ -35,7 +35,7 @@ import { ThumbnailUploader } from './thumbnail-uploader';
 import { ShareDialog } from '../share/share-dialog';
 import { MembersApi } from '../share/members-api';
 import { MIN_USER_QUERY, UsersApi } from '../share/users-api';
-import type { CanvasElement } from './canvas-element';
+import type { BoardVotingApi, CanvasElement, UserActionKind } from './canvas-element';
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
@@ -47,6 +47,10 @@ import { PresenceStore } from './presence-store';
 import type { FollowState, OfflineState, TimerState, VotingSession } from './canvas-element';
 import { OFFLINE_BAR_AFTER_MS, OfflineBar } from './offline-bar';
 import { OutdatedBar } from './outdated-bar';
+import { SampleBoard } from '../board-list/sample-board';
+import { Introduction } from '../introduction/introduction';
+import { IntroductionCard } from '../introduction/introduction-card';
+import type { IntroductionControl } from '../introduction/introduction-flow';
 import { TEMPLATE_STATE_KEY, TemplateApi } from './template-api';
 
 /** What the user is typing into the Save as template form. */
@@ -92,6 +96,7 @@ const LEAVE_WAIT_MS = 1000;
 @Component({
   imports: [
     AppBrand,
+    IntroductionCard,
     OfflineBar,
     OutdatedBar,
     PartFailed,
@@ -123,6 +128,8 @@ export class Board {
   readonly #templates = inject(TemplateApi);
   readonly #location = inject(Location);
   readonly #document = inject(DOCUMENT);
+  readonly #sampleBoard = inject(SampleBoard);
+  readonly #introduction = inject(Introduction);
   protected readonly language = inject(LanguageService);
   protected readonly presence = inject(PresenceStore);
   protected readonly session = inject(SessionService);
@@ -150,18 +157,27 @@ export class Board {
 
   /** How many elements are selected, from the element's `selectioncount` event. */
   readonly selectionCount = signal(0);
+  /** How many of them can take votes: what a voting started now is limited to (0: everything). */
+  readonly votableCount = signal(0);
 
   /** A short message about the last export or import; `null` when there is none. */
   readonly notice = signal<string | null>(null);
 
   /** The board's shared timer from the canvas's `timer` event (ADR 0020), or `null`. */
   readonly timer = signal<TimerState | null>(null);
+  /** Whether the canvas has said what the timer is. */
+  readonly #timerReported = signal(false);
 
   /** Whom this user follows and who presents, from the canvas's `follow` event (#848), or `null` before it said. */
   readonly follow = signal<FollowState | null>(null);
 
   /** The board's current dot voting from the canvas's `voting` event (ADR 0029), or `null`. */
   readonly voting = signal<VotingSession | null>(null);
+  /**
+   * Whether `voting` is what the server says. On every connection the canvas first tells what it knows, which may be nothing,
+   * and then asks the server.
+   */
+  readonly #votingKnown = signal(false);
 
   /** An export is being prepared: a PDF of a large board takes seconds, so the Export menu says so. */
   readonly exporting = signal<ExportFormat | null>(null);
@@ -303,6 +319,42 @@ export class Board {
    */
   readonly readOnly = computed(() => this.role() === 'viewer' || this.roleUnreadable());
 
+  /** Somebody who can change the board: unlike {@link readOnly} not while the role loads, nor in a room without a record. */
+  readonly isWriter = computed(() => this.role() !== null && !this.readOnly());
+
+  /** Whether the introduction (#1311) has something to show on this board. */
+  readonly introductionShown = computed(
+    () => this.isWriter() && this.#introduction.boardId() === this.boardId(),
+  );
+
+  private readonly topBar = viewChild(TopBar);
+
+  /** Where a control of the top bar or the canvas is, for the introduction. */
+  protected readonly controlRect = (name: IntroductionControl): DOMRect | null =>
+    name === 'timer' || name === 'voting' || name === 'share'
+      ? (this.topBar()?.controlRect(name) ?? null)
+      : (this.canvas()?.nativeElement.controlRect?.(name) ?? null);
+
+  /** Whether there is a timer, for the introduction: `null` before the canvas said. */
+  protected readonly timerRunning = computed(() =>
+    this.#timerReported() ? this.timer() !== null : null,
+  );
+
+  /** The voting, for the introduction: `undefined` while the server has not said. */
+  protected readonly knownVoting = computed(() =>
+    this.#votingKnown() ? this.voting() : undefined,
+  );
+
+  /** The introduction wants this voting ended; another one that is open meanwhile is left alone. */
+  protected endVoting(id: string): void {
+    if (this.voting()?.id === id) void this.timerCommand((canvas) => canvas.endVoting?.());
+  }
+
+  /** The introduction's New board: the board list opens its dialog. */
+  protected openNewBoard(): void {
+    void this.#router.navigateByUrl('/', { state: { [NEW_BOARD_STATE_KEY]: true } });
+  }
+
   /** Whether the Share dialog is open. */
   readonly shareOpen = signal(false);
 
@@ -381,6 +433,16 @@ export class Board {
         untracked(() => void this.#applyTemplate(templateId));
       }
     });
+    // The introduction is offered on the person's sample board. Before its template is taken (below): after that the server no
+    // longer tells which board it is, so the introduction remembers it.
+    effect(() => {
+      const lookup = this.#lookup();
+      if (lookup.status !== 'found' || !this.isWriter()) return;
+      const { id, starterTemplateId } = lookup.board;
+      if (starterTemplateId || id === this.#sampleBoard.hintBoardId()) {
+        untracked(() => this.#introduction.offer(id));
+      }
+    });
     // The sample board (#960) carries its template on the server: the first writer to open it takes it off and applies it.
     effect(() => {
       const lookup = this.#lookup();
@@ -391,8 +453,7 @@ export class Board {
         this.#pendingTemplateId() === null &&
         this.status() === 'ready' &&
         this.syncStatus() === 'connected' &&
-        this.role() !== null &&
-        !this.readOnly()
+        this.isWriter()
       ) {
         untracked(() => void this.#takeStarterTemplate(lookup.board.id));
       }
@@ -494,7 +555,7 @@ export class Board {
   /** The images of this board are kept by the BFF (#702); the canvas uploads and loads through this. */
   protected readonly fileStore = this.#files.storeFor(() => this.boardId());
   /** The voting of this board on the server; the canvas votes through it (ADR 0029). */
-  protected readonly votingApi = this.#votings.forBoard(() => this.boardId());
+  protected readonly votingApi = this.#watchedVotingApi();
   /** The versions of this board (the History panel of the canvas, ADR 0032). */
   protected readonly snapshotApi = this.#snapshots.forBoard(() => this.boardId());
 
@@ -627,6 +688,18 @@ export class Board {
     this.status.set('error');
   }
 
+  /** The person did something on the board; the introduction knows whether it waits for that. */
+  onUserAction(event: Event): void {
+    if (!this.isWriter()) return;
+    const { kind } = (event as CustomEvent<{ kind: UserActionKind }>).detail;
+    this.#introduction.did(this.boardId(), kind);
+  }
+
+  /** **Start the introduction** was chosen in the canvas menu. */
+  protected onStartIntroduction(): void {
+    if (this.isWriter()) this.#introduction.startOn(this.boardId());
+  }
+
   /** The canvas could not load a part of its own (the PDF import or export, #1241); `App` says so. */
   onPartFailed(): void {
     this.#parts.report();
@@ -636,6 +709,7 @@ export class Board {
     const { status } = (event as CustomEvent<{ status: SyncStatus }>).detail;
     this.syncStatus.set(status);
     if (status !== 'connected') {
+      this.#votingKnown.set(false);
       // The offline bar speaks for an outage. The canvas takes its save state back then, which is not a save that worked.
       this.#setSaveState(null);
     }
@@ -703,7 +777,23 @@ export class Board {
   }
 
   onVoting(event: Event): void {
-    this.voting.set((event as CustomEvent<{ session: VotingSession | null }>).detail.session);
+    const { session } = (event as CustomEvent<{ session: VotingSession | null }>).detail;
+    this.voting.set(session);
+    if (session) this.#votingKnown.set(true);
+  }
+
+  /** The voting API of the board, which also notes that the server has said whether there is a voting. */
+  #watchedVotingApi(): BoardVotingApi {
+    const api = this.#votings.forBoard(() => this.boardId());
+    return {
+      ...api,
+      get: async () => {
+        const voting = await api.get();
+        // One that the canvas has not told yet follows as its `voting` event.
+        if (voting === null || this.voting() !== null) this.#votingKnown.set(true);
+        return voting;
+      },
+    };
   }
 
   /** "Open as new board" in the History panel made a board (#847): go to it. */
@@ -719,6 +809,7 @@ export class Board {
 
   onTimer(event: Event): void {
     this.timer.set((event as CustomEvent<{ state: TimerState | null }>).detail.state);
+    this.#timerReported.set(true);
   }
 
   /** Asks the canvas to change the shared timer or voting; a refusal (read-only, not ready) is shown in the banner. */
@@ -750,7 +841,9 @@ export class Board {
   }
 
   onSelectionCount(event: Event): void {
-    this.selectionCount.set((event as CustomEvent<{ count: number }>).detail.count);
+    const { count, votable } = (event as CustomEvent<{ count: number; votable?: number }>).detail;
+    this.selectionCount.set(count);
+    this.votableCount.set(votable ?? 0);
   }
 
   async exportBoard(request: ExportRequest): Promise<void> {
@@ -1004,9 +1097,5 @@ export class Board {
 
   logout(): void {
     this.session.logout();
-  }
-
-  toggleTheme(): void {
-    this.#themeService.toggle();
   }
 }

@@ -1,0 +1,160 @@
+// A place without a height between the top bar and the canvas: the card hangs from it over the top right of the board.
+:host {
+  position: relative;
+  display: block;
+  height: 0;
+}
+
+// Above the canvas and below the canvas's own surfaces (z-index 3 and up, later in the page): the bar of a note, a panel or the
+// toolbar is never covered by it.
+.card {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  right: 16px;
+  box-sizing: border-box;
+  display: flex;
+  width: min(300px, calc(100% - 32px));
+  // In a low window its text scrolls instead of reaching the toolbar: what is taken off is the top bar in two rows, the toolbar of
+  // the compact layout in two rows with the menu bar below it, and the gaps.
+  max-height: max(88px, calc(100dvh - 290px));
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  color: var(--c-text);
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-m);
+  line-height: 1.45;
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 1px;
+  }
+}
+
+.card.beside-results {
+  right: auto;
+  left: 16px;
+}
+
+.message {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+  gap: 6px;
+
+  h2,
+  p,
+  ul {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: var(--text-base);
+    font-weight: 600;
+  }
+}
+
+.progress {
+  color: var(--c-text-subtle);
+  font-size: var(--text-s);
+}
+
+.done {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.goals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 0;
+  list-style: none;
+}
+
+// One part below the other, and the next one says what to do.
+.parts {
+  flex-direction: column;
+
+  .next {
+    font-weight: 600;
+  }
+
+  .part-text {
+    padding-left: 18px;
+    font-weight: 400;
+  }
+}
+
+.mark {
+  margin-right: 4px;
+  color: var(--c-primary);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--c-text);
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--c-surface-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 1px;
+  }
+
+  &.primary {
+    color: var(--c-on-primary);
+    background: var(--c-primary);
+    border-color: var(--c-primary);
+
+    &:hover {
+      background: var(--c-primary-hover);
+    }
+  }
+}
+
+// A phone held sideways: the buttons stand beside the text, which has little height left.
+@media (max-height: 480px) {
+  .card {
+    width: min(560px, calc(100% - 32px));
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .message {
+    flex: 1;
+    align-self: stretch;
+  }
+}
+
+// The ring around the control: over the toolbar (z-index 10), below its menus (20), and no pointer ever meets it.
+.spot {
+  position: fixed;
+  z-index: 11;
+  border-radius: var(--radius-m);
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 9px var(--c-primary-soft);
+  pointer-events: none;
+}

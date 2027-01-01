@@ -39,6 +39,8 @@ export interface Board {
   isFavorite?: boolean;
   /** The template the board's canvas is to start with (the sample board's, #960), or null. */
   starterTemplateId?: string | null;
+  /** When the content was last saved, or null when never (#1282). */
+  contentUpdatedAt?: string | null;
 }
 
 /** A version of a board in its history (ADR 0032); `author` is null for an automatic one. */
@@ -80,6 +82,8 @@ export interface Voting {
   myElementVotes: Record<string, number>;
   placed?: Record<string, number>;
   result?: Array<{ elementId: string; count: number; voters?: VotingPerson[] }>;
+  /** The only elements that can be voted on; missing when every element can (#1307). */
+  elementIds?: string[];
 }
 
 /** What the caller sends to start a voting. */
@@ -87,6 +91,8 @@ export interface StartVotingInput {
   name?: string;
   votesPerPerson?: number;
   named?: boolean;
+  /** Limits the voting to these elements; missing or empty means every element. */
+  elementIds?: string[];
 }
 
 /** An active invitation link as the list shows it (#734): never the token. */

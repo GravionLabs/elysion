@@ -10,6 +10,8 @@ export type CanvasMenuItem =
       label: string;
       /** Shown on the right, e.g. a shortcut. */
       hint?: string;
+      /** Marks an item that destroys something. */
+      danger?: boolean;
       onSelect: () => void;
       /** Asks first: choosing the item shows the question with the two answers instead of acting at once. */
       confirm?: { message: string; accept: string; decline: string };
@@ -196,7 +198,11 @@ export function CanvasMenu({ items, footer }: CanvasMenuProps) {
                   key={item.id}
                   type="button"
                   role={role}
-                  className="elysion-menu__item"
+                  className={
+                    item.type === 'item' && item.danger
+                      ? 'elysion-menu__item elysion-menu__item--danger'
+                      : 'elysion-menu__item'
+                  }
                   aria-checked={item.type === 'item' ? undefined : item.checked}
                   aria-disabled={disabled || undefined}
                   tabIndex={-1}

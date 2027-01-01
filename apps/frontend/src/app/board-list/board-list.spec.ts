@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
+import { Location } from '@angular/common';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -100,6 +101,14 @@ describe('sortBoards', () => {
     expect(ids(sortBoards([a, b, c], 'opened', false))).toEqual(['c', 'a', 'b']);
   });
 
+  it('puts the last changed first and counts a board without a time with its creation', () => {
+    const saved = { ...a, contentUpdatedAt: '2026-10-08T00:00:00+00:00' };
+    const savedBefore = { ...c, contentUpdatedAt: '2026-10-01T12:00:00+00:00' };
+
+    // `b` was never saved and was made on 10-02.
+    expect(ids(sortBoards([savedBefore, b, saved], 'changed', false))).toEqual(['a', 'b', 'c']);
+  });
+
   it('floats the starred boards to the top when asked to', () => {
     expect(ids(sortBoards([a, b, c], 'newest', true))).toEqual(['b', 'c', 'a']);
   });
@@ -182,6 +191,37 @@ describe('BoardList', () => {
     ]);
     expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/board/b2', '/board/b1']);
     expect(cards[0].textContent).toContain('Oct 5, 2026');
+  });
+
+  describe('the date on a card', () => {
+    const dates = () => el().querySelector('ul.boards .board-date')?.textContent?.trim();
+    const choose = async (sort: string) => {
+      const select = el().querySelector('select[name="sort"]') as HTMLSelectElement;
+      select.value = sort;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const used: BoardInfo = {
+      ...board('b1', 'Retro', '2026-10-05T10:00:00Z'),
+      contentUpdatedAt: '2026-10-08T10:00:00Z',
+      lastOpenedAt: '2026-10-09T10:00:00Z',
+    };
+
+    it('says when the board was changed, whatever the order, and when it was opened in that order', async () => {
+      await respondWith([used]);
+
+      expect(dates()).toBe('Changed Oct 8, 2026');
+      await choose('changed');
+      expect(dates()).toBe('Changed Oct 8, 2026');
+      await choose('opened');
+      expect(dates()).toMatch(/^Opened Oct 9, 2026/);
+    });
+
+    it('says when the board was created while it was never saved', async () => {
+      await respondWith([{ ...board('b1', 'Retro'), contentUpdatedAt: null }]);
+
+      expect(dates()).toBe('Created Oct 5, 2026');
+    });
   });
 
   it('jumps to the search with /', async () => {
@@ -413,6 +453,32 @@ describe('BoardList', () => {
     expect(el().querySelector('[role="alert"]')).toBeNull();
   });
 
+  describe('arriving with a request for a new board (#1312)', () => {
+    const arrive = async (state: Record<string, unknown>) => {
+      TestBed.inject(Location).replaceState('/', '', state);
+      fixture.destroy();
+      http.match(() => true); // the requests of the page made before
+      fixture = TestBed.createComponent(BoardList);
+      await fixture.whenStable();
+      await respondWith([]);
+    };
+
+    it('opens the New board dialog once', async () => {
+      await arrive({ newBoard: true });
+
+      expect(el().querySelector('[role="dialog"]')).not.toBeNull();
+      expect((TestBed.inject(Location).getState() as Record<string, unknown>)['newBoard']).toBe(
+        undefined,
+      );
+    });
+
+    it('does not open it otherwise', async () => {
+      await arrive({});
+
+      expect(el().querySelector('[role="dialog"]')).toBeNull();
+    });
+  });
+
   describe('the focus after the New board dialog is closed', () => {
     const closeFrom = async (selector: string) => {
       await respondWith([]);
@@ -636,16 +702,62 @@ describe('BoardList', () => {
     const recent = () =>
       [...el().querySelectorAll('.recent-card .board-name')].map((n) => n.textContent);
 
+    /** `count` boards, all opened, `b<count>` last. */
+    const many = (count: number, roomId: string | null = null) =>
+      Array.from({ length: count }, (_, i) =>
+        opened(`b${i + 1}`, `2026-10-${String(i + 1).padStart(2, '0')}T00:00:00Z`, roomId),
+      );
+
     it('shows the last six opened boards, newest first', async () => {
-      const boards = [1, 2, 3, 4, 5, 6, 7].map((n) => opened(`b${n}`, `2026-10-0${n}T00:00:00Z`));
-      await respondWith([...boards, board('never', 'Never opened')]);
+      await respondWith([...many(12), board('never', 'Never opened')]);
 
       expect(el().querySelector('.recent h2')?.textContent).toBe('Recently opened');
-      expect(recent()).toEqual([7, 6, 5, 4, 3, 2].map((n) => `Board b${n}`));
+      expect(recent()).toEqual([12, 11, 10, 9, 8, 7].map((n) => `Board b${n}`));
+    });
+
+    it('is hidden with 12 boards and shown with 13', async () => {
+      await respondWith(many(12));
+      expect(el().querySelector('.recent')).toBeNull();
+
+      // A board made now joins the list.
+      http.expectOne('/api/boards/sample').flush(board('new', 'Welcome'));
+      await fixture.whenStable();
+      expect(recent()).toHaveLength(6);
+
+      (el().querySelector('button[aria-label="Delete the board Welcome"]') as HTMLElement).click();
+      await fixture.whenStable();
+      (el().querySelector('[role="alertdialog"] .danger') as HTMLElement).click();
+      await fixture.whenStable();
+      http.expectOne('/api/boards/new').flush(null, NO_CONTENT);
+      await fixture.whenStable();
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('counts the boards of the view, not all boards', async () => {
+      fixture.componentRef.setInput('roomId', 'none');
+      await fixture.whenStable();
+      await respondWith([...many(12), board('roomed', 'In a room', undefined, 'r1')]);
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('is hidden while a search is active', async () => {
+      await respondWith(many(13));
+      const search = el().querySelector('#board-search') as HTMLInputElement;
+
+      search.value = 'Board b1';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(el().querySelector('.recent')).toBeNull();
+
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(recent()).toHaveLength(6);
     });
 
     it('is hidden when no board was opened', async () => {
-      await respondWith([board('b1', 'Retro')]);
+      await respondWith(Array.from({ length: 13 }, (_, i) => board(`b${i}`, `Board ${i}`)));
 
       expect(el().querySelector('.recent')).toBeNull();
     });
@@ -653,17 +765,9 @@ describe('BoardList', () => {
     it('is hidden when a room is selected', async () => {
       fixture.componentRef.setInput('roomId', 'r1');
       await fixture.whenStable();
-      await respondWith(
-        [opened('b1', '2026-10-01T00:00:00Z', 'r1')],
-        [
-          {
-            id: 'r1',
-            name: 'Team',
-            role: 'Owner',
-            createdAt: '2026-10-01T00:00:00Z',
-          },
-        ],
-      );
+      await respondWith(many(13, 'r1'), [
+        { id: 'r1', name: 'Team', role: 'Owner', createdAt: '2026-10-01T00:00:00Z' },
+      ]);
 
       expect(el().querySelector('.recent')).toBeNull();
     });
@@ -1407,6 +1511,22 @@ describe('BoardList', () => {
           'Customer X 1',
         ]);
         expect(el().querySelector('.move-menu')).toBeNull();
+      });
+
+      it('keeps the time of the last change, which the answer of a move does not carry', async () => {
+        fixture.componentInstance['boards'].update((boards) =>
+          boards.map((b) =>
+            b.id === 'b3' ? { ...b, contentUpdatedAt: '2026-10-08T10:00:00Z' } : b,
+          ),
+        );
+        await openMenu('Loose board');
+        (el().querySelector('.move-item') as HTMLElement).click();
+        await fixture.whenStable();
+
+        http.expectOne('/api/boards/b3/room').flush({ ...LOOSE, roomId: 'r1' });
+        await fixture.whenStable();
+
+        expect(text()).toContain('Changed Oct 8, 2026');
       });
 
       it('takes the board out of its room', async () => {

@@ -41,6 +41,12 @@ export const en = {
   stickyNote: 'Sticky note',
   stickyNoteColor: 'Sticky note color',
   stickyNoteOf: (color: string) => `${color} sticky note`,
+  // The bar of a selected sticky note
+  stickyBar: 'Note options',
+  stickyBarTextSize: (size: string) => `Text size ${size}`,
+  stickyBarDuplicate: 'Duplicate',
+  stickyBarDelete: 'Delete',
+  stickyBarMore: 'More options',
   zoomOut: 'Zoom out',
   zoomIn: 'Zoom in',
   zoomFit: 'Zoom to fit',
@@ -69,6 +75,7 @@ export const en = {
   menuGridSizeOption: (size: number) => `${size} px`,
   menuCanvas: 'Canvas',
   menuHelp: 'Help',
+  menuIntroduction: 'Start the introduction',
   menuClear: 'Clear canvas…',
   clearMessage: 'Remove everything from this board, for everyone? You can undo it.',
   clearAccept: 'Clear everything',
@@ -79,6 +86,8 @@ export const en = {
   // Voting
   votesLeft: (left: number, total: number) =>
     `Voting: ${left} of ${total} votes left (click an element to vote)`,
+  votesLeftFramed: (left: number, total: number) =>
+    `Voting: ${left} of ${total} votes left (click a framed element to vote)`,
   votesNone: 'Voting: no votes left (click one of your dots to take it back)',
   legacyVotingClosed: (name: string, top: Array<{ label: string; count: number }>) =>
     `The voting${name ? ` “${name}”` : ''} was closed by an update.${
@@ -95,7 +104,6 @@ export const en = {
   errorPresenterBusy: 'Somebody else is presenting. Only they or an owner can end it.',
   errorNotPresenter: 'Only the presenter or an owner can end the presentation.',
   // History of the board (#846)
-  menuHistory: 'History',
   historyPanel: 'History',
   historyClose: 'Close the history',
   historySave: 'Save version',
@@ -140,8 +148,6 @@ export const en = {
   historyOpenAsNewOf: (title: string) => `Open as new board: ${title}`,
   historyOpenAsNewFailed: 'The version could not be opened as a new board.',
   // The agenda of a workshop (#849)
-  menuFacilitation: 'Facilitation',
-  menuAgenda: 'Agenda',
   agendaPanel: 'Agenda',
   agendaClose: 'Close the agenda',
   agendaItems: 'Agenda items',
@@ -227,6 +233,8 @@ export const en = {
   commentsAppendixOnPoint: 'On a point of the board',
   // Errors the host receives (as a rejection or an `error` event)
   errorReadOnly: 'This board is read-only.',
+  errorVotingOpen: (name: string) =>
+    `The voting “${name}” is open. The board can be changed again when it ends.`,
   errorBusy: 'Another import is still open.',
   errorNotReady: 'The canvas is not ready yet.',
   errorNotOnBoard: 'That element is not on the board.',
@@ -239,6 +247,8 @@ export const en = {
     `An extension must be a number of milliseconds between 1 and ${max}.`,
   errorVotesPerPerson: (max: number) =>
     `The votes per person must be a whole number between 1 and ${max}.`,
+  errorVotingElements: (max: number) =>
+    `A voting can be about at most ${max} elements. Select fewer, or nothing to vote on everything.`,
   errorImageNotStored: 'The image could not be stored.',
   errorImageNotLoaded: 'An image could not be loaded.',
   errorImageWaiting: 'An image is not stored yet. It will be tried again.',
@@ -303,6 +313,11 @@ export const de: Messages = {
   stickyNote: 'Haftnotiz',
   stickyNoteColor: 'Farbe der Haftnotiz',
   stickyNoteOf: (color: string) => `Haftnotiz (${color})`,
+  stickyBar: 'Optionen der Notiz',
+  stickyBarTextSize: (size: string) => `Schriftgröße ${size}`,
+  stickyBarDuplicate: 'Duplizieren',
+  stickyBarDelete: 'Löschen',
+  stickyBarMore: 'Weitere Optionen',
   zoomOut: 'Verkleinern',
   zoomIn: 'Vergrößern',
   zoomFit: 'An Inhalt anpassen',
@@ -328,6 +343,7 @@ export const de: Messages = {
   menuGridSizeOption: (size: number) => `${size} px`,
   menuCanvas: 'Canvas',
   menuHelp: 'Hilfe',
+  menuIntroduction: 'Einführung starten',
   menuClear: 'Canvas leeren…',
   clearMessage: 'Alles von diesem Board entfernen, für alle? Du kannst es rückgängig machen.',
   clearAccept: 'Alles löschen',
@@ -336,6 +352,8 @@ export const de: Messages = {
   minimapTitle: 'Übersicht: Klicken oder Ziehen, um die Ansicht zu verschieben',
   votesLeft: (left: number, total: number) =>
     `Abstimmung: noch ${left} von ${total} Stimmen übrig (zum Abstimmen ein Element anklicken)`,
+  votesLeftFramed: (left: number, total: number) =>
+    `Abstimmung: noch ${left} von ${total} Stimmen übrig (zum Abstimmen ein umrahmtes Element anklicken)`,
   votesNone:
     'Abstimmung: keine Stimmen mehr übrig (eigenen Punkt anklicken, um die Stimme zurückzunehmen)',
   legacyVotingClosed: (name: string, top: Array<{ label: string; count: number }>) =>
@@ -354,6 +372,8 @@ export const de: Messages = {
   errorPresenterBusy: 'Jemand anderes präsentiert. Nur diese Person oder ein Owner kann beenden.',
   errorNotPresenter: 'Nur die präsentierende Person oder ein Owner kann die Präsentation beenden.',
   errorReadOnly: 'Dieses Board ist schreibgeschützt.',
+  errorVotingOpen: (name: string) =>
+    `Die Abstimmung „${name}“ läuft. Das Board lässt sich wieder ändern, wenn sie beendet ist.`,
   errorBusy: 'Ein anderer Import ist noch offen.',
   errorNotReady: 'Der Canvas ist noch nicht bereit.',
   errorNotOnBoard: 'Dieses Element befindet sich nicht auf dem Board.',
@@ -366,6 +386,8 @@ export const de: Messages = {
     `Eine Verlängerung muss eine Anzahl Millisekunden zwischen 1 und ${max} sein.`,
   errorVotesPerPerson: (max: number) =>
     `Die Stimmen pro Person müssen eine ganze Zahl zwischen 1 und ${max} sein.`,
+  errorVotingElements: (max: number) =>
+    `Eine Abstimmung kann sich auf höchstens ${max} Elemente beziehen. Wähle weniger aus, oder nichts, um über alles abzustimmen.`,
   errorImageNotStored: 'Das Bild konnte nicht gespeichert werden.',
   errorImageNotLoaded: 'Ein Bild konnte nicht geladen werden.',
   errorImageWaiting: 'Ein Bild ist noch nicht gespeichert. Es wird erneut versucht.',
@@ -378,7 +400,6 @@ export const de: Messages = {
   imageUnreadable: (name: string) =>
     `${name} wurde nicht hinzugefügt: Die Datei ist kein lesbares Bild.`,
   // Verlauf des Boards (#846)
-  menuHistory: 'Verlauf',
   historyPanel: 'Verlauf',
   historyClose: 'Verlauf schließen',
   historySave: 'Version speichern',
@@ -424,8 +445,6 @@ export const de: Messages = {
   historyOpenAsNew: 'Als neues Board öffnen',
   historyOpenAsNewOf: (title: string) => `Als neues Board öffnen: ${title}`,
   historyOpenAsNewFailed: 'Die Version konnte nicht als neues Board geöffnet werden.',
-  menuFacilitation: 'Moderation',
-  menuAgenda: 'Agenda',
   agendaPanel: 'Agenda',
   agendaClose: 'Agenda schließen',
   agendaItems: 'Punkte der Agenda',
@@ -443,7 +462,7 @@ export const de: Messages = {
   agendaMoveUpOf: (title: string) => `${title} nach oben`,
   agendaMoveDownOf: (title: string) => `${title} nach unten`,
   agendaDeleteOf: (title: string) => `${title} löschen`,
-  agendaLinkFrame: 'Mit ausgewähltem Rahmen verknüpfen',
+  agendaLinkFrame: 'Mit Rahmen verknüpfen',
   agendaLinkFrameOf: (title: string) => `${title} mit dem ausgewählten Rahmen verknüpfen`,
   agendaLinkNeedsFrame: 'Wähle zuerst einen Rahmen auf dem Board aus.',
   agendaUnlinkOf: (title: string) => `Rahmen von ${title} lösen`,

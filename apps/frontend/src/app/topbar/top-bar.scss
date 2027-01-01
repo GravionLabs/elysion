@@ -257,3 +257,67 @@ button.avatar {
     background: var(--c-primary-hover);
   }
 }
+
+// Two rows (#1274): the board on the first, facilitation and the other people on the second.
+@mixin two-rows($bar) {
+  #{$bar} {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    height: auto;
+    min-height: 52px;
+    padding-block: 8px;
+  }
+
+  // Its parts are items of the bar, so that the avatars can go to the second row.
+  #{$bar} .topbar-end {
+    display: contents;
+  }
+
+  // Ends the first row.
+  #{$bar}::after {
+    order: 1;
+    flex-basis: 100%;
+    content: '';
+  }
+
+  #{$bar} .topbar-actions {
+    order: 2;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+  }
+
+  #{$bar} .presence {
+    order: 3;
+    margin: 0;
+  }
+}
+
+// In one row the title has no room below 768 px.
+@media (max-width: 767px) {
+  @include two-rows('.topbar');
+
+  .topbar {
+    position: relative; // the menus open at its edges (styles.scss)
+    column-gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .topbar-divider {
+    display: none;
+  }
+
+  .all-boards,
+  .favorite-button,
+  .share-button {
+    padding-inline: 5px;
+  }
+
+  .topbar-start {
+    gap: 6px;
+  }
+}
+
+// A running timer takes the title's room up to a wider window.
+@media (max-width: 1024px) {
+  @include two-rows('.topbar.timing');
+}

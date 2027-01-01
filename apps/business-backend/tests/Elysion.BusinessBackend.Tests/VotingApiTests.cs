@@ -12,6 +12,9 @@ namespace Elysion.BusinessBackend.Tests;
 /// <summary>Dot voting on the server: who may vote, what each person sees, and what the realtime service is told (#732, ADR 0029).</summary>
 public class VotingApiTests
 {
+    private static readonly string[] SentIds = ["b", "a", "b"];
+    private static readonly string[] LimitedIds = ["b", "a"];
+
     private ApiFactory _factory = null!;
     private HttpClient _owner = null!;
     private HttpClient _viewer = null!;
@@ -159,6 +162,58 @@ public class VotingApiTests
         var news = _factory.Notifications.Sent.Last();
         news.Event.ShouldBe(VotingEvents.Vote);
         JsonSerializer.Serialize(news.Voting).ShouldNotContain("secret-element");
+    }
+
+    [Test]
+    public async Task A_limited_voting_tells_its_elements_and_takes_votes_for_these_only()
+    {
+        var response = await _owner.PostAsJsonAsync(Url("votings"),
+            new { votesPerPerson = 2, elementIds = SentIds });
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var voting = (await response.Content.ReadFromJsonAsync<VotingDto>())!;
+        voting.ElementIds.ShouldBe(LimitedIds);
+        (await _viewer.GetFromJsonAsync<VotingDto>(Url("voting")))!.ElementIds.ShouldBe(LimitedIds);
+
+        var outside = await VoteAsync(_viewer, VotesUrl(voting.Id), "c");
+
+        outside.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await outside.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString()
+            .ShouldBe("Element not in this voting");
+        (await _viewer.GetFromJsonAsync<VotingDto>(Url("voting")))!.MyVotes.ShouldBe(0);
+        _factory.Notifications.Sent.ShouldHaveSingleItem().Event.ShouldBe(VotingEvents.Start);
+
+        await VoteAsync(_viewer, VotesUrl(voting.Id), "b");
+        (await VoteAsync(_viewer, VotesUrl(voting.Id), "a")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var back = await _viewer.DeleteAsync(Url($"votings/{voting.Id}/votes/b"));
+        (await back.Content.ReadFromJsonAsync<VotingDto>())!.ElementIds.ShouldBe(LimitedIds);
+        var closed = await (await _owner.PostAsync(Url($"votings/{voting.Id}/close"), null)).Content
+            .ReadFromJsonAsync<VotingDto>();
+
+        closed!.ElementIds.ShouldBe(LimitedIds);
+        closed.Result!.Select(r => (r.ElementId, r.Count)).ShouldBe([("a", 1)]);
+        _factory.Notifications.Sent.Select(s => s.Event)
+            .ShouldBe([VotingEvents.Start, VotingEvents.Vote, VotingEvents.Vote, VotingEvents.Retract, VotingEvents.Close]);
+        _factory.Notifications.Sent.ShouldAllBe(s => s.Voting!.ElementIds!.SequenceEqual(LimitedIds));
+    }
+
+    [Test]
+    public async Task A_voting_that_is_not_limited_leaves_the_field_out()
+    {
+        await StartAsync();
+
+        (await _owner.GetStringAsync(Url("voting"))).ShouldNotContain("elementIds");
+        JsonSerializer.Serialize(_factory.Notifications.Sent.Single().Voting, JsonSerializerOptions.Web)
+            .ShouldNotContain("elementIds");
+    }
+
+    [Test]
+    public async Task Element_ids_that_are_no_list_are_400_with_the_field_named()
+    {
+        var response = await _owner.PostAsJsonAsync(Url("votings"), new { votesPerPerson = 2, elementIds = "e1" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("errors").EnumerateObject().Select(e => e.Name).ShouldBe(["elementIds"]);
     }
 
     [Test]

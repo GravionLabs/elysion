@@ -1,3 +1,4 @@
+import type { BoardVotingApi } from './canvas-element';
 import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,6 +14,7 @@ import { SessionService } from '../auth/session.service';
 import { ThemeService } from '../theme/theme.service';
 import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-settings';
 import { ThumbnailUploader } from './thumbnail-uploader';
+import { SampleBoard } from '../board-list/sample-board';
 import { Board } from './board';
 import { CanvasElementLoader } from './canvas-element-loader';
 import { PartLoading } from '../parts/part-loading';
@@ -78,6 +80,12 @@ describe('Board', () => {
     it('is reported when the Share dialog cannot be loaded', async () => {
       expect(failed()).toBe(false);
 
+      await (await fixture.getDeferBlocks()).at(-1)?.render(DeferBlockState.Error);
+
+      expect(failed()).toBe(true);
+    });
+
+    it('is reported when the introduction cannot be loaded', async () => {
       await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Error);
 
       expect(failed()).toBe(true);
@@ -114,28 +122,13 @@ describe('Board', () => {
     expect(canvas().getAttribute('theme')).toBe('dark');
   });
 
-  /** The Import, Library, Export, Templates and theme controls are in the board menu (#951). */
+  /** The Import, Library, Export and Templates controls are in the board menu (#951). */
   const openBoardMenu = () => {
     (
       fixture.nativeElement.querySelector('app-board-menu > .menu-button') as HTMLButtonElement
     ).click();
     fixture.detectChanges();
   };
-
-  it('switches the app theme from the top bar', () => {
-    const theme = TestBed.inject(ThemeService);
-    theme.set('light');
-    fixture.detectChanges();
-    openBoardMenu();
-
-    fixture.nativeElement.querySelector('.theme-toggle').click();
-    fixture.detectChanges();
-
-    expect(theme.theme()).toBe('dark');
-    expect(fixture.nativeElement.querySelector('elysion-canvas').getAttribute('theme')).toBe(
-      'dark',
-    );
-  });
 
   it('adopts a theme the user switched inside the canvas as the explicit choice', () => {
     const theme = TestBed.inject(ThemeService);
@@ -1360,7 +1353,7 @@ describe('Board', () => {
       announce(state);
 
       control('Pause the timer').click();
-      control('Add one minute to the timer').click();
+      control('+1: add one minute to the timer').click();
       control('Stop the timer').click();
       announce({ ...state, pausedAt: state.startedAt, remainingAtPauseMs: 1000 });
       control('Resume the timer').click();
@@ -1443,6 +1436,19 @@ describe('Board', () => {
         votesPerPerson: 3,
         named: false,
       });
+    });
+
+    it('says in the form how many of the selected elements the voting is about', () => {
+      (menu().querySelector('.menu-button') as HTMLButtonElement).click();
+      const select = (detail: object) => {
+        canvas().dispatchEvent(new CustomEvent('selectioncount', { detail }));
+        fixture.detectChanges();
+        return menu().querySelector('.scope-text')?.textContent?.trim();
+      };
+
+      expect(select({ count: 4, votable: 3 })).toBe('3 selected elements');
+      expect(select({ count: 1, votable: 0 })).toBe('Everything on the board');
+      expect(select({ count: 3 })).toBe('Everything on the board'); // a canvas that does not say
     });
 
     it('ends the voting and clears the results through the canvas', () => {
@@ -1552,12 +1558,13 @@ describe('Board', () => {
       expect(bar().querySelector('.share-button')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('app-share-dialog')).toBeNull();
       // The dialog's code is a deferred block (#710): it has not been loaded until the button is pressed.
-      expect(await fixture.getDeferBlocks()).toHaveLength(1);
+      // The other block is the introduction.
+      expect(await fixture.getDeferBlocks()).toHaveLength(2);
 
       (bar().querySelector('.share-button') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
-      await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Complete);
+      await (await fixture.getDeferBlocks()).at(-1)?.render(DeferBlockState.Complete);
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('app-share-dialog')).toBeTruthy();
@@ -1658,7 +1665,11 @@ describe('Board', () => {
       fixture.detectChanges();
 
       expect(bar().querySelector('[role="timer"]')).toBeTruthy();
-      for (const label of ['Pause the timer', 'Add one minute to the timer', 'Stop the timer']) {
+      for (const label of [
+        'Pause the timer',
+        '+1: add one minute to the timer',
+        'Stop the timer',
+      ]) {
         expect(bar().querySelector(`button[aria-label="${label}"]`)).toBeNull();
       }
       canvas()!.dispatchEvent(new CustomEvent('timer', { detail: { state: null } }));
@@ -2097,6 +2108,217 @@ describe('Board', () => {
         await connect(canvas);
 
         http.expectNone(take);
+      });
+    });
+
+    describe('the introduction on the sample board (#1311)', () => {
+      const shown = () => fixture.componentInstance.introductionShown();
+      /** Renders the card, which is loaded when it is first shown. */
+      const card = async () => {
+        await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Complete);
+        await fixture.whenStable();
+        return fixture.nativeElement.querySelector('app-introduction-card') as HTMLElement | null;
+      };
+      const button = (name: string) =>
+        [...fixture.nativeElement.querySelectorAll('app-introduction-card button')].find(
+          (b: HTMLButtonElement) => b.textContent?.trim() === name,
+        ) as HTMLButtonElement;
+
+      it('is offered to an editor while the board has its starter template, and still after it was taken', async () => {
+        await openNewBoard({}, 'editor', 't1');
+        expect((await card())?.textContent).toContain('Start the introduction');
+
+        fixture.destroy();
+        await openNewBoard({}, 'editor', null);
+        expect(shown()).toBe(true);
+      });
+
+      it("is offered on the board of the board list's hint", async () => {
+        TestBed.inject(SampleBoard).hintBoardId.set(uuid);
+        await openNewBoard({}, 'owner', null);
+        expect(shown()).toBe(true);
+      });
+
+      it('is not offered on any other board', async () => {
+        TestBed.inject(SampleBoard).hintBoardId.set('another');
+        await openNewBoard({}, 'owner', null);
+        expect(shown()).toBe(false);
+      });
+
+      it('is never shown to a viewer, not even when the role changes during it', async () => {
+        await openNewBoard({}, 'viewer', 't1');
+        expect(shown()).toBe(false);
+        expect(localStorage.getItem('elysion.introduction')).toBeNull();
+
+        fixture.destroy();
+        const canvas = await openNewBoard({}, 'editor', 't1');
+        expect(shown()).toBe(true);
+        canvas.dispatchEvent(new CustomEvent('role', { detail: { role: 'viewer' } }));
+        expect(shown()).toBe(false);
+      });
+
+      it('stops the timer and goes to a new board when the card asks for it', async () => {
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+        const canvas = await openNewBoard({}, 'owner', 't1');
+        const stopTimer = vi.fn().mockResolvedValue(undefined);
+        Object.assign(canvas, { stopTimer });
+        await card();
+        button('Start the introduction').click();
+        for (const kind of [
+          'note-added',
+          'text-edited',
+          'view-moved',
+          'element-moved',
+          'connected',
+        ]) {
+          canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind } }));
+        }
+        const timer = (state: object | null) =>
+          canvas.dispatchEvent(new CustomEvent('timer', { detail: { state } }));
+        timer(null);
+        await fixture.whenStable();
+        timer({
+          durationMs: 60_000,
+          startedAt: Date.now(),
+          pausedAt: null,
+          remainingAtPauseMs: null,
+          startedBy: { id: 'u', name: 'Ada' },
+        });
+        await fixture.whenStable();
+
+        button('Stop the timer').click();
+        expect(stopTimer).toHaveBeenCalledOnce();
+
+        button('Next').click();
+        await fixture.whenStable();
+        button('Skip').click(); // the voting step
+        await fixture.whenStable();
+        button('Next').click(); // the sharing step
+        await fixture.whenStable();
+        button('New board').click();
+        expect(navigate).toHaveBeenCalledWith('/', { state: { newBoard: true } });
+      });
+
+      it('goes on with what the canvas says the person did', async () => {
+        const canvas = await openNewBoard({}, 'owner', 't1');
+        await card();
+        button('Start the introduction').click();
+        canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
+        await fixture.whenStable();
+
+        expect((await card())?.textContent).toContain('Step 2 of 7');
+      });
+
+      it('starts from the canvas menu on an own board, from any state', async () => {
+        const canvas = await openNewBoard({}, 'editor', null);
+        expect(canvas.hasAttribute('introduction')).toBe(true);
+        expect(shown()).toBe(false);
+        const choose = async () => {
+          canvas.dispatchEvent(new CustomEvent('introduction', { detail: {} }));
+          await fixture.whenStable();
+          return (await card())?.textContent;
+        };
+
+        expect(await choose()).toContain('Step 1 of 6');
+        canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
+        await fixture.whenStable();
+        expect((await card())?.textContent).toContain('Step 2 of 6');
+        expect(await choose()).toContain('Step 1 of 6'); // while it runs
+        button('End').click();
+        await fixture.whenStable();
+        expect(shown()).toBe(false);
+        expect(await choose()).toContain('Step 1 of 6'); // after an end
+      });
+
+      it('does not ask a canvas of a viewer for the menu item, nor start for one', async () => {
+        const canvas = await openNewBoard({}, 'viewer', null);
+        expect(canvas.hasAttribute('introduction')).toBe(false);
+        canvas.dispatchEvent(new CustomEvent('introduction', { detail: {} }));
+        expect(localStorage.getItem('elysion.introduction')).toBeNull();
+      });
+
+      describe('in the voting step', () => {
+        const session = (change: object = {}) => ({
+          id: 'v1',
+          name: 'Voting',
+          votesPerPerson: 5,
+          status: 'open',
+          named: false,
+          startedBy: { id: 'u', name: 'Ada' },
+          myVotes: 0,
+          ...change,
+        });
+        let canvas: HTMLElement;
+        let endVoting: ReturnType<typeof vi.fn>;
+        const voting = async (detail: object | null) => {
+          canvas.dispatchEvent(new CustomEvent('voting', { detail: { session: detail } }));
+          await fixture.whenStable();
+        };
+        /** The canvas asks the server for the voting, as it does after every connection. */
+        const ask = async (answer: object | null) => {
+          const { votingApi } = canvas as unknown as { votingApi: BoardVotingApi };
+          const asked = votingApi.get();
+          http.expectOne((request) => request.url.endsWith('/voting')).flush(answer);
+          await asked;
+          await fixture.whenStable();
+        };
+        const text = async () => (await card())?.textContent?.replace(/\s+/g, ' ');
+
+        beforeEach(async () => {
+          localStorage.setItem(
+            'elysion.introduction',
+            JSON.stringify({ boardId: uuid, stepId: 'voting', status: 'running', reached: [] }),
+          );
+          canvas = await openNewBoard({}, 'owner', 't1');
+          endVoting = vi.fn().mockResolvedValue(undefined);
+          Object.assign(canvas, { endVoting });
+          await card();
+          await voting(null); // what the canvas says before it has asked
+        });
+
+        it('ends the voting that was started in it when the card asks for it', async () => {
+          await ask(null);
+          await voting(session());
+          button('Skip').click();
+          await fixture.whenStable();
+
+          button('End the voting').click();
+
+          expect(endVoting).toHaveBeenCalledOnce();
+        });
+
+        it('leaves another voting alone that took its place meanwhile', async () => {
+          await ask(null);
+          await voting(session());
+          button('Skip').click();
+          await fixture.whenStable();
+
+          // Before the card is told.
+          canvas.dispatchEvent(
+            new CustomEvent('voting', { detail: { session: session({ id: 'v2' }) } }),
+          );
+          button('End the voting').click();
+
+          expect(endVoting).not.toHaveBeenCalled();
+        });
+
+        it('takes a voting that the server already had as found, not as started', async () => {
+          await ask(session());
+          await voting(session());
+
+          expect(await text()).toContain('already has a voting');
+        });
+
+        it('does not take the nothing of a new connection for the end of the voting', async () => {
+          await ask(null);
+          await voting(session());
+          canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
+          await voting(null);
+          expect(await text()).toContain('Give a vote');
+
+          await ask(null);
+          expect(await text()).toContain('Done: Try a voting');
+        });
       });
     });
 

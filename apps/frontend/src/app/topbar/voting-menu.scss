@@ -87,6 +87,7 @@
 
 .results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -250,8 +251,12 @@
   z-index: 40;
   top: 64px;
   display: grid;
-  width: 320px;
-  max-width: calc(100vw - 32px);
+  // A label that is longer than the widest dialog is cut, so that the counts stay in view.
+  grid-template-columns: minmax(0, 1fr);
+  // As wide as its content needs, within these limits.
+  width: max-content;
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: min(560px, calc(100vw - 32px));
   max-height: calc(100vh - 96px);
   background: var(--c-surface-1);
   border: 1px solid var(--c-border);
@@ -325,6 +330,7 @@
 
 .dialog-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 12px 14px 14px;
   overflow-y: auto;
@@ -358,6 +364,18 @@
   }
 }
 
+// What the voting is about, as the selection on the board says.
+.scope {
+  display: grid;
+  gap: 2px;
+}
+
+.scope-text {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
 // "Show who voted for what": a checkbox with its words, not a text field.
 .start .named-choice {
   display: flex;
@@ -376,4 +394,22 @@
   padding: 0 8px 4px;
   color: var(--c-text-subtle);
   font-size: var(--text-s);
+}
+
+// The viewer's note is cut rather than pushing the bar wider than the window (#1274).
+.viewer-chip {
+  max-width: 220px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// The bar has two rows there (#1274): the results start below it.
+@media (max-width: 767px) {
+  .results-dialog {
+    top: 100px;
+  }
 }

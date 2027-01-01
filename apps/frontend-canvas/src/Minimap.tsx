@@ -10,7 +10,17 @@ import {
 } from './minimap-geometry';
 import type { SceneStore } from './scene-store';
 
-export const MINIMAP_SIZE = { width: 160, height: 120 } as const;
+/**
+ * The canvas inside the border. The width is what `toolbar.css` leaves it at a root font size of
+ * 16px; the canvas is measured, so this one only stands in where nothing is laid out.
+ */
+export const MINIMAP_SIZE = { width: 198, height: 120 } as const;
+
+/** The width follows Excalidraw's panel, which is set in rem, so it is read from the page. */
+const sizeOf = (canvas: HTMLCanvasElement) => ({
+  width: canvas.clientWidth || MINIMAP_SIZE.width,
+  height: MINIMAP_SIZE.height,
+});
 
 export interface MinimapProps {
   store: SceneStore;
@@ -22,10 +32,11 @@ function draw(canvas: HTMLCanvasElement, snapshot: SceneSnapshot, layout: Minima
   const context = canvas.getContext('2d');
   if (!context) return;
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = MINIMAP_SIZE.width * dpr;
-  canvas.height = MINIMAP_SIZE.height * dpr;
+  const size = sizeOf(canvas);
+  canvas.width = size.width * dpr;
+  canvas.height = size.height * dpr;
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
-  context.clearRect(0, 0, MINIMAP_SIZE.width, MINIMAP_SIZE.height);
+  context.clearRect(0, 0, size.width, size.height);
 
   const css = getComputedStyle(canvas);
   const subtle = css.getPropertyValue('--c-text-subtle').trim() || '#6b7086';
@@ -69,7 +80,7 @@ export function Minimap({ store, onPan }: MinimapProps) {
         snapshot,
         frozenLayout.current
           ? followViewport(frozenLayout.current, snapshot)
-          : computeLayout(snapshot, MINIMAP_SIZE),
+          : computeLayout(snapshot, sizeOf(canvas)),
       ),
     );
     return () => cancelAnimationFrame(frame);
@@ -85,8 +96,9 @@ export function Minimap({ store, onPan }: MinimapProps) {
     const bounds = event.currentTarget.getBoundingClientRect();
     // The pointer stays captured outside the minimap; clamp it so dragging out stops at the edge
     // instead of flying the view away from the content.
-    const x = Math.min(Math.max(event.clientX - bounds.left, 0), MINIMAP_SIZE.width);
-    const y = Math.min(Math.max(event.clientY - bounds.top, 0), MINIMAP_SIZE.height);
+    const size = sizeOf(event.currentTarget);
+    const x = Math.min(Math.max(event.clientX - bounds.left, 0), size.width);
+    const y = Math.min(Math.max(event.clientY - bounds.top, 0), size.height);
     onPan(minimapToScene({ x, y }, layout));
   };
 
@@ -104,7 +116,7 @@ export function Minimap({ store, onPan }: MinimapProps) {
         height={MINIMAP_SIZE.height}
         title={t.minimapTitle}
         onPointerDown={(event) => {
-          frozenLayout.current = computeLayout(snapshot, MINIMAP_SIZE);
+          frozenLayout.current = computeLayout(snapshot, sizeOf(event.currentTarget));
           event.currentTarget.setPointerCapture?.(event.pointerId);
           panTo(event);
         }}

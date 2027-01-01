@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-11
+- Amended: 2027-01-01 by #1307: a voting can be limited to chosen elements, see [Amendment](#amendment-2027-01-01-a-voting-limited-to-chosen-elements)
 - Issues: #732 (Feature #731)
 - Supersedes: [ADR 0020](0020-facilitation-state.md) for the votes (the timer stays in the document)
 - Builds on: [ADR 0017](0017-internal-api-authentication.md), [ADR 0011](0011-board-document-persistence.md)
@@ -71,3 +72,18 @@ when it finds it; if a voting in it was still open, the client tells the person 
 - A vote is a request: a few per second per person at most; the broadcast is small (no targets).
 - A new setting `REALTIME_URL` for the business backend (compose, `.env.example`, the chart) and the realtime service
   accepts calls with a service token at `/internal/...`; Traefik does not route `/internal`.
+
+## Amendment (2027-01-01): a voting limited to chosen elements
+
+A voting can be about some elements of the board only (#1307). This extends the model above; where the votes live and who sees what
+stay as decided.
+
+- **Field.** `VotingSession` has `ElementIds`, a nullable list written with the session and never changed. `POST /boards/{id}/votings`
+  takes an optional `elementIds` (up to 500 different ids of 1 to 128 characters, else `400` with `errors.elementIds`). `VotingView` and
+  `VotingBroadcast` carry `elementIds` when the voting is limited and leave it out when it is not. The list is no secret: it says what
+  can be voted on, not what anybody voted for.
+- **Refusal.** A vote for an element outside the list is a `409` (problem "Element not in this voting") and changes nothing. A closed
+  voting and no votes left are told first. Taking a vote back is unchanged.
+- **Missing means not limited**, on every side: in votings from before the migration, and between an old and a new service during an
+  update. An absent, `null` or empty list in the request means the same.
+- **Size.** With the longest list the news no longer fits in Express's 100 KiB, so the realtime service takes JSON bodies up to 1 MiB.
