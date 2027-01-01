@@ -120,6 +120,20 @@ export interface TimerState {
 }
 
 /**
+ * What the canvas's `useraction` event says this person just did on the board (`detail: { kind }`), once per finished action;
+ * never for what others, a sync, an import, a template, undo or redo changed.
+ */
+export type UserActionKind =
+  | 'note-added'
+  | 'text-edited'
+  | 'element-moved'
+  | 'view-moved'
+  | 'connected';
+
+/** The controls of the canvas's toolbar that `controlRect` knows. */
+export type CanvasControlName = 'sticky' | 'connect' | 'zoom' | 'comments' | 'help';
+
+/**
  * The `<elysion-canvas>` custom element as the shell uses it: the standard element plus the methods
  * it exposes (see "Top bar and the element contract" in docs/specs/frontend.md). The element only has
  * them once its script has loaded, so callers treat a missing one as "not ready yet".
@@ -127,6 +141,8 @@ export interface TimerState {
 export type CanvasElement = HTMLElement & {
   /** Opens the library sidebar, or closes it when it is open. */
   toggleLibrary?(): void;
+  /** Where a control of the canvas's toolbar is in the window, or `null` when it is not shown. */
+  controlRect?(name: CanvasControlName): DOMRect | null;
   /** The board as the picture of its card (#729): a 480 by 300 PNG in the light theme, or `null` for an empty board. */
   exportThumbnail?(): Promise<Blob | null>;
   /** Resolves when the images of the board are loaded, or after `timeoutMs`; an export of a board nobody shows waits for it (#727). */
