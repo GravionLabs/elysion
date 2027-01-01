@@ -7,8 +7,9 @@ import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excali
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
-import { STICKY_COLORS, borderColor, paperColor } from './sticky-note';
+import { STICKY_COLORS, borderColor, createStickyNote, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
+import { startTestYjsServer } from './yjs/test-yjs-server';
 
 /** Excalidraw's own theme shortcut, Alt+Shift+D; it listens on its container, once it has loaded. */
 async function switchThemeWithShortcut(container: HTMLElement) {
@@ -408,6 +409,48 @@ describe('CanvasApp', () => {
     expect(document.activeElement).toBe(container.querySelector('.excalidraw'));
     undo();
     await waitFor(async () => expect(await elements()).toHaveLength(4));
+  });
+
+  it('sizes the other selected notes when one of them has an empty text', async () => {
+    const server = await startTestYjsServer();
+    onTestFinished(() => server.close());
+    // Somebody else clears the text of a note to type another one: the note keeps an empty text.
+    const notes = [
+      ...createStickyNote(STICKY_COLORS[0], { x: 0, y: 0 }),
+      ...createStickyNote(STICKY_COLORS[0], { x: 400, y: 0 }, 'Other'),
+    ];
+    const doc = server.docOf('test-board');
+    const shared = doc.getMap('elements');
+    let emptied = false;
+    for (const note of notes) {
+      const empty: boolean = !emptied && note.type === 'text';
+      emptied ||= empty;
+      shared.set(note.id, empty ? { ...note, text: '', originalText: '' } : { ...note });
+    }
+    const onSynced = vi.fn();
+    const { container, unmount } = render(
+      <CanvasApp boardId="test-board" yjsServerUrl={server.url} onSynced={onSynced} />,
+    );
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const texts = () =>
+      [...shared.values()]
+        .map((element) => element as { type: string; originalText: string; fontSize: number })
+        .filter((element) => element.type === 'text')
+        .map(({ originalText, fontSize }) => `${originalText}:${fontSize}`)
+        .sort((a, b) => a.localeCompare(b));
+
+    fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+      key: 'a',
+      code: 'KeyA',
+      ctrlKey: true,
+      metaKey: true,
+    });
+    const bar = await screen.findByRole('toolbar', { name: 'Note options' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Text size XL' }));
+
+    await waitFor(() => expect(texts()).toEqual([':36', 'Other:36']));
   });
 
   it("shows Excalidraw's panel after More options, and the bar again for the next selection", async () => {

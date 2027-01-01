@@ -1554,6 +1554,12 @@ export function CanvasApp({
       if (text.type !== 'text' || text.isDeleted || !text.containerId) continue;
       const card = cards.get(text.containerId);
       if (!card || text.fontSize === fontSize) continue;
+      // Nothing to lay out, and Excalidraw makes no text element for an empty label. A text is empty while somebody
+      // else clears it to type another one.
+      if (!text.originalText) {
+        changed.set(text.id, newElementWith(text, { fontSize }));
+        continue;
+      }
       const { id, x, y, width, height, angle } = card;
       const { fontFamily, lineHeight, textAlign, verticalAlign } = text;
       // A variable, not a literal: the library's type of a label leaves out `lineHeight`, which it does take.
