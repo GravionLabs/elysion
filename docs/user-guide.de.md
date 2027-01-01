@@ -5,6 +5,8 @@ früheren Versionen zurückgehen und einen Workshop mit Agenda, Timer und Punkte
 [self-hosting](./self-hosting.md) (englisch), die Demo im [README](../README.md#demo). Die Bildschirmfotos stammen aus der Demo mit zwei
 Personen, `guest` und `dev`, die an einem Retrospektive-Board arbeiten; sie zeigen die englische Oberfläche.
 
+Um das Whiteboard ohne Installation auszuprobieren, öffne die [Live-Demo](https://gravionlabs.github.io/elysion/demo/). Das Board bleibt in deinem Browser; Anmeldung, Board-Übersicht, Räume, Teilen, Bilder und Versionsverlauf, die dieses Handbuch auch beschreibt, enthält die Demo nicht.
+
 ## Anmelden
 
 Öffne Elysion im Browser (in der Demo <http://localhost>). Du wirst zur Anmeldeseite des Identity-Providers (Keycloak) geleitet; die Demo hat

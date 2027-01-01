@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pageId, routeOf, titleOf } from '../src/lib/pages.mts';
 import {
+  DEMO_URL,
   REPOSITORY,
   remarkRepoLinks,
   repoFilesOnDisk,
@@ -57,6 +58,11 @@ describe('siteLink', () => {
 
   it('serves the OpenAPI document as a file of the site', () => {
     expect(link('../api/openapi.v1.json', '/elysion/')).toBe('/elysion/api/openapi.v1.json');
+  });
+
+  it('turns the public address of the demo into the demo below the base', () => {
+    expect(link(DEMO_URL, '/elysion/')).toBe('/elysion/demo/');
+    expect(link(DEMO_URL)).toBe('/demo/');
   });
 
   it('leaves addresses and anchors alone', () => {

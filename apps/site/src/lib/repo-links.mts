@@ -6,6 +6,12 @@ import { EXCLUDED, routeOf } from './pages.mts';
 /** The repository on GitHub: links to files the site does not contain point there. */
 export const REPOSITORY = 'https://github.com/GravionLabs/elysion';
 
+/**
+ * The public address of the live demo. The documents link to it in full, so the link works on GitHub; on the site it
+ * becomes the demo below `base`.
+ */
+export const DEMO_URL = 'https://gravionlabs.github.io/elysion/demo/';
+
 /** Where a path of the repository (relative to its top folder, with `/`) is on GitHub: a file or a folder. */
 export function repoUrl(repoPath: string, isDirectory: boolean, hash = ''): string {
   return `${REPOSITORY}/${isDirectory ? 'tree' : 'blob'}/main/${repoPath}${hash}`;
@@ -55,6 +61,7 @@ export function siteLink(href: string, page: string, files: RepoFiles, base: str
   if (href.startsWith('/') && !href.startsWith('//')) {
     return href.startsWith(`${prefix}/`) ? href : `${prefix}${href}`;
   }
+  if (href === DEMO_URL) return `${prefix}/demo/`;
   if (EXTERNAL.test(href)) return href;
   const [target = '', ...rest] = href.split(/(?=[?#])/);
   if (!target) return href;
