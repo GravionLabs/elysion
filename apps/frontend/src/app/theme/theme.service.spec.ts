@@ -48,14 +48,40 @@ describe('ThemeService', () => {
     expect(create().theme()).toBe('light');
   });
 
-  it('toggles and remembers the result', () => {
+  it('says system as the choice while nothing was chosen, otherwise the chosen theme', () => {
     const service = create();
+    expect(service.choice()).toBe('system');
 
-    service.toggle();
+    service.set('dark');
+
+    expect(service.choice()).toBe('dark');
     expect(service.theme()).toBe('dark');
-    service.toggle();
+  });
+
+  it('forgets the choice for system, also in storage, and follows the system again, live', () => {
+    systemDark = true;
+    const service = create();
+    service.set('light');
+
+    service.set('system');
+
+    expect(service.choice()).toBe('system');
+    expect(service.theme()).toBe('dark');
+    expect(localStorage.getItem('elysion.theme')).toBeNull();
+
+    systemDark = false;
+    notify?.();
     expect(service.theme()).toBe('light');
-    expect(localStorage.getItem('elysion.theme')).toBe('light');
+  });
+
+  it('keeps an explicit choice when the system preference changes', () => {
+    const service = create();
+    service.set('light');
+
+    systemDark = true;
+    notify?.();
+
+    expect(service.theme()).toBe('light');
   });
 
   it('follows a change of the system preference while nothing was chosen', () => {
@@ -81,9 +107,14 @@ describe('ThemeService', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');
     });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
     const service = create();
 
-    expect(() => service.toggle()).not.toThrow();
+    expect(() => service.set('dark')).not.toThrow();
     expect(service.theme()).toBe('dark');
+    expect(() => service.set('system')).not.toThrow();
+    expect(service.theme()).toBe('light');
   });
 });

@@ -56,8 +56,9 @@ bar means your changes are being sent; if the connection drops, Elysion reconnec
 
 **Top bar, from the left:** _All boards_, the board's name (click to rename), the favorite star, the connection state; then **Timer**,
 **Voting**, **Agenda** and **Present** in the middle; then the people on the board, **Share** (for owners), the **Board** menu and your account menu.
-The **Board** menu holds **Import**, **Templates**, **Export**, **Library**, **History** and the **Light** / **Dark** switch; a viewer finds only
-**Export**, **History** and the theme there, and has no **Present** button.
+The **Board** menu holds **Import**, **Templates**, **Export**, **Library** and **History**; a viewer finds only **Export** and **History**
+there, and has no **Present** button. The account menu, on every page, holds the [theme](#light-and-dark), the language, your access tokens
+and **Log out**.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
 drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
@@ -124,7 +125,8 @@ this board are stored again.** If you would rather have a copy of your own, expo
 
 ![The dark theme](images/16-dark.png)
 
-**Dark** / **Light** in the **Board** menu switches the theme. Without a choice Elysion follows your system setting. The choice is kept in your browser.
+Under **Theme** in your account menu (your name at the top right, on every page) choose **Light**, **Dark** or **System**. **System**, which is
+marked as long as you have not chosen, follows your system setting, also while a page is open. **Light** and **Dark** are kept in your browser.
 In the dark theme the canvas is darkened and sticky notes are drawn in the colors of the dark palette (a yellow note stays a yellow note, in a deep shade). The color a note has in the board does not change: everybody else sees it in their own theme.
 
 ### The shape library

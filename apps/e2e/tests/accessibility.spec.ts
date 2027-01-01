@@ -2,6 +2,7 @@ import { type Page, expect, test } from '@playwright/test';
 import {
   USER_A,
   canvasSynced,
+  chooseTheme,
   createBoard,
   deleteBoardsNamed,
   elementCount,
@@ -130,12 +131,11 @@ test('the new board dialog and the board page with its menus', async () => {
 test('the board page in the dark theme', async () => {
   await openBoardList(a);
   await createBoard(a, BOARD);
-  await openBoardMenu(a);
-  await a
-    .getByRole('button', { name: /dark|Dark/ })
-    .first()
-    .click();
+  await chooseTheme(a, 'Dark');
   await expectAccessible(a, 'the board page, dark theme');
+  await a.locator('app-user-menu .user-button').click();
+  await expectAccessible(a, 'the account menu, dark theme');
+  await a.keyboard.press('Escape');
   await a.getByRole('button', { name: /^Share/ }).click();
   await expectAccessible(a, 'the share dialog, dark theme');
   await a.keyboard.press('Escape');

@@ -3,6 +3,7 @@ import {
   USER_A,
   USER_B,
   boardElements,
+  chooseTheme,
   createBoard,
   deleteBoardsNamed,
   elementCount,
@@ -10,7 +11,6 @@ import {
   login,
   openBoard,
   openBoardList,
-  openBoardMenu,
 } from './helpers.js';
 import { firstPixel } from './png.js';
 
@@ -108,8 +108,7 @@ test.afterAll(async () => {
 
 test('a yellow note drawn in the dark theme shows the dark palette, and the other person sees the stored paper', async () => {
   // By its whole name: the board's own name ("E2E dark sticky") is on a button too.
-  await openBoardMenu(a);
-  await a.getByRole('button', { name: 'Switch to the dark theme' }).click();
+  await chooseTheme(a, 'Dark');
   await expect(a.locator('elysion-canvas')).toHaveAttribute('theme', 'dark');
 
   await a.getByTestId('elysion-tool-sticky').click();
@@ -134,9 +133,7 @@ test('the document keeps the light colors, for the person in the dark theme as w
 });
 
 test('switching back to the light theme shows the stored paper again', async () => {
-  // The theme switch is in the board menu (#951).
-  await openBoardMenu(a);
-  await a.getByRole('button', { name: 'Switch to the light theme' }).click();
+  await chooseTheme(a, 'Light');
   await expect(a.locator('elysion-canvas')).toHaveAttribute('theme', 'light');
 
   await expect

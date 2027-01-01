@@ -2,6 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 
 export type Theme = 'light' | 'dark';
+/** What a person can choose: a theme, or the setting of the system. */
+export type ThemeChoice = Theme | 'system';
 
 const STORAGE_KEY = 'elysion.theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -15,9 +17,13 @@ function readStored(): Theme | null {
   }
 }
 
-function writeStored(theme: Theme): void {
+function writeStored(theme: Theme | null): void {
   try {
-    localStorage.setItem(STORAGE_KEY, theme);
+    if (theme) {
+      localStorage.setItem(STORAGE_KEY, theme);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
     // The choice then lasts for this visit only.
   }
@@ -40,6 +46,9 @@ export class ThemeService {
 
   readonly theme = computed<Theme>(() => this.#stored() ?? this.#system());
 
+  /** What was chosen; `system` as long as there is no explicit choice. */
+  readonly choice = computed<ThemeChoice>(() => this.#stored() ?? 'system');
+
   constructor() {
     const query = window.matchMedia?.(DARK_QUERY);
     if (query) {
@@ -50,13 +59,10 @@ export class ThemeService {
     effect(() => this.#document.documentElement.setAttribute('data-theme', this.theme()));
   }
 
-  /** An explicit choice: it wins over the system preference and is remembered. */
-  set(theme: Theme): void {
+  /** A theme wins over the system preference and is remembered; `system` forgets the choice. */
+  set(choice: ThemeChoice): void {
+    const theme = choice === 'system' ? null : choice;
     this.#stored.set(theme);
     writeStored(theme);
-  }
-
-  toggle(): void {
-    this.set(this.theme() === 'dark' ? 'light' : 'dark');
   }
 }

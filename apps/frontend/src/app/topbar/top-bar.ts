@@ -83,7 +83,6 @@ export class TopBar {
 
   /** The user confirmed a new name (trimmed, different from the current one). */
   readonly renameRequested = output<string>();
-  readonly themeToggle = output();
   readonly favoriteToggle = output();
   readonly libraryToggle = output();
   /** The canvas's own History and Agenda panels are toggled by the board page. */
@@ -242,9 +241,4 @@ export class TopBar {
       ? $localize`:@@topbar.status.offline.hint:No connection. Your changes are sent when it is back.`
       : $localize`:@@topbar.status.connecting.hint:Connecting to the board server.`;
   });
-  protected readonly themeTitle = computed(() =>
-    this.theme() === 'dark'
-      ? $localize`:@@topbar.theme.to-light:Switch to the light theme`
-      : $localize`:@@topbar.theme.to-dark:Switch to the dark theme`,
-  );
 }

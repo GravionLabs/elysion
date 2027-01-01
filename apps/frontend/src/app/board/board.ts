@@ -1005,8 +1005,4 @@ export class Board {
   logout(): void {
     this.session.logout();
   }
-
-  toggleTheme(): void {
-    this.#themeService.toggle();
-  }
 }
