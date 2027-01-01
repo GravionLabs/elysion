@@ -50,7 +50,7 @@ test('the owner sees who got a role in the history of the Share dialog', async (
   await owner.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(owner.getByText(emailOf(USER_B))).toBeVisible();
 
-  await owner.getByRole('button', { name: /^History/ }).click();
+  await owner.getByRole('tab', { name: 'History' }).click();
 
   const history = owner.getByRole('region', { name: 'History' });
   await expect(
@@ -69,7 +69,9 @@ test('the administrator finds the entry in the audit log and filters by the boar
     .click();
   await expect(admin.getByRole('listitem').filter({ hasText: `About: ${BOARD}` })).toBeVisible();
   await expect(
-    admin.getByRole('cell', { name: new RegExp(`${USER_A} gave ${USER_B} the role Viewer`) }),
+    admin.getByRole('cell', {
+      name: new RegExp(`${USER_A} gave ${USER_B} the role Viewer`),
+    }),
   ).toBeVisible();
   await expectAccessible(admin, 'the audit page');
 

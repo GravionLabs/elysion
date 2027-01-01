@@ -144,7 +144,7 @@ In the dark theme the canvas is darkened and sticky notes are drawn in the color
 
 ![The share dialog](images/05-share.png)
 
-**Share** (for the owner) lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
+**Share** (for the owner) opens a window with the tabs **Access**, **History** and, for a board, **Webhooks**. It opens on **Access**, which lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
 
 | Role       | Can                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------ |
@@ -160,7 +160,7 @@ A room has the same section and gives access to all its boards.
 
 A **room** can also be shared with a **group** (for example a department from your company's sign-in): in the room's **Members** window, search the **Groups** section by name, choose a group, give it a role and press **Add**. Everybody in the group gets that role on every board in the room. The window of a board that is in a room tells you who else has access through the room.
 
-**History** (at the bottom of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
+**History** (a tab of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
 away, which links were made, revoked or used. Open it to load it.
 
 Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. A new role also reaches somebody who has the board open, within about 15 seconds and without a reload: a message says what changed, and a viewer can no longer edit. For a whole team
@@ -332,7 +332,7 @@ To use Elysion from a script, open the menu under your name, **Access tokens**: 
 it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
 active tokens. What a token can do is in [the public API](./api.md).
 
-To be told when something happens on a board, its owner adds a **webhook** in the **Webhooks** section of the **Share** window (a board has at
+To be told when something happens on a board, its owner adds a **webhook** on the **Webhooks** tab of the **Share** window (a board has at
 most 10). See [webhooks](./webhooks.md).
 
 ## Tips

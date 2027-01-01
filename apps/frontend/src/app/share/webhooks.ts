@@ -18,8 +18,8 @@ interface DeliveryList {
 /**
  * "Webhooks" (#853, ADR 0033, docs/webhooks.md): the endpoints that hear about a board's events (in the Share dialog, for its owners)
  * or about every board (`base` of the administration page). Add one with its URL and events, see its signing secret once, turn it
- * off and on, delete it, send a test event, and look at its last deliveries, each of which can be sent again. Collapsed, it loads
- * nothing until it is opened.
+ * off and on, delete it, send a test event, and look at its last deliveries, each of which can be sent again. It loads the list
+ * when it is made.
  */
 @Component({
   imports: [DatePipe],
@@ -32,14 +32,10 @@ export class Webhooks implements OnInit {
 
   /** Where the calls go: `boardWebhooksBase(id)` or `ADMIN_WEBHOOKS_BASE`. */
   readonly base = input.required<string>();
-  /** In the Share dialog the section starts closed; on its own page it is always open. */
-  readonly collapsible = input(true);
 
   protected readonly events = WEBHOOK_EVENTS;
 
-  protected readonly expanded = signal(false);
-  protected readonly open = computed(() => !this.collapsible() || this.expanded());
-  protected readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly webhooks = signal<Webhook[]>([]);
 
   protected readonly url = signal('');
@@ -59,12 +55,7 @@ export class Webhooks implements OnInit {
   protected readonly deliveries = signal<Record<string, DeliveryList>>({});
 
   ngOnInit(): void {
-    if (!this.collapsible()) this.load();
-  }
-
-  protected toggle(): void {
-    this.expanded.update((open) => !open);
-    if (this.expanded() && this.state() === 'idle') this.load();
+    this.load();
   }
 
   protected load(): void {
@@ -255,7 +246,10 @@ export class Webhooks implements OnInit {
   #prepend(webhookId: string, delivery: WebhookDelivery): void {
     const current = this.deliveries()[webhookId];
     if (current?.state === 'ready') {
-      this.#setDeliveries(webhookId, { state: 'ready', items: [delivery, ...current.items] });
+      this.#setDeliveries(webhookId, {
+        state: 'ready',
+        items: [delivery, ...current.items],
+      });
     }
   }
 

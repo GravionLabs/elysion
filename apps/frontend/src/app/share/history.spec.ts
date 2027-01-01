@@ -22,11 +22,6 @@ describe('ShareHistory', () => {
   let fixture: ComponentFixture<ShareHistory>;
   let http: HttpTestingController;
   const el = () => fixture.nativeElement as HTMLElement;
-  const toggle = async () => {
-    (el().querySelector('.toggle') as HTMLButtonElement).click();
-    await fixture.whenStable();
-  };
-
   const create = async (scope: 'board' | 'room' = 'board') => {
     await TestBed.configureTestingModule({
       imports: [ShareHistory],
@@ -41,36 +36,28 @@ describe('ShareHistory', () => {
 
   afterEach(() => http.verify());
 
-  it('asks for nothing until it is opened, then lists the entries as sentences', async () => {
+  it('asks when it is made and lists the entries as sentences, with no toggle of its own', async () => {
     await create();
-    http.expectNone('/api/boards/b1/history');
-    expect(el().querySelector('.toggle')?.getAttribute('aria-expanded')).toBe('false');
-
-    await toggle();
     http.expectOne('/api/boards/b1/history').flush([entry('1'), entry('2', 'member.removed')]);
     await fixture.whenStable();
 
-    expect(el().querySelector('.toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('button')).toBeNull();
+    expect(el().querySelector('h3')?.textContent?.trim()).toBe('History');
     expect([...el().querySelectorAll('.entries li span')].map((s) => s.textContent)).toEqual([
       'Ada gave Bob the role Viewer',
       'Ada removed Bob',
     ]);
   });
 
-  it('asks for the history of a room by the room route, and only once', async () => {
+  it('asks for the history of a room by the room route', async () => {
     await create('room');
-    await toggle();
     http.expectOne('/api/rooms/b1/history').flush([]);
     await fixture.whenStable();
     expect(el().textContent).toContain('Nothing was recorded yet.');
-
-    await toggle(); // close
-    await toggle(); // open again: no second request
   });
 
   it('says so when it cannot be loaded and tries again', async () => {
     await create();
-    await toggle();
     http
       .expectOne('/api/boards/b1/history')
       .flush(null, { status: 500, statusText: 'Server Error' });

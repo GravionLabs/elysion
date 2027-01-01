@@ -2,40 +2,17 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-border);
-
-  h3 {
-    margin: 0;
-    font-size: var(--text-l);
-    font-weight: 600;
-  }
+  // A host that draws its own line above turns these off.
+  padding-top: var(--webhooks-divider-space, 12px);
+  border-top: var(--webhooks-divider, 1px solid var(--c-border));
 }
 
 .body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-
-  // `display: flex` above would win over the UA rule of `hidden`: a closed section must stay closed.
-  &[hidden] {
-    display: none;
-  }
 }
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.toggle:focus-visible,
 button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--c-focus);
@@ -129,8 +106,10 @@ button {
     border-color: var(--c-primary);
   }
 
+  // A host whose light theme is too pale behind red text sets the surface: 4.5:1 needs more than `--c-surface-3`.
   &.danger {
     color: var(--c-danger);
+    background: var(--webhooks-danger-surface, var(--c-surface-3));
   }
 
   &.link {
@@ -210,6 +189,7 @@ button {
 
   &.off {
     color: var(--c-danger);
+    background: var(--webhooks-danger-surface, var(--c-surface-3));
   }
 }
 

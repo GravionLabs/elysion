@@ -4790,6 +4790,24 @@
         <target>Schließen</target>
       </segment>
     </unit>
+    <unit id="share.tabs.label">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:36</note>
+      </notes>
+      <segment>
+        <source>Sharing</source>
+        <target>Freigabe</target>
+      </segment>
+    </unit>
+    <unit id="share.tabs.access">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:52,54</note>
+      </notes>
+      <segment>
+        <source>Access</source>
+        <target>Zugriff</target>
+      </segment>
+    </unit>
     <unit id="share.person">
       <notes>
         <note category="location">src/app/share/share-dialog.html:31</note>
