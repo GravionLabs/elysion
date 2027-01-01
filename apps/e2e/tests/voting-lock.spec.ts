@@ -97,18 +97,19 @@ test('a drag and Delete change nothing for both editors while a voting is open',
     await expect(rectangleTool(page)).toBeDisabled();
     await expect(rectangleTool(page)).toHaveAttribute('title', /^Rectangle \(R\): The voting “/);
     await expect(page.getByRole('toolbar', { name: 'Note options' })).toHaveCount(0);
-    await dragNote(page, 120, true);
-    await page.keyboard.press('Delete');
-    await page.keyboard.press('n');
+    // Vote first: a drag on a locked board pans the view, and the way back may end elsewhere (WebKit).
     // A click votes, and selects nothing that Delete could take away.
     const { x, y } = await middle(page);
     await page.mouse.click(x, y);
     await expect(page.getByRole('button', { name: /^Voting/ })).toContainText('2 left');
+    await dragNote(page, 120, true);
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('n');
     await page.keyboard.press('Delete');
     await page.keyboard.press('Control+z');
   }
 
-  // The votes came after the changes would have.
+  // Each page reads its own scene, which a change of its own would have reached at once.
   for (const page of [a, b]) {
     expect(await elementCount(page)).toBe(2);
     expect(await place(page)).toEqual(before);
