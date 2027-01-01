@@ -79,7 +79,8 @@ red, pink, purple, blue, teal and green. Double-click a note to write in it. Not
 drag the handles to resize, and the property panel on the left appears when something is selected.
 
 With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
-(**Undo** takes it back in one step). **More options** (`⋯`) opens the panel for this selection.
+(**Undo** takes it back in one step). Below the colors are the text sizes **S, M, L, XL**, which size the text of all selected notes,
+**Duplicate** (like Ctrl+D or Cmd+D) and **Delete** (like the Delete key). **More options** (`⋯`) opens the panel for this selection.
 
 ### Connecting things
 

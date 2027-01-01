@@ -3,8 +3,15 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { colorName, useI18n } from '../i18n';
 import type { SceneStore } from '../scene-store';
 import { STICKY_COLORS, type StickyColor } from '../sticky-note';
-import { StickyIcon } from '../Toolbar';
-import { barPosition, selectedNotes, sharedColor } from './sticky-selection';
+import { Icon, StickyIcon } from '../Toolbar';
+import {
+  TEXT_SIZES,
+  barPosition,
+  selectedNotes,
+  sharedColor,
+  sharedTextSize,
+  type TextSize,
+} from './sticky-selection';
 
 export interface StickyBarProps {
   apiRef: { readonly current: ExcalidrawImperativeAPI | null };
@@ -15,6 +22,9 @@ export interface StickyBarProps {
   /** The theme of the canvas: the colors are shown as they are seen in it. */
   theme: 'light' | 'dark';
   onColor: (color: StickyColor) => void;
+  onTextSize: (size: TextSize) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
   onMore: () => void;
 }
 
@@ -23,9 +33,19 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 /**
  * The small bar of selected sticky notes (docs/specs/frontend.md, "The bar of a selected note"): the eight note colors
- * and "More options", next to the selection. It only shows and reports; `CanvasApp` changes the scene.
+ * and below them the text sizes, Duplicate, Delete and "More options", next to the selection. It only shows and reports; `CanvasApp` changes the scene.
  */
-export function StickyBar({ apiRef, rootRef, store, theme, onColor, onMore }: StickyBarProps) {
+export function StickyBar({
+  apiRef,
+  rootRef,
+  store,
+  theme,
+  onColor,
+  onTextSize,
+  onDuplicate,
+  onDelete,
+  onMore,
+}: StickyBarProps) {
   // Re-render whenever Excalidraw reports a change of the scene, the selection or the view.
   useSyncExternalStore(store.subscribe, store.get);
   const { t } = useI18n();
@@ -43,9 +63,11 @@ export function StickyBar({ apiRef, rootRef, store, theme, onColor, onMore }: St
     state.newElement
   )
     return null;
-  const notes = selectedNotes(api.getSceneElements(), state.selectedElementIds);
+  const elements = api.getSceneElements();
+  const notes = selectedNotes(elements, state.selectedElementIds);
   if (!notes) return null;
   const shared = sharedColor(notes);
+  const sharedSize = sharedTextSize(notes, elements);
   const position = barPosition(
     notes,
     { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value },
@@ -78,31 +100,74 @@ export function StickyBar({ apiRef, rootRef, store, theme, onColor, onMore }: St
       style={position}
       onKeyDown={onKeyDown}
     >
-      {STICKY_COLORS.map((color) => (
+      <div className="elysion-sticky-bar__row">
+        {STICKY_COLORS.map((color) => (
+          <button
+            key={color.name}
+            type="button"
+            className="elysion-sticky__swatch"
+            aria-label={colorName(t, color.name)}
+            title={colorName(t, color.name)}
+            aria-pressed={color === shared}
+            onMouseDown={keepFocus}
+            onClick={() => onColor(color)}
+          >
+            <StickyIcon color={color} theme={theme} />
+          </button>
+        ))}
+      </div>
+      <div className="elysion-sticky-bar__row">
+        {TEXT_SIZES.map((size) => (
+          <button
+            key={size.name}
+            type="button"
+            className="elysion-icon-button elysion-sticky-bar__button elysion-sticky-bar__size"
+            aria-label={t.stickyBarTextSize(size.name)}
+            title={t.stickyBarTextSize(size.name)}
+            aria-pressed={size === sharedSize}
+            onMouseDown={keepFocus}
+            onClick={() => onTextSize(size)}
+          >
+            <span aria-hidden="true">{size.name}</span>
+          </button>
+        ))}
+        <span className="elysion-toolbar__divider" aria-hidden="true" />
         <button
-          key={color.name}
           type="button"
-          className="elysion-sticky__swatch"
-          aria-label={colorName(t, color.name)}
-          title={colorName(t, color.name)}
-          aria-pressed={color === shared}
+          className="elysion-icon-button elysion-sticky-bar__button"
+          aria-label={t.stickyBarDuplicate}
+          title={t.stickyBarDuplicate}
           onMouseDown={keepFocus}
-          onClick={() => onColor(color)}
+          onClick={onDuplicate}
         >
-          <StickyIcon color={color} theme={theme} />
+          <Icon>
+            <path d="M9 9h11v11H9zM15 5V4H4v11h1" />
+          </Icon>
         </button>
-      ))}
-      <span className="elysion-toolbar__divider" aria-hidden="true" />
-      <button
-        type="button"
-        className="elysion-icon-button elysion-sticky-bar__more"
-        aria-label={t.stickyBarMore}
-        title={t.stickyBarMore}
-        onMouseDown={keepFocus}
-        onClick={onMore}
-      >
-        <span aria-hidden="true">⋯</span>
-      </button>
+        <button
+          type="button"
+          className="elysion-icon-button elysion-sticky-bar__button"
+          aria-label={t.stickyBarDelete}
+          title={t.stickyBarDelete}
+          onMouseDown={keepFocus}
+          onClick={onDelete}
+        >
+          <Icon>
+            <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+          </Icon>
+        </button>
+        <span className="elysion-toolbar__divider" aria-hidden="true" />
+        <button
+          type="button"
+          className="elysion-icon-button elysion-sticky-bar__button"
+          aria-label={t.stickyBarMore}
+          title={t.stickyBarMore}
+          onMouseDown={keepFocus}
+          onClick={onMore}
+        >
+          <span aria-hidden="true">⋯</span>
+        </button>
+      </div>
     </div>
   );
 }

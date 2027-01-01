@@ -35,6 +35,9 @@ function show({
   } as unknown as ExcalidrawImperativeAPI;
   const onColor = vi.fn();
   const onMore = vi.fn();
+  const onTextSize = vi.fn();
+  const onDuplicate = vi.fn();
+  const onDelete = vi.fn();
   const root = document.createElement('div');
   root.innerHTML = '<div class="excalidraw" tabindex="0"></div>';
   document.body.append(root);
@@ -47,10 +50,13 @@ function show({
         theme={theme}
         onColor={onColor}
         onMore={onMore}
+        onTextSize={onTextSize}
+        onDuplicate={onDuplicate}
+        onDelete={onDelete}
       />
     </I18nProvider>,
   );
-  return { onColor, onMore, root };
+  return { onColor, onMore, onTextSize, onDuplicate, onDelete, root };
 }
 
 const pressed = () =>
@@ -61,29 +67,49 @@ const pressed = () =>
 describe('StickyBar', () => {
   it('has the eight colors and More options, and reports what was chosen', () => {
     const { onColor, onMore } = show();
-    const bar = screen.getByRole('toolbar', { name: 'Note color' });
-    expect(within(bar).getAllByRole('button')).toHaveLength(9);
+    const bar = screen.getByRole('toolbar', { name: 'Note options' });
+    expect(within(bar).getAllByRole('button')).toHaveLength(15);
     fireEvent.click(within(bar).getByRole('button', { name: 'Red' }));
     expect(onColor).toHaveBeenCalledWith(red);
     fireEvent.click(within(bar).getByRole('button', { name: 'More options' }));
     expect(onMore).toHaveBeenCalledOnce();
   });
 
+  it('has the text sizes, Duplicate and Delete with names and tooltips', () => {
+    const { onTextSize, onDuplicate, onDelete } = show();
+    const button = (name: string) => screen.getByRole('button', { name });
+    for (const size of ['S', 'M', 'L', 'XL']) {
+      expect(button(`Text size ${size}`).title).toBe(`Text size ${size}`);
+    }
+    expect(button('Duplicate').title).toBe('Duplicate');
+    expect(button('Delete').title).toBe('Delete');
+    fireEvent.click(button('Text size L'));
+    expect(onTextSize).toHaveBeenCalledWith({ name: 'L', fontSize: 28 });
+    fireEvent.click(button('Duplicate'));
+    expect(onDuplicate).toHaveBeenCalledOnce();
+    fireEvent.click(button('Delete'));
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
+
   it('is named in German', () => {
     show({ locale: 'de' });
-    const bar = screen.getByRole('toolbar', { name: 'Farbe der Notiz' });
+    const bar = screen.getByRole('toolbar', { name: 'Optionen der Notiz' });
+    for (const name of ['Schriftgröße S', 'Schriftgröße XL', 'Duplizieren', 'Löschen']) {
+      expect(within(bar).getByRole('button', { name }).title).toBe(name);
+    }
     expect(within(bar).getByRole('button', { name: 'Rot' })).toBeTruthy();
     expect(within(bar).getByRole('button', { name: 'Weitere Optionen' })).toBeTruthy();
   });
 
   it('marks the color all notes share, and none when they differ', () => {
     show({ colors: [red, red] });
-    expect(pressed()).toEqual(['Red']);
+    // A new note has the size M.
+    expect(pressed()).toEqual(['Red', 'Text size M']);
   });
 
   it('marks none for different colors', () => {
     show({ colors: [red, yellow] });
-    expect(pressed()).toEqual([]);
+    expect(pressed()).toEqual(['Text size M']);
   });
 
   it('shows the colors as they are seen in the dark theme', () => {

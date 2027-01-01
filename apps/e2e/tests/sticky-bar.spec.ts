@@ -31,7 +31,7 @@ const papers = async (page: Page) =>
     .filter((element) => element.type === 'rectangle')
     .map((element) => element.backgroundColor);
 
-const bar = (page: Page) => page.getByRole('toolbar', { name: 'Note color' });
+const bar = (page: Page) => page.getByRole('toolbar', { name: 'Note options' });
 // A part of Excalidraw's panel: its section itself has no size, so it never counts as visible.
 const panel = (page: Page) => page.getByRole('group', { name: 'Stroke width' });
 
@@ -110,6 +110,58 @@ test('More options shows the panel, and the bar comes back for the next selectio
   await expect(bar(a)).toBeVisible();
   await expect(panel(a)).toBeHidden();
   await expectAccessible(a, 'the bar of one note');
+});
+
+test('the bar sizes the text, duplicates and deletes, and Undo takes each back', async () => {
+  const live = async (type: string) =>
+    (await boardElements(a)).filter((element) => element.type === type);
+  const sizes = async () => (await live('text')).map((element) => element.fontSize);
+
+  await selectAll(a);
+  const notes = (await live('rectangle')).length;
+  await bar(a).getByRole('button', { name: 'Text size XL' }).click();
+  await expect.poll(sizes).toEqual(Array(notes).fill(36));
+  await expect(bar(a).getByRole('button', { name: 'Text size XL' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  for (const text of await live('text')) {
+    const card = (await live('rectangle')).find((element) => element.id === text.containerId)!;
+    expect(text.x + text.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
+    expect(text.y + text.height / 2).toBeCloseTo(card.y + card.height / 2, 0);
+    expect(text.height).toBeLessThan(card.height);
+  }
+  await a.getByTestId('elysion-undo').click();
+  await expect.poll(sizes).toEqual(Array(notes).fill(20));
+
+  await selectAll(a);
+  await bar(a).getByRole('button', { name: 'Duplicate' }).click();
+  await expect.poll(async () => (await live('rectangle')).length).toBe(notes * 2);
+  // The copies are the selection: Delete takes them and leaves the first ones.
+  await bar(a).getByRole('button', { name: 'Delete' }).click();
+  await expect.poll(async () => (await live('rectangle')).length).toBe(notes);
+  await expect(bar(a)).toHaveCount(0);
+  // The keyboard is on the canvas: its shortcut undoes the deletion without another click.
+  await a.keyboard.press('Control+z');
+  await expect.poll(async () => (await live('rectangle')).length).toBe(notes * 2);
+});
+
+test('the bar fits a canvas of 390 px', async () => {
+  await a.setViewportSize({ width: 390, height: 800 });
+  await a.getByTestId('elysion-tool-sticky').click();
+  await expect(bar(a)).toBeVisible();
+  const canvas = (await a.locator('elysion-canvas').boundingBox())!;
+  const box = (await bar(a).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(canvas.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width);
+  // No button reaches out of the bar.
+  for (const button of await bar(a).getByRole('button').all()) {
+    const inner = (await button.boundingBox())!;
+    expect(inner.x).toBeGreaterThanOrEqual(box.x);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(box.x + box.width);
+    expect(inner.y + inner.height).toBeLessThanOrEqual(box.y + box.height);
+  }
+  await a.setViewportSize({ width: 1280, height: 800 });
 });
 
 test('the bar is accessible in the dark theme', async () => {

@@ -42,7 +42,7 @@ type ToolLabelKey =
   | 'toolFrame'
   | 'toolEraser';
 
-function Icon({ children }: { children: ReactNode }) {
+export function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
