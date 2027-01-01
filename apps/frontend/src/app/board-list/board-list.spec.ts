@@ -636,16 +636,62 @@ describe('BoardList', () => {
     const recent = () =>
       [...el().querySelectorAll('.recent-card .board-name')].map((n) => n.textContent);
 
+    /** `count` boards, all opened, `b<count>` last. */
+    const many = (count: number, roomId: string | null = null) =>
+      Array.from({ length: count }, (_, i) =>
+        opened(`b${i + 1}`, `2026-10-${String(i + 1).padStart(2, '0')}T00:00:00Z`, roomId),
+      );
+
     it('shows the last six opened boards, newest first', async () => {
-      const boards = [1, 2, 3, 4, 5, 6, 7].map((n) => opened(`b${n}`, `2026-10-0${n}T00:00:00Z`));
-      await respondWith([...boards, board('never', 'Never opened')]);
+      await respondWith([...many(12), board('never', 'Never opened')]);
 
       expect(el().querySelector('.recent h2')?.textContent).toBe('Recently opened');
-      expect(recent()).toEqual([7, 6, 5, 4, 3, 2].map((n) => `Board b${n}`));
+      expect(recent()).toEqual([12, 11, 10, 9, 8, 7].map((n) => `Board b${n}`));
+    });
+
+    it('is hidden with 12 boards and shown with 13', async () => {
+      await respondWith(many(12));
+      expect(el().querySelector('.recent')).toBeNull();
+
+      // A board made now joins the list.
+      http.expectOne('/api/boards/sample').flush(board('new', 'Welcome'));
+      await fixture.whenStable();
+      expect(recent()).toHaveLength(6);
+
+      (el().querySelector('button[aria-label="Delete the board Welcome"]') as HTMLElement).click();
+      await fixture.whenStable();
+      (el().querySelector('[role="alertdialog"] .danger') as HTMLElement).click();
+      await fixture.whenStable();
+      http.expectOne('/api/boards/new').flush(null, NO_CONTENT);
+      await fixture.whenStable();
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('counts the boards of the view, not all boards', async () => {
+      fixture.componentRef.setInput('roomId', 'none');
+      await fixture.whenStable();
+      await respondWith([...many(12), board('roomed', 'In a room', undefined, 'r1')]);
+
+      expect(el().querySelector('.recent')).toBeNull();
+    });
+
+    it('is hidden while a search is active', async () => {
+      await respondWith(many(13));
+      const search = el().querySelector('#board-search') as HTMLInputElement;
+
+      search.value = 'Board b1';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(el().querySelector('.recent')).toBeNull();
+
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(recent()).toHaveLength(6);
     });
 
     it('is hidden when no board was opened', async () => {
-      await respondWith([board('b1', 'Retro')]);
+      await respondWith(Array.from({ length: 13 }, (_, i) => board(`b${i}`, `Board ${i}`)));
 
       expect(el().querySelector('.recent')).toBeNull();
     });
@@ -653,17 +699,9 @@ describe('BoardList', () => {
     it('is hidden when a room is selected', async () => {
       fixture.componentRef.setInput('roomId', 'r1');
       await fixture.whenStable();
-      await respondWith(
-        [opened('b1', '2026-10-01T00:00:00Z', 'r1')],
-        [
-          {
-            id: 'r1',
-            name: 'Team',
-            role: 'Owner',
-            createdAt: '2026-10-01T00:00:00Z',
-          },
-        ],
-      );
+      await respondWith(many(13, 'r1'), [
+        { id: 'r1', name: 'Team', role: 'Owner', createdAt: '2026-10-01T00:00:00Z' },
+      ]);
 
       expect(el().querySelector('.recent')).toBeNull();
     });

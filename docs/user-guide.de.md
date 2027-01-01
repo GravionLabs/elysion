@@ -41,6 +41,8 @@ in dem es liegt, steht als kleines Etikett dabei.
   Retrospektive, Willkommen bei Elysion und eigene, siehe [Vorlagen](#vorlagen)).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
   ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name oder zuletzt geöffnet; der Browser merkt sich deine Wahl.
+- **Zuletzt geöffnet** zeigt über der Liste die sechs Boards, die du zuletzt geöffnet hast, sobald die Liste mehr als 12 Boards hat (nicht in
+  einem Raum und nicht während der Suche).
 - Der **Stern** auf einer Karte (oder in der Kopfleiste eines Boards) macht das Board zum **Favoriten**: Es erscheint links unter
   **Favoriten** und steht in der Liste aller Boards ganz oben. Deine Sterne siehst nur du.
 - Auf einer Karte **verschieben**, **duplizieren** und **löschen** die Symbole in der Ecke das Board (Löschen fragt vorher nach und lässt sich
