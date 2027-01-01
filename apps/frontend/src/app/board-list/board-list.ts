@@ -120,6 +120,8 @@ type CreateState = 'closed' | 'editing' | 'saving';
 
 /** How many boards "Recently opened" shows. */
 const RECENT_BOARDS = 6;
+/** "Recently opened" saves a search only in a view with more boards than this; with fewer it repeats the list. */
+const RECENT_MIN_VIEW_BOARDS = 12;
 
 /** One way to move a board: into a room, or (`roomId` null) out of its room. */
 export interface MoveOption {
@@ -258,9 +260,13 @@ export class BoardList {
     }
   });
 
-  /** The last opened boards of the user, newest first, at most six; none in a room view. */
+  /**
+   * The last opened boards of the user, newest first, at most six; none in a room view, while a search is active, or when
+   * the view has no more than twelve boards.
+   */
   protected readonly recentBoards = computed(() => {
-    if (this.view() === 'room') return [];
+    if (this.view() === 'room' || this.searching()) return [];
+    if (this.#inView().length <= RECENT_MIN_VIEW_BOARDS) return [];
     return this.boards()
       .filter((board) => board.lastOpenedAt)
       .sort((a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? ''))

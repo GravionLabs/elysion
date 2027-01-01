@@ -84,6 +84,12 @@ The board's title in the top bar is a button when the board is a stored one (a r
 
 Saving is optimistic: `Board.rename` shows the new name at once and sends `PATCH /api/boards/:id` (`BoardApi.rename`); the name in the answer (trimmed by the backend) replaces it. If the request fails the previous name comes back and the banner says "The board could not be renamed." The browser tab is named after the board, `<name> · Elysion` (`Elysion` for a room without a name, `Boards · Elysion` on the list).
 
+**Recently opened** (#952, #1281): above the grid, a row of the last six opened boards, newest first. It is there only when the view has more than 12 boards (counted before the search), so that it does not repeat a short list.
+
+- **WHEN** a view has more than 12 boards and one of the person's boards was opened **THEN** the row shows.
+- **WHEN** a view has 12 boards or fewer, a search is active or a room is open **THEN** there is no row.
+- **WHEN** a board is deleted or added to the list **THEN** the row follows the new count at once.
+
 **Search, sort and favorites** (#730): above the grid a search field and **Sort by** (`newest`, `name`, `opened`). The search filters the loaded boards on their name, ignoring case; it is mirrored in `?q=` of the address (`q` is an input of `BoardList`, so a link, a reload and the back button restore it) and `Escape` or the clear button empties it. `/` focuses the field unless the focus is in a field. The order is remembered in `localStorage` (`elysion.board-sort`, `list-preferences.ts`; a stale value is `newest`). `sortBoards` puts the starred boards first in the all-boards view whatever the order; `opened` puts the never opened last. Each card has a star (`aria-pressed`), shown once set and on hover or focus; it flips at once and is undone with a message when saving fails. **Favorites** is an entry of the sidebar above "Not in a room" with its count and the route `/favorites`. The board page has the same star in the top bar and tells the backend when a stored board is opened (`POST /api/boards/:id/open`, a failure is ignored). The BFF and the backend also take `GET /boards?query=`, for clients that do not load the whole list.
 
 ## Audit log (#669)
