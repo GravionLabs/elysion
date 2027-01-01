@@ -82,6 +82,7 @@
     i18n-aria-label="@@topbar.facilitation"
   >
     <app-timer-menu
+      data-control="timer"
       [timer]="timer()"
       [clockOffsetMs]="clockOffsetMs()"
       [canControl]="!readOnly()"
@@ -153,6 +154,7 @@
       <button
         type="button"
         class="menu-button share-button primary"
+        data-control="share"
         title="Share this board"
         i18n-title="@@topbar.share-title"
         (click)="shareRequested.emit()"

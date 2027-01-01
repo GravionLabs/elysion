@@ -266,7 +266,7 @@ describe('TimerMenu', () => {
       set({ timer: running(5 * MIN), canControl: true });
 
       button('Pause the timer')!.click();
-      button('Add one minute to the timer')!.click();
+      button('+1: add one minute to the timer')!.click();
       button('Stop the timer')!.click();
 
       expect(events).toMatchObject({ pause: 1, extend: [60_000], stop: 1 });
@@ -288,7 +288,11 @@ describe('TimerMenu', () => {
       set({ timer: running(5 * MIN), canControl: false });
 
       expect(chip()).not.toBeNull();
-      for (const label of ['Pause the timer', 'Add one minute to the timer', 'Stop the timer']) {
+      for (const label of [
+        'Pause the timer',
+        '+1: add one minute to the timer',
+        'Stop the timer',
+      ]) {
         expect(button(label)).toBeNull();
       }
       expect(button('Mute the end chime')).not.toBeNull();

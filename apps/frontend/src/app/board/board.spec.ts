@@ -1352,7 +1352,7 @@ describe('Board', () => {
       announce(state);
 
       control('Pause the timer').click();
-      control('Add one minute to the timer').click();
+      control('+1: add one minute to the timer').click();
       control('Stop the timer').click();
       announce({ ...state, pausedAt: state.startedAt, remainingAtPauseMs: 1000 });
       control('Resume the timer').click();
@@ -1664,7 +1664,11 @@ describe('Board', () => {
       fixture.detectChanges();
 
       expect(bar().querySelector('[role="timer"]')).toBeTruthy();
-      for (const label of ['Pause the timer', 'Add one minute to the timer', 'Stop the timer']) {
+      for (const label of [
+        'Pause the timer',
+        '+1: add one minute to the timer',
+        'Stop the timer',
+      ]) {
         expect(bar().querySelector(`button[aria-label="${label}"]`)).toBeNull();
       }
       canvas()!.dispatchEvent(new CustomEvent('timer', { detail: { state: null } }));
@@ -2152,6 +2156,46 @@ describe('Board', () => {
         expect(shown()).toBe(false);
       });
 
+      it('stops the timer and goes to a new board when the card asks for it', async () => {
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+        const canvas = await openNewBoard({}, 'owner', 't1');
+        const stopTimer = vi.fn().mockResolvedValue(undefined);
+        Object.assign(canvas, { stopTimer });
+        await card();
+        button('Start the introduction').click();
+        for (const kind of [
+          'note-added',
+          'text-edited',
+          'view-moved',
+          'element-moved',
+          'connected',
+        ]) {
+          canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind } }));
+        }
+        const timer = (state: object | null) =>
+          canvas.dispatchEvent(new CustomEvent('timer', { detail: { state } }));
+        timer(null);
+        await fixture.whenStable();
+        timer({
+          durationMs: 60_000,
+          startedAt: Date.now(),
+          pausedAt: null,
+          remainingAtPauseMs: null,
+          startedBy: { id: 'u', name: 'Ada' },
+        });
+        await fixture.whenStable();
+
+        button('Stop the timer').click();
+        expect(stopTimer).toHaveBeenCalledOnce();
+
+        button('Next').click();
+        await fixture.whenStable();
+        button('Next').click(); // the sharing step
+        await fixture.whenStable();
+        button('New board').click();
+        expect(navigate).toHaveBeenCalledWith('/', { state: { newBoard: true } });
+      });
+
       it('goes on with what the canvas says the person did', async () => {
         const canvas = await openNewBoard({}, 'owner', 't1');
         await card();
@@ -2159,7 +2203,7 @@ describe('Board', () => {
         canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
         await fixture.whenStable();
 
-        expect((await card())?.textContent).toContain('Step 2 of 4');
+        expect((await card())?.textContent).toContain('Step 2 of 6');
       });
     });
 

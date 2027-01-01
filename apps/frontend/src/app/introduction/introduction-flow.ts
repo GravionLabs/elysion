@@ -1,4 +1,8 @@
 import type { CanvasControlName, UserActionKind } from '../board/canvas-element';
+import type { TopBarControlName } from '../topbar/top-bar';
+
+/** A control a step can highlight: one of the canvas, or one of the top bar. */
+export type IntroductionControl = CanvasControlName | TopBarControlName;
 
 /** One thing that has to happen for a step to be done. */
 export interface IntroductionGoal {
@@ -12,14 +16,28 @@ export interface IntroductionStep {
   readonly id: string;
   readonly title: string;
   readonly text: string;
-  /** The control of the canvas that is highlighted, or `null` for a step without one. */
-  readonly control: CanvasControlName | null;
-  /** The step is done when all of them happened, in any order. */
+  /** The control that is highlighted, or `null` for a step without one. */
+  readonly control: IntroductionControl | null;
+  /** The step is done when all of them happened, in any order. A step without any is left with Next. */
   readonly goals: readonly IntroductionGoal[];
+  /** The step is done when a timer runs. */
+  readonly waitsForTimer?: boolean;
+  /** Only for a person who may share the board; others do not get the step. */
+  readonly needsShare?: boolean;
+}
+
+/** What the flow has to know about the board. */
+export interface IntroductionBoard {
+  readonly canShare: boolean;
+  /** Whether there is a timer on the board, or `null` before the canvas said. */
+  readonly timer: boolean | null;
 }
 
 /** `offered` until the person starts or declines; `ended` also stands for declined. The last two are for good. */
 const STATUSES = ['offered', 'running', 'ended', 'finished'] as const;
+
+/** The timer step: nothing runs yet, a timer started during the step, or one already ran when it began. */
+const TIMER_PHASES = ['waiting', 'started', 'found'] as const;
 
 /** Where a person is in the introduction: always one board and one step. */
 export interface IntroductionState {
@@ -28,10 +46,13 @@ export interface IntroductionState {
   readonly status: (typeof STATUSES)[number];
   /** The goals of the step that are reached. */
   readonly reached: readonly UserActionKind[];
+  /** Only in the step that waits for the timer, once the board said whether there is one. */
+  readonly timer?: (typeof TIMER_PHASES)[number];
 }
 
 export type IntroductionEvent =
-  | { readonly type: 'start' | 'skip' | 'end' }
+  /** `board`: what is known about the board changed. */
+  | { readonly type: 'start' | 'skip' | 'end' | 'board' }
   | { readonly type: 'action'; readonly kind: UserActionKind };
 
 type Steps = readonly IntroductionStep[];
@@ -52,8 +73,38 @@ export function offerOn(
   return { boardId, stepId: steps[0].id, status: 'offered', reached: [] };
 }
 
+/** The steps this person gets; all of them while nothing is known about the board. */
+export const stepsFor = (steps: Steps, board: IntroductionBoard | null): Steps =>
+  board && !board.canShare ? steps.filter((step) => !step.needsShare) : steps;
+
 /** The state after an event; the same object when the event means nothing now. */
 export function next(
+  state: IntroductionState,
+  event: IntroductionEvent,
+  steps: Steps,
+  board: IntroductionBoard | null = null,
+): IntroductionState {
+  return settle(transition(state, event, steps), steps, board);
+}
+
+/** What follows from the board alone: a step this person does not get is passed, and the timer step sees the timer. */
+function settle(
+  state: IntroductionState,
+  steps: Steps,
+  board: IntroductionBoard | null,
+): IntroductionState {
+  if (state.status !== 'running' || !board) return state;
+  const step = steps.find(({ id }) => id === state.stepId);
+  if (!step) return state;
+  if (!stepsFor(steps, board).includes(step)) {
+    return settle(stepAfter(state, steps), steps, board);
+  }
+  if (!step.waitsForTimer || board.timer === null) return state;
+  if (!state.timer) return { ...state, timer: board.timer ? 'found' : 'waiting' };
+  return state.timer === 'waiting' && board.timer ? { ...state, timer: 'started' } : state;
+}
+
+function transition(
   state: IntroductionState,
   event: IntroductionEvent,
   steps: Steps,
@@ -79,8 +130,8 @@ export function next(
 function stepAfter(state: IntroductionState, steps: Steps): IntroductionState {
   const following = steps[steps.findIndex((step) => step.id === state.stepId) + 1];
   return following
-    ? { ...state, stepId: following.id, reached: [] }
-    : { ...state, status: 'finished', reached: [] };
+    ? { ...state, stepId: following.id, reached: [], timer: undefined }
+    : { ...state, status: 'finished', reached: [], timer: undefined };
 }
 
 /** The state as it was stored, or `null` when it cannot be read: it then counts as none. */
@@ -92,12 +143,19 @@ export function readState(stored: string | null, steps: Steps): IntroductionStat
     return null;
   }
   if (typeof value !== 'object' || value === null) return null;
-  const { boardId, stepId, status, reached } = value as Record<string, unknown>;
+  const { boardId, stepId, status, reached, timer } = value as Record<string, unknown>;
   const known = STATUSES.find((name) => name === status);
   const step = steps.find(({ id }) => id === stepId);
   if (typeof boardId !== 'string' || boardId === '' || !known || !step || !Array.isArray(reached)) {
     return null;
   }
   const kinds = step.goals.map((goal) => goal.kind).filter((kind) => reached.includes(kind));
-  return { boardId, stepId: step.id, status: known, reached: kinds };
+  const phase = step.waitsForTimer ? TIMER_PHASES.find((name) => name === timer) : undefined;
+  return {
+    boardId,
+    stepId: step.id,
+    status: known,
+    reached: kinds,
+    ...(phase && { timer: phase }),
+  };
 }

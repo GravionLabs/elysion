@@ -189,7 +189,14 @@
   <!-- Before the canvas, so that it is reached with the keyboard before the many controls of the board. -->
   @defer (when introductionShown()) {
     @if (introductionShown()) {
-      <app-introduction-card [controlRect]="controlRect" />
+      <app-introduction-card
+        [controlRect]="controlRect"
+        [canShare]="canShare()"
+        [timerRunning]="timerRunning()"
+        [others]="presence.users().length > 0"
+        (stopTimerRequested)="timerCommand((c) => c.stopTimer?.())"
+        (newBoardRequested)="openNewBoard()"
+      />
     }
   } @error {
     <ng-container appPartFailed />

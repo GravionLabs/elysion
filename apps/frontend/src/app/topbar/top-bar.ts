@@ -1,8 +1,9 @@
-import type { ElementRef } from '@angular/core';
 import {
   Component,
+  ElementRef,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -28,6 +29,9 @@ import type { SessionUser } from '../auth/session.service';
 /** The Yjs connection of the canvas, as its `status` event reports it. */
 export type SyncStatus = 'connecting' | 'connected' | 'disconnected';
 
+/** The controls of the bar that the introduction highlights (#1312); each carries its name in `data-control`. */
+export type TopBarControlName = 'timer' | 'share';
+
 const MAX_AVATARS = 3;
 
 const STATUS_LABEL: Record<SyncStatus, string> = {
@@ -44,6 +48,8 @@ const STATUS_LABEL: Record<SyncStatus, string> = {
   templateUrl: './top-bar.html',
 })
 export class TopBar {
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly boardId = input.required<string>();
   /** The board's name when it has one; a room without a record shows its id. */
   readonly boardName = input<string | null>(null);
@@ -145,6 +151,14 @@ export class TopBar {
         });
       }
     });
+  }
+
+  /** Where a control of the bar is in the window, or `null` when it is not shown. */
+  controlRect(name: TopBarControlName): DOMRect | null {
+    const rect = this.#host.nativeElement
+      .querySelector(`[data-control="${name}"]`)
+      ?.getBoundingClientRect();
+    return rect && rect.width > 0 && rect.height > 0 ? rect : null;
   }
 
   protected startRename(): void {

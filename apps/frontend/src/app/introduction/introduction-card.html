@@ -8,7 +8,7 @@
   (keydown)="onKeydown($event)"
 >
   <div class="message" aria-live="polite" aria-atomic="true">
-    @if (introduction.done(); as title) {
+    @if (doneTitle(); as title) {
       <p class="done">
         <span class="mark" aria-hidden="true">✓</span>
         <span i18n="@@introduction.done">Done: {{ title }}</span>
@@ -16,10 +16,25 @@
     }
     @if (step(); as current) {
       <p class="progress" i18n="@@introduction.progress">
-        Step {{ stepNumber() }} of {{ stepCount }}
+        Step {{ stepNumber() }} of {{ stepCount() }}
       </p>
       <h2>{{ current.title }}</h2>
-      <p>{{ current.text }}</p>
+      @switch (timerPhase()) {
+        @case ('started') {
+          <p i18n="@@introduction.timer.started">It runs for everybody on this board.</p>
+        }
+        @case ('found') {
+          <p i18n="@@introduction.timer.found">A timer is already running on this board.</p>
+        }
+        @default {
+          <p>{{ current.text }}</p>
+          @if (timerPhase() === 'waiting' && others()) {
+            <p i18n="@@introduction.timer.others">
+              The other people on this board will see the timer too.
+            </p>
+          }
+        }
+      }
       @if (goals().length > 0) {
         <ul class="goals">
           @for (goal of goals(); track goal.kind) {
@@ -39,13 +54,26 @@
         A short introduction shows you where the tools are. You try each one on this board.
       </p>
     } @else {
-      <h2 i18n="@@introduction.finished.title">That was the introduction</h2>
-      <p i18n="@@introduction.finished.text">The board is yours: try out whatever you like.</p>
+      <h2 i18n="@@introduction.finished.title">You have finished the introduction</h2>
+      <p i18n="@@introduction.finished.text">Make a board of your own, or stay on this one.</p>
     }
   </div>
   <div class="actions">
     @if (step()) {
-      <button type="button" class="button" (click)="skip()" i18n="@@introduction.skip">Skip</button>
+      @if (timerPhase() === 'started' && timerRunning()) {
+        <button type="button" class="button" (click)="stopTimer()" i18n="@@introduction.timer.stop">
+          Stop the timer
+        </button>
+      }
+      @if (hasNext()) {
+        <button type="button" class="button primary" (click)="skip()" i18n="@@introduction.next">
+          Next
+        </button>
+      } @else {
+        <button type="button" class="button" (click)="skip()" i18n="@@introduction.skip">
+          Skip
+        </button>
+      }
       <button type="button" class="button" (click)="introduction.end()" i18n="@@introduction.end">
         End
       </button>
@@ -65,10 +93,18 @@
       <button
         type="button"
         class="button primary"
-        (click)="introduction.end()"
-        i18n="@@introduction.close"
+        (click)="newBoard()"
+        i18n="@@introduction.newBoard"
       >
-        Close
+        New board
+      </button>
+      <button
+        type="button"
+        class="button"
+        (click)="introduction.end()"
+        i18n="@@introduction.finished.dismiss"
+      >
+        Done
       </button>
     }
   </div>

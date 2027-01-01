@@ -39,4 +39,20 @@ export const INTRODUCTION_STEPS: readonly IntroductionStep[] = [
     control: 'connect',
     goals: [{ kind: 'connected' }],
   },
+  {
+    id: 'timer',
+    title: $localize`:@@introduction.timer.title:Start a timer`,
+    text: $localize`:@@introduction.timer.text:Choose Timer in the bar at the top, pick a length and press Start.`,
+    control: 'timer',
+    goals: [],
+    waitsForTimer: true,
+  },
+  {
+    id: 'share',
+    title: $localize`:@@introduction.share.title:Invite others`,
+    text: $localize`:@@introduction.share.text:With Share in the bar at the top you let others work on this board with you.`,
+    control: 'share',
+    goals: [],
+    needsShare: true,
+  },
 ];

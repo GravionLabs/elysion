@@ -3877,6 +3877,33 @@
         <target> Schritt <ph id="0" equiv="INTERPOLATION" disp="{{ stepNumber() }}"/> von <ph id="1" equiv="INTERPOLATION_1" disp="{{ stepCount }}"/> </target>
       </segment>
     </unit>
+    <unit id="introduction.timer.started">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:24,27</note>
+      </notes>
+      <segment>
+        <source>It runs for everybody on this board.</source>
+        <target>Er läuft für alle auf diesem Board.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.timer.found">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:27,30</note>
+      </notes>
+      <segment>
+        <source>A timer is already running on this board.</source>
+        <target>Auf diesem Board läuft schon ein Timer.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.timer.others">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:33,35</note>
+      </notes>
+      <segment>
+        <source> The other people on this board will see the timer too. </source>
+        <target> Die anderen auf diesem Board sehen den Timer auch. </target>
+      </segment>
+    </unit>
     <unit id="introduction.goalReached">
       <notes>
         <note category="location">src/app/introduction/introduction-card.html:30,32</note>
@@ -3906,20 +3933,38 @@
     </unit>
     <unit id="introduction.finished.title">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:42,43</note>
+        <note category="location">src/app/introduction/introduction-card.html:57,58</note>
       </notes>
       <segment>
-        <source>That was the introduction</source>
-        <target>Das war die Einführung</target>
+        <source>You have finished the introduction</source>
+        <target>Du hast die Einführung abgeschlossen</target>
       </segment>
     </unit>
     <unit id="introduction.finished.text">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:43,46</note>
+        <note category="location">src/app/introduction/introduction-card.html:58,61</note>
       </notes>
       <segment>
-        <source>The board is yours: try out whatever you like.</source>
-        <target>Das Board gehört dir: Probier aus, was du möchtest.</target>
+        <source>Make a board of your own, or stay on this one.</source>
+        <target>Erstelle ein eigenes Board oder bleib bei diesem.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.timer.stop">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:70,73</note>
+      </notes>
+      <segment>
+        <source> Stop the timer </source>
+        <target> Timer stoppen </target>
+      </segment>
+    </unit>
+    <unit id="introduction.next">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:75,77</note>
+      </notes>
+      <segment>
+        <source> Next </source>
+        <target> Weiter </target>
       </segment>
     </unit>
     <unit id="introduction.skip">
@@ -3958,13 +4003,22 @@
         <target>Jetzt nicht</target>
       </segment>
     </unit>
-    <unit id="introduction.close">
+    <unit id="introduction.newBoard">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:71,74</note>
+        <note category="location">src/app/introduction/introduction-card.html:104,106</note>
       </notes>
       <segment>
-        <source> Close </source>
-        <target>Schließen</target>
+        <source> New board </source>
+        <target> Neues Board </target>
+      </segment>
+    </unit>
+    <unit id="introduction.finished.dismiss">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:112,116</note>
+      </notes>
+      <segment>
+        <source> Done </source>
+        <target> Fertig </target>
       </segment>
     </unit>
     <unit id="introduction.addNote.title">
@@ -4055,6 +4109,42 @@
       <segment>
         <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note.</source>
         <target>Klick auf eine Notiz, dann mit gedrückter Umschalttaste auf eine zweite, und wähle Verbinden in der Werkzeugleiste. Oder zieh von einem Punkt am Rand einer Notiz zu einer anderen.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.timer.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:44</note>
+      </notes>
+      <segment>
+        <source>Start a timer</source>
+        <target>Starte einen Timer</target>
+      </segment>
+    </unit>
+    <unit id="introduction.timer.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:45</note>
+      </notes>
+      <segment>
+        <source>Choose Timer in the bar at the top, pick a length and press Start.</source>
+        <target>Wähle in der Leiste oben „Timer“, such eine Dauer aus und klicke auf „Starten“.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.share.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:52</note>
+      </notes>
+      <segment>
+        <source>Invite others</source>
+        <target>Lade andere ein</target>
+      </segment>
+    </unit>
+    <unit id="introduction.share.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:53</note>
+      </notes>
+      <segment>
+        <source>With Share in the bar at the top you let others work on this board with you.</source>
+        <target>Mit „Teilen“ in der Leiste oben lässt du andere mit dir an diesem Board arbeiten.</target>
       </segment>
     </unit>
     <unit id="invite.welcome.title">
@@ -5632,8 +5722,8 @@
         <note category="location">src/app/topbar/timer-menu.html:50,51</note>
       </notes>
       <segment>
-        <source>Add one minute to the timer</source>
-        <target>Dem Timer eine Minute hinzufügen</target>
+        <source>+1: add one minute to the timer</source>
+        <target>+1: Dem Timer eine Minute hinzufügen</target>
       </segment>
     </unit>
     <unit id="topbar.timer.extend-title">
