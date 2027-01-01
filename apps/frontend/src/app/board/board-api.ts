@@ -193,3 +193,6 @@ export class BoardApi {
     return this.#http.delete<void>(`/api/boards/${encodeURIComponent(id)}`);
   }
 }
+
+/** The history state that has the board list open its New board dialog (the introduction, #1312). */
+export const NEW_BOARD_STATE_KEY = 'newBoard';

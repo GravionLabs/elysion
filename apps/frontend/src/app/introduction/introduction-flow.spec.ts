@@ -5,6 +5,7 @@ import {
   next,
   offerOn,
   readState,
+  stepsFor,
 } from './introduction-flow';
 
 const STEPS: IntroductionStep[] = [
@@ -80,6 +81,55 @@ describe('the flow of the introduction', () => {
   it('is not offered a second time, on any board', () => {
     expect(offerOn(at({ status: 'ended' }), 'b', STEPS).status).toBe('ended');
     expect(offerOn(at({ status: 'finished' }), 'a', STEPS).status).toBe('finished');
+  });
+});
+
+describe('the timer step and the sharing step', () => {
+  const FULL: IntroductionStep[] = [
+    ...STEPS,
+    { id: 'timer', title: '', text: '', control: 'timer', goals: [], waitsForTimer: true },
+    { id: 'share', title: '', text: '', control: 'share', goals: [], needsShare: true },
+  ];
+  const owner = (timer: boolean | null) => ({ canShare: true, timer });
+  const onTimer = at({ stepId: 'timer' });
+  const seen = (state: IntroductionState, timer: boolean | null) =>
+    next(state, { type: 'board' }, FULL, owner(timer));
+
+  it('is done once a timer runs, and stays done when that timer is stopped', () => {
+    const waiting = seen(onTimer, false);
+    expect(waiting.timer).toBe('waiting');
+
+    const started = seen(waiting, true);
+    expect(started.timer).toBe('started');
+    expect(seen(started, false)).toBe(started);
+  });
+
+  it('knows a timer that ran already when the step began', () => {
+    const entered = next(at({ stepId: 'two' }), { type: 'skip' }, FULL, owner(true));
+
+    expect(entered).toEqual(at({ stepId: 'timer', timer: 'found' }));
+    expect(seen(entered, false)).toBe(entered);
+  });
+
+  it('decides nothing before the board said whether there is a timer', () => {
+    expect(seen(onTimer, null)).toBe(onTimer);
+  });
+
+  it('leaves the sharing step out for a person who may not share', () => {
+    const editor = { canShare: false, timer: false };
+    expect(stepsFor(FULL, editor).map((step) => step.id)).toEqual(['one', 'two', 'timer']);
+    expect(stepsFor(FULL, owner(false))).toHaveLength(4);
+    expect(stepsFor(FULL, null)).toHaveLength(4);
+
+    expect(next(onTimer, { type: 'skip' }, FULL, editor).status).toBe('finished');
+    // The right is lost while the step is shown.
+    expect(next(at({ stepId: 'share' }), { type: 'board' }, FULL, editor).status).toBe('finished');
+  });
+
+  it('keeps what it knows of the timer over a reload', () => {
+    const state = at({ stepId: 'timer', timer: 'started' });
+    expect(readState(JSON.stringify(state), FULL)).toEqual(state);
+    expect(readState(JSON.stringify({ ...state, timer: 'gone' }), FULL)).toEqual(onTimer);
   });
 });
 

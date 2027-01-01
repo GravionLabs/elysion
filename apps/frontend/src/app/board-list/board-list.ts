@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -24,7 +24,7 @@ import { UserMenu } from '../topbar/user-menu';
 import { ThemeService } from '../theme/theme.service';
 import { ThumbnailUploader } from '../board/thumbnail-uploader';
 import type { BoardInfo } from '../board/board-api';
-import { BoardApi, MAX_BOARD_NAME_LENGTH } from '../board/board-api';
+import { BoardApi, MAX_BOARD_NAME_LENGTH, NEW_BOARD_STATE_KEY } from '../board/board-api';
 import type { TemplateInfo } from '../board/template-api';
 import { TEMPLATE_STATE_KEY, TemplateApi } from '../board/template-api';
 import type { RoomInfo } from '../board/room-api';
@@ -167,6 +167,7 @@ export class BoardList {
   readonly #roomExporter = inject(RoomPdfExporter);
   readonly #sampleBoard = inject(SampleBoard);
   readonly #thumbnails = inject(ThumbnailUploader);
+  readonly #location = inject(Location);
 
   /** The view, from the route: `undefined` for all boards, `none` for boards in no room, `favorites` for the starred ones, else a room's id. */
   readonly roomId = input<string | undefined>();
@@ -358,6 +359,7 @@ export class BoardList {
   constructor() {
     this.#pageTitle.setTitle($localize`:@@boards.pageTitle:Boards · Elysion`);
     this.load();
+    this.#openRequestedCreate();
     // The first run (#960): the sample board is made once per person; a board made now joins the list.
     this.#sampleBoard.offer().subscribe((sample) => {
       if (sample) {
@@ -411,6 +413,18 @@ export class BoardList {
         });
       }
     });
+  }
+
+  /** Arriving from the introduction's New board (#1312) opens the dialog, once: a reload does not open it again. */
+  #openRequestedCreate(): void {
+    const state = this.#location.getState() as Record<string, unknown> | null;
+    if (state?.[NEW_BOARD_STATE_KEY] !== true) return;
+    this.#location.replaceState(this.#location.path(), '', {
+      ...state,
+      [NEW_BOARD_STATE_KEY]: undefined,
+    });
+    this.openCreate();
+    this.#createOpener = null; // nothing here opened it: closing it focuses the New board button
   }
 
   protected updateSearch(event: Event): void {

@@ -1,6 +1,7 @@
 import { Service, computed, signal } from '@angular/core';
 import type { UserActionKind } from '../board/canvas-element';
 import {
+  type IntroductionBoard,
   type IntroductionEvent,
   type IntroductionState,
   isOver,
@@ -18,6 +19,8 @@ export const INTRODUCTION_KEY = 'elysion.introduction';
 export class Introduction {
   /** The browser refused to store something: what is stored is older than what is known here. */
   #blocked = false;
+  /** What the card said about the board, or `null` without a card. */
+  #board: IntroductionBoard | null = null;
   readonly #state = signal(this.#read());
   /** The introduction was finished just now and the card has not been closed yet. */
   readonly #farewell = signal(false);
@@ -42,6 +45,7 @@ export class Introduction {
     this.#apply({ type: 'start' });
   }
 
+  /** Goes on to the next step: Skip, and Next in a step that has it. */
   skip(): void {
     this.#apply({ type: 'skip' });
   }
@@ -57,8 +61,15 @@ export class Introduction {
     if (this.#latest()?.boardId === boardId) this.#apply({ type: 'action', kind });
   }
 
+  /** What is known about the board of the card. */
+  sees(board: IntroductionBoard): void {
+    this.#board = board;
+    this.#apply({ type: 'board' });
+  }
+
   /** The card is gone, with the board or the right to edit it: what it said about the last step is not said again. */
   leave(): void {
+    this.#board = null;
     this.#farewell.set(false);
     this.done.set(null);
   }
@@ -66,7 +77,7 @@ export class Introduction {
   #apply(event: IntroductionEvent): void {
     const before = this.#latest();
     if (!before) return;
-    const after = next(before, event, INTRODUCTION_STEPS);
+    const after = next(before, event, INTRODUCTION_STEPS, this.#board);
     if (after === before) {
       this.#state.set(before); // another tab may have changed it
       return;
