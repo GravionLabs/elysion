@@ -228,6 +228,12 @@ export interface ToolbarProps {
   /** A viewer: no tools, no undo and redo, no sticky notes; only the zoom is shown. */
   readOnly?: boolean;
   /**
+   * Why the board cannot be changed right now (an open voting, #1306): the tools, undo and redo stay in their place, disabled,
+   * with this in their tooltip. They keep the focus (`aria-disabled`), so that the keyboard and a screen reader get to the
+   * reason too. Zoom, help and comments are not affected.
+   */
+  lockedReason?: string;
+  /**
    * Whether the image tool is offered. Off by default: without a file store the image would be seen by its author
    * only and be gone after a reload (see `docs/specs/frontend.md`, "Board files").
    */
@@ -324,11 +330,20 @@ export function Toolbar({
   onHelp,
   menuItems,
   readOnly = false,
+  lockedReason,
   imagesEnabled = false,
 }: ToolbarProps) {
   const [stickyOpen, setStickyOpen] = useState(false);
   const { t, percent } = useI18n();
   const ctrl = t.keyCtrl;
+  const locked = lockedReason !== undefined;
+  const colorsShown = stickyOpen && !locked;
+  /** What every button that changes the board has in common: what it does, or why it does nothing now. */
+  const editing = (title: string, run: () => void) => ({
+    title: locked ? `${title}: ${lockedReason}` : title,
+    'aria-disabled': locked || undefined,
+    onClick: locked ? undefined : run,
+  });
 
   return (
     <div className="elysion-toolbar" role="toolbar" aria-label={t.toolbar}>
@@ -338,9 +353,8 @@ export function Toolbar({
             type="button"
             className="elysion-icon-button"
             aria-label={t.undo}
-            title={`${t.undo} (${ctrl}+Z)`}
             data-testid="elysion-undo"
-            onClick={() => onHistory('undo')}
+            {...editing(`${t.undo} (${ctrl}+Z)`, () => onHistory('undo'))}
           >
             {UNDO_ICON}
           </button>
@@ -348,9 +362,8 @@ export function Toolbar({
             type="button"
             className="elysion-icon-button"
             aria-label={t.redo}
-            title={`${t.redo} (${ctrl}+${t.keyShift}+Z)`}
             data-testid="elysion-redo"
-            onClick={() => onHistory('redo')}
+            {...editing(`${t.redo} (${ctrl}+${t.keyShift}+Z)`, () => onHistory('redo'))}
           >
             {REDO_ICON}
           </button>
@@ -387,9 +400,8 @@ export function Toolbar({
                   className={active ? 'elysion-icon-button active' : 'elysion-icon-button'}
                   aria-label={label}
                   aria-pressed={active}
-                  title={`${label} (${shortcut})`}
                   data-testid={`elysion-tool-${tool}`}
-                  onClick={() => onSelect(tool)}
+                  {...editing(`${label} (${shortcut})`, () => onSelect(tool))}
                 >
                   {icon}
                 </button>
@@ -402,26 +414,24 @@ export function Toolbar({
                 type="button"
                 className="elysion-icon-button elysion-sticky__main"
                 aria-label={t.stickyNote}
-                title={`${t.stickyNote} (N)`}
                 data-testid="elysion-tool-sticky"
                 data-control="sticky"
-                onClick={() => onAddSticky(stickyColor)}
+                {...editing(`${t.stickyNote} (N)`, () => onAddSticky(stickyColor))}
               >
                 <StickyIcon color={stickyColor} theme={theme} />
               </button>
               <button
                 type="button"
                 className={
-                  stickyOpen
+                  colorsShown
                     ? 'elysion-icon-button elysion-sticky__arrow active'
                     : 'elysion-icon-button elysion-sticky__arrow'
                 }
                 aria-label={t.stickyNoteColor}
                 aria-haspopup="menu"
-                aria-expanded={stickyOpen}
-                title={t.stickyNoteColor}
+                aria-expanded={colorsShown}
                 data-testid="elysion-sticky-color"
-                onClick={() => setStickyOpen((open) => !open)}
+                {...editing(t.stickyNoteColor, () => setStickyOpen((open) => !open))}
               >
                 <svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true" focusable="false">
                   <path
@@ -432,7 +442,7 @@ export function Toolbar({
                   />
                 </svg>
               </button>
-              {stickyOpen && (
+              {colorsShown && (
                 <div className="elysion-sticky__colors" role="menu" aria-label={t.stickyNoteColor}>
                   {STICKY_COLORS.map((color) => (
                     <button

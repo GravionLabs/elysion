@@ -292,6 +292,10 @@ part of the board, so somebody who joins later or reloads sees the time that is 
 2. While the voting is open, **click an element** (a sticky note, a shape) to give it a vote. Small dots at its corner are your own votes; click
    a dot to take that vote back. The button in the top bar and a hint above the toolbar say how many votes you have left.
 
+   While the voting is open **nobody can change the board**, not even the person who started it: the drawing tools are disabled, and an import or
+   a template is refused. Moving around, zooming, comments, the timer and the agenda work as always. A text you are typing when the voting starts
+   is kept. When the voting ends, everybody who may edit can edit again.
+
    ![A voting that is open](images/10-voting-open.png)
 
 3. The voting ends when the facilitator presses **End voting**, **or by itself when everybody who is on the board and may vote has used all their

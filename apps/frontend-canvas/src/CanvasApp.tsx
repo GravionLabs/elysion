@@ -45,6 +45,7 @@ import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
+import { type LastPointer, finishEditing } from './finish-editing';
 import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
 import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
 import { storedToScene } from './sticky-dark';
@@ -127,6 +128,7 @@ import { buildAgendaPage } from './facilitation/agenda-export';
 import { boardFrames, frameViewport, type BoardFrames } from './facilitation/agenda-frames';
 import { type AllVotedWatch, publishVoter, watchAllVoted } from './facilitation/voting-auto-end';
 import { VotingController } from './facilitation/voting-controller';
+import { contentRights } from './facilitation/voting-lock';
 import { dropLegacyVoting } from './facilitation/voting-legacy';
 import {
   type StartOptions,
@@ -602,6 +604,12 @@ export function CanvasApp({
   const [voting, setVoting] = useState<VotingSnapshot>(NO_VOTING);
   const votingRef = useRef(voting);
   votingRef.current = voting;
+  // `readOnly` is the role (who leads the session); this is whether the elements can be changed, which an open voting stops
+  // too (#1306). What runs outside a render asks `rightsNow`.
+  const rights = contentRights(readOnly, voting);
+  const rightsNow = () => contentRights(readOnlyRef.current, votingRef.current);
+  const refusalNow = () => rightsNow().refusal?.(tRef.current) ?? null;
+  const lastPointer = useRef<LastPointer | null>(null);
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
   // The panel on the right edge, one at a time; Excalidraw's library sidebar shares the edge (`showPanel`).
@@ -671,7 +679,8 @@ export function CanvasApp({
     if (notice) noticeCallback.current?.(notice);
   };
   const startPdf = (file: Blob): Promise<number> => {
-    if (readOnlyRef.current) return Promise.reject(new Error(tRef.current.errorReadOnly));
+    const refusal = refusalNow();
+    if (refusal) return Promise.reject(new Error(refusal));
     if (!imagesEnabledRef.current) return Promise.reject(new Error(tRef.current.pdfNeedsImages));
     if (pdfSettle.current) return Promise.reject(new Error(tRef.current.errorBusy));
     return new Promise<number>((resolve) => {
@@ -685,6 +694,29 @@ export function CanvasApp({
   startPdfRef.current = startPdf;
 
   /**
+   * The API for what reads a file first and changes the board afterwards: a voting can open in between, so the change itself
+   * is refused then.
+   */
+  const guarded = (api: ExcalidrawImperativeAPI): ExcalidrawImperativeAPI => ({
+    ...api,
+    updateScene: (scene) => {
+      const refusal = scene.elements ? refusalNow() : null;
+      if (refusal) throw new Error(refusal);
+      api.updateScene(scene);
+    },
+  });
+
+  /** Takes a drop or a paste away from Excalidraw while a voting is open, and says why; its own drop ignores the view mode. */
+  const refuseWhileLocked = (event: Event): boolean => {
+    const { locked, refusal } = rightsNow();
+    if (!locked || !refusal) return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    noticeCallback.current?.(refusal(tRef.current));
+    return true;
+  };
+
+  /**
    * Image files dropped on the canvas or pasted into it (#724): several become a row, an SVG a PNG, and what cannot be
    * added is said. Taken before Excalidraw sees the event (capture phase) so that it does not insert the first one a second
    * time. With images off Excalidraw answers itself ("Images are disabled"); a viewer's drop is swallowed.
@@ -694,6 +726,7 @@ export function CanvasApp({
     files: FileList | null | undefined,
     at?: { x: number; y: number },
   ) => {
+    if (files?.length && refuseWhileLocked(event)) return;
     const pdf = [...(files ?? [])].find(isPdf);
     if (pdf && imagesEnabledRef.current && apiRef.current && !pdfSettle.current) {
       event.preventDefault();
@@ -709,17 +742,20 @@ export function CanvasApp({
     if (readOnlyRef.current) return;
     void insertImages(
       {
-        api,
+        api: guarded(api),
         notify: (message) => noticeCallback.current?.(message),
         messages: tRef.current,
       },
       images,
       at,
+    ).catch((error: unknown) =>
+      noticeCallback.current?.(error instanceof Error ? error.message : String(error)),
     );
   };
   const takeImagesRef = useRef(takeImages);
   takeImagesRef.current = takeImages;
   const onDropCapture = (event: React.DragEvent) => {
+    if (refuseWhileLocked(event.nativeEvent)) return;
     const api = apiRef.current;
     const point =
       api &&
@@ -795,6 +831,15 @@ export function CanvasApp({
       api: () => votingApiRef.current,
       elements: () => apiRef.current?.getSceneElements() ?? [],
       onChange: (snapshot) => {
+        const wasLocked = rightsNow().locked;
+        // Before the lock holds: what the person is typing or dragging is kept as it is now.
+        if (!wasLocked && contentRights(readOnlyRef.current, snapshot).locked) {
+          if (apiRef.current && rootRef.current)
+            finishEditing(apiRef.current, rootRef.current, lastPointer.current);
+          if (pdfSettle.current)
+            finishPdf(0, tRef.current.errorVotingOpen(snapshot.view?.name ?? ''));
+        }
+        votingRef.current = snapshot;
         setVoting(snapshot);
         votingCallback.current?.(snapshot.view);
       },
@@ -1362,7 +1407,7 @@ export function CanvasApp({
   /** Connects the two selected elements (the button and the key C): first picked to second picked, else left to right. */
   const connectSelection = () => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     const elements = api.getSceneElements();
     const pair = connectableSelection(elements, api.getAppState().selectedElementIds);
     if (!pair) return;
@@ -1396,13 +1441,13 @@ export function CanvasApp({
         // C connects two selected elements; with nothing to connect it opens the comments (#733).
         const api = apiRef.current;
         const connectable =
-          !readOnlyRef.current &&
+          rightsNow().edit &&
           api &&
           connectableSelection(api.getSceneElements(), api.getAppState().selectedElementIds) !==
             null;
         if (connectable) connectSelectionRef.current();
         else toggleCommentsRef.current();
-      } else if (!readOnlyRef.current) addStickyRef.current(stickyColorRef.current);
+      } else if (rightsNow().edit) addStickyRef.current(stickyColorRef.current);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1476,7 +1521,7 @@ export function CanvasApp({
   /** Removes everything from the board, as tombstones (a sync-safe delete), in one undo step. */
   const clearBoard = () => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     api.updateScene({
       elements: clearScene(api.getSceneElementsIncludingDeleted()),
       appState: { selectedElementIds: {} },
@@ -1537,6 +1582,7 @@ export function CanvasApp({
             id: 'clear',
             label: t.menuClear,
             danger: true,
+            disabled: !rights.edit,
             onSelect: clearBoard,
             confirm: {
               message: t.clearMessage,
@@ -1550,7 +1596,7 @@ export function CanvasApp({
   /** Paper and border of all selected notes in one color, as one undo step, in the colors the scene of this theme carries. */
   const recolorNotes = (color: StickyColor) => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     const elements = api.getSceneElementsIncludingDeleted();
     const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
     if (!notes) return;
@@ -1574,7 +1620,7 @@ export function CanvasApp({
    */
   const resizeNoteText = ({ fontSize }: TextSize) => {
     const api = apiRef.current;
-    if (!api || readOnlyRef.current) return;
+    if (!api || !rightsNow().edit) return;
     const elements = api.getSceneElementsIncludingDeleted();
     const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
     if (!notes) return;
@@ -1630,12 +1676,12 @@ export function CanvasApp({
   // Duplicate and Delete go the way of their keys, so that Excalidraw keeps its rules for bindings, groups and selection.
   // `pressKey` focuses the canvas first, where the keyboard stays after the bar is gone.
   const duplicateNotes = () => {
-    if (readOnlyRef.current) return;
+    if (!rightsNow().edit) return;
     // Excalidraw reads Ctrl or Cmd depending on the platform; sending both is correct on each.
     pressKey({ key: 'd', code: 'KeyD', ctrlKey: true, metaKey: true });
   };
   const deleteNotes = () => {
-    if (!readOnlyRef.current) pressKey({ key: 'Delete', code: 'Delete' });
+    if (rightsNow().edit) pressKey({ key: 'Delete', code: 'Delete' });
   };
 
   /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
@@ -1650,7 +1696,7 @@ export function CanvasApp({
 
   const addSticky = (color: StickyColor) => {
     const api = apiRef.current;
-    if (!api) return;
+    if (!api || !rightsNow().edit) return;
     setStickyColor(color);
     writeStickyColor(color);
     const { scrollX, scrollY, zoom, width, height } = api.getAppState();
@@ -1674,11 +1720,13 @@ export function CanvasApp({
       <div
         ref={rootRef}
         className={
-          noteSelection !== null && !moreOptions && !readOnly
+          noteSelection !== null && !moreOptions && rights.edit
             ? 'elysion-canvas elysion-canvas--sticky-bar'
             : 'elysion-canvas'
         }
         onDropCapture={onDropCapture}
+        onPointerDownCapture={(event) => (lastPointer.current = event.nativeEvent)}
+        onPointerMoveCapture={(event) => (lastPointer.current = event.nativeEvent)}
         data-theme={activeTheme}
         data-grid={grid.show ? 'dots' : undefined}
         data-comment-mode={placing ? '' : undefined}
@@ -1704,7 +1752,11 @@ export function CanvasApp({
         <Excalidraw
           theme={activeTheme}
           langCode={excalidrawLangCode(locale)}
-          viewModeEnabled={readOnly}
+          viewModeEnabled={!rights.edit}
+          // In the view mode a click anywhere on an element with a link opens it: not the click that votes.
+          onLinkOpen={(_element, event) => {
+            if (rightsNow().locked) event.preventDefault();
+          }}
           // Excalidraw's grid mode is snapping (its lines are switched off, the dots are ours): set by the setting, never by the user's keys.
           gridModeEnabled={grid.snap && !readOnly}
           // Snap to the edges and centers of other elements, with guide lines: a board setting too (#755). Excalidraw reads this
@@ -1737,7 +1789,12 @@ export function CanvasApp({
             controlsCallback.current?.({
               whenSettled: (timeoutMs) =>
                 bindingRef.current?.whenSettled(timeoutMs) ?? Promise.resolve(),
-              toggleLibrary: () => api.toggleSidebar({ name: LIBRARY_SIDEBAR, tab: LIBRARY_TAB }),
+              toggleLibrary: () => {
+                // An item of the library is added with a click: it stays closed during a voting.
+                const { locked, refusal } = rightsNow();
+                if (locked && refusal) noticeCallback.current?.(refusal(tRef.current));
+                else api.toggleSidebar({ name: LIBRARY_SIDEBAR, tab: LIBRARY_TAB });
+              },
               exportBoard: (format, options) =>
                 exportBoard(
                   api,
@@ -1765,8 +1822,9 @@ export function CanvasApp({
                 ),
               exportThumbnail: () => exportThumbnail(api),
               importFile: async (file) => {
-                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
-                const count = await importFile(api, file).catch((error: unknown) => {
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
+                const count = await importFile(guarded(api), file).catch((error: unknown) => {
                   throw localized(error, tRef.current);
                 });
                 userActionWatch.current?.sceneReplaced();
@@ -1778,9 +1836,10 @@ export function CanvasApp({
               },
               importPdf: (file) => startPdfRef.current(file),
               importCsv: async (file) => {
-                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
                 try {
-                  const count = await importCsvNotes(api, file);
+                  const count = await importCsvNotes(guarded(api), file);
                   userActionWatch.current?.sceneReplaced();
                   return count;
                 } catch (error) {
@@ -1797,8 +1856,9 @@ export function CanvasApp({
                 }
               },
               insertFile: async (file) => {
-                if (readOnlyRef.current) throw new Error(tRef.current.errorReadOnly);
-                const count = await insertFile(api, file).catch((error: unknown) => {
+                const refusal = refusalNow();
+                if (refusal) throw new Error(refusal);
+                const count = await insertFile(guarded(api), file).catch((error: unknown) => {
                   throw localized(error, tRef.current);
                 });
                 userActionWatch.current?.sceneReplaced();
@@ -1912,6 +1972,21 @@ export function CanvasApp({
                 userActionCallback.current?.('text-edited');
             }
             setActiveTool(appState.activeTool.type);
+            if (rightsNow().locked) {
+              // The view mode still selects with the right button (for its menu) and keeps the library open.
+              if (!appState.contextMenu && Object.keys(appState.selectedElementIds).length > 0) {
+                apiRef.current?.updateScene({
+                  appState: { selectedElementIds: {} },
+                  captureUpdate: CaptureUpdateAction.NEVER,
+                });
+              }
+              if (
+                appState.openSidebar?.name === LIBRARY_SIDEBAR &&
+                appState.openSidebar.tab === LIBRARY_TAB
+              ) {
+                apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
+              }
+            }
             if (appState.objectsSnapModeEnabled !== guidesOnRef.current) {
               apiRef.current?.updateScene({
                 appState: { objectsSnapModeEnabled: guidesOnRef.current },
@@ -1989,10 +2064,10 @@ export function CanvasApp({
           state={follow}
           onFollowPresenter={() => followRef.current?.followPresenter()}
         />
-        {!readOnly && (
+        {rights.edit && (
           <ConnectionPoints apiRef={apiRef} rootRef={rootRef} store={sceneStoreRef.current} />
         )}
-        {noteSelection !== null && !moreOptions && !readOnly && (
+        {noteSelection !== null && !moreOptions && rights.edit && (
           <StickyBar
             apiRef={apiRef}
             rootRef={rootRef}
@@ -2010,7 +2085,6 @@ export function CanvasApp({
           rootRef={rootRef}
           store={sceneStoreRef.current}
           voting={voting}
-          readOnly={readOnly}
           onVote={voteFor}
           onRetract={retractFor}
         />
@@ -2087,7 +2161,7 @@ export function CanvasApp({
           stickyColor={stickyColor}
           theme={activeTheme}
           onHistory={onHistory}
-          onConnect={canConnect && !readOnly ? connectSelection : undefined}
+          onConnect={canConnect && rights.edit ? connectSelection : undefined}
           onComments={toggleComments}
           commentsOpen={commentsOpen}
           openThreads={countThreads(threads).unresolved}
@@ -2096,6 +2170,7 @@ export function CanvasApp({
           onHelp={() => pressKey({ key: '?', code: 'Slash', shiftKey: true })}
           menuItems={menuItems}
           readOnly={readOnly}
+          lockedReason={rights.locked ? rights.refusal?.(t) : undefined}
           imagesEnabled={imagesEnabled}
         />
       </div>

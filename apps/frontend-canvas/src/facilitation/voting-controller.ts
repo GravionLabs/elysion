@@ -25,20 +25,27 @@ export interface VotingControllerOptions {
   messages: () => { notReady: string; votesPerPerson: (max: number) => string };
 }
 
+/** How long after a failed question for the state it is asked again, while the voting known here is open. */
+export const RETRY_MS = 5000;
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * The voting of one board as one person sees it (ADR 0029). It holds the last state the server told this client, changes
  * it with the answers of the client's own calls and with the broadcasts of others, and announces a snapshot when it
- * changed. A response that overtakes an older one is not undone by it (each call has a number).
+ * changed. A response that overtakes an older one is not undone by it (each call has a number), and a voting that ended is
+ * not reopened by an answer that was on its way.
  */
 export class VotingController {
   #current: ApiVoting | null = null;
   #last = JSON.stringify(snapshotOf(null, []));
   #sent = 0;
   #applied = 0;
+  /** The votings known to have ended, each with the number of the last call sent by then: an answer up to it may be older. */
+  readonly #ended = new Map<string, number>();
   #destroyed = false;
+  #retry: ReturnType<typeof setTimeout> | undefined;
   readonly #options: VotingControllerOptions;
 
   constructor(options: VotingControllerOptions) {
@@ -69,7 +76,10 @@ export class VotingController {
     this.#options.onChange(snapshot);
   }
 
-  /** Asks the server for the state (when connecting, and after a failed call). A failure keeps what is known. */
+  /**
+   * Asks the server for the state (when connecting, and after a failed call). A failure keeps what is known; an open voting
+   * is asked for again, as it locks the board (#1306) and may have ended meanwhile.
+   */
   async refresh(): Promise<void> {
     const api = this.#options.api();
     if (!api) return;
@@ -78,12 +88,17 @@ export class VotingController {
       this.#apply(await api.get(), seq);
     } catch {
       // Offline or the server is down: the next connect asks again.
+      if (this.#destroyed || this.#current?.status !== 'open') return;
+      clearTimeout(this.#retry);
+      this.#retry = setTimeout(() => void this.refresh(), RETRY_MS);
     }
   }
 
   #apply(voting: ApiVoting | null, seq: number): void {
     if (this.#destroyed || seq < this.#applied) return;
+    if (voting?.status === 'open' && seq <= (this.#ended.get(voting.id) ?? 0)) return;
     this.#applied = seq;
+    if (voting?.status === 'closed') this.#ended.set(voting.id, this.#sent);
     this.#current = voting;
     this.check();
   }
@@ -157,11 +172,19 @@ export class VotingController {
     const message = payload as unknown as VotingBroadcast;
     const incoming = message.voting;
     if (incoming === null) {
+      if (this.#current) this.#ended.set(this.#current.id, this.#sent);
       this.#current = null;
       this.check();
       return;
     }
     if (!isObject(incoming) || typeof (incoming as { id?: unknown }).id !== 'string') return;
+    if (incoming.status === 'closed') {
+      this.#ended.set(incoming.id, this.#sent);
+    } else if (this.#ended.has(incoming.id)) {
+      // News of a vote that the end overtook: the server knows.
+      void this.refresh();
+      return;
+    }
     const known = this.#current?.id === incoming.id ? this.#current : null;
     this.#current = {
       ...incoming,
@@ -175,5 +198,6 @@ export class VotingController {
 
   destroy(): void {
     this.#destroyed = true;
+    clearTimeout(this.#retry);
   }
 }
