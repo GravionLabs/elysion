@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ELEMENT_TAG_NAME } from './element';
 import { fakeVotingApi } from './facilitation/fake-voting-api';
 import type { VotingApi } from './facilitation/voting';
+import { LocalBoardSocket } from './local/local-board-socket';
 
 const ELEMENT_OBSERVES = (
   customElements.get(ELEMENT_TAG_NAME) as unknown as { observedAttributes: string[] }
@@ -118,6 +119,28 @@ describe('elysion-canvas custom element', () => {
     await waitFor(() => expect(asked).toHaveBeenCalled());
     expect(Object.getOwnPropertyDescriptor(el, 'tokenProvider')).toBeUndefined(); // the accessor is in charge again
     expect(el.tokenProvider).toBe(asked);
+    document.body.removeChild(el);
+  });
+
+  it('connects with the webSocketImpl property, also when it was set before the element was upgraded', async () => {
+    const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+      webSocketImpl?: typeof WebSocket;
+    };
+    expect(el.webSocketImpl).toBeUndefined();
+    Object.defineProperty(el, 'webSocketImpl', {
+      value: LocalBoardSocket,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+    const statuses: string[] = [];
+    el.addEventListener('status', (event) => statuses.push((event as CustomEvent).detail.status));
+
+    document.body.appendChild(el);
+
+    expect(Object.getOwnPropertyDescriptor(el, 'webSocketImpl')).toBeUndefined(); // the accessor is in charge again
+    expect(el.webSocketImpl).toBe(LocalBoardSocket);
+    await waitFor(() => expect(statuses).toContain('connected'));
     document.body.removeChild(el);
   });
 

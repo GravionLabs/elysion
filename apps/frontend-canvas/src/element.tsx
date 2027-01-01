@@ -57,6 +57,7 @@ class ElysionCanvasElement extends HTMLElement {
   #root: Root | null = null;
   #controls: CanvasControls | null = null;
   #tokenProvider: TokenProvider | undefined;
+  #webSocketImpl: typeof WebSocket | undefined;
   #fileStore: FileStore | undefined;
   #votingApi: VotingApi | undefined;
   #snapshotApi: SnapshotApi | undefined;
@@ -76,6 +77,19 @@ class ElysionCanvasElement extends HTMLElement {
 
   set tokenProvider(provider: TokenProvider | undefined) {
     this.#tokenProvider = provider;
+    this.#render();
+  }
+
+  /**
+   * The class the canvas connects to its board with instead of `WebSocket`, e.g. a board server inside the browser
+   * (`local/local-board-socket.ts`). Set it before the element is attached: a running connection keeps its class.
+   */
+  get webSocketImpl(): typeof WebSocket | undefined {
+    return this.#webSocketImpl;
+  }
+
+  set webSocketImpl(impl: typeof WebSocket | undefined) {
+    this.#webSocketImpl = impl;
     this.#render();
   }
 
@@ -168,6 +182,7 @@ class ElysionCanvasElement extends HTMLElement {
     // the element can exist before this class does). That leaves an own property that hides the accessor above, and
     // the value would never arrive: move it onto the accessor.
     this.#adoptEarlyProperty('tokenProvider');
+    this.#adoptEarlyProperty('webSocketImpl');
     this.#adoptEarlyProperty('clockOffsetMs');
     this.#adoptEarlyProperty('fileStore');
     this.#adoptEarlyProperty('votingApi');
@@ -182,6 +197,7 @@ class ElysionCanvasElement extends HTMLElement {
   #adoptEarlyProperty(
     name:
       | 'tokenProvider'
+      | 'webSocketImpl'
       | 'clockOffsetMs'
       | 'fileStore'
       | 'votingApi'
@@ -194,6 +210,8 @@ class ElysionCanvasElement extends HTMLElement {
       delete (this as unknown as Record<string, unknown>)[name];
       if (name === 'tokenProvider') {
         this.tokenProvider = value as TokenProvider | undefined;
+      } else if (name === 'webSocketImpl') {
+        this.webSocketImpl = value as typeof WebSocket | undefined;
       } else if (name === 'clockOffsetMs') {
         this.clockOffsetMs = value as number | undefined;
       } else if (name === 'fileStore') {
@@ -411,6 +429,7 @@ class ElysionCanvasElement extends HTMLElement {
         onSynced={() => this.#emit('synced', {})}
         onPartFailed={() => this.#emit('partfailed', {})}
         tokenProvider={this.#tokenProvider}
+        webSocketImpl={this.#webSocketImpl}
         clockOffsetMs={this.#clockOffsetMs}
         fileStore={this.#fileStore}
         votingApi={this.#votingApi}

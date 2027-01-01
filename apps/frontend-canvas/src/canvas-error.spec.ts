@@ -56,6 +56,7 @@ const UNSEEN: Record<string, string> = {
   'The connection to the board server failed.': 'the `error` event: the host shows a status',
   'Could not get a token for the board.': 'the `error` event: the host shows a status',
   'The server could not serve the board.': 'the `error` event: the host shows a status',
+  'The board could not be removed.': 'reset of the local board: the host says that it failed',
   'Missing #root element': 'the development page',
 };
 

@@ -599,6 +599,16 @@ Connectors between two points in the same direction (U-turns) and connectors to 
 - `CanvasApp` wires a `Y.Doc` + client + binding together in a `useEffect` (not render-body lazy-init): React StrictMode's dev-only mount→cleanup→mount for effects means a "create once in render, null out in cleanup" pattern leaves the binding permanently `null` after the simulated cleanup, since nothing re-populates it without a following render.
 - The Yjs server URL is a `yjsServerUrl` prop on `CanvasApp`, threaded out as the `yjs-server-url` attribute on `<elysion-canvas>` (mirroring `board-id`) and a matching Angular input on `Board`; defaults to a same-origin `/yjs` path when unset (production routing through Traefik isn't settled yet — Feature #28).
 
+### The local board server
+
+`local/local-board-socket.ts` (`LocalBoardSocket`, #1332) runs a board without the realtime service: a class with the interface of `WebSocket` that the client takes as `WebSocketImpl`. A host gives it to `<elysion-canvas>` as the `webSocketImpl` property (`CanvasApp`: the prop of the same name), set before the element is attached, since a running connection keeps its class. Without it the canvas connects with `WebSocket` as described above. The Angular shell does not set it.
+
+- **Protocol.** The socket protocol is unchanged. It answers the sync, relays awareness and reads only `board` from the URL; nothing goes over the network. It sends no heartbeat, role, voting or other message of the service.
+- **Storage.** Every socket has its own copy of the board, kept in IndexedDB (`y-indexeddb`, database `elysion-local-board:<boardId>`). Where IndexedDB is not available the board lasts as long as the page.
+- **Between tabs.** The sockets of one board id on one origin pass document and awareness updates to each other over a `BroadcastChannel` of the same name; a new one asks the others for what it lacks and who is there. A socket that closes, or whose page goes away (`pagehide`), removes its client from the others' awareness.
+- **Reset.** `LocalBoardSocket.reset(boardId)` removes the stored board of that id. An open socket of the board, in any tab, stops storing and sharing and dispatches `elysion-local-board-reset` on `window` (`{ boardId }`): its canvas still shows the old content, so the host loads it again.
+- **Tests.** `local/local-board-socket.spec.tsx` (through `YjsWebsocketClient`, and `CanvasApp` on it), `element.spec.tsx` (the property).
+
 ### Presence in the client (awareness)
 
 `YjsWebsocketClient` also speaks the awareness half of the protocol (message type 1, the same bytes as `apps/realtime`'s gateway) and exposes the y-protocols `Awareness` of its doc as `client.awareness`. Callers only set their state (`awareness.setLocalState`, `setLocalStateField`) and read the others' (`awareness.getStates()`, the `change` event); they never send anything by hand.
