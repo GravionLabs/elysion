@@ -1,3 +1,4 @@
+import type { BoardVotingApi } from './canvas-element';
 import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -2190,6 +2191,8 @@ describe('Board', () => {
 
         button('Next').click();
         await fixture.whenStable();
+        button('Skip').click(); // the voting step
+        await fixture.whenStable();
         button('Next').click(); // the sharing step
         await fixture.whenStable();
         button('New board').click();
@@ -2203,7 +2206,91 @@ describe('Board', () => {
         canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
         await fixture.whenStable();
 
-        expect((await card())?.textContent).toContain('Step 2 of 6');
+        expect((await card())?.textContent).toContain('Step 2 of 7');
+      });
+
+      describe('in the voting step', () => {
+        const session = (change: object = {}) => ({
+          id: 'v1',
+          name: 'Voting',
+          votesPerPerson: 5,
+          status: 'open',
+          named: false,
+          startedBy: { id: 'u', name: 'Ada' },
+          myVotes: 0,
+          ...change,
+        });
+        let canvas: HTMLElement;
+        let endVoting: ReturnType<typeof vi.fn>;
+        const voting = async (detail: object | null) => {
+          canvas.dispatchEvent(new CustomEvent('voting', { detail: { session: detail } }));
+          await fixture.whenStable();
+        };
+        /** The canvas asks the server for the voting, as it does after every connection. */
+        const ask = async (answer: object | null) => {
+          const { votingApi } = canvas as unknown as { votingApi: BoardVotingApi };
+          const asked = votingApi.get();
+          http.expectOne((request) => request.url.endsWith('/voting')).flush(answer);
+          await asked;
+          await fixture.whenStable();
+        };
+        const text = async () => (await card())?.textContent?.replace(/\s+/g, ' ');
+
+        beforeEach(async () => {
+          localStorage.setItem(
+            'elysion.introduction',
+            JSON.stringify({ boardId: uuid, stepId: 'voting', status: 'running', reached: [] }),
+          );
+          canvas = await openNewBoard({}, 'owner', 't1');
+          endVoting = vi.fn().mockResolvedValue(undefined);
+          Object.assign(canvas, { endVoting });
+          await card();
+          await voting(null); // what the canvas says before it has asked
+        });
+
+        it('ends the voting that was started in it when the card asks for it', async () => {
+          await ask(null);
+          await voting(session());
+          button('Skip').click();
+          await fixture.whenStable();
+
+          button('End the voting').click();
+
+          expect(endVoting).toHaveBeenCalledOnce();
+        });
+
+        it('leaves another voting alone that took its place meanwhile', async () => {
+          await ask(null);
+          await voting(session());
+          button('Skip').click();
+          await fixture.whenStable();
+
+          // Before the card is told.
+          canvas.dispatchEvent(
+            new CustomEvent('voting', { detail: { session: session({ id: 'v2' }) } }),
+          );
+          button('End the voting').click();
+
+          expect(endVoting).not.toHaveBeenCalled();
+        });
+
+        it('takes a voting that the server already had as found, not as started', async () => {
+          await ask(session());
+          await voting(session());
+
+          expect(await text()).toContain('already has a voting');
+        });
+
+        it('does not take the nothing of a new connection for the end of the voting', async () => {
+          await ask(null);
+          await voting(session());
+          canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
+          await voting(null);
+          expect(await text()).toContain('Give a vote');
+
+          await ask(null);
+          expect(await text()).toContain('Done: Try a voting');
+        });
       });
     });
 

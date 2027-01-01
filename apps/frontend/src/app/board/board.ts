@@ -35,7 +35,7 @@ import { ThumbnailUploader } from './thumbnail-uploader';
 import { ShareDialog } from '../share/share-dialog';
 import { MembersApi } from '../share/members-api';
 import { MIN_USER_QUERY, UsersApi } from '../share/users-api';
-import type { CanvasElement, UserActionKind } from './canvas-element';
+import type { BoardVotingApi, CanvasElement, UserActionKind } from './canvas-element';
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
@@ -173,6 +173,11 @@ export class Board {
 
   /** The board's current dot voting from the canvas's `voting` event (ADR 0029), or `null`. */
   readonly voting = signal<VotingSession | null>(null);
+  /**
+   * Whether `voting` is what the server says. On every connection the canvas first tells what it knows, which may be nothing,
+   * and then asks the server.
+   */
+  readonly #votingKnown = signal(false);
 
   /** An export is being prepared: a PDF of a large board takes seconds, so the Export menu says so. */
   readonly exporting = signal<ExportFormat | null>(null);
@@ -326,7 +331,7 @@ export class Board {
 
   /** Where a control of the top bar or the canvas is, for the introduction. */
   protected readonly controlRect = (name: IntroductionControl): DOMRect | null =>
-    name === 'timer' || name === 'share'
+    name === 'timer' || name === 'voting' || name === 'share'
       ? (this.topBar()?.controlRect(name) ?? null)
       : (this.canvas()?.nativeElement.controlRect?.(name) ?? null);
 
@@ -334,6 +339,16 @@ export class Board {
   protected readonly timerRunning = computed(() =>
     this.#timerReported() ? this.timer() !== null : null,
   );
+
+  /** The voting, for the introduction: `undefined` while the server has not said. */
+  protected readonly knownVoting = computed(() =>
+    this.#votingKnown() ? this.voting() : undefined,
+  );
+
+  /** The introduction wants this voting ended; another one that is open meanwhile is left alone. */
+  protected endVoting(id: string): void {
+    if (this.voting()?.id === id) void this.timerCommand((canvas) => canvas.endVoting?.());
+  }
 
   /** The introduction's New board: the board list opens its dialog. */
   protected openNewBoard(): void {
@@ -540,7 +555,7 @@ export class Board {
   /** The images of this board are kept by the BFF (#702); the canvas uploads and loads through this. */
   protected readonly fileStore = this.#files.storeFor(() => this.boardId());
   /** The voting of this board on the server; the canvas votes through it (ADR 0029). */
-  protected readonly votingApi = this.#votings.forBoard(() => this.boardId());
+  protected readonly votingApi = this.#watchedVotingApi();
   /** The versions of this board (the History panel of the canvas, ADR 0032). */
   protected readonly snapshotApi = this.#snapshots.forBoard(() => this.boardId());
 
@@ -689,6 +704,7 @@ export class Board {
     const { status } = (event as CustomEvent<{ status: SyncStatus }>).detail;
     this.syncStatus.set(status);
     if (status !== 'connected') {
+      this.#votingKnown.set(false);
       // The offline bar speaks for an outage. The canvas takes its save state back then, which is not a save that worked.
       this.#setSaveState(null);
     }
@@ -756,7 +772,23 @@ export class Board {
   }
 
   onVoting(event: Event): void {
-    this.voting.set((event as CustomEvent<{ session: VotingSession | null }>).detail.session);
+    const { session } = (event as CustomEvent<{ session: VotingSession | null }>).detail;
+    this.voting.set(session);
+    if (session) this.#votingKnown.set(true);
+  }
+
+  /** The voting API of the board, which also notes that the server has said whether there is a voting. */
+  #watchedVotingApi(): BoardVotingApi {
+    const api = this.#votings.forBoard(() => this.boardId());
+    return {
+      ...api,
+      get: async () => {
+        const voting = await api.get();
+        // One that the canvas has not told yet follows as its `voting` event.
+        if (voting === null || this.voting() !== null) this.#votingKnown.set(true);
+        return voting;
+      },
+    };
   }
 
   /** "Open as new board" in the History panel made a board (#847): go to it. */

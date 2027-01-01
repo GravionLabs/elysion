@@ -2,10 +2,14 @@ import {
   type IntroductionEvent,
   type IntroductionState,
   type IntroductionStep,
+  type IntroductionVoting,
+  type VotingProgress,
   next,
   offerOn,
+  openVotingId,
   readState,
   stepsFor,
+  votingParts,
 } from './introduction-flow';
 
 const STEPS: IntroductionStep[] = [
@@ -130,6 +134,117 @@ describe('the timer step and the sharing step', () => {
     const state = at({ stepId: 'timer', timer: 'started' });
     expect(readState(JSON.stringify(state), FULL)).toEqual(state);
     expect(readState(JSON.stringify({ ...state, timer: 'gone' }), FULL)).toEqual(onTimer);
+  });
+});
+
+describe('the voting step', () => {
+  const FULL: IntroductionStep[] = [
+    { id: 'voting', title: '', text: '', control: 'voting', goals: [], waitsForVoting: true },
+    ...STEPS,
+  ];
+  const open = (myVotes = 0, id = 'v1'): IntroductionVoting => ({ id, status: 'open', myVotes });
+  const results = (id = 'v1'): IntroductionVoting => ({ id, status: 'closed', myVotes: 1 });
+  const onVoting = (voting?: VotingProgress) => at({ stepId: 'voting', voting });
+  const waiting = (votable = 0) => onVoting({ phase: 'waiting', votable });
+  const started = (change: object = {}) =>
+    onVoting({ phase: 'started', id: 'v1', everything: false, voted: false, ...change });
+  /** What the step makes of one look at the board after the other. */
+  const seen = (
+    state: IntroductionState,
+    ...looks: [voting: IntroductionVoting | null | undefined, votable?: number][]
+  ) =>
+    looks.reduce(
+      (current, [voting, votable = 0]) =>
+        next(current, { type: 'board' }, FULL, { canShare: true, timer: null, voting, votable }),
+      state,
+    );
+  const parts = (state: IntroductionState) => {
+    const all = votingParts(state.voting);
+    return {
+      reached: all.filter((part) => part.reached).map(({ part }) => part),
+      next: all.filter((part) => part.next).map(({ part }) => part),
+    };
+  };
+
+  it('leads through its four parts', () => {
+    expect(parts(onVoting())).toEqual({ reached: [], next: ['select'] });
+    const one = seen(onVoting(), [null, 1]);
+    expect(parts(one)).toEqual({ reached: [], next: ['select'] });
+    const two = seen(one, [null, 2]);
+    expect(parts(two)).toEqual({ reached: ['select'], next: ['start'] });
+    const begun = seen(two, [open(), 2]);
+    expect(parts(begun)).toEqual({ reached: ['select', 'start'], next: ['vote'] });
+    const voted = seen(begun, [open(1)]);
+    expect(parts(voted)).toEqual({ reached: ['select', 'start', 'vote'], next: ['end'] });
+    // The vote is taken back.
+    expect(parts(seen(voted, [open(0)])).next).toEqual(['vote']);
+
+    const done = seen(voted, [results()]);
+    expect(done).toEqual(onVoting({ phase: 'closed' }));
+    expect(votingParts(done.voting)).toEqual([]);
+  });
+
+  it('knows a voting about everything by the selection before the start', () => {
+    expect(seen(waiting(0), [open(), 2])).toEqual(started({ everything: true }));
+    // The open voting locks the board, which may take the selection away.
+    expect(seen(waiting(2), [open(), 0])).toEqual(started());
+    expect(parts(started({ everything: true }))).toEqual({ reached: ['start'], next: ['vote'] });
+  });
+
+  it('is done when its voting ends by itself, is cleared or gives way to another one', () => {
+    for (const end of [results(), null, open(0, 'v2')]) {
+      expect(seen(started(), [end])).toEqual(onVoting({ phase: 'closed' }));
+    }
+    // Started and over between two looks.
+    expect(seen(waiting(), [results()])).toEqual(onVoting({ phase: 'closed' }));
+  });
+
+  it('stays done whatever happens on the board afterwards', () => {
+    const done = onVoting({ phase: 'closed' });
+    expect(seen(done, [null], [open(0, 'v2')])).toBe(done);
+  });
+
+  it.each([
+    ['an open voting', open()],
+    ['results', results()],
+  ])('leaves %s from before alone', (_, voting) => {
+    const found = seen(onVoting(), [undefined], [voting]);
+    expect(found).toEqual(onVoting({ phase: 'found' }));
+    expect(openVotingId(found)).toBeNull();
+    expect(votingParts(found.voting)).toEqual([]);
+    expect(seen(found, [null], [open(0, 'v2')])).toBe(found);
+  });
+
+  it('counts what started while the server had not said as found', () => {
+    expect(seen(waiting(2), [undefined], [open()])).toEqual(onVoting({ phase: 'found' }));
+    // What it saw start it still knows.
+    expect(seen(started(), [undefined])).toEqual(started());
+  });
+
+  it('knows the voting that would be left open, and only the one it saw start', () => {
+    expect(openVotingId(started())).toBe('v1');
+    for (const state of [
+      waiting(2),
+      onVoting({ phase: 'closed' }),
+      after(started(), { type: 'end' }),
+    ]) {
+      expect(openVotingId(state)).toBeNull();
+    }
+
+    const left = next(started(), { type: 'skip' }, FULL);
+    expect(left).toEqual(at({ stepId: 'one' }));
+    expect(openVotingId(left)).toBeNull();
+  });
+
+  it('keeps what it knows of the voting over a reload', () => {
+    for (const state of [started({ voted: true }), waiting(2), onVoting({ phase: 'found' })]) {
+      expect(readState(JSON.stringify(state), FULL)).toEqual(state);
+    }
+    for (const broken of [7, { phase: 'gone' }, { phase: 'started' }, { phase: 'waiting' }]) {
+      expect(readState(JSON.stringify({ ...onVoting(), voting: broken }), FULL)).toEqual(
+        onVoting(),
+      );
+    }
   });
 });
 

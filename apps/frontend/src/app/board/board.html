@@ -193,8 +193,11 @@
         [controlRect]="controlRect"
         [canShare]="canShare()"
         [timerRunning]="timerRunning()"
+        [voting]="knownVoting()"
+        [votableCount]="votableCount()"
         [others]="presence.users().length > 0"
         (stopTimerRequested)="timerCommand((c) => c.stopTimer?.())"
+        (endVotingRequested)="endVoting($event)"
         (newBoardRequested)="openNewBoard()"
       />
     }

@@ -1,4 +1,4 @@
-import type { IntroductionStep } from './introduction-flow';
+import type { IntroductionStep, VotingPart } from './introduction-flow';
 
 /** The introduction in its order. A new step is an entry here; the flow and the card know none by name. */
 export const INTRODUCTION_STEPS: readonly IntroductionStep[] = [
@@ -48,6 +48,14 @@ export const INTRODUCTION_STEPS: readonly IntroductionStep[] = [
     waitsForTimer: true,
   },
   {
+    id: 'voting',
+    title: $localize`:@@introduction.voting.title:Try a voting`,
+    text: $localize`:@@introduction.voting.text:In a voting everybody on the board clicks what they like best.`,
+    control: 'voting',
+    goals: [],
+    waitsForVoting: true,
+  },
+  {
     id: 'share',
     title: $localize`:@@introduction.share.title:Invite others`,
     text: $localize`:@@introduction.share.text:With Share in the bar at the top you let others work on this board with you.`,
@@ -56,3 +64,23 @@ export const INTRODUCTION_STEPS: readonly IntroductionStep[] = [
     needsShare: true,
   },
 ];
+
+/** The parts of the voting step: what the list calls each, and what to do when it is next. */
+export const VOTING_PART_TEXTS: Readonly<Record<VotingPart, { label: string; text: string }>> = {
+  select: {
+    label: $localize`:@@introduction.voting.select:Select notes`,
+    text: $localize`:@@introduction.voting.select.text:Click a note, then another one with Shift held.`,
+  },
+  start: {
+    label: $localize`:@@introduction.voting.start:Start the voting`,
+    text: $localize`:@@introduction.voting.start.text:Choose Voting in the bar at the top and press Start.`,
+  },
+  vote: {
+    label: $localize`:@@introduction.voting.vote:Give a vote`,
+    text: $localize`:@@introduction.voting.vote.text:Click one of the framed notes to vote for it.`,
+  },
+  end: {
+    label: $localize`:@@introduction.voting.end:End the voting`,
+    text: $localize`:@@introduction.voting.end.text:Choose Voting again and press End voting. It also ends by itself when everybody has used all their votes.`,
+  },
+};

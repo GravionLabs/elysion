@@ -94,6 +94,7 @@
       (stopRequested)="timerStop.emit()"
     />
     <app-voting-menu
+      data-control="voting"
       [session]="voting()"
       [votableCount]="votableCount()"
       [canControl]="!readOnly()"

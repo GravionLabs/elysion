@@ -63,6 +63,11 @@ export class Introduction {
 
   /** What is known about the board of the card. */
   sees(board: IntroductionBoard): void {
+    if (this.#board === null) {
+      // The first look: what was there before was not seen to start.
+      this.#board = { ...board, voting: undefined };
+      this.#apply({ type: 'board' });
+    }
     this.#board = board;
     this.#apply({ type: 'board' });
   }
