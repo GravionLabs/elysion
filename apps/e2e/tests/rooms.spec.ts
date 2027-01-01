@@ -5,9 +5,11 @@ import {
   boardCard,
   createBoard,
   deleteBoardsNamed,
+  deleteRoomsNamed,
   emailOf,
   login,
   openBoardList,
+  roomLinks,
 } from './helpers.js';
 
 /**
@@ -20,6 +22,8 @@ test.describe.configure({ mode: 'serial' });
 const ROOM = 'E2E room';
 const IN_ROOM = 'E2E room board';
 const LEFT_IN_ROOM = 'E2E room board two';
+// Sixty characters: longer than the 220 px column of the sidebar can hold.
+const LONG_ROOM = 'E2E long room name '.padEnd(60, '-');
 
 let a: Page;
 let b: Page;
@@ -45,6 +49,7 @@ test.afterAll(async () => {
       await a.getByRole('alertdialog').getByRole('button', { name: 'Delete room' }).click();
       await expect(roomLink(a)).toHaveCount(0);
     }
+    await deleteRoomsNamed(a, LONG_ROOM);
     await openBoardList(a);
     for (const name of [IN_ROOM, LEFT_IN_ROOM]) {
       await deleteBoardsNamed(a, name);
@@ -109,4 +114,44 @@ test('deleting the room leaves its boards, without the room', async () => {
   await openBoardList(b);
   await expect(roomLink(b)).toHaveCount(0);
   await expect(b.getByText(LEFT_IN_ROOM, { exact: true })).toHaveCount(0);
+});
+
+test('a long room name stays inside the sidebar and is cut with its count in view', async () => {
+  expect(LONG_ROOM).toHaveLength(60);
+  const previous = a.viewportSize() ?? { width: 1280, height: 800 };
+  await a.setViewportSize({ width: 1280, height: 800 });
+  await openBoardList(a);
+  await a.getByRole('button', { name: '+ New room' }).click();
+  await a.getByRole('textbox', { name: 'Room name' }).fill(LONG_ROOM);
+  await a.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(roomLinks(a, LONG_ROOM)).toBeVisible();
+
+  const nav = a.getByRole('navigation', { name: 'Rooms' });
+  const navBox = await nav.boundingBox();
+  expect(navBox).not.toBeNull();
+  const inside = async (locator: ReturnType<typeof a.locator>) => {
+    const box = await locator.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(navBox!.x - 0.5);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(navBox!.x + navBox!.width + 0.5);
+  };
+  // The entry, its count and the button stay inside the column.
+  await inside(roomLinks(a, LONG_ROOM));
+  await inside(roomLinks(a, LONG_ROOM).locator('.entry-count'));
+  await inside(a.getByRole('button', { name: '+ New room' }));
+  // The whole name is the tooltip, and the accessible name is the full text.
+  await expect(roomLinks(a, LONG_ROOM).locator('.entry-name')).toHaveAttribute('title', LONG_ROOM);
+  await expect(roomLinks(a, LONG_ROOM).locator('.entry-count')).toBeVisible();
+
+  // On a phone the chips scroll inside their row; the page does not scroll sideways.
+  await a.setViewportSize({ width: 390, height: 800 });
+  await openBoardList(a);
+  await expect(roomLinks(a, LONG_ROOM)).toBeVisible();
+  const overflow = await a.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await a.setViewportSize(previous);
+  await deleteRoomsNamed(a, LONG_ROOM);
 });
