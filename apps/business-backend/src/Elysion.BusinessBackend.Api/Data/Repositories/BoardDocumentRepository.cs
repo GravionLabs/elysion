@@ -14,6 +14,26 @@ public sealed class BoardDocumentRepository(ElysionDbContext db) : IBoardDocumen
         return await db.BoardDocuments.AsNoTracking().FirstOrDefaultAsync(d => d.BoardId == boardId, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> UpdatedAtsAsync(
+        IReadOnlyCollection<Guid> boardIds,
+        CancellationToken cancellationToken)
+    {
+        Guard.Against.Null(boardIds);
+        if (boardIds.Count == 0)
+        {
+            return new Dictionary<Guid, DateTimeOffset>();
+        }
+
+        // A document is keyed by the board id as it stands in the realtime service's room: lower case with hyphens.
+        var byDocumentId = boardIds.Distinct().ToDictionary(id => id.ToString());
+        var documentIds = byDocumentId.Keys.ToList();
+        var saved = await db.BoardDocuments.AsNoTracking()
+            .Where(d => documentIds.Contains(d.BoardId))
+            .Select(d => new { d.BoardId, d.UpdatedAt })
+            .ToListAsync(cancellationToken);
+        return saved.ToDictionary(d => byDocumentId[d.BoardId], d => d.UpdatedAt);
+    }
+
     public async Task<DocumentSaveResult> SaveAsync(
         string boardId,
         byte[] state,

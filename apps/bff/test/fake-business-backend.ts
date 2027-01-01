@@ -6,6 +6,7 @@ interface FakeBoard {
   id: string;
   name: string;
   createdAt: string;
+  contentUpdatedAt?: string | null;
   roomId: string | null;
   /** The sample board's template until a writer takes it (#960). */
   starterTemplateId?: string | null;
