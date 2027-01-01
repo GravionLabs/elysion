@@ -13,6 +13,7 @@ import { SessionService } from '../auth/session.service';
 import { ThemeService } from '../theme/theme.service';
 import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-settings';
 import { ThumbnailUploader } from './thumbnail-uploader';
+import { SampleBoard } from '../board-list/sample-board';
 import { Board } from './board';
 import { CanvasElementLoader } from './canvas-element-loader';
 import { PartLoading } from '../parts/part-loading';
@@ -78,6 +79,12 @@ describe('Board', () => {
     it('is reported when the Share dialog cannot be loaded', async () => {
       expect(failed()).toBe(false);
 
+      await (await fixture.getDeferBlocks()).at(-1)?.render(DeferBlockState.Error);
+
+      expect(failed()).toBe(true);
+    });
+
+    it('is reported when the introduction cannot be loaded', async () => {
       await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Error);
 
       expect(failed()).toBe(true);
@@ -1537,12 +1544,13 @@ describe('Board', () => {
       expect(bar().querySelector('.share-button')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('app-share-dialog')).toBeNull();
       // The dialog's code is a deferred block (#710): it has not been loaded until the button is pressed.
-      expect(await fixture.getDeferBlocks()).toHaveLength(1);
+      // The other block is the introduction.
+      expect(await fixture.getDeferBlocks()).toHaveLength(2);
 
       (bar().querySelector('.share-button') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
-      await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Complete);
+      await (await fixture.getDeferBlocks()).at(-1)?.render(DeferBlockState.Complete);
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('app-share-dialog')).toBeTruthy();
@@ -2082,6 +2090,63 @@ describe('Board', () => {
         await connect(canvas);
 
         http.expectNone(take);
+      });
+    });
+
+    describe('the introduction on the sample board (#1311)', () => {
+      const shown = () => fixture.componentInstance.introductionShown();
+      /** Renders the card, which is loaded when it is first shown. */
+      const card = async () => {
+        await (await fixture.getDeferBlocks())[0]?.render(DeferBlockState.Complete);
+        await fixture.whenStable();
+        return fixture.nativeElement.querySelector('app-introduction-card') as HTMLElement | null;
+      };
+      const button = (name: string) =>
+        [...fixture.nativeElement.querySelectorAll('app-introduction-card button')].find(
+          (b: HTMLButtonElement) => b.textContent?.trim() === name,
+        ) as HTMLButtonElement;
+
+      it('is offered to an editor while the board has its starter template, and still after it was taken', async () => {
+        await openNewBoard({}, 'editor', 't1');
+        expect((await card())?.textContent).toContain('Start the introduction');
+
+        fixture.destroy();
+        await openNewBoard({}, 'editor', null);
+        expect(shown()).toBe(true);
+      });
+
+      it("is offered on the board of the board list's hint", async () => {
+        TestBed.inject(SampleBoard).hintBoardId.set(uuid);
+        await openNewBoard({}, 'owner', null);
+        expect(shown()).toBe(true);
+      });
+
+      it('is not offered on any other board', async () => {
+        TestBed.inject(SampleBoard).hintBoardId.set('another');
+        await openNewBoard({}, 'owner', null);
+        expect(shown()).toBe(false);
+      });
+
+      it('is never shown to a viewer, not even when the role changes during it', async () => {
+        await openNewBoard({}, 'viewer', 't1');
+        expect(shown()).toBe(false);
+        expect(localStorage.getItem('elysion.introduction')).toBeNull();
+
+        fixture.destroy();
+        const canvas = await openNewBoard({}, 'editor', 't1');
+        expect(shown()).toBe(true);
+        canvas.dispatchEvent(new CustomEvent('role', { detail: { role: 'viewer' } }));
+        expect(shown()).toBe(false);
+      });
+
+      it('goes on with what the canvas says the person did', async () => {
+        const canvas = await openNewBoard({}, 'owner', 't1');
+        await card();
+        button('Start the introduction').click();
+        canvas.dispatchEvent(new CustomEvent('useraction', { detail: { kind: 'note-added' } }));
+        await fixture.whenStable();
+
+        expect((await card())?.textContent).toContain('Step 2 of 4');
       });
     });
 
