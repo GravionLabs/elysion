@@ -4,14 +4,17 @@
   min-width: 0;
 }
 
+// The column is as wide as the page gives it, never as wide as its longest entry: a long name is cut inside it.
 .sidebar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   align-content: start;
 }
 
 .entries {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   margin: 0;
   padding: 0;
@@ -61,6 +64,7 @@
 }
 
 .entry-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -195,6 +199,7 @@
 // On a phone the column becomes a row of chips above the grid.
 @media (max-width: 720px) {
   .sidebar {
+    grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: max-content;
     align-items: center;
@@ -211,6 +216,11 @@
   .entry {
     border-color: var(--c-border);
     border-radius: 999px;
+  }
+
+  // A chip stops at a fixed width: a long name is cut in it, the page does not scroll sideways.
+  .entry-name {
+    max-width: 14em;
   }
 
   .rooms-heading {
