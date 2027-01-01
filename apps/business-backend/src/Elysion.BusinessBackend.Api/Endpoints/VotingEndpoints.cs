@@ -80,6 +80,7 @@ public static class VotingEndpoints
             VotesPerPerson = asked.VotesPerPerson,
             Status = VotingStatus.Open,
             Named = asked.Named,
+            ElementIds = asked.ElementIds,
             StartedBySubject = user.Subject,
             StartedByName = user.DisplayName,
             StartedAt = Truncate(now),
@@ -120,7 +121,7 @@ public static class VotingEndpoints
             return TypedResults.NotFound();
         }
 
-        if (VotingRules.RefuseVote(session, user.Id) is { } refusal)
+        if (VotingRules.RefuseVote(session, user.Id, elementId) is { } refusal)
         {
             return Conflict(refusal);
         }
