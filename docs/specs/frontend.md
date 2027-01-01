@@ -609,6 +609,14 @@ Connectors between two points in the same direction (U-turns) and connectors to 
 - **Reset.** `LocalBoardSocket.reset(boardId)` removes the stored board of that id. An open socket of the board, in any tab, stops storing and sharing and dispatches `elysion-local-board-reset` on `window` (`{ boardId }`): its canvas still shows the old content, so the host loads it again.
 - **Tests.** `local/local-board-socket.spec.tsx` (through `YjsWebsocketClient`, and `CanvasApp` on it), `element.spec.tsx` (the property).
 
+### The static demo
+
+`build:demo` in `apps/frontend-canvas` (#1333) writes `dist-demo/`: one page with `<elysion-canvas>` on the local board server, images off, which any static web server serves from any sub-folder and which loads nothing from another origin. Its header offers timer, dot voting, export (PNG, SVG, PDF, `.excalidraw`), import, light or dark, English or German and "Reset board", through the element's public methods and events. The `votingApi` of the demo keeps one person's votings in the browser with the rules of the server (ADR 0029).
+
+- WHEN the page is opened for the first time THEN the board shows an example; WHEN it is opened again THEN it shows the visitor's own changes, also an emptied board.
+- WHEN "Reset board" is confirmed THEN the board and the votings are removed and the example comes back, in every open tab.
+- WHEN a second tab has the page open THEN it shows the changes and the cursor of the first, and the header says so.
+
 ### Presence in the client (awareness)
 
 `YjsWebsocketClient` also speaks the awareness half of the protocol (message type 1, the same bytes as `apps/realtime`'s gateway) and exposes the y-protocols `Awareness` of its doc as `client.awareness`. Callers only set their state (`awareness.setLocalState`, `setLocalStateField`) and read the others' (`awareness.getStates()`, the `change` event); they never send anything by hand.
