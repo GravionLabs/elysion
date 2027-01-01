@@ -125,6 +125,19 @@ test('the dialog of a board in the room says who else has access through it', as
   await expect(access).toContainText(`${GROUP} (Viewer)`);
   await expect(access.getByRole('link', { name: 'Manage the room' })).toBeVisible();
   await expect(access.locator('select, input')).toHaveCount(0);
+
+  // The Webhooks section starts closed: its content is neither shown nor reachable with Tab until it is opened.
+  const webhooks = dialog(a).getByRole('button', { name: 'Webhooks', exact: true });
+  const webhookUrl = dialog(a).getByLabel('URL', { exact: true });
+  await expect(webhooks).toHaveAttribute('aria-expanded', 'false');
+  await expect(webhookUrl).toBeHidden();
+  await webhooks.click();
+  await expect(webhooks).toHaveAttribute('aria-expanded', 'true');
+  await expect(webhookUrl).toBeVisible();
+  await webhooks.click();
+  await expect(webhooks).toHaveAttribute('aria-expanded', 'false');
+  await expect(webhookUrl).toBeHidden();
+
   await a.keyboard.press('Escape');
 
   await openBoardList(a);
