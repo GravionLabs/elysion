@@ -11,7 +11,7 @@ const excalidraw = readFileSync(
 
 /** The declarations of the first rule whose selector is exactly `selector`. */
 const rule = (css: string, selector: string) => {
-  const escaped = selector.replace(/[.()]/g, '\\$&');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return css.match(new RegExp(`(?:^|[}\\n])\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
 };
 const value = (declarations: string, property: string) =>
@@ -19,6 +19,13 @@ const value = (declarations: string, property: string) =>
 
 // jsdom lays nothing out, so the widths are compared where they are declared: a new Excalidraw
 // that resizes its panel fails here.
+describe('the rule lookup', () => {
+  it('reads every character of a selector literally', () => {
+    expect(rule('.a\\+b { top: 0 }', '.a\\+b').trim()).toBe('top: 0');
+    expect(rule('.ab { top: 0 }', '.a*b')).toBe('');
+  });
+});
+
 describe('the minimap below the property panel', () => {
   const panel = rule(excalidraw, '.excalidraw .App-menu__left');
   const minimap = rule(toolbar, '.elysion-minimap');
