@@ -351,8 +351,8 @@ class ElysionCanvasElement extends HTMLElement {
     return this.#timer((controls) => controls.stopTimer());
   }
 
-  /** Opens a dot voting for everybody on the board (`named` shows who voted for what in the result); rejects while one is open, on a read-only canvas, without a `votingApi` and before the canvas is up. */
-  startVoting(options: StartOptions): Promise<void> {
+  /** Opens a dot voting for everybody on the board, limited to the selected elements that can take votes, if any (`named` shows who voted for what in the result); rejects while one is open, on a read-only canvas, without a `votingApi` and before the canvas is up. */
+  startVoting(options: Omit<StartOptions, 'elementIds'>): Promise<void> {
     return this.#timer((controls) => controls.startVoting(options));
   }
 
@@ -390,7 +390,7 @@ class ElysionCanvasElement extends HTMLElement {
         onThemeChange={(theme) => this.#emit('themechange', { theme })}
         onControls={(controls) => (this.#controls = controls)}
         onLibraryChange={(open) => this.#emit('librarychange', { open })}
-        onSelectionCount={(count) => this.#emit('selectioncount', { count })}
+        onSelectionCount={(count, votable) => this.#emit('selectioncount', { count, votable })}
         onUserAction={(kind) => this.#emit('useraction', { kind })}
         onPresenceChange={(users) => this.#emit('presence', { users })}
         onFollowChange={(state) => this.#emit('follow', state)}

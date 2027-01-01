@@ -1,6 +1,6 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { VotingSession } from '../board/canvas-element';
 import { VOTE_PRESETS, VotingMenu, type VotingRequest } from './voting-menu';
 
@@ -34,7 +34,9 @@ describe('VotingMenu', () => {
     clear: 0,
     focus: [] as string[],
   };
-  const set = (inputs: Partial<{ session: VotingSession | null; canControl: boolean }>) => {
+  const set = (
+    inputs: Partial<{ session: VotingSession | null; canControl: boolean; votableCount: number }>,
+  ) => {
     for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
     fixture.detectChanges();
   };
@@ -137,6 +139,38 @@ describe('VotingMenu', () => {
 
       expect(events.start).toEqual([]);
       expect(text('[role="alert"]')).toContain('between 1 and 100');
+    });
+
+    it('says what the voting is about and how to choose, and follows the selection', () => {
+      set({ canControl: true });
+      openMenu();
+      expect(text('.scope-text')).toBe('Everything on the board');
+      expect(text('.scope .note')).toBe('To vote on some elements only, select them on the board.');
+
+      set({ votableCount: 1 });
+      expect(text('.scope-text')).toBe('1 selected element');
+      set({ votableCount: 3 });
+      expect(text('.scope-text')).toBe('3 selected elements');
+      expect(text('.scope .note')).toContain('select nothing to vote on everything');
+
+      set({ votableCount: 0 });
+      expect(text('.scope-text')).toBe('Everything on the board');
+    });
+
+    it('stays open for a click on the board, where the elements are chosen', () => {
+      set({ canControl: true });
+      openMenu();
+      const board = document.body.appendChild(document.createElement('elysion-canvas'));
+      onTestFinished(() => board.remove());
+
+      board.click();
+      fixture.detectChanges();
+      expect(el().querySelector('.menu')).not.toBeNull();
+
+      set({ session: session() }); // the menu of an open voting has nothing to choose
+      board.click();
+      fixture.detectChanges();
+      expect(el().querySelector('.menu')).toBeNull();
     });
 
     it('closes on Escape and on a click elsewhere', () => {

@@ -3,12 +3,25 @@
  * person's own dots. Below Excalidraw's UI layer (z-index 4), like the connection points. The colors are the design
  * tokens'; none of it is part of the scene, so it is not synced and not in an export.
  */
+.elysion-canvas .elysion-voting-frames,
 .elysion-canvas .elysion-vote-badges {
   position: absolute;
   inset: 0;
   z-index: 3;
   overflow: hidden;
   pointer-events: none;
+}
+
+/*
+ * A frame around each element a limited voting is about (facilitation/VotingFrames.tsx): 4 px on the screen at every zoom,
+ * 4 px off the element. Keep the sum in step with FRAME_OUTSET. Bolder than a selection and in a color of its own, which no
+ * person has: a followed person's frame is theirs and runs around the whole canvas.
+ */
+.elysion-canvas .elysion-voting-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 4px solid var(--c-votable);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-vote-dots {
@@ -100,7 +113,8 @@
 
 .elysion-canvas .elysion-vote-hint {
   position: absolute;
-  bottom: 72px;
+  /* Above the toolbar with its two rows (next to the minimap it wraps, toolbar.css). */
+  bottom: 112px;
   left: 50%;
   z-index: 3;
   max-width: calc(100% - 32px);
@@ -114,4 +128,9 @@
   box-shadow: var(--shadow-2);
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* In the compact layout the toolbar itself sits 56 px higher (toolbar.css). */
+.elysion-canvas:has(.mobile-misc-tools-container) .elysion-vote-hint {
+  bottom: 168px;
 }

@@ -289,8 +289,14 @@ part of the board, so somebody who joins later or reloads sees the time that is 
 ![Starting a voting](images/09-voting-start.png)
 
 1. **Voting** opens a form: a **name**, the **votes per person** (3, 5, 10 or your own number) and, if you want, **Show who voted for what in the result** (off: the result shows counts only). Press **Start**.
+
+   **To vote on some elements only**, select them on the board, before you open the form or while it is open: the form says what the voting is
+   about, "3 selected elements" or "Everything on the board". Hold Shift to select several, or drag a box around them. Lines, arrows and
+   drawings take no votes and are not counted. With nothing selected, everything can be voted on. A voting can be about 500 elements at most.
+
 2. While the voting is open, **click an element** (a sticky note, a shape) to give it a vote. Small dots at its corner are your own votes; click
    a dot to take that vote back. The button in the top bar and a hint above the toolbar say how many votes you have left.
+   When the voting is about chosen elements, everybody sees these in a **bold frame** until it ends, and only they take votes.
 
    While the voting is open **nobody can change the board**, not even the person who started it: the drawing tools are disabled, and an import or
    a template is refused. Moving around, zooming, comments, the timer and the agenda work as always. A text you are typing when the voting starts

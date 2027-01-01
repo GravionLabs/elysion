@@ -95,6 +95,7 @@
     />
     <app-voting-menu
       [session]="voting()"
+      [votableCount]="votableCount()"
       [canControl]="!readOnly()"
       (startRequested)="votingStart.emit($event)"
       (endRequested)="votingEnd.emit()"

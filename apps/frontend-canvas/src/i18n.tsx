@@ -85,6 +85,8 @@ export const en = {
   // Voting
   votesLeft: (left: number, total: number) =>
     `Voting: ${left} of ${total} votes left (click an element to vote)`,
+  votesLeftFramed: (left: number, total: number) =>
+    `Voting: ${left} of ${total} votes left (click a framed element to vote)`,
   votesNone: 'Voting: no votes left (click one of your dots to take it back)',
   legacyVotingClosed: (name: string, top: Array<{ label: string; count: number }>) =>
     `The voting${name ? ` “${name}”` : ''} was closed by an update.${
@@ -244,6 +246,8 @@ export const en = {
     `An extension must be a number of milliseconds between 1 and ${max}.`,
   errorVotesPerPerson: (max: number) =>
     `The votes per person must be a whole number between 1 and ${max}.`,
+  errorVotingElements: (max: number) =>
+    `A voting can be about at most ${max} elements. Select fewer, or nothing to vote on everything.`,
   errorImageNotStored: 'The image could not be stored.',
   errorImageNotLoaded: 'An image could not be loaded.',
   errorImageWaiting: 'An image is not stored yet. It will be tried again.',
@@ -346,6 +350,8 @@ export const de: Messages = {
   minimapTitle: 'Übersicht: Klicken oder Ziehen, um die Ansicht zu verschieben',
   votesLeft: (left: number, total: number) =>
     `Abstimmung: noch ${left} von ${total} Stimmen übrig (zum Abstimmen ein Element anklicken)`,
+  votesLeftFramed: (left: number, total: number) =>
+    `Abstimmung: noch ${left} von ${total} Stimmen übrig (zum Abstimmen ein umrahmtes Element anklicken)`,
   votesNone:
     'Abstimmung: keine Stimmen mehr übrig (eigenen Punkt anklicken, um die Stimme zurückzunehmen)',
   legacyVotingClosed: (name: string, top: Array<{ label: string; count: number }>) =>
@@ -378,6 +384,8 @@ export const de: Messages = {
     `Eine Verlängerung muss eine Anzahl Millisekunden zwischen 1 und ${max} sein.`,
   errorVotesPerPerson: (max: number) =>
     `Die Stimmen pro Person müssen eine ganze Zahl zwischen 1 und ${max} sein.`,
+  errorVotingElements: (max: number) =>
+    `Eine Abstimmung kann sich auf höchstens ${max} Elemente beziehen. Wähle weniger aus, oder nichts, um über alles abzustimmen.`,
   errorImageNotStored: 'Das Bild konnte nicht gespeichert werden.',
   errorImageNotLoaded: 'Ein Bild konnte nicht geladen werden.',
   errorImageWaiting: 'Ein Bild ist noch nicht gespeichert. Es wird erneut versucht.',

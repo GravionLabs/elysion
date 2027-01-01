@@ -6338,6 +6338,51 @@
         <target>Zeigen, wer wofür gestimmt hat</target>
       </segment>
     </unit>
+    <unit id="topbar.voting.scope">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:107,108</note>
+      </notes>
+      <segment>
+        <source>What is voted on</source>
+        <target>Worüber abgestimmt wird</target>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-selected">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:110,112</note>
+      </notes>
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 selected element} other {<ph id="0" equiv="INTERPOLATION"/> selected elements}}</source>
+        <target>{VAR_PLURAL, plural, =1 {1 ausgewähltes Element} other {<ph id="0" equiv="INTERPOLATION"/> ausgewählte Elemente}}</target>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-all">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:116,118</note>
+      </notes>
+      <segment>
+        <source>Everything on the board</source>
+        <target>Alles auf dem Board</target>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-selected-hint">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:123,125</note>
+      </notes>
+      <segment>
+        <source>Change the selection on the board, or select nothing to vote on everything.</source>
+        <target>Ändere die Auswahl auf dem Board oder wähle nichts aus, um über alles abzustimmen.</target>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-all-hint">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:128,130</note>
+      </notes>
+      <segment>
+        <source>To vote on some elements only, select them on the board.</source>
+        <target>Um nur über bestimmte Elemente abzustimmen, wähle sie auf dem Board aus.</target>
+      </segment>
+    </unit>
     <unit id="topbar.voting.start">
       <notes>
         <note category="location">src/app/topbar/voting-menu.html:109,112</note>

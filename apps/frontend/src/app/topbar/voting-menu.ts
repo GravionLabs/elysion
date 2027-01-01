@@ -51,6 +51,8 @@ export class VotingMenu {
   readonly session = input<VotingSession | null>(null);
   /** Whether this user may start, end and clear a voting: editors and owners. */
   readonly canControl = input(false);
+  /** How many selected elements can take votes: the voting is about these, or about everything when there are none. */
+  readonly votableCount = input(0);
 
   readonly startRequested = output<VotingRequest>();
   readonly endRequested = output();
@@ -243,7 +245,10 @@ export class VotingMenu {
 
   @HostListener('document:click', ['$event'])
   protected closeOnOutsideClick(event: Event): void {
-    if (this.open() && !this.#host.nativeElement.contains(event.target as Node)) {
+    const target = event.target as Element;
+    // The elements a voting is about are chosen on the board while the form is open.
+    if (!this.isOpen() && target.closest?.('elysion-canvas')) return;
+    if (this.open() && !this.#host.nativeElement.contains(target)) {
       this.open.set(false);
       this.confirmingClear.set(false);
     }

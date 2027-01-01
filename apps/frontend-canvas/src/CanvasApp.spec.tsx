@@ -1419,6 +1419,8 @@ describe('the lock of an open voting (#1306)', () => {
       end,
       scene,
       selected,
+      /** What the host was told last: how many elements are selected, and how many of them can take votes. */
+      told: () => onSelectionCount.mock.lastCall,
       onNotice,
       rerender: (readOnly: boolean) => rerender(app(readOnly)),
     };
@@ -1619,7 +1621,7 @@ describe('the lock of an open voting (#1306)', () => {
   });
 
   it('clears the selection with its bar and points, and a click that votes selects nothing', async () => {
-    const { container, canvas, start, selected, server } = await setup();
+    const { container, canvas, board, start, selected, server } = await setup();
     fireEvent.click(screen.getByTestId('elysion-tool-sticky'));
     await screen.findByRole('toolbar', { name: 'Note options' });
     await waitFor(() => expect(container.querySelector('[data-connection-point]')).not.toBeNull());
@@ -1629,8 +1631,11 @@ describe('the lock of an open voting (#1306)', () => {
     expect(screen.queryByRole('toolbar', { name: 'Note options' })).toBeNull();
     expect(container.querySelector('[data-connection-point]')).toBeNull();
 
-    drag(canvas, [480, 150], [480, 150]);
-    await waitFor(() => expect(server.sessions[0].votes).toHaveLength(1));
+    // The note was selected, so the voting is about it.
+    const note = board().find((element) => element.id === server.sessions[0].elementIds?.[0])!;
+    const at: Point = [note.x + 20, note.y + 20];
+    drag(canvas, at, at);
+    await waitFor(() => expect(server.sessions[0].votes).toEqual([note.id]));
     expect(selected()).toBe(0);
   });
 
@@ -1727,6 +1732,94 @@ describe('the lock of an open voting (#1306)', () => {
       expect(canvas.container.querySelector('.excalidraw--view-mode')).toBeNull(),
     );
     expect(screen.getByTestId('elysion-tool-rectangle').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  describe('limited to the selected elements (#1309)', () => {
+    const framesOf = (canvas: Awaited<ReturnType<typeof setup>>) =>
+      [...canvas.container.querySelectorAll<HTMLElement>('[data-voting-frame]')].map(
+        (frame) => frame.dataset['votingFrame'],
+      );
+    /** The ids of the left and the right rectangle; the right one is selected. */
+    const idsOf = (canvas: Awaited<ReturnType<typeof setup>>) =>
+      canvas
+        .board()
+        .sort((one, other) => one.x - other.x)
+        .map((element) => element.id);
+
+    it('starts on the selected element, frames it, and takes votes for it only', async () => {
+      const canvas = await setup();
+      const [left, right] = idsOf(canvas);
+      const vote = vi.spyOn(canvas.server.api, 'vote');
+
+      await canvas.start();
+
+      expect(canvas.server.sessions[0].elementIds).toEqual([right]);
+      await waitFor(() => expect(framesOf(canvas)).toEqual([right]));
+      expect(canvas.selected()).toBe(0); // the lock cleared the selection, the frames stay
+      expect(canvas.container.querySelector('.elysion-vote-hint')?.textContent).toContain(
+        'click a framed element to vote',
+      );
+
+      drag(canvas.canvas, [180, 150], [180, 150]); // the left one, which is not framed
+      drag(canvas.canvas, [480, 150], [480, 150]);
+      await waitFor(() => expect(vote).toHaveBeenCalled());
+      expect(vote.mock.calls.map(([, elementId]) => elementId)).toEqual([right]);
+      expect(left).not.toBe(right);
+    });
+
+    it('tells the host how many of the selected elements can take votes', async () => {
+      const canvas = await setup();
+      await waitFor(() => expect(canvas.told()).toEqual([1, 1]));
+
+      fireEvent.click(screen.getByTestId('elysion-tool-arrow'));
+      drag(canvas.canvas, [100, 400], [300, 500]);
+      await waitFor(() => expect(canvas.board()).toHaveLength(3));
+      await waitFor(() => expect(canvas.told()).toEqual([1, 0])); // the arrow
+
+      canvas.key({ key: 'a', code: 'KeyA', ctrlKey: true, metaKey: true });
+      await waitFor(() => expect(canvas.told()).toEqual([3, 2]));
+    });
+
+    it('is about everything, without frames, when nothing is selected', async () => {
+      const canvas = await setup();
+      drag(canvas.canvas, [700, 500], [700, 500]); // a click on the empty board
+      await waitFor(() => expect(canvas.selected()).toBe(0));
+
+      await canvas.start();
+
+      expect(canvas.server.sessions[0].elementIds).toBeUndefined();
+      expect(framesOf(canvas)).toEqual([]);
+      expect(canvas.container.querySelector('.elysion-vote-hint')?.textContent).toContain(
+        'click an element to vote',
+      );
+    });
+
+    it('takes the frames away when the voting ends, and never has them on the board or in an export', async () => {
+      const canvas = await setup();
+      await canvas.start();
+      await waitFor(() => expect(framesOf(canvas)).toHaveLength(1));
+      await settle();
+
+      expect(canvas.board()).toHaveLength(2);
+      const svg = await ((await canvas.controls.exportBoard('svg')) as Blob).text();
+      expect(svg).not.toContain('voting-frame');
+      const file = await ((await canvas.controls.exportBoard('excalidraw')) as Blob).text();
+      expect(JSON.parse(file).elements).toHaveLength(2);
+
+      await canvas.end();
+      expect(framesOf(canvas)).toEqual([]);
+    });
+
+    it('shows the frames to a viewer and to somebody who joins during the voting, not for an element that is gone', async () => {
+      const server = fakeVotingApi();
+      const canvas = await setup(server);
+      const [left, right] = idsOf(canvas);
+      canvas.rerender(true);
+      await server.api.start({ votesPerPerson: 3, elementIds: [left, right, 'gone'] });
+      canvas.yjs.dropConnections(); // learns it with the next connection, as somebody who joins does
+
+      await waitFor(() => expect(new Set(framesOf(canvas))).toEqual(new Set([left, right])));
+    });
   });
 
   it('shows a viewer the same canvas with and without a voting', async () => {

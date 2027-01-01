@@ -364,6 +364,18 @@
   }
 }
 
+// What the voting is about, as the selection on the board says.
+.scope {
+  display: grid;
+  gap: 2px;
+}
+
+.scope-text {
+  margin: 0;
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
 // "Show who voted for what": a checkbox with its words, not a text field.
 .start .named-choice {
   display: flex;

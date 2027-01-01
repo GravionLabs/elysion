@@ -18,7 +18,13 @@ function setup(initial: ApiVoting | null = null) {
   const api = {
     get: vi.fn(() => Promise.resolve(initial)),
     start: vi.fn((options) =>
-      Promise.resolve(voting({ name: options.name ?? 'Voting', named: options.named })),
+      Promise.resolve(
+        voting({
+          name: options.name ?? 'Voting',
+          named: options.named,
+          elementIds: options.elementIds,
+        }),
+      ),
     ),
     vote: vi.fn((_id: string, elementId: string) =>
       Promise.resolve(voting({ myVotes: 1, myElementVotes: { [elementId]: 1 } })),
@@ -33,7 +39,11 @@ function setup(initial: ApiVoting | null = null) {
     api: () => host,
     elements: () => [{ id: 'a', type: 'rectangle' }],
     onChange: (snapshot) => seen.push(snapshot),
-    messages: () => ({ notReady: 'not ready', votesPerPerson: (max) => `between 1 and ${max}` }),
+    messages: () => ({
+      notReady: 'not ready',
+      votesPerPerson: (max) => `between 1 and ${max}`,
+      votingElements: (max) => `at most ${max} elements`,
+    }),
   });
   return { api, controller, seen, withoutApi: () => (host = undefined) };
 }
@@ -90,6 +100,45 @@ describe('VotingController', () => {
 
     await expect(controller.start({ votesPerPerson: votes })).rejects.toThrow('between 1 and');
     expect(api.start).not.toHaveBeenCalled();
+  });
+
+  describe('limited to elements', () => {
+    const ids = (count: number) => Array.from({ length: count }, (_, index) => `e${index}`);
+
+    it('sends the list, and leaves it out when it is empty', async () => {
+      const { api, controller, seen } = setup();
+
+      await controller.start({ votesPerPerson: 3, elementIds: ['a', 'b'] });
+      expect(api.start.mock.lastCall?.[0].elementIds).toEqual(['a', 'b']);
+      expect(seen.at(-1)?.elementIds).toEqual(['a', 'b']);
+
+      await controller.start({ votesPerPerson: 3, elementIds: [] });
+      expect(api.start.mock.lastCall?.[0]).not.toHaveProperty('elementIds');
+    });
+
+    it('takes 500 elements and refuses more before asking the server', async () => {
+      const { api, controller } = setup();
+
+      await expect(controller.start({ votesPerPerson: 3, elementIds: ids(501) })).rejects.toThrow(
+        'at most 500 elements',
+      );
+      expect(api.start).not.toHaveBeenCalled();
+
+      await controller.start({ votesPerPerson: 3, elementIds: ids(500) });
+      expect(api.start).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes by the list of the server, through the news of votes until the end', async () => {
+      const { controller, seen } = setup(voting({ elementIds: ['a'] }));
+      const limited = voting({ elementIds: ['a'] });
+
+      controller.handleBroadcast({ event: 'start', voting: limited });
+      expect(seen.at(-1)?.elementIds).toEqual(['a']);
+      controller.handleBroadcast({ event: 'vote', voting: { ...limited, placed: { u2: 1 } } });
+      expect(controller.read().elementIds).toEqual(['a']);
+      controller.handleBroadcast({ event: 'close', voting: { ...limited, status: 'closed' } });
+      expect(seen.at(-1)?.elementIds).toBeNull();
+    });
   });
 
   it('rejects without a host API', async () => {
