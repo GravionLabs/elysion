@@ -302,17 +302,19 @@ const freshId = () => crypto.randomUUID();
  * and everything that points at an id (a text's container, a shape's bound texts and arrows, an arrow's ends,
  * groups, frames) points at the new one, so the copies are consistent among themselves and share nothing with
  * the original or with a second insertion of the same scene. They are moved so that their bounding box is
- * centered on `center`.
+ * centered on `center`. `newId` names the elements (and groups) in their order; a predictable one gives the same
+ * scene the same ids every time.
  */
 export function cloneForInsertion(
   elements: readonly ExcalidrawElement[],
   center: { x: number; y: number },
+  newId: () => string = freshId,
 ): ExcalidrawElement[] {
-  const ids = new Map(elements.map((element) => [element.id, freshId()]));
+  const ids = new Map(elements.map((element) => [element.id, newId()]));
   const groups = new Map<string, string>();
   const mapId = (id: string | null | undefined) => (id ? (ids.get(id) ?? null) : null);
   const mapGroup = (id: string) => {
-    const mapped = groups.get(id) ?? freshId();
+    const mapped = groups.get(id) ?? newId();
     groups.set(id, mapped);
     return mapped;
   };

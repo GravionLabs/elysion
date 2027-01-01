@@ -1,6 +1,7 @@
 /** The board a visitor finds on the first visit, as the text of an `.excalidraw` file. */
-import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
+import { convertToExcalidrawElements, getCommonBounds } from '@excalidraw/excalidraw';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import { cloneForInsertion } from '../board-io';
 import { createConnector } from '../connector';
 import type { Locale } from '../i18n';
 import { borderColor, createStickyNote, STICKY_COLORS } from '../sticky-note';
@@ -26,6 +27,10 @@ const TEXTS = {
 
 const NOTE_COLORS = [STICKY_COLORS[0], STICKY_COLORS[5], STICKY_COLORS[7]];
 
+/**
+ * The same ids in every call: two tabs that seed at the same time put the same elements on the board, which merge,
+ * instead of a second copy of the example.
+ */
 export function exampleElements(locale: Locale): readonly ExcalidrawElement[] {
   const texts = TEXTS[locale];
   const notes = texts.notes.flatMap((text, i) =>
@@ -67,7 +72,14 @@ export function exampleElements(locale: Locale): readonly ExcalidrawElement[] {
     const changed = new Map(updated.map((element) => [element.id, element]));
     elements = [...elements.map((element) => changed.get(element.id) ?? element), arrow];
   }
-  return elements;
+  const [minX, minY, maxX, maxY] = getCommonBounds(elements);
+  let next = 0;
+  // Where they already are: only the ids change.
+  return cloneForInsertion(
+    elements,
+    { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+    () => `example-${next++}`,
+  );
 }
 
 export function exampleScene(locale: Locale): Blob {
