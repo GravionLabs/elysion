@@ -66,7 +66,7 @@ describe('the selection of check:changed', () => {
   for (const [library, users] of [
     ['shared-types', named('shared-types', 'bff', 'realtime')],
     ['node-logging', named('node-logging', 'bff', 'realtime')],
-    ['design-tokens', named('design-tokens', 'frontend', 'frontend-canvas')],
+    ['design-tokens', named('design-tokens', 'frontend', 'frontend-canvas', 'site')],
   ]) {
     it(`checks the users of packages/${library}, after it built the libraries`, () => {
       const selection = of(`packages/${library}/src/index.ts`);
@@ -86,7 +86,7 @@ describe('the selection of check:changed', () => {
   it('knows what is read from outside a package without a declared dependency', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/main.tsx')),
-      named('frontend', 'frontend-canvas'),
+      named('frontend', 'frontend-canvas', 'site'),
     );
     assert.deepEqual(packagesOf(of('docs/api/openapi.v1.json')), named('bff', 'site'));
     assert.deepEqual(packagesOf(of('apps/frontend/public/icon.svg')), named('frontend', 'site'));
@@ -96,7 +96,7 @@ describe('the selection of check:changed', () => {
   it('runs the readers of the stored board documents when one changes', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
-      named('bff', 'frontend', 'frontend-canvas', 'realtime'),
+      named('bff', 'frontend', 'frontend-canvas', 'realtime', 'site'),
     );
   });
 

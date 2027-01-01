@@ -31,7 +31,8 @@ describe('the built site', () => {
     await promisify(execFile)(process.execPath, [join(site, 'scripts/prepare.mjs')]);
     await promisify(execFile)(process.execPath, [astro, 'build', '--outDir', out], {
       cwd: site,
-      env: { ...process.env, SITE_BASE: '/elysion/' },
+      // Vitest sets `BASE_URL=/`, which the theme's navigation would take for the base.
+      env: { ...process.env, BASE_URL: undefined, SITE_BASE: '/elysion/' },
       maxBuffer: 64 * 1024 * 1024,
     });
   }, 240_000);
@@ -50,6 +51,16 @@ describe('the built site', () => {
       'href="https://github.com/GravionLabs/elysion/edit/main/docs/self-hosting.md"',
     );
     expect(existsSync(join(out, 'pagefind/pagefind.js'))).toBe(true);
+  });
+
+  it('contains the live demo with its assets and links to it', () => {
+    const demo = html('demo/index.html');
+    const assets = [...demo.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((match) => match[1] ?? '');
+    expect(assets.some((asset) => asset.endsWith('.js'))).toBe(true);
+    for (const asset of assets) expect(existsSync(join(out, 'demo', asset)), asset).toBe(true);
+    for (const page of ['index.html', 'self-hosting.html', 'user-guide.html']) {
+      expect(html(page), page).toContain('href="/elysion/demo/"');
+    }
   });
 
   it('has the home page with its hero and feature cards', () => {

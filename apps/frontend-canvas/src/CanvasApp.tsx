@@ -246,6 +246,11 @@ export interface CanvasAppProps {
    * (Feature #28), so override this once it is.
    */
   yjsServerUrl?: string;
+  /**
+   * The class the connection is made with instead of `WebSocket`: `LocalBoardSocket` (`local/`) runs the board without a
+   * server. Read when the connection is made.
+   */
+  webSocketImpl?: typeof WebSocket;
   /** `light` or `dark`; follows the system preference while unset. */
   theme?: CanvasTheme;
   /** The language of the canvas' own texts and of Excalidraw's; English while unset. */
@@ -409,6 +414,7 @@ type SidePanel = 'agenda' | 'comments' | 'history';
 export function CanvasApp({
   boardId = 'default',
   yjsServerUrl,
+  webSocketImpl,
   theme,
   locale = 'en',
   onStatusChange,
@@ -813,7 +819,7 @@ export function CanvasApp({
   // mount→cleanup→mount for effects means a render-time "create once" ref
   // guard would leave bindingRef null forever after the simulated
   // cleanup — nothing re-populates it since no second render follows.
-  // boardId/yjsServerUrl deliberately aren't dependencies: connect once per
+  // boardId/yjsServerUrl/webSocketImpl deliberately aren't dependencies: connect once per
   // mount, matching how this component previously treated boardId for
   // tldraw's persistenceKey.
   useEffect(() => {
@@ -978,6 +984,7 @@ export function CanvasApp({
         }
       },
       onError: (error) => errorCallback.current?.(error),
+      WebSocketImpl: webSocketImpl,
       // Read at every connect, so a provider the host sets later (after the element started) is used for the next
       // attempt; none set: no token (a gateway without authentication).
       tokenProvider: () => tokenProviderRef.current?.() ?? Promise.resolve(undefined),

@@ -1,6 +1,6 @@
 # ADR 0022: The documentation site: Astro Starlight on GitHub Pages, with `docs/` as the only source
 
-- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress)
+- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress) and by #1334 (the site carries a demo of the canvas)
 - Date: 2026-10-07
 - Builds on: [ADR 0021](0021-versioning-and-releases.md), the documentation site of [ariadne](https://github.com/GravionLabs/ariadne)
 
@@ -10,6 +10,9 @@ Elysion's documentation is Markdown in `docs/` (specs, ADRs, the roadmap, the se
 who only wants to know what Elysion is, or how to run it, should not need a clone. A second copy of the text would drift, so the
 Markdown in the repository has to stay the single source. A live demo of the application cannot be a static site (it needs the services),
 so the site is documentation only; the demo is `pnpm demo`.
+
+Amended by #1334: the canvas alone can run as a static page, with a board server inside the browser (#1333). The site carries that demo of
+the canvas, without services; the full application still needs `pnpm demo`.
 
 ## Decision
 
@@ -24,6 +27,11 @@ so the site is documentation only; the demo is `pnpm demo`.
 6. **The one page with a component** is `docs/api/reference.mdx`: it imports `OpenApiReference.astro`, which renders the OpenAPI document at build time. It is MDX because Markdown cannot import a component; GitHub shows its source.
 7. **Published on GitHub Pages** at `https://gravionlabs.github.io/elysion/` by `.github/workflows/pages.yml`, which calls the shared `pages.yml` of GravionLabs/ci (amended 2026-12-15, #1031): pull requests that touch the site or `docs/` build it; only a push to `main` deploys (a manual run only builds), and only while
    the repository variable `DEPLOY_PAGES` is `true`, with Pages set to the source "GitHub Actions" (settings that belong to the repository's owner).
+8. **The live demo** is below `<base>/demo/` (added by #1334): `scripts/prepare.mjs` builds the static demo of `apps/frontend-canvas`
+   and copies it to `public/demo`; `@elysion/frontend-canvas` is a workspace dev dependency of the site. It has no login, board overview,
+   rooms, sharing, images or version history. The documents link to its public address, which the site turns into the demo below its `base`.
+   The link check leaves the demo out (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of
+   `apps/frontend-canvas/` and `packages/design-tokens/`.
 
 ## Consequences
 

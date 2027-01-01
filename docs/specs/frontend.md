@@ -66,7 +66,7 @@ With a template chosen the board is created as usual and the app opens it with t
 - **WHEN** a timer runs in the timer step **THEN** the step is done and the card offers **Stop the timer** and **Next**; **Next** and **End** leave the timer alone. **WHEN** a timer ran already when the step began **THEN** the card offers **Next** only. The step does not begin before the canvas has said what the timer is.
 - **WHEN** other people are on the board in the timer step, before it is done, **THEN** the card says that they will see the timer too.
 - **WHEN** the voting step is shown **THEN** the card lists its four parts (select notes, start the voting, give a vote, end the voting), marks the ones that are reached and says what to do for the next one (`votingParts`). Two selected elements that can be voted on count as selected. The ring lies around **Voting** only when it is needed, to start and to end. **WHEN** the voting was started with nothing selected **THEN** the card says that everything on the board can be voted on.
-- **WHEN** a voting that started during the step is closed, by **End voting**, by itself after the last vote or by being cleared, **THEN** the step is done and the card offers **Next**. While the results of a voting are on the board the card stands on the left, because the results dialog opens on the right.
+- **WHEN** a voting that started during the step is closed, by **End voting**, by itself after the last vote or by being cleared, **THEN** the step is done and the card offers **Next**. The card stays at the top right, clear of the canvas's properties panel on the left (#1342). Only while the open results dialog would cover it does it move: left of the dialog (narrower when needed), else below it; in a window with room for neither, the dialog lies on top (`introduction-card-place.ts`).
 - **WHEN** **Skip**, **End** or Escape in the card is pressed while that voting is open **THEN** the card asks first, because it locks the board: **End the voting**, **Leave it open** or **Back** (also Escape). A voting that ends meanwhile takes the question away. The introduction ends only the voting it saw start, by its id.
 - **WHEN** there was a voting or its results before the step **THEN** they are left alone and the card explains a voting and offers **Next**. The canvas says "no voting" on every connection before it has asked the server, so `Board` passes the voting on only once `votingApi.get()` has answered (`knownVoting`); until then the step decides nothing.
 - **WHEN** other people are on the board in the voting step, before the start, **THEN** the card says that they will see the voting and cannot draw while it is open.
@@ -411,6 +411,8 @@ The app is available in English (the source language) and German ([#738](https:/
 
 Every response of the frontend image (`apps/frontend/nginx.conf`) carries the headers `apps/frontend/security-headers.sh` writes at container start into `/etc/nginx/conf.d/security-headers.inc` (an `include` in the server and in each location that sets a header of its own, because a location's `add_header` drops the server's): `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`, `Vary: Accept-Language, Cookie`, `Strict-Transport-Security` only when `HSTS_MAX_AGE` is set (seconds; set it only when TLS is on), and the Content-Security-Policy. Traefik adds the plain headers and HSTS to the API's answers too (`security-headers` middleware, first in the chain so that a 401 or 429 carries them; [gateway](gateway.md)).
 
+Every file the image serves also carries `Cache-Control: no-cache` (`nginx.conf`; `/auth-config.json` has `no-store`): the browser asks before it uses its copy and gets `304` while the file is unchanged, so a reload after an update loads the running release, also for the files with a fixed name (`index.html`, the canvas bundle and its assets) (#1344). The shell loads the canvas as `/canvas/elysion-canvas.js?revalidate`: the query passes by a copy a browser stored from v0.6.0 or older without that header.
+
 `CSP_MODE` is `enforce` (default, `Content-Security-Policy`), `report` (`Content-Security-Policy-Report-Only`: nothing is blocked, the browser reports to the BFF's `POST /api/csp-report`, which logs the directive and the blocked URI at warn) or `off`. The origin of the identity provider is taken from `OIDC_ISSUER_URL` (the variable of `auth-config.json`), or `KEYCLOAK_ORIGIN` when it differs.
 
 ```
@@ -598,6 +600,26 @@ Connectors between two points in the same direction (U-turns) and connectors to 
 - The same aliasing existed in the other direction and was found by the two-tab check (#173): `reconcileElements` returns the objects stored in the `Y.Map` themselves, so Excalidraw's in-place edits (a move) landed in the map behind Yjs's back and were never written. This hit the writer too, since map observers also fire for local writes. `#handleRemoteChange` therefore hands the scene clones of every stored object; the two-peer test moves an already-synced element back and forth to cover it.
 - `CanvasApp` wires a `Y.Doc` + client + binding together in a `useEffect` (not render-body lazy-init): React StrictMode's dev-only mount→cleanup→mount for effects means a "create once in render, null out in cleanup" pattern leaves the binding permanently `null` after the simulated cleanup, since nothing re-populates it without a following render.
 - The Yjs server URL is a `yjsServerUrl` prop on `CanvasApp`, threaded out as the `yjs-server-url` attribute on `<elysion-canvas>` (mirroring `board-id`) and a matching Angular input on `Board`; defaults to a same-origin `/yjs` path when unset (production routing through Traefik isn't settled yet — Feature #28).
+
+### The local board server
+
+`local/local-board-socket.ts` (`LocalBoardSocket`, #1332) runs a board without the realtime service: a class with the interface of `WebSocket` that the client takes as `WebSocketImpl`. A host gives it to `<elysion-canvas>` as the `webSocketImpl` property (`CanvasApp`: the prop of the same name), set before the element is attached, since a running connection keeps its class. Without it the canvas connects with `WebSocket` as described above. The Angular shell does not set it.
+
+- **Protocol.** The socket protocol is unchanged. It answers the sync, relays awareness and reads only `board` from the URL; nothing goes over the network. It sends no heartbeat, role, voting or other message of the service.
+- **Storage.** Every socket has its own copy of the board, kept in IndexedDB (`y-indexeddb`, database `elysion-local-board:<boardId>`). Where IndexedDB is not available the board lasts as long as the page.
+- **Between tabs.** The sockets of one board id on one origin pass document and awareness updates to each other over a `BroadcastChannel` of the same name; a new one asks the others for what it lacks and who is there. A socket that closes, or whose page goes away (`pagehide`), removes its client from the others' awareness.
+- **Reset.** `LocalBoardSocket.reset(boardId)` removes the stored board of that id. An open socket of the board, in any tab, stops storing and sharing and dispatches `elysion-local-board-reset` on `window` (`{ boardId }`): its canvas still shows the old content, so the host loads it again.
+- **Tests.** `local/local-board-socket.spec.tsx` (through `YjsWebsocketClient`, and `CanvasApp` on it), `element.spec.tsx` (the property).
+
+### The static demo
+
+`build:demo` in `apps/frontend-canvas` (#1333) writes `dist-demo/`: one page with `<elysion-canvas>` on the local board server, images off, which any static web server serves from any sub-folder and which loads nothing from another origin. Its header offers timer, dot voting, export (PNG, SVG, PDF, `.excalidraw`), import, light or dark, English or German and "Reset board", through the element's public methods and events. The `votingApi` of the demo keeps one person's votings in the browser with the rules of the server (ADR 0029).
+
+- WHEN the page is opened for the first time THEN the board shows an example; WHEN it is opened again THEN it shows the visitor's own changes, also an emptied board.
+- WHEN "Reset board" is confirmed THEN the board and the votings are removed and the example comes back, in every open tab.
+- WHEN the page is opened and its notice was not closed in this browser before THEN a modal dialog says that this is a demo of limited scope and links to the documentation; WHEN it was closed, by its button or Escape, THEN it does not open again, also after "Reset board".
+- WHEN the browser refuses `localStorage` THEN the page works and the notice can be closed; it opens again on the next visit.
+- WHEN a second tab has the page open THEN it shows the changes and the cursor of the first, and the header says so.
 
 ### Presence in the client (awareness)
 

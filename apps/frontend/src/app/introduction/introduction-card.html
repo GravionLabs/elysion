@@ -1,7 +1,9 @@
 <section
   #card
   class="card"
-  [class.beside-results]="besideResults()"
+  [style.top.px]="moved()?.top"
+  [style.right.px]="moved()?.right"
+  [style.width.px]="moved()?.width"
   tabindex="-1"
   aria-label="Introduction"
   i18n-aria-label="@@introduction.label"

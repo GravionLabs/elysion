@@ -14,6 +14,7 @@
     "**/node_modules",
     "**/dist",
     "**/dist-element",
+    "**/dist-demo",
     "**/coverage",
     "**/.angular",
     "pnpm-lock.yaml",

@@ -225,6 +225,26 @@ describe('IntroductionCard', () => {
       await set('voting', open());
     };
 
+    it('stays at the top right with results, and moves out of the way only while they are open over it', async () => {
+      // jsdom lays nothing out: the card hangs from a window-wide place below the top bar.
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 52, 1280, 0),
+      );
+      let dialog: DOMRect | null = null;
+      controlRect.mockImplementation((name) => (name === 'results' ? dialog : null));
+
+      await set('voting', results);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await fixture.whenStable();
+      expect(region().style.right).toBe('');
+
+      dialog = new DOMRect(944, 64, 320, 250);
+      await vi.waitFor(() => expect(region().style.right).toBe('352px'));
+
+      dialog = null;
+      await vi.waitFor(() => expect(region().style.right).toBe(''));
+    });
+
     it('says what to do next, and rings Voting when that is needed', async () => {
       controlRect.mockReturnValue({ left: 1, top: 2, width: 3, height: 4 });
       await toVoting();

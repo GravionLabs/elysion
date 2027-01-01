@@ -38,6 +38,8 @@ export default defineConfig({
           // The icon of the app, from where it is (it is also the favicon, copied to public/ by scripts/prepare.mjs).
           logo: '../frontend/public/icon.svg',
           nav: [
+            // The demo is not a page of the site: the build of the canvas in `public/demo` (scripts/prepare.mjs).
+            { text: 'Live demo', link: '/demo/' },
             { text: 'User guide', link: '/user-guide' },
             { text: 'Self-hosting', link: '/self-hosting' },
             { text: 'Specifications', link: '/specs/frontend' },
@@ -48,8 +50,12 @@ export default defineConfig({
           footer: 'A pre-release. Released under the MIT or Apache-2.0 license.',
         }),
         // A link that leads nowhere fails the build. The `localhost` addresses are examples of a
-        // local run.
-        starlightLinksValidator({ errorOnLocalLinks: false }),
+        // local run. The demo is a folder of files, which the check does not know as a page; the build's test
+        // checks that it is there.
+        starlightLinksValidator({
+          errorOnLocalLinks: false,
+          exclude: [`${base.replace(/\/$/, '')}/demo/`],
+        }),
       ],
     }),
   ],

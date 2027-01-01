@@ -10,6 +10,9 @@ hero:
     - text: Run it
       link: /self-hosting
       variant: primary
+    - text: Live demo
+      link: /demo/
+      variant: secondary
     - text: Specifications
       link: /specs/frontend
       variant: secondary
@@ -32,6 +35,10 @@ features:
 ---
 
 ## Try it
+
+The [live demo](https://gravionlabs.github.io/elysion/demo/) is the whiteboard alone, in your browser, with nothing to install: the board stays in this browser. It does not contain login, the board overview, rooms, sharing, images or version history.
+
+For the whole application:
 
 With Docker, in one command (the images are built from a checkout; `docs/self-hosting.md` runs the published ones):
 
