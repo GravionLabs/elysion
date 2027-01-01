@@ -1,7 +1,7 @@
-import type { ElementRef } from '@angular/core';
 import {
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Introduction } from './introduction';
+import { type CardPlace, cardPlace } from './introduction-card-place';
 import {
   type IntroductionControl,
   type IntroductionVoting,
@@ -57,6 +58,8 @@ const samePlace = (a: Spot | null, b: Spot | null) =>
 export class IntroductionCard {
   protected readonly introduction = inject(Introduction);
   readonly #injector = inject(Injector);
+  /** What the card hangs from. */
+  readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Where a control of the canvas or the top bar is in the window, or `null` when it is not shown. */
   readonly controlRect = input.required<(name: IntroductionControl) => DOMRect | null>();
@@ -115,8 +118,8 @@ export class IntroductionCard {
     const progress = this.#votingProgress();
     return progress?.phase === 'started' && progress.everything;
   });
-  /** The results of a voting lie on the right of the window, so the card goes to the left. */
-  protected readonly besideResults = computed(() => this.voting()?.status === 'closed');
+  /** There are results of a voting, which the person may open at any time. */
+  readonly #hasResults = computed(() => this.voting()?.status === 'closed');
   readonly #openVotingId = computed(() => openVotingId(this.introduction.state()));
   /** Where the person wants to go while the voting is open: the card asks first. A voting that ends takes the question away. */
   protected readonly leaving = linkedSignal<string | null, 'skip' | 'end' | null>({
@@ -164,6 +167,11 @@ export class IntroductionCard {
   });
 
   protected readonly spot = signal<Spot | null>(null, { equal: samePlace });
+  /** Where the card goes while the open results would cover it. */
+  protected readonly moved = signal<CardPlace | null>(null, {
+    equal: (a, b) =>
+      a === b || (a?.top === b?.top && a?.right === b?.right && a?.width === b?.width),
+  });
 
   constructor() {
     effect(() => {
@@ -188,7 +196,34 @@ export class IntroductionCard {
         window.removeEventListener('resize', locate);
       });
     });
+    // The results can be opened, moved and closed without the card knowing, so their place is read again and again.
+    effect((onCleanup) => {
+      if (!this.#hasResults()) {
+        this.moved.set(null);
+        return;
+      }
+      const place = () => this.moved.set(untracked(() => this.#placeBesideResults()));
+      const timer = setInterval(place, LOCATE_MS);
+      window.addEventListener('resize', place);
+      onCleanup(() => {
+        clearInterval(timer);
+        window.removeEventListener('resize', place);
+      });
+    });
     inject(DestroyRef).onDestroy(() => this.introduction.leave());
+  }
+
+  #placeBesideResults(): CardPlace | null {
+    const card = this.card().nativeElement;
+    const results = this.controlRect()('results');
+    return results === null
+      ? null
+      : cardPlace(
+          this.#host.nativeElement.getBoundingClientRect(),
+          card.offsetHeight,
+          results,
+          window.innerHeight,
+        );
   }
 
   protected start(): void {
