@@ -34,6 +34,10 @@ const en = {
   resetQuestion: 'Reset the board?',
   resetWarning: 'Your changes are removed and the example board comes back. This cannot be undone.',
   cancel: 'Cancel',
+  noticeTitle: 'This is a demo',
+  noticeText:
+    'It has a limited scope: the board stays in this browser. Login, board overview, rooms, sharing, images and version history are part of the installed Elysion only.',
+  noticeClose: 'Got it',
   docs: 'Documentation',
   repository: 'Repository',
 };
@@ -74,6 +78,10 @@ const de: Strings = {
   resetWarning:
     'Deine Änderungen werden entfernt und das Beispiel-Board kommt zurück. Das lässt sich nicht rückgängig machen.',
   cancel: 'Abbrechen',
+  noticeTitle: 'Das ist eine Demo',
+  noticeText:
+    'Sie hat einen begrenzten Umfang: Das Board bleibt in diesem Browser. Anmeldung, Board-Übersicht, Räume, Teilen, Bilder und Versionsverlauf gibt es nur im installierten Elysion.',
+  noticeClose: 'Verstanden',
   docs: 'Dokumentation',
   repository: 'Repository',
 };

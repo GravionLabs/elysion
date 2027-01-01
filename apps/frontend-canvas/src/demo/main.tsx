@@ -80,6 +80,7 @@ flushSync(() =>
       canvas={canvas}
       initialTheme={theme}
       initialLocale={locale}
+      storage={storage}
       store={store}
       onReset={() => void reset()}
     />,
