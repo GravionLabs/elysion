@@ -448,7 +448,7 @@ export const de: Messages = {
   agendaMoveUpOf: (title: string) => `${title} nach oben`,
   agendaMoveDownOf: (title: string) => `${title} nach unten`,
   agendaDeleteOf: (title: string) => `${title} löschen`,
-  agendaLinkFrame: 'Mit ausgewähltem Rahmen verknüpfen',
+  agendaLinkFrame: 'Mit Rahmen verknüpfen',
   agendaLinkFrameOf: (title: string) => `${title} mit dem ausgewählten Rahmen verknüpfen`,
   agendaLinkNeedsFrame: 'Wähle zuerst einen Rahmen auf dem Board aus.',
   agendaUnlinkOf: (title: string) => `Rahmen von ${title} lösen`,

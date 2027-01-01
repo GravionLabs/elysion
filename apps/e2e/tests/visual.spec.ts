@@ -39,7 +39,8 @@ const BOARD_B = 'E2E visual second board';
 const BOARD_OUTSIDE = 'E2E visual board outside the room';
 const BOARD_WORKSHOP = 'E2E visual workshop';
 const BOARD_HISTORY = 'E2E visual history';
-const NOTE_TEXT = 'Pairing made the release smooth';
+/** Longer than the narrowest results dialog, which grows for it, and not longer than the 60 characters a label keeps. */
+const NOTE_TEXT = 'Pairing made the release smooth, and the review was quick';
 /** The first note of the Retrospective template in a 1280x800 window (`collaboration.spec.ts`). */
 const FIRST_NOTE = { x: 360, y: 345 };
 const THEMES = ['light', 'dark'] as const;

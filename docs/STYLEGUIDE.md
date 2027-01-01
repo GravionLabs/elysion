@@ -25,6 +25,7 @@ Binding for every UI change in the shell (`apps/frontend`) and the canvas (`apps
 ## Spacing
 
 - Gaps between siblings come from the parent, not the child. Use the gaps the existing components use (for example 14 px in the top bar) until a spacing scale exists.
+- Forms: 6 px between a label and its field, 12 px between fields, 8 px between buttons. Less than 12 px looks closed up, because the focus ring takes 3 px of it.
 - `Open: spacing scale in the token file, intended?`
 
 ## Radius and elevation

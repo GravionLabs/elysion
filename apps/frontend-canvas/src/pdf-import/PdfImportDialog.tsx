@@ -188,6 +188,7 @@ export default function PdfImportDialog({ file, api, onDone, onPartFailed }: Pro
             <div className="elysion-pdf-actions">
               <button
                 type="button"
+                className="elysion-comment-button"
                 disabled={importing}
                 onClick={() =>
                   setSelected(new Set(Array.from({ length: usable }, (_, i) => i + 1)))
@@ -195,7 +196,12 @@ export default function PdfImportDialog({ file, api, onDone, onPartFailed }: Pro
               >
                 {t.pdfSelectAll}
               </button>
-              <button type="button" disabled={importing} onClick={() => setSelected(new Set())}>
+              <button
+                type="button"
+                className="elysion-comment-button"
+                disabled={importing}
+                onClick={() => setSelected(new Set())}
+              >
                 {t.pdfSelectNone}
               </button>
               <label>
@@ -242,12 +248,12 @@ export default function PdfImportDialog({ file, api, onDone, onPartFailed }: Pro
           </p>
         )}
         <div className="elysion-pdf-buttons">
-          <button type="button" onClick={cancel}>
+          <button type="button" className="elysion-comment-button" onClick={cancel}>
             {t.pdfCancel}
           </button>
           <button
             type="button"
-            className="primary"
+            className="elysion-comment-button primary"
             disabled={pdf === null || importing || pages.length === 0}
             onClick={() => void run()}
           >

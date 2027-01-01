@@ -296,7 +296,7 @@ Die **Agenda** plant einen Workshop Schritt für Schritt und führt ihn. Öffne 
 1. **Füge** die Schritte **hinzu**: Titel (bis zu 200 Zeichen) und geplante Minuten. Benenne einen Schritt um oder ändere seine Minuten direkt;
    ordne neu durch Ziehen, mit den Pfeilknöpfen oder mit **Alt+Pfeil nach oben** und **Alt+Pfeil nach unten** auf ihm; das **×** löscht ihn. Die
    unterste Zeile zeigt die Summe und das geplante Ende.
-2. Wähle einen **Rahmen** auf dem Board und drücke **Mit ausgewähltem Rahmen verknüpfen** an einem Schritt: Der Schritt nennt seinen Rahmen
+2. Wähle einen **Rahmen** auf dem Board und drücke **Mit Rahmen verknüpfen** an einem Schritt: Der Schritt nennt seinen Rahmen
    (das kleine **×** löst ihn).
 3. **Starten** an einem Schritt macht ihn für alle zum aktuellen (er ist hervorgehoben, und ein Screenreader sagt ihn an), startet den **Timer** mit
    seinen Minuten und bringt alle einmal zu seinem Rahmen, wie **Alle zu mir holen**: Niemand folgt dir danach.
