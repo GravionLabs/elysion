@@ -23,6 +23,7 @@ const board = (overrides: Partial<Board> = {}): Board => ({
   createdAt: '2026-10-01T10:00:00Z',
   roomId: null,
   lastOpenedAt: '2026-10-30T10:00:00Z',
+  contentUpdatedAt: '2026-10-29T10:00:00Z',
   hasThumbnail: true,
   ...overrides,
 });

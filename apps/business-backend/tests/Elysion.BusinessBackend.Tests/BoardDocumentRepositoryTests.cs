@@ -122,6 +122,24 @@ public class BoardDocumentRepositoryTests
     }
 
     [Test]
+    public async Task Gives_the_time_of_the_last_save_of_the_boards_that_were_saved()
+    {
+        var saved = Guid.Parse("0192f7a5-6c1d-7e2f-8a3b-4c5d6e7f8a9b");
+        var never = Guid.Parse("0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20");
+        var other = Guid.Parse("0192f7a6-1111-7d42-8e60-3b5c7d9e1f20");
+        // The realtime service writes the id as it is in the URL of the room: lower case with hyphens.
+        await WithRepositoryAsync((r, _) =>
+            r.SaveAsync("0192f7a5-6c1d-7e2f-8a3b-4c5d6e7f8a9b", Bytes(1), null, Now, Ct));
+        await WithRepositoryAsync((r, _) =>
+            r.SaveAsync("0192f7a5-6c1d-7e2f-8a3b-4c5d6e7f8a9b", Bytes(2), 1, Now.AddHours(1), Ct));
+        await WithRepositoryAsync((r, _) => r.SaveAsync(other.ToString(), Bytes(1), null, Now, Ct));
+
+        var times = await WithRepositoryAsync((r, _) => r.UpdatedAtsAsync([saved, never], Ct));
+
+        times.ShouldBe(new Dictionary<Guid, DateTimeOffset> { [saved] = Now.AddHours(1) });
+    }
+
+    [Test]
     public async Task Refuses_arguments_that_are_programming_errors()
     {
         await Should.ThrowAsync<ArgumentException>(() => WithRepositoryAsync((r, _) => r.FindAsync(" ", Ct)));

@@ -2696,6 +2696,15 @@
         <target>Erstellt am <ph id="0" equiv="INTERPOLATION" disp="{{ board.createdAt | date: &apos;mediumDate&apos; }}"/></target>
       </segment>
     </unit>
+    <unit id="boards.card.changed">
+      <notes>
+        <note category="location">src/app/board-list/board-list.html:651,652</note>
+      </notes>
+      <segment>
+        <source>Changed <ph id="0" equiv="INTERPOLATION" disp="{{ board.contentUpdatedAt | date: &apos;mediumDate&apos; }}"/></source>
+        <target>Geändert am <ph id="0" equiv="INTERPOLATION" disp="{{ board.contentUpdatedAt | date: &apos;mediumDate&apos; }}"/></target>
+      </segment>
+    </unit>
     <unit id="boards.card.move.title">
       <notes>
         <note category="location">src/app/board-list/board-list.html:595,596</note>
@@ -2786,6 +2795,15 @@
       <segment>
         <source>Last opened</source>
         <target>Zuletzt geöffnet</target>
+      </segment>
+    </unit>
+    <unit id="boards.sort.changed">
+      <notes>
+        <note category="location">src/app/board-list/board-list.ts:451</note>
+      </notes>
+      <segment>
+        <source>Last changed</source>
+        <target>Zuletzt geändert</target>
       </segment>
     </unit>
     <unit id="boards.sort.newest">

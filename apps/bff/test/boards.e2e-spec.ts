@@ -70,6 +70,17 @@ describe('Boards (e2e, against a fake business backend)', () => {
     expect(upstream.requests).toBe(0);
   });
 
+  it('passes the time of the last save on, in the list and for one board', async () => {
+    const created = (await api().post('/api/boards').send({ name: 'Retro' })).body;
+    upstream.boards.get(created.id)!.contentUpdatedAt = '2026-10-07T08:00:00+00:00';
+
+    const list = await api().get('/api/boards').expect(200);
+    const one = await api().get(`/api/boards/${created.id}`).expect(200);
+
+    expect(list.body[0].contentUpdatedAt).toBe('2026-10-07T08:00:00+00:00');
+    expect(one.body.contentUpdatedAt).toBe('2026-10-07T08:00:00+00:00');
+  });
+
   it('passes the search on, and the opening and the star', async () => {
     const created = (await api().post('/api/boards').send({ name: 'Retro' })).body;
 
