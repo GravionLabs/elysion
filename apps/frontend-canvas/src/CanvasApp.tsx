@@ -1532,6 +1532,10 @@ export function CanvasApp({
   /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
   const showMoreOptions = () => {
     setMoreOptions(true);
+    // The compact layout of Excalidraw renders its panel only while it is opened; its own container tells that layout
+    // apart, as in styles/toolbar.css.
+    if (rootRef.current?.querySelector('.mobile-misc-tools-container'))
+      apiRef.current?.updateScene({ appState: { openMenu: 'shape' } });
     rootRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({ preventScroll: true });
   };
 
@@ -1816,6 +1820,11 @@ export function CanvasApp({
               noteSelectionRef.current = notesKey;
               setNoteSelection(notesKey);
               setMoreOptions(false);
+              // A panel still open from before (compact layout) would show next to the bar.
+              if (notesKey !== null && appState.openMenu === 'shape')
+                apiRef.current?.updateScene({ appState: { openMenu: null } });
+            } else if (notesKey !== null && appState.openMenu === 'shape') {
+              setMoreOptions(true); // opened with Excalidraw's own Edit button
             }
             if (agendaOpenRef.current) readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));

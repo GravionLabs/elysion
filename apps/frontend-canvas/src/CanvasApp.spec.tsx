@@ -293,6 +293,37 @@ describe('CanvasApp', () => {
     );
   });
 
+  it('opens the panel with More options in the compact layout, and closes it for the next selection', async () => {
+    // Excalidraw takes the layout from the size of the body and of its own container.
+    const size = (value: number) => ({ configurable: true, get: () => value });
+    Object.defineProperty(document.body, 'clientWidth', size(390));
+    Object.defineProperty(document.body, 'clientHeight', size(800));
+    onTestFinished(() => {
+      Reflect.deleteProperty(document.body, 'clientWidth');
+      Reflect.deleteProperty(document.body, 'clientHeight');
+    });
+    const { container } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const panel = () => container.querySelector('.App-mobile-menu');
+    const bar = () => screen.queryByRole('toolbar', { name: 'Note color' });
+    expect(container.querySelector('.mobile-misc-tools-container')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+    await waitFor(() => expect(panel()).toBeTruthy());
+    expect(bar()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // another selection
+    await waitFor(() => expect(bar()).toBeTruthy());
+    await waitFor(() => expect(panel()).toBeNull());
+
+    // Excalidraw's own Edit button does the same as More options.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await waitFor(() => expect(panel()).toBeTruthy());
+    expect(bar()).toBeNull();
+  });
+
   it('has no bar for a viewer', async () => {
     const { container, rerender } = render(<CanvasApp boardId="test-board" />);
     await screen.findByTestId('toolbar-rectangle');

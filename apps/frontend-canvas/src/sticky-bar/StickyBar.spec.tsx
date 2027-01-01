@@ -95,6 +95,7 @@ describe('StickyBar', () => {
   it.each([
     'selectedElementsAreBeingDragged',
     'resizingElement',
+    'isResizing',
     'isRotating',
     'editingTextElement',
     'newElement',

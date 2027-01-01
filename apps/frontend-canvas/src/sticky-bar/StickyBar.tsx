@@ -35,7 +35,9 @@ export function StickyBar({ apiRef, rootRef, store, theme, onColor, onMore }: St
   const state = api.getAppState();
   if (
     state.selectedElementsAreBeingDragged ||
+    // `resizingElement` is set for one selected element only; several of them set `isResizing`.
     state.resizingElement ||
+    state.isResizing ||
     state.isRotating ||
     state.editingTextElement ||
     state.newElement
