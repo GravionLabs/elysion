@@ -331,7 +331,7 @@ export class Board {
 
   /** Where a control of the top bar or the canvas is, for the introduction. */
   protected readonly controlRect = (name: IntroductionControl): DOMRect | null =>
-    name === 'timer' || name === 'voting' || name === 'share'
+    name === 'timer' || name === 'voting' || name === 'share' || name === 'results'
       ? (this.topBar()?.controlRect(name) ?? null)
       : (this.canvas()?.nativeElement.controlRect?.(name) ?? null);
 

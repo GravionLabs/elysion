@@ -91,6 +91,27 @@ async function expectCardClearOnPhone(page: Page): Promise<void> {
   await page.setViewportSize(before);
 }
 
+/** Neither the properties panel nor the open results cover the card, and its buttons can be reached (#1342). */
+async function expectCardUncovered(page: Page): Promise<void> {
+  const panel = page.locator('.elysion-canvas .App-menu__left');
+  await expect(panel).toBeVisible();
+  await expect(async () => {
+    const box = (await card(page).boundingBox())!;
+    for (const over of [panel, page.getByRole('dialog', { name: /^Results/ })]) {
+      const other = await over.boundingBox({ timeout: 100 }).catch(() => null);
+      if (other === null) continue;
+      const apart =
+        box.x + box.width <= other.x ||
+        other.x + other.width <= box.x ||
+        box.y + box.height <= other.y ||
+        other.y + other.height <= box.y;
+      expect(apart).toBe(true);
+    }
+  }).toPass({ timeout: 5000 });
+  for (const button of await card(page).getByRole('button').all())
+    await button.click({ trial: true });
+}
+
 /** A new note lies in the middle of the board. */
 const middle = async (page: Page) => {
   const box = (await page.locator('elysion-canvas').boundingBox())!;
@@ -197,6 +218,8 @@ test('two notes are connected', async () => {
   await a.mouse.click(x - 30, y - 30);
   await a.keyboard.up('Shift');
   await expectRingAround(a, 'elysion-connect');
+  await a.getByRole('button', { name: 'More options' }).click(); // the panel instead of the notes' bar
+  await expectCardUncovered(a);
   await a.getByTestId('elysion-connect').click();
 
   await expect(card(a)).toContainText('Done: Connect two notes');
@@ -263,15 +286,24 @@ test('a voting on two notes is started, voted in and ended, with the lock and th
   await expect(frames).toHaveCount(0);
   await expect(a.getByTestId('elysion-tool-sticky')).toBeEnabled();
   const dialog = a.getByRole('dialog', { name: /^Results/ });
-  const results = (await dialog.boundingBox())!;
-  const box = (await card(a).boundingBox())!;
-  expect(box.x + box.width).toBeLessThanOrEqual(results.x);
+  await expect(async () => {
+    const results = (await dialog.boundingBox())!;
+    const box = (await card(a).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(results.x);
+  }).toPass({ timeout: 5000 });
   // No room side by side: the dialog lies on top.
   const before = a.viewportSize()!;
   await a.setViewportSize({ width: 390, height: 700 });
   for (const name of ['Close the results', 'Clear results'])
     await dialog.getByRole('button', { name }).click({ trial: true });
   await a.setViewportSize(before);
+
+  // A selected note on a board with results, with the dialog open and closed.
+  await a.mouse.click(x - 290, y - 30);
+  await a.getByRole('button', { name: 'More options' }).click();
+  await expectCardUncovered(a);
+  await dialog.getByRole('button', { name: 'Close the results' }).click();
+  await expectCardUncovered(a);
   await card(a).getByRole('button', { name: 'Next' }).click();
 });
 
