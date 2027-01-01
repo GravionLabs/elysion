@@ -376,6 +376,8 @@ const LIBRARY_ADAPTER = libraryAdapter();
 const LIBRARY_SIDEBAR = 'default';
 const LIBRARY_TAB = 'library';
 
+type SidePanel = 'agenda' | 'comments' | 'history';
+
 export function CanvasApp({
   boardId = 'default',
   yjsServerUrl,
@@ -576,20 +578,22 @@ export function CanvasApp({
   votingRef.current = voting;
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
-  // Comments (#733): the threads of the document, whether the panel is open, whether the next click places a comment, where a
+  // The panel on the right edge, one at a time; Excalidraw's library sidebar shares the edge (`showPanel`).
+  const [panel, setPanel] = useState<SidePanel | null>(null);
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+  const commentsOpen = panel === 'comments';
+  const historyOpen = panel === 'history';
+  const agendaOpen = panel === 'agenda';
+  // Comments (#733): the threads of the document, whether the next click places a comment, where a
   // new comment is being written, and the thread a marker was clicked for.
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const threadsRef = useRef(threads);
   threadsRef.current = threads;
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), whether the panel is
-  // open, and the frames of the board (only followed while the panel is open).
+  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), and the frames of the
+  // board (only followed while the panel is open).
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
   const [timerState, setTimerState] = useState<TimerState | null>(null);
-  const [agendaOpen, setAgendaOpen] = useState(false);
-  const agendaOpenRef = useRef(agendaOpen);
-  agendaOpenRef.current = agendaOpen;
   const [frames, setFrames] = useState<BoardFrames>(() => boardFrames([], {}));
   const framesKey = useRef(frames.key);
   const [placing, setPlacing] = useState(false);
@@ -1046,38 +1050,40 @@ export function CanvasApp({
   const deleteComment = (threadId: string, messageId: string) =>
     void deleteMessage(commentDoc(), threadId, messageId);
 
+  /**
+   * Which panel is on the right edge: the one before it closes, opening one closes the library sidebar too, and a comment
+   * that was being placed is given up. `null` leaves the sidebar as it is: that is how the sidebar itself opens.
+   */
+  const showPanel = (next: SidePanel | null) => {
+    panelRef.current = next;
+    setPanel(next);
+    setPlacing(false);
+    setPendingAnchor(null);
+    if (next) apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
+  };
   /** Opens the comments with the tool armed, or closes them. */
   const toggleComments = () => {
     if (commentsOpen) {
-      setCommentsOpen(false);
-      setPlacing(false);
-      setPendingAnchor(null);
+      showPanel(null);
       return;
     }
     openComments(null);
   };
   const openComments = (threadId: string | null) => {
-    setHistoryOpen(false); // the panels sit on the right edge
-    setAgendaOpen(false);
+    showPanel('comments');
     if (!commentsOpen) setMentionsOnly(false);
     setOpenedThread(threadId);
-    setCommentsOpen(true);
     setActiveThread(threadId);
     setPlacing(threadId === null);
-    setPendingAnchor(null);
     // The people to offer for `@`, asked for each time the panel opens (members change).
     void Promise.resolve(mentionDirectoryRef.current?.())
       .then((people) => setDirectory(people ?? []))
       .catch(() => setDirectory([]));
   };
-  /** Opens or closes the History panel (#846); the comments make room for it. */
+  /** Opens or closes the History panel (#846). */
   const toggleHistory = () => {
     if (!snapshotApiRef.current) return;
-    setHistoryOpen((open) => !open);
-    setAgendaOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(panelRef.current === 'history' ? null : 'history');
   };
   const toggleHistoryRef = useRef(toggleHistory);
   toggleHistoryRef.current = toggleHistory;
@@ -1099,17 +1105,14 @@ export function CanvasApp({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-  /** Opens or closes the agenda (#849); the comments and the history make room for it. */
+  /** Opens or closes the agenda (#849). */
   const toggleAgenda = () => {
     const api = apiRef.current;
-    if (!agendaOpenRef.current && api) {
+    const opening = panelRef.current !== 'agenda';
+    if (opening && api) {
       readFramesOf(api.getSceneElements(), api.getAppState().selectedElementIds);
     }
-    setAgendaOpen((open) => !open);
-    setHistoryOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(opening ? 'agenda' : null);
   };
   const toggleAgendaRef = useRef(toggleAgenda);
   toggleAgendaRef.current = toggleAgenda;
@@ -1763,7 +1766,7 @@ export function CanvasApp({
               appState.selectedElementIds,
             );
             setCanConnect(connectableSelection(elements, appState.selectedElementIds) !== null);
-            if (agendaOpenRef.current) readFramesOf(elements, appState.selectedElementIds);
+            if (panelRef.current === 'agenda') readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));
             const selected = Object.values(appState.selectedElementIds).filter(Boolean).length;
             if (selected !== selectionCount.current) {
@@ -1774,6 +1777,8 @@ export function CanvasApp({
             if (open !== libraryOpen.current) {
               libraryOpen.current = open;
               libraryCallback.current?.(open);
+              // Opened by the host, by Excalidraw itself or by a library that was added: the panel makes room.
+              if (open) showPanel(null);
             }
             if (appState.theme !== lastReportedTheme.current) {
               lastReportedTheme.current = appState.theme;
@@ -1861,7 +1866,7 @@ export function CanvasApp({
             canDelete={canModerate}
             canRestore={canModerate}
             onOpenBoard={(board) => openBoardCallback.current?.(board)}
-            onClose={() => setHistoryOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         {agendaOpen && (
@@ -1875,7 +1880,7 @@ export function CanvasApp({
             onChange={changeAgendaItems}
             onStart={startAgendaItem}
             onNext={nextAgendaItem}
-            onClose={() => setAgendaOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         <Toolbar
