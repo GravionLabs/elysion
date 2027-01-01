@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Account } from '../auth/account';
 import { LanguageService } from '../shared/language';
+import { ThemeService } from '../theme/theme.service';
 import { UserMenu } from './user-menu';
 
 describe('UserMenu', () => {
@@ -14,6 +15,7 @@ describe('UserMenu', () => {
   const use = vi.fn();
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [UserMenu],
       providers: [
@@ -114,11 +116,51 @@ describe('UserMenu', () => {
     expect(el().querySelector('.user-avatar')?.textContent?.trim()).toBe('?');
   });
 
+  /** The radio items of the group with this accessible name. */
+  const groupItems = (label: string) => {
+    const group = [...el().querySelectorAll('[role="group"]')].find(
+      (candidate) =>
+        el()
+          .querySelector(`#${candidate.getAttribute('aria-labelledby')}`)
+          ?.textContent?.trim() === label,
+    );
+    return [...group!.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+  };
+  const checked = (items: HTMLButtonElement[]) =>
+    items.map((item) => item.getAttribute('aria-checked'));
+
+  it('offers Light, Dark and System as the group Theme, with System marked without a choice', async () => {
+    button().click();
+    await fixture.whenStable();
+
+    const items = groupItems('Theme');
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
+    expect(checked(items)).toEqual(['false', 'false', 'true']);
+  });
+
+  it('applies the clicked theme, marks it and keeps the menu open; System forgets it', async () => {
+    const theme = TestBed.inject(ThemeService);
+    button().click();
+    await fixture.whenStable();
+    const items = groupItems('Theme');
+
+    items[1].click();
+    await fixture.whenStable();
+    expect(theme.choice()).toBe('dark');
+    expect(checked(items)).toEqual(['false', 'true', 'false']);
+
+    items[2].click();
+    await fixture.whenStable();
+    expect(theme.choice()).toBe('system');
+    expect(localStorage.getItem('elysion.theme')).toBeNull();
+    expect(checked(items)).toEqual(['false', 'false', 'true']);
+  });
+
   it('offers the languages, marks the one in use and switches to the other', async () => {
     button().click();
     await fixture.whenStable();
 
-    const items = [...el().querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+    const items = groupItems('Language');
     expect(items.map((item) => item.textContent?.trim())).toEqual(['English', 'Deutsch']);
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
 
