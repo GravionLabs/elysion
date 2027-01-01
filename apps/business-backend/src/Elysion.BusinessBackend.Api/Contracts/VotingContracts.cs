@@ -1,11 +1,19 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Elysion.BusinessBackend.Api.Entities;
 
 namespace Elysion.BusinessBackend.Api.Contracts;
 
-/// <summary>Body of <c>POST /boards/{id}/votings</c>. Blank name is "Voting"; the votes per person are required.</summary>
-public sealed record StartVotingRequest(string? Name, int? VotesPerPerson, bool? Named);
+/// <summary>
+/// Body of <c>POST /boards/{id}/votings</c>. Blank name is "Voting"; the votes per person are required. <c>ElementIds</c> limits
+/// the voting to these elements; it is read as it came, so that a list of another shape is an error of that field (#1307).
+/// </summary>
+public sealed record StartVotingRequest(
+    string? Name,
+    int? VotesPerPerson,
+    bool? Named,
+    JsonElement? ElementIds = null);
 
 /// <summary>Body of <c>POST /boards/{id}/votings/{votingId}/votes</c>.</summary>
 public sealed record CastVoteRequest(string? ElementId);
@@ -22,7 +30,8 @@ public sealed record VotingResultDto(
 /// <summary>
 /// The fields of a voting that everybody on the board may see. While it is open that is its state and, in
 /// <c>Placed</c>, how many votes each person has placed (not on what); once closed it is the result.
-/// <c>Id</c> of a person is the identity-provider subject, the id the canvas knows.
+/// <c>Id</c> of a person is the identity-provider subject, the id the canvas knows. <c>ElementIds</c> is there only when the
+/// voting is limited to these elements.
 /// </summary>
 public record VotingBroadcastDto(
     Guid Id,
@@ -36,7 +45,9 @@ public record VotingBroadcastDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyDictionary<string, int>? Placed,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<VotingResultDto>? Result);
+    IReadOnlyList<VotingResultDto>? Result,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    IReadOnlyList<string>? ElementIds);
 
 /// <summary>A voting as one caller sees it: the broadcast fields plus their own votes, and only theirs.</summary>
 public sealed record VotingDto(
@@ -50,9 +61,20 @@ public sealed record VotingDto(
     DateTimeOffset? ClosedAt,
     IReadOnlyDictionary<string, int>? Placed,
     IReadOnlyList<VotingResultDto>? Result,
+    IReadOnlyList<string>? ElementIds,
     int MyVotes,
     IReadOnlyDictionary<string, int> MyElementVotes)
-    : VotingBroadcastDto(Id, Name, VotesPerPerson, Status, Named, StartedBy, StartedAt, ClosedAt, Placed, Result);
+    : VotingBroadcastDto(Id,
+        Name,
+        VotesPerPerson,
+        Status,
+        Named,
+        StartedBy,
+        StartedAt,
+        ClosedAt,
+        Placed,
+        Result,
+        ElementIds);
 
 public static class VotingViews
 {
@@ -72,7 +94,8 @@ public static class VotingViews
             session.StartedAt,
             session.ClosedAt,
             open ? PlacedBy(session) : null,
-            open ? null : ResultOf(session));
+            open ? null : ResultOf(session),
+            session.ElementIds);
     }
 
     /// <summary>What <paramref name="caller"/> may see: the broadcast and their own votes.</summary>
@@ -92,6 +115,7 @@ public static class VotingViews
             broadcast.ClosedAt,
             broadcast.Placed,
             broadcast.Result,
+            broadcast.ElementIds,
             mine.Values.Sum(),
             mine);
     }

@@ -35,6 +35,15 @@ describe('parseVotingNotification', () => {
     expect(parsed?.voting?.result).toEqual(closed.result);
   });
 
+  it('passes on the elements a voting is limited to, and no such field when it is not', () => {
+    const limited = { ...open, elementIds: ['e2', 'e1'] };
+
+    expect(parseVotingNotification({ event: 'start', voting: limited })?.voting).toEqual(limited);
+    expect(parseVotingNotification({ event: 'start', voting: open })?.voting).not.toHaveProperty(
+      'elementIds',
+    );
+  });
+
   it('accepts clear with no voting', () => {
     expect(parseVotingNotification({ event: 'clear', voting: null })).toEqual({
       event: 'clear',
@@ -64,6 +73,8 @@ describe('parseVotingNotification', () => {
       'a result without a count',
       { event: 'close', voting: { ...open, result: [{ elementId: 'e' }] } },
     ],
+    ['element ids that are no list', { event: 'vote', voting: { ...open, elementIds: 'e1' } }],
+    ['an element id that is no text', { event: 'vote', voting: { ...open, elementIds: ['e', 1] } }],
     ['a too long name', { event: 'vote', voting: { ...open, name: 'x'.repeat(201) } }],
   ])('refuses %s', (_name, body) => {
     expect(parseVotingNotification(body)).toBeNull();

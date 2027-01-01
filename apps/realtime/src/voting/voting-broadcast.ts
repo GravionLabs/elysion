@@ -28,6 +28,8 @@ export interface VotingBroadcast {
     count: number;
     voters?: Array<{ id: string; name: string }>;
   }>;
+  /** The only elements that can be voted on; missing when every element can (#1307). */
+  elementIds?: string[];
 }
 
 export interface VotingNotification {
@@ -105,6 +107,18 @@ function parseVoting(value: unknown): VotingBroadcast | null {
       result.push(item);
     }
     voting.result = result;
+  }
+  // Missing from a backend without the field and from a voting that is not limited: both mean every element.
+  const elementIds = value['elementIds'] ?? null;
+  if (elementIds !== null) {
+    if (
+      !Array.isArray(elementIds) ||
+      elementIds.length > MAX_ENTRIES ||
+      !elementIds.every(isText)
+    ) {
+      return null;
+    }
+    voting.elementIds = elementIds;
   }
   return voting;
 }

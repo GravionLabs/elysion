@@ -81,6 +81,40 @@ public class VotingRepositoryTests
         await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
+    [TestCase(VotingStatus.Open)]
+    [TestCase(VotingStatus.Closed)]
+    public async Task A_voting_from_before_the_element_ids_reads_as_not_limited(VotingStatus status)
+    {
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.Add(NewSession(status));
+            await db.SaveChangesAsync();
+            // What the migration leaves in the rows it finds.
+            await db.Database.ExecuteSqlAsync($"UPDATE \"VotingSessions\" SET \"ElementIds\" = NULL");
+        }
+
+        await using var read = _database.NewContext();
+        var current = await new VotingRepository(read).GetCurrentAsync(_board.Id, CancellationToken.None);
+
+        current!.ElementIds.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task The_element_ids_of_a_voting_are_read_in_the_order_they_were_saved()
+    {
+        var session = NewSession();
+        session.ElementIds = ["b", "c", "a"];
+        await using (var db = _database.NewContext())
+        {
+            db.VotingSessions.Add(session);
+            await db.SaveChangesAsync();
+        }
+
+        await using var read = _database.NewContext();
+        (await new VotingRepository(read).GetCurrentAsync(_board.Id, CancellationToken.None))!.ElementIds
+            .ShouldBe(["b", "c", "a"]);
+    }
+
     [Test]
     public async Task The_current_voting_is_the_open_one_else_the_one_closed_last()
     {

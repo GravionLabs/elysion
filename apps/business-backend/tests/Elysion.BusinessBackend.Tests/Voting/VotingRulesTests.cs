@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Entities;
 using Elysion.BusinessBackend.Api.Voting;
@@ -13,6 +15,8 @@ public class VotingRulesTests
     private const string NameError = "The name can have up to 80 characters.";
     private const string VotesError = "The votes per person must be a whole number from 1 to 100.";
     private const string ElementError = "The element id must be between 1 and 128 characters.";
+
+    private const string ElementIdsError = "The element ids must be a list of up to 500 ids of 1 to 128 characters.";
 
     private static readonly Guid Voter = Guid.CreateVersion7();
 
@@ -95,6 +99,52 @@ public class VotingRulesTests
     [Test]
     public void A_missing_request_lacks_the_votes_per_person() => ErrorsOf(null).Keys.ShouldBe(["votesPerPerson"]);
 
+    private static StartVotingRequest LimitedTo(string json) => new(null, 3, null, JsonElement.Parse(json));
+
+    private static string Ids(int count) => JsonSerializer.Serialize(Enumerable.Range(1, count).Select(i => $"e{i}"));
+
+    [Test]
+    public void A_voting_without_element_ids_is_not_limited() => Read(new(null, 3, null)).ElementIds.ShouldBeNull();
+
+    [TestCase("null")]
+    [TestCase("[]")]
+    public void Null_and_an_empty_list_do_not_limit_a_voting(string json) =>
+        Read(LimitedTo(json)).ElementIds.ShouldBeNull();
+
+    [Test]
+    public void The_element_ids_are_trimmed_and_kept_once_in_the_order_sent() =>
+        Read(LimitedTo("""["b", " a ", "b", "a", "B"]""")).ElementIds.ShouldBe(["b", "a", "B"]);
+
+    [Test]
+    public void Up_to_500_different_ids_of_up_to_128_characters_are_taken()
+    {
+        Read(LimitedTo(Ids(500).Replace("]", ",\"e1\"]", StringComparison.Ordinal))).ElementIds!.Count.ShouldBe(500);
+        Read(LimitedTo($"[\"{new string('x', 128)}\"]")).ElementIds!.ShouldHaveSingleItem().Length.ShouldBe(128);
+    }
+
+    [TestCase("\"e1\"")]
+    [TestCase("{}")]
+    [TestCase("7")]
+    [TestCase("[1]")]
+    [TestCase("[\"e1\", null]")]
+    [TestCase("[\"\"]")]
+    [TestCase("[\"  \"]")]
+    [TestCase("[\"\\ud800\"]")]
+    public void Anything_but_a_list_of_ids_is_refused(string json)
+    {
+        var errors = ErrorsOf(LimitedTo(json));
+
+        errors.Keys.ShouldBe(["elementIds"]);
+        errors["elementIds"].ShouldBe([ElementIdsError]);
+    }
+
+    [Test]
+    public void More_than_500_ids_or_an_id_over_128_characters_are_refused()
+    {
+        ErrorsOf(LimitedTo(Ids(501))).Keys.ShouldBe(["elementIds"]);
+        ErrorsOf(LimitedTo($"[\"{new string('x', 129)}\"]")).Keys.ShouldBe(["elementIds"]);
+    }
+
     [Test]
     public void The_element_of_a_vote_is_trimmed()
     {
@@ -139,21 +189,21 @@ public class VotingRulesTests
         var closed = new VotingRefusal("Voting closed", "This voting is closed.");
 
         VotingRules.RefuseChange(Session(1, VotingStatus.Closed)).ShouldBe(closed);
-        VotingRules.RefuseVote(Session(1, VotingStatus.Closed), Voter).ShouldBe(closed);
+        VotingRules.RefuseVote(Session(1, VotingStatus.Closed), Voter, "e1").ShouldBe(closed);
     }
 
     [Test]
     public void A_closed_voting_is_named_before_the_votes_that_are_used_up() =>
-        VotingRules.RefuseVote(Session(1, VotingStatus.Closed, Voter), Voter)!.Title.ShouldBe("Voting closed");
+        VotingRules.RefuseVote(Session(1, VotingStatus.Closed, Voter), Voter, "e1")!.Title.ShouldBe("Voting closed");
 
     [Test]
     public void A_person_below_their_votes_may_vote() =>
-        VotingRules.RefuseVote(Session(2, VotingStatus.Open, Voter), Voter).ShouldBeNull();
+        VotingRules.RefuseVote(Session(2, VotingStatus.Open, Voter), Voter, "e1").ShouldBeNull();
 
     [TestCase(2)]
     [TestCase(3)]
     public void A_person_who_placed_all_votes_places_no_other(int placed) =>
-        VotingRules.RefuseVote(Session(2, VotingStatus.Open, [.. Enumerable.Repeat(Voter, placed)]), Voter)
+        VotingRules.RefuseVote(Session(2, VotingStatus.Open, [.. Enumerable.Repeat(Voter, placed)]), Voter, "e1")
             .ShouldBe(new VotingRefusal("No votes left",
                 "You have placed all 2 of your votes. Take one back to vote elsewhere."));
 
@@ -162,7 +212,30 @@ public class VotingRulesTests
     {
         var other = Guid.CreateVersion7();
 
-        VotingRules.RefuseVote(Session(1, VotingStatus.Open, other, other), Voter).ShouldBeNull();
+        VotingRules.RefuseVote(Session(1, VotingStatus.Open, other, other), Voter, "e1").ShouldBeNull();
+    }
+
+    private static VotingSession Limited(VotingSession session)
+    {
+        session.ElementIds = ["e1", "e2"];
+        return session;
+    }
+
+    [Test]
+    public void A_limited_voting_takes_votes_for_its_elements_only()
+    {
+        VotingRules.RefuseVote(Limited(Session(1)), Voter, "e2").ShouldBeNull();
+        VotingRules.RefuseVote(Limited(Session(1)), Voter, "e3")
+            .ShouldBe(new VotingRefusal("Element not in this voting",
+                "This voting is limited to other elements. Vote for one of those."));
+    }
+
+    [Test]
+    public void A_closed_voting_and_no_votes_left_are_named_before_an_element_outside_the_list()
+    {
+        VotingRules.RefuseVote(Limited(Session(1, VotingStatus.Closed)), Voter, "e3")!.Title.ShouldBe("Voting closed");
+        VotingRules.RefuseVote(Limited(Session(1, VotingStatus.Open, Voter)), Voter, "e3")!.Title
+            .ShouldBe("No votes left");
     }
 
     [Test]

@@ -42,6 +42,7 @@ public class HttpVotingNotifierTests
         DateTimeOffset.UtcNow,
         null,
         new Dictionary<string, int> { ["s"] = 1 },
+        null,
         null);
 
     private static HttpVotingNotifier Notifier(Handler handler, string url = "http://realtime.test:3000/") =>
