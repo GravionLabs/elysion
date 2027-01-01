@@ -87,6 +87,45 @@ test('a board made from a template can be shared with a second person', async ()
   ).toBeVisible();
 });
 
+test('the other person has one avatar, and their cursor has its color', async () => {
+  const people = a.getByRole('list', { name: `${USER_B} is on this board` });
+  await expect(people.locator('.avatar')).toHaveCount(1);
+  const color = await people
+    .locator('.avatar')
+    .evaluate((avatar) => getComputedStyle(avatar).backgroundColor);
+
+  // Both boards show the same part, so B's pointer is drawn at the same place for A.
+  const at = { x: 1000, y: 500 };
+  await b.mouse.move(at.x - 20, at.y);
+  await b.mouse.move(at.x, at.y);
+
+  // The pixels inside the arrow of B's cursor on A's canvas, which is drawn above the board.
+  const cursorPixels = () =>
+    a.locator('.excalidraw canvas.interactive').evaluate(
+      (canvas: HTMLCanvasElement, { point, wanted }) => {
+        const box = canvas.getBoundingClientRect();
+        const scale = canvas.width / box.width;
+        const { data } = canvas
+          .getContext('2d')!
+          .getImageData(
+            (point.x - box.x) * scale,
+            (point.y - box.y) * scale,
+            8 * scale,
+            12 * scale,
+          );
+        let found = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (`rgb(${data[i]}, ${data[i + 1]}, ${data[i + 2]})` === wanted) found += 1;
+        }
+        return found;
+      },
+      { point: at, wanted: color },
+    );
+  await expect.poll(cursorPixels).toBeGreaterThan(10);
+  // The cursor is there, so Excalidraw knows B; its own list of people would be there too.
+  await expect(a.locator('.UserList__wrapper')).toBeHidden();
+});
+
 test('a timer started by one person counts down for the other', async () => {
   await a.getByRole('button', { name: /^Timer/ }).click();
   await a.getByRole('button', { name: 'Start', exact: true }).click();

@@ -45,10 +45,14 @@ import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from '
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
 import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
-import { createStickyNote, type StickyColor } from './sticky-note';
+import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
+import { storedToScene } from './sticky-dark';
+import { StickyBar } from './sticky-bar/StickyBar';
+import { selectedNotes, selectionKey } from './sticky-bar/sticky-selection';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
   CaptureUpdateAction,
+  newElementWith,
   DefaultSidebar,
   Excalidraw,
   viewportCoordsToSceneCoords,
@@ -65,6 +69,7 @@ import './styles/comments.css';
 import './styles/history.css';
 import './styles/agenda.css';
 import './styles/pdf-import.css';
+import './styles/sticky-bar.css';
 import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
@@ -376,6 +381,8 @@ const LIBRARY_ADAPTER = libraryAdapter();
 const LIBRARY_SIDEBAR = 'default';
 const LIBRARY_TAB = 'library';
 
+type SidePanel = 'agenda' | 'comments' | 'history';
+
 export function CanvasApp({
   boardId = 'default',
   yjsServerUrl,
@@ -576,20 +583,22 @@ export function CanvasApp({
   votingRef.current = voting;
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
-  // Comments (#733): the threads of the document, whether the panel is open, whether the next click places a comment, where a
+  // The panel on the right edge, one at a time; Excalidraw's library sidebar shares the edge (`showPanel`).
+  const [panel, setPanel] = useState<SidePanel | null>(null);
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+  const commentsOpen = panel === 'comments';
+  const historyOpen = panel === 'history';
+  const agendaOpen = panel === 'agenda';
+  // Comments (#733): the threads of the document, whether the next click places a comment, where a
   // new comment is being written, and the thread a marker was clicked for.
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const threadsRef = useRef(threads);
   threadsRef.current = threads;
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), whether the panel is
-  // open, and the frames of the board (only followed while the panel is open).
+  // The agenda (#849): the items of the document, the shared timer (the panel says when it ran out), and the frames of the
+  // board (only followed while the panel is open).
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
   const [timerState, setTimerState] = useState<TimerState | null>(null);
-  const [agendaOpen, setAgendaOpen] = useState(false);
-  const agendaOpenRef = useRef(agendaOpen);
-  agendaOpenRef.current = agendaOpen;
   const [frames, setFrames] = useState<BoardFrames>(() => boardFrames([], {}));
   const framesKey = useRef(frames.key);
   const [placing, setPlacing] = useState(false);
@@ -610,6 +619,11 @@ export function CanvasApp({
   const [zoomPercent, setZoomPercent] = useState(100);
   // Exactly two connectable elements are selected: the Connect button is shown, and C connects them.
   const [canConnect, setCanConnect] = useState(false);
+  // The selection when it is sticky notes only (their bar replaces Excalidraw's panel), and whether the person asked for
+  // the panel with "More options" for it; another selection starts with the bar again.
+  const [noteSelection, setNoteSelection] = useState<string | null>(null);
+  const noteSelectionRef = useRef<string | null>(null);
+  const [moreOptions, setMoreOptions] = useState(false);
   // The grid is a setting of the board (board-settings.ts, #754): everybody sees the same one. `show` draws the dots in the
   // background (grid-dots.ts), `snap` is Excalidraw's grid mode. The defaults hold until the document has synced.
   const [grid, setGrid] = useState<GridSettings>(DEFAULT_GRID);
@@ -1046,38 +1060,40 @@ export function CanvasApp({
   const deleteComment = (threadId: string, messageId: string) =>
     void deleteMessage(commentDoc(), threadId, messageId);
 
+  /**
+   * Which panel is on the right edge: the one before it closes, opening one closes the library sidebar too, and a comment
+   * that was being placed is given up. `null` leaves the sidebar as it is: that is how the sidebar itself opens.
+   */
+  const showPanel = (next: SidePanel | null) => {
+    panelRef.current = next;
+    setPanel(next);
+    setPlacing(false);
+    setPendingAnchor(null);
+    if (next) apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
+  };
   /** Opens the comments with the tool armed, or closes them. */
   const toggleComments = () => {
     if (commentsOpen) {
-      setCommentsOpen(false);
-      setPlacing(false);
-      setPendingAnchor(null);
+      showPanel(null);
       return;
     }
     openComments(null);
   };
   const openComments = (threadId: string | null) => {
-    setHistoryOpen(false); // the panels sit on the right edge
-    setAgendaOpen(false);
+    showPanel('comments');
     if (!commentsOpen) setMentionsOnly(false);
     setOpenedThread(threadId);
-    setCommentsOpen(true);
     setActiveThread(threadId);
     setPlacing(threadId === null);
-    setPendingAnchor(null);
     // The people to offer for `@`, asked for each time the panel opens (members change).
     void Promise.resolve(mentionDirectoryRef.current?.())
       .then((people) => setDirectory(people ?? []))
       .catch(() => setDirectory([]));
   };
-  /** Opens or closes the History panel (#846); the comments make room for it. */
+  /** Opens or closes the History panel (#846). */
   const toggleHistory = () => {
     if (!snapshotApiRef.current) return;
-    setHistoryOpen((open) => !open);
-    setAgendaOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(panelRef.current === 'history' ? null : 'history');
   };
   const toggleHistoryRef = useRef(toggleHistory);
   toggleHistoryRef.current = toggleHistory;
@@ -1099,17 +1115,14 @@ export function CanvasApp({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-  /** Opens or closes the agenda (#849); the comments and the history make room for it. */
+  /** Opens or closes the agenda (#849). */
   const toggleAgenda = () => {
     const api = apiRef.current;
-    if (!agendaOpenRef.current && api) {
+    const opening = panelRef.current !== 'agenda';
+    if (opening && api) {
       readFramesOf(api.getSceneElements(), api.getAppState().selectedElementIds);
     }
-    setAgendaOpen((open) => !open);
-    setHistoryOpen(false);
-    setCommentsOpen(false);
-    setPlacing(false);
-    setPendingAnchor(null);
+    showPanel(opening ? 'agenda' : null);
   };
   const toggleAgendaRef = useRef(toggleAgenda);
   toggleAgendaRef.current = toggleAgenda;
@@ -1499,6 +1512,36 @@ export function CanvasApp({
         ]),
   ];
 
+  /** Paper and border of all selected notes in one color, as one undo step, in the colors the scene of this theme carries. */
+  const recolorNotes = (color: StickyColor) => {
+    const api = apiRef.current;
+    if (!api || readOnlyRef.current) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
+    if (!notes) return;
+    const ids = new Set(notes.map((note) => note.element.id));
+    const scene = (stored: string) =>
+      activeThemeRef.current === 'dark' ? storedToScene(stored) : stored;
+    const backgroundColor = scene(paperColor(color));
+    const strokeColor = scene(borderColor(color));
+    api.updateScene({
+      elements: elements.map((element) =>
+        ids.has(element.id) ? newElementWith(element, { backgroundColor, strokeColor }) : element,
+      ),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
+  const showMoreOptions = () => {
+    setMoreOptions(true);
+    // The compact layout of Excalidraw renders its panel only while it is opened; its own container tells that layout
+    // apart, as in styles/toolbar.css.
+    if (rootRef.current?.querySelector('.mobile-misc-tools-container'))
+      apiRef.current?.updateScene({ appState: { openMenu: 'shape' } });
+    rootRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({ preventScroll: true });
+  };
+
   const addSticky = (color: StickyColor) => {
     const api = apiRef.current;
     if (!api) return;
@@ -1524,7 +1567,11 @@ export function CanvasApp({
     <I18nProvider locale={locale}>
       <div
         ref={rootRef}
-        className="elysion-canvas"
+        className={
+          noteSelection !== null && !moreOptions && !readOnly
+            ? 'elysion-canvas elysion-canvas--sticky-bar'
+            : 'elysion-canvas'
+        }
         onDropCapture={onDropCapture}
         data-theme={activeTheme}
         data-grid={grid.show ? 'dots' : undefined}
@@ -1763,7 +1810,26 @@ export function CanvasApp({
               appState.selectedElementIds,
             );
             setCanConnect(connectableSelection(elements, appState.selectedElementIds) !== null);
-            if (agendaOpenRef.current) readFramesOf(elements, appState.selectedElementIds);
+            const notesKey = selectionKey(
+              selectedNotes(
+                elements,
+                appState.selectedElementIds,
+                appState.editingTextElement?.type === 'text'
+                  ? appState.editingTextElement.containerId
+                  : null,
+              ),
+            );
+            if (notesKey !== noteSelectionRef.current) {
+              noteSelectionRef.current = notesKey;
+              setNoteSelection(notesKey);
+              setMoreOptions(false);
+              // A panel still open from before (compact layout) would show next to the bar.
+              if (notesKey !== null && appState.openMenu === 'shape')
+                apiRef.current?.updateScene({ appState: { openMenu: null } });
+            } else if (notesKey !== null && appState.openMenu === 'shape') {
+              setMoreOptions(true); // opened with Excalidraw's own Edit button
+            }
+            if (panelRef.current === 'agenda') readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));
             const selected = Object.values(appState.selectedElementIds).filter(Boolean).length;
             if (selected !== selectionCount.current) {
@@ -1774,6 +1840,8 @@ export function CanvasApp({
             if (open !== libraryOpen.current) {
               libraryOpen.current = open;
               libraryCallback.current?.(open);
+              // Opened by the host, by Excalidraw itself or by a library that was added: the panel makes room.
+              if (open) showPanel(null);
             }
             if (appState.theme !== lastReportedTheme.current) {
               lastReportedTheme.current = appState.theme;
@@ -1802,6 +1870,16 @@ export function CanvasApp({
         />
         {!readOnly && (
           <ConnectionPoints apiRef={apiRef} rootRef={rootRef} store={sceneStoreRef.current} />
+        )}
+        {noteSelection !== null && !moreOptions && !readOnly && (
+          <StickyBar
+            apiRef={apiRef}
+            rootRef={rootRef}
+            store={sceneStoreRef.current}
+            theme={activeTheme}
+            onColor={recolorNotes}
+            onMore={showMoreOptions}
+          />
         )}
         <VoteBadges
           apiRef={apiRef}
@@ -1861,7 +1939,7 @@ export function CanvasApp({
             canDelete={canModerate}
             canRestore={canModerate}
             onOpenBoard={(board) => openBoardCallback.current?.(board)}
-            onClose={() => setHistoryOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         {agendaOpen && (
@@ -1875,7 +1953,7 @@ export function CanvasApp({
             onChange={changeAgendaItems}
             onStart={startAgendaItem}
             onNext={nextAgendaItem}
-            onClose={() => setAgendaOpen(false)}
+            onClose={() => showPanel(null)}
           />
         )}
         <Toolbar

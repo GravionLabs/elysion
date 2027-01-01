@@ -7,7 +7,7 @@ import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excali
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
-import { STICKY_COLORS, paperColor } from './sticky-note';
+import { STICKY_COLORS, borderColor, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
 
 /** Excalidraw's own theme shortcut, Alt+Shift+D; it listens on its container, once it has loaded. */
@@ -117,6 +117,91 @@ describe('CanvasApp', () => {
     });
     await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(false));
     expect(onLibraryChange).toHaveBeenCalledTimes(2);
+  });
+
+  describe('one panel on the right edge, the library included (#1276)', () => {
+    const snapshotApi = {
+      list: vi.fn(async () => []),
+      create: vi.fn(),
+      rename: vi.fn(),
+      remove: vi.fn(),
+      document: vi.fn(),
+      restore: vi.fn(),
+      openAsNew: vi.fn(),
+    };
+    const fromMenu = (item: RegExp) => () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    };
+    const alt = (code: string) => () => {
+      fireEvent.keyDown(document.body, { code, altKey: true });
+    };
+    const ways: [string, 'Agenda' | 'Comments' | 'History', () => void][] = [
+      ['the canvas menu', 'Agenda', fromMenu(/Agenda/)],
+      ['Alt+A', 'Agenda', alt('KeyA')],
+      ['the canvas menu', 'History', fromMenu(/History/)],
+      ['Alt+H', 'History', alt('KeyH')],
+      [
+        'the toolbar',
+        'Comments',
+        () => fireEvent.click(screen.getByRole('button', { name: /^Comments/ })),
+      ],
+    ];
+    const renderWithLibrary = async () => {
+      const onControls = vi.fn();
+      const onLibraryChange = vi.fn();
+      const { container } = render(
+        <CanvasApp
+          boardId="test-board"
+          snapshotApi={snapshotApi}
+          onControls={onControls}
+          onLibraryChange={onLibraryChange}
+        />,
+      );
+      await excalidrawReady(container);
+      const toggle = onControls.mock.calls[0][0].toggleLibrary as () => void;
+      return { container, onLibraryChange, toggleLibrary: () => act(() => toggle()) };
+    };
+
+    it.each(ways)('with %s, %s and the library close each other', async (_, name, open) => {
+      const { onLibraryChange, toggleLibrary } = await renderWithLibrary();
+      toggleLibrary();
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(true));
+
+      open();
+      expect(await screen.findByRole('complementary', { name })).toBeTruthy();
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(false));
+
+      toggleLibrary();
+      await waitFor(() => expect(screen.queryByRole('complementary', { name })).toBeNull());
+      expect(onLibraryChange).toHaveBeenLastCalledWith(true);
+    });
+
+    it('gives up the comment being placed when the library opens', async () => {
+      const { container, toggleLibrary } = await renderWithLibrary();
+      fireEvent.click(screen.getByRole('button', { name: /^Comments/ }));
+      expect(container.querySelector('[data-comment-mode]')).toBeTruthy();
+
+      toggleLibrary();
+
+      await waitFor(() => expect(container.querySelector('[data-comment-mode]')).toBeNull());
+    });
+
+    it('closes the panel when the library opens from inside Excalidraw', async () => {
+      const { container, onLibraryChange } = await renderWithLibrary();
+      alt('KeyA')();
+      await screen.findByRole('complementary', { name: 'Agenda' });
+
+      // Excalidraw's own shortcut of the search, a tab of the same sidebar.
+      fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+        key: 'f',
+        code: 'KeyF',
+        ctrlKey: true,
+      });
+
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(true));
+      expect(screen.queryByRole('complementary', { name: 'Agenda' })).toBeNull();
+    });
   });
 
   it("does not show Excalidraw's own floating Library button", async () => {
@@ -230,6 +315,110 @@ describe('CanvasApp', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(last().durationMs).toBe(20 * 60_000));
     expectNow(last().startedAt, 240_000);
+  });
+
+  it('recolors the selected notes from their bar in one step of Undo, in the stored colors also in the dark theme', async () => {
+    const onControls = vi.fn();
+    const { container } = render(
+      <CanvasApp boardId="test-board" theme="dark" onControls={onControls} />,
+    );
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const controls = onControls.mock.calls[0][0];
+    const cards = async () =>
+      (
+        JSON.parse(await ((await controls.exportBoard('excalidraw')) as Blob).text()).elements as {
+          type: string;
+          backgroundColor: string;
+          strokeColor: string;
+        }[]
+      )
+        .filter((element) => element.type === 'rectangle')
+        .map((element) => [element.backgroundColor, element.strokeColor]);
+    const root = container.querySelector('.elysion-canvas')!;
+    const red = STICKY_COLORS[2];
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // selected at once
+    const bar = await screen.findByRole('toolbar', { name: 'Note color' });
+    expect(root.classList).toContain('elysion-canvas--sticky-bar'); // which hides Excalidraw's panel
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Red' }));
+    await waitFor(async () => expect(await cards()).toEqual([[paperColor(red), borderColor(red)]]));
+    expect(within(bar).getByRole('button', { name: 'Red' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    fireEvent.click(screen.getByTestId('elysion-undo'));
+    await waitFor(async () =>
+      expect(await cards()).toEqual([
+        [paperColor(STICKY_COLORS[0]), borderColor(STICKY_COLORS[0])],
+      ]),
+    );
+  });
+
+  it("shows Excalidraw's panel after More options, and the bar again for the next selection", async () => {
+    const { container } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const root = container.querySelector('.elysion-canvas')!;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(root.classList).not.toContain('elysion-canvas--sticky-bar');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // another selection
+    expect(await screen.findByRole('toolbar', { name: 'Note color' })).toBeTruthy();
+    expect(root.classList).toContain('elysion-canvas--sticky-bar');
+
+    // Excalidraw's panel is hidden by its internal class, checked as written (its stylesheet is not applied here).
+    const css = readFileSync(join(process.cwd(), 'src/styles/toolbar.css'), 'utf8');
+    expect(css).toMatch(
+      /\.elysion-canvas--sticky-bar \.selected-shape-actions\s*\{\s*display:\s*none;/,
+    );
+  });
+
+  it('opens the panel with More options in the compact layout, and closes it for the next selection', async () => {
+    // Excalidraw takes the layout from the size of the body and of its own container.
+    const size = (value: number) => ({ configurable: true, get: () => value });
+    Object.defineProperty(document.body, 'clientWidth', size(390));
+    Object.defineProperty(document.body, 'clientHeight', size(800));
+    onTestFinished(() => {
+      Reflect.deleteProperty(document.body, 'clientWidth');
+      Reflect.deleteProperty(document.body, 'clientHeight');
+    });
+    const { container } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const panel = () => container.querySelector('.App-mobile-menu');
+    const bar = () => screen.queryByRole('toolbar', { name: 'Note color' });
+    expect(container.querySelector('.mobile-misc-tools-container')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+    await waitFor(() => expect(panel()).toBeTruthy());
+    expect(bar()).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // another selection
+    await waitFor(() => expect(bar()).toBeTruthy());
+    await waitFor(() => expect(panel()).toBeNull());
+
+    // Excalidraw's own Edit button does the same as More options.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await waitFor(() => expect(panel()).toBeTruthy());
+    expect(bar()).toBeNull();
+  });
+
+  it('has no bar for a viewer', async () => {
+    const { container, rerender } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    await screen.findByRole('toolbar', { name: 'Note color' });
+
+    rerender(<CanvasApp boardId="test-board" readOnly />);
+    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(container.querySelector('.elysion-canvas--sticky-bar')).toBeNull();
   });
 
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {

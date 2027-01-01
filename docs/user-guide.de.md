@@ -92,6 +92,9 @@ Der Knopf für Haftnotizen erzeugt eine Notiz in der aktuellen Farbe (oder drüc
 Orange, Rot, Pink, Lila, Blau, Türkis und Grün. Ein Doppelklick auf eine Notiz lässt dich darin schreiben. Notizen, Formen und Pfeile funktionieren
 wie in Excalidraw: Ziehen verschiebt, die Anfasser ändern die Größe, und links erscheint das Eigenschaftenfeld, sobald etwas ausgewählt ist.
 
+Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit den acht Farben neben ihnen: Ein Klick färbt alle ausgewählten Notizen
+um (**Rückgängig** nimmt das in einem Schritt zurück). **Weitere Optionen** (`⋯`) öffnet das Feld für diese Auswahl.
+
 ### Dinge verbinden
 
 Fahre über eine Form, um ihre Verbindungspunkte zu sehen, und ziehe von einem zu einer anderen Form: Der Pfeil bleibt angehängt, wenn die Formen

@@ -78,6 +78,9 @@ The sticky note button makes a note in the current color (or press **N**). The s
 red, pink, purple, blue, teal and green. Double-click a note to write in it. Notes, shapes and arrows work as in Excalidraw: drag to move,
 drag the handles to resize, and the property panel on the left appears when something is selected.
 
+With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
+(**Undo** takes it back in one step). **More options** (`⋯`) opens the panel for this selection.
+
 ### Connecting things
 
 Hover a shape to see its connection points and drag from one to another shape to draw an arrow that stays attached when the shapes move.
