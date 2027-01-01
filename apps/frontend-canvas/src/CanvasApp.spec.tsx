@@ -7,7 +7,7 @@ import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excali
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
-import { STICKY_COLORS, paperColor } from './sticky-note';
+import { STICKY_COLORS, borderColor, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
 
 /** Excalidraw's own theme shortcut, Alt+Shift+D; it listens on its container, once it has loaded. */
@@ -230,6 +230,79 @@ describe('CanvasApp', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(last().durationMs).toBe(20 * 60_000));
     expectNow(last().startedAt, 240_000);
+  });
+
+  it('recolors the selected notes from their bar in one step of Undo, in the stored colors also in the dark theme', async () => {
+    const onControls = vi.fn();
+    const { container } = render(
+      <CanvasApp boardId="test-board" theme="dark" onControls={onControls} />,
+    );
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const controls = onControls.mock.calls[0][0];
+    const cards = async () =>
+      (
+        JSON.parse(await ((await controls.exportBoard('excalidraw')) as Blob).text()).elements as {
+          type: string;
+          backgroundColor: string;
+          strokeColor: string;
+        }[]
+      )
+        .filter((element) => element.type === 'rectangle')
+        .map((element) => [element.backgroundColor, element.strokeColor]);
+    const root = container.querySelector('.elysion-canvas')!;
+    const red = STICKY_COLORS[2];
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // selected at once
+    const bar = await screen.findByRole('toolbar', { name: 'Note color' });
+    expect(root.classList).toContain('elysion-canvas--sticky-bar'); // which hides Excalidraw's panel
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Red' }));
+    await waitFor(async () => expect(await cards()).toEqual([[paperColor(red), borderColor(red)]]));
+    expect(within(bar).getByRole('button', { name: 'Red' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    fireEvent.click(screen.getByTestId('elysion-undo'));
+    await waitFor(async () =>
+      expect(await cards()).toEqual([
+        [paperColor(STICKY_COLORS[0]), borderColor(STICKY_COLORS[0])],
+      ]),
+    );
+  });
+
+  it("shows Excalidraw's panel after More options, and the bar again for the next selection", async () => {
+    const { container } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const root = container.querySelector('.elysion-canvas')!;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
+    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(root.classList).not.toContain('elysion-canvas--sticky-bar');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // another selection
+    expect(await screen.findByRole('toolbar', { name: 'Note color' })).toBeTruthy();
+    expect(root.classList).toContain('elysion-canvas--sticky-bar');
+
+    // Excalidraw's panel is hidden by its internal class, checked as written (its stylesheet is not applied here).
+    const css = readFileSync(join(process.cwd(), 'src/styles/toolbar.css'), 'utf8');
+    expect(css).toMatch(
+      /\.elysion-canvas--sticky-bar \.selected-shape-actions\s*\{\s*display:\s*none;/,
+    );
+  });
+
+  it('has no bar for a viewer', async () => {
+    const { container, rerender } = render(<CanvasApp boardId="test-board" />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    await screen.findByRole('toolbar', { name: 'Note color' });
+
+    rerender(<CanvasApp boardId="test-board" readOnly />);
+    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(container.querySelector('.elysion-canvas--sticky-bar')).toBeNull();
   });
 
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {

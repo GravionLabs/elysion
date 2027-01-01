@@ -45,10 +45,14 @@ import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from '
 import { ELEMENT_DEFAULTS } from './element-style';
 import { applyGridDots } from './grid-dots';
 import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
-import { createStickyNote, type StickyColor } from './sticky-note';
+import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
+import { storedToScene } from './sticky-dark';
+import { StickyBar } from './sticky-bar/StickyBar';
+import { selectedNotes, selectionKey } from './sticky-bar/sticky-selection';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
   CaptureUpdateAction,
+  newElementWith,
   DefaultSidebar,
   Excalidraw,
   viewportCoordsToSceneCoords,
@@ -65,6 +69,7 @@ import './styles/comments.css';
 import './styles/history.css';
 import './styles/agenda.css';
 import './styles/pdf-import.css';
+import './styles/sticky-bar.css';
 import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
@@ -610,6 +615,11 @@ export function CanvasApp({
   const [zoomPercent, setZoomPercent] = useState(100);
   // Exactly two connectable elements are selected: the Connect button is shown, and C connects them.
   const [canConnect, setCanConnect] = useState(false);
+  // The selection when it is sticky notes only (their bar replaces Excalidraw's panel), and whether the person asked for
+  // the panel with "More options" for it; another selection starts with the bar again.
+  const [noteSelection, setNoteSelection] = useState<string | null>(null);
+  const noteSelectionRef = useRef<string | null>(null);
+  const [moreOptions, setMoreOptions] = useState(false);
   // The grid is a setting of the board (board-settings.ts, #754): everybody sees the same one. `show` draws the dots in the
   // background (grid-dots.ts), `snap` is Excalidraw's grid mode. The defaults hold until the document has synced.
   const [grid, setGrid] = useState<GridSettings>(DEFAULT_GRID);
@@ -1499,6 +1509,32 @@ export function CanvasApp({
         ]),
   ];
 
+  /** Paper and border of all selected notes in one color, as one undo step, in the colors the scene of this theme carries. */
+  const recolorNotes = (color: StickyColor) => {
+    const api = apiRef.current;
+    if (!api || readOnlyRef.current) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
+    if (!notes) return;
+    const ids = new Set(notes.map((note) => note.element.id));
+    const scene = (stored: string) =>
+      activeThemeRef.current === 'dark' ? storedToScene(stored) : stored;
+    const backgroundColor = scene(paperColor(color));
+    const strokeColor = scene(borderColor(color));
+    api.updateScene({
+      elements: elements.map((element) =>
+        ids.has(element.id) ? newElementWith(element, { backgroundColor, strokeColor }) : element,
+      ),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
+  const showMoreOptions = () => {
+    setMoreOptions(true);
+    rootRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({ preventScroll: true });
+  };
+
   const addSticky = (color: StickyColor) => {
     const api = apiRef.current;
     if (!api) return;
@@ -1524,7 +1560,11 @@ export function CanvasApp({
     <I18nProvider locale={locale}>
       <div
         ref={rootRef}
-        className="elysion-canvas"
+        className={
+          noteSelection !== null && !moreOptions && !readOnly
+            ? 'elysion-canvas elysion-canvas--sticky-bar'
+            : 'elysion-canvas'
+        }
         onDropCapture={onDropCapture}
         data-theme={activeTheme}
         data-grid={grid.show ? 'dots' : undefined}
@@ -1763,6 +1803,20 @@ export function CanvasApp({
               appState.selectedElementIds,
             );
             setCanConnect(connectableSelection(elements, appState.selectedElementIds) !== null);
+            const notesKey = selectionKey(
+              selectedNotes(
+                elements,
+                appState.selectedElementIds,
+                appState.editingTextElement?.type === 'text'
+                  ? appState.editingTextElement.containerId
+                  : null,
+              ),
+            );
+            if (notesKey !== noteSelectionRef.current) {
+              noteSelectionRef.current = notesKey;
+              setNoteSelection(notesKey);
+              setMoreOptions(false);
+            }
             if (agendaOpenRef.current) readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));
             const selected = Object.values(appState.selectedElementIds).filter(Boolean).length;
@@ -1802,6 +1856,16 @@ export function CanvasApp({
         />
         {!readOnly && (
           <ConnectionPoints apiRef={apiRef} rootRef={rootRef} store={sceneStoreRef.current} />
+        )}
+        {noteSelection !== null && !moreOptions && !readOnly && (
+          <StickyBar
+            apiRef={apiRef}
+            rootRef={rootRef}
+            store={sceneStoreRef.current}
+            theme={activeTheme}
+            onColor={recolorNotes}
+            onMore={showMoreOptions}
+          />
         )}
         <VoteBadges
           apiRef={apiRef}
