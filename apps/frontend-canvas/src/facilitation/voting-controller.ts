@@ -6,6 +6,7 @@ import {
   type VotingSnapshot,
   MAX_SESSION_NAME_LENGTH,
   MAX_VOTES_PER_PERSON,
+  MAX_VOTING_ELEMENTS,
   snapshotOf,
 } from './voting';
 
@@ -22,7 +23,11 @@ export interface VotingControllerOptions {
   elements: () => readonly VotableElement[];
   onChange: (snapshot: VotingSnapshot) => void;
   /** Words for errors the controller itself makes. */
-  messages: () => { notReady: string; votesPerPerson: (max: number) => string };
+  messages: () => {
+    notReady: string;
+    votesPerPerson: (max: number) => string;
+    votingElements: (max: number) => string;
+  };
 }
 
 /** How long after a failed question for the state it is asked again, while the voting known here is open. */
@@ -114,12 +119,17 @@ export class VotingController {
     if (!Number.isInteger(votes) || votes < 1 || votes > MAX_VOTES_PER_PERSON) {
       throw new RangeError(this.#options.messages().votesPerPerson(MAX_VOTES_PER_PERSON));
     }
+    const elementIds = options.elementIds ?? [];
+    if (elementIds.length > MAX_VOTING_ELEMENTS) {
+      throw new RangeError(this.#options.messages().votingElements(MAX_VOTING_ELEMENTS));
+    }
     const api = this.#api();
     const seq = ++this.#sent;
     const voting = await api.start({
       name: (options.name ?? '').trim().slice(0, MAX_SESSION_NAME_LENGTH) || undefined,
       votesPerPerson: votes,
       named: options.named === true,
+      ...(elementIds.length > 0 ? { elementIds } : {}),
     });
     this.#apply(voting, seq);
   }

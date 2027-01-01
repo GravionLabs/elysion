@@ -1437,6 +1437,19 @@ describe('Board', () => {
       });
     });
 
+    it('says in the form how many of the selected elements the voting is about', () => {
+      (menu().querySelector('.menu-button') as HTMLButtonElement).click();
+      const select = (detail: object) => {
+        canvas().dispatchEvent(new CustomEvent('selectioncount', { detail }));
+        fixture.detectChanges();
+        return menu().querySelector('.scope-text')?.textContent?.trim();
+      };
+
+      expect(select({ count: 4, votable: 3 })).toBe('3 selected elements');
+      expect(select({ count: 1, votable: 0 })).toBe('Everything on the board');
+      expect(select({ count: 3 })).toBe('Everything on the board'); // a canvas that does not say
+    });
+
     it('ends the voting and clears the results through the canvas', () => {
       Object.assign(canvas(), {
         endVoting: vi.fn().mockResolvedValue(undefined),

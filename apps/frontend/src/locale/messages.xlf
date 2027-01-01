@@ -3131,7 +3131,7 @@
     </unit>
     <unit id="board.role.unreadable">
       <notes>
-        <note category="location">src/app/board/board.html:73,75</note>
+        <note category="location">src/app/board/board.html:74,76</note>
       </notes>
       <segment>
         <source>Your role on this board could not be read, so the board cannot be edited.</source>
@@ -3139,7 +3139,7 @@
     </unit>
     <unit id="board.role.retrying">
       <notes>
-        <note category="location">src/app/board/board.html:77,79</note>
+        <note category="location">src/app/board/board.html:78,80</note>
       </notes>
       <segment>
         <source>Trying again…</source>
@@ -3147,7 +3147,7 @@
     </unit>
     <unit id="board.role.retry">
       <notes>
-        <note category="location">src/app/board/board.html:79,81</note>
+        <note category="location">src/app/board/board.html:80,82</note>
       </notes>
       <segment>
         <source>Try again</source>
@@ -3155,7 +3155,7 @@
     </unit>
     <unit id="board.import.confirmLabel">
       <notes>
-        <note category="location">src/app/board/board.html:88,89</note>
+        <note category="location">src/app/board/board.html:89,90</note>
       </notes>
       <segment>
         <source>Confirm import</source>
@@ -3163,7 +3163,7 @@
     </unit>
     <unit id="board.import.confirmText">
       <notes>
-        <note category="location">src/app/board/board.html:92,94</note>
+        <note category="location">src/app/board/board.html:93,95</note>
       </notes>
       <segment>
         <source>Replace everything on this board with “<ph id="0" equiv="INTERPOLATION" disp="{{ file.name }}"/>”?</source>
@@ -3171,7 +3171,7 @@
     </unit>
     <unit id="board.import.replace">
       <notes>
-        <note category="location">src/app/board/board.html:100,102</note>
+        <note category="location">src/app/board/board.html:101,103</note>
       </notes>
       <segment>
         <source> Replace </source>
@@ -3179,7 +3179,7 @@
     </unit>
     <unit id="board.import.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:108,110</note>
+        <note category="location">src/app/board/board.html:109,111</note>
       </notes>
       <segment>
         <source> Cancel </source>
@@ -3187,7 +3187,7 @@
     </unit>
     <unit id="board.template.formLabel">
       <notes>
-        <note category="location">src/app/board/board.html:114,115</note>
+        <note category="location">src/app/board/board.html:115,116</note>
       </notes>
       <segment>
         <source>Save as template</source>
@@ -3195,7 +3195,7 @@
     </unit>
     <unit id="board.template.fromSelection">
       <notes>
-        <note category="location">src/app/board/board.html:120,122</note>
+        <note category="location">src/app/board/board.html:121,123</note>
       </notes>
       <segment>
         <source>Template from the selection</source>
@@ -3203,7 +3203,7 @@
     </unit>
     <unit id="board.template.fromBoard">
       <notes>
-        <note category="location">src/app/board/board.html:122,125</note>
+        <note category="location">src/app/board/board.html:123,126</note>
       </notes>
       <segment>
         <source>Template from the board</source>
@@ -3211,7 +3211,7 @@
     </unit>
     <unit id="board.template.nameLabel">
       <notes>
-        <note category="location">src/app/board/board.html:131,132</note>
+        <note category="location">src/app/board/board.html:132,133</note>
       </notes>
       <segment>
         <source>Template name</source>
@@ -3219,7 +3219,7 @@
     </unit>
     <unit id="board.template.descriptionLabel">
       <notes>
-        <note category="location">src/app/board/board.html:146,147</note>
+        <note category="location">src/app/board/board.html:147,148</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3227,7 +3227,7 @@
     </unit>
     <unit id="board.template.descriptionPlaceholder">
       <notes>
-        <note category="location">src/app/board/board.html:148,149</note>
+        <note category="location">src/app/board/board.html:149,150</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3235,7 +3235,7 @@
     </unit>
     <unit id="board.template.saving">
       <notes>
-        <note category="location">src/app/board/board.html:161,163</note>
+        <note category="location">src/app/board/board.html:162,164</note>
       </notes>
       <segment>
         <source>Saving…</source>
@@ -3243,7 +3243,7 @@
     </unit>
     <unit id="board.template.save">
       <notes>
-        <note category="location">src/app/board/board.html:163,165</note>
+        <note category="location">src/app/board/board.html:164,166</note>
       </notes>
       <segment>
         <source>Save</source>
@@ -3251,7 +3251,7 @@
     </unit>
     <unit id="board.template.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:172,174</note>
+        <note category="location">src/app/board/board.html:173,175</note>
       </notes>
       <segment>
         <source>Cancel</source>
@@ -3259,7 +3259,7 @@
     </unit>
     <unit id="board.notice.dismiss">
       <notes>
-        <note category="location">src/app/board/board.html:184,187</note>
+        <note category="location">src/app/board/board.html:185,188</note>
       </notes>
       <segment>
         <source> Dismiss </source>
@@ -3267,7 +3267,7 @@
     </unit>
     <unit id="board.canvas.label">
       <notes>
-        <note category="location">src/app/board/board.html:201,202</note>
+        <note category="location">src/app/board/board.html:202,203</note>
       </notes>
       <segment>
         <source>Board canvas</source>
@@ -3315,7 +3315,7 @@
     </unit>
     <unit id="board.error.favoriteFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:231</note>
+        <note category="location">src/app/board/board.ts:233</note>
       </notes>
       <segment>
         <source>The star could not be saved.</source>
@@ -3323,7 +3323,7 @@
     </unit>
     <unit id="board.pageTitle.notFound">
       <notes>
-        <note category="location">src/app/board/board.ts:431</note>
+        <note category="location">src/app/board/board.ts:433</note>
       </notes>
       <segment>
         <source>Board not found · Elysion</source>
@@ -3331,7 +3331,7 @@
     </unit>
     <unit id="board.pageTitle.named">
       <notes>
-        <note category="location">src/app/board/board.ts:433</note>
+        <note category="location">src/app/board/board.ts:435</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> · Elysion</source>
@@ -3339,7 +3339,7 @@
     </unit>
     <unit id="board.error.templateNotApplied">
       <notes>
-        <note category="location">src/app/board/board.ts:483</note>
+        <note category="location">src/app/board/board.ts:485</note>
       </notes>
       <segment>
         <source>The template could not be applied. The board is blank.</source>
@@ -3347,7 +3347,7 @@
     </unit>
     <unit id="board.error.renameFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:496</note>
+        <note category="location">src/app/board/board.ts:498</note>
       </notes>
       <segment>
         <source>The board could not be renamed.</source>
@@ -3355,7 +3355,7 @@
     </unit>
     <unit id="board.error.accessLost">
       <notes>
-        <note category="location">src/app/board/board.ts:513</note>
+        <note category="location">src/app/board/board.ts:515</note>
       </notes>
       <segment>
         <source>You no longer have access to this board.</source>
@@ -3363,7 +3363,7 @@
     </unit>
     <unit id="board.error.timerFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:772</note>
+        <note category="location">src/app/board/board.ts:774</note>
       </notes>
       <segment>
         <source>The timer could not be changed.</source>
@@ -3371,8 +3371,8 @@
     </unit>
     <unit id="board.error.nothingSelected">
       <notes>
-        <note category="location">src/app/board/board.ts:805</note>
-        <note category="location">src/app/board/board.ts:979</note>
+        <note category="location">src/app/board/board.ts:809</note>
+        <note category="location">src/app/board/board.ts:983</note>
       </notes>
       <segment>
         <source>Nothing is selected.</source>
@@ -3380,7 +3380,7 @@
     </unit>
     <unit id="board.error.exportEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:806</note>
+        <note category="location">src/app/board/board.ts:810</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to export.</source>
@@ -3388,7 +3388,7 @@
     </unit>
     <unit id="board.error.exportFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:816</note>
+        <note category="location">src/app/board/board.ts:820</note>
       </notes>
       <segment>
         <source>The export failed.</source>
@@ -3396,7 +3396,7 @@
     </unit>
     <unit id="board.notice.csv.one">
       <notes>
-        <note category="location">src/app/board/board.ts:850</note>
+        <note category="location">src/app/board/board.ts:854</note>
       </notes>
       <segment>
         <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3404,7 +3404,7 @@
     </unit>
     <unit id="board.notice.csv.many">
       <notes>
-        <note category="location">src/app/board/board.ts:851</note>
+        <note category="location">src/app/board/board.ts:855</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3412,9 +3412,9 @@
     </unit>
     <unit id="board.error.importFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:857</note>
-        <note category="location">src/app/board/board.ts:874</note>
-        <note category="location">src/app/board/board.ts:902</note>
+        <note category="location">src/app/board/board.ts:861</note>
+        <note category="location">src/app/board/board.ts:878</note>
+        <note category="location">src/app/board/board.ts:906</note>
       </notes>
       <segment>
         <source>The import failed.</source>
@@ -3422,7 +3422,7 @@
     </unit>
     <unit id="board.notice.imported.one">
       <notes>
-        <note category="location">src/app/board/board.ts:895</note>
+        <note category="location">src/app/board/board.ts:899</note>
       </notes>
       <segment>
         <source>Imported 1 element from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3430,7 +3430,7 @@
     </unit>
     <unit id="board.notice.imported.many">
       <notes>
-        <note category="location">src/app/board/board.ts:896</note>
+        <note category="location">src/app/board/board.ts:900</note>
       </notes>
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3438,7 +3438,7 @@
     </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:922</note>
+        <note category="location">src/app/board/board.ts:926</note>
       </notes>
       <segment>
         <source>The template could not be added.</source>
@@ -3446,7 +3446,7 @@
     </unit>
     <unit id="board.template.defaultSelectionName">
       <notes>
-        <note category="location">src/app/board/board.ts:933</note>
+        <note category="location">src/app/board/board.ts:937</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3454,7 +3454,7 @@
     </unit>
     <unit id="board.template.defaultBoardName">
       <notes>
-        <note category="location">src/app/board/board.ts:934</note>
+        <note category="location">src/app/board/board.ts:938</note>
       </notes>
       <segment>
         <source>Board</source>
@@ -3462,7 +3462,7 @@
     </unit>
     <unit id="board.template.nameRequired">
       <notes>
-        <note category="location">src/app/board/board.ts:963</note>
+        <note category="location">src/app/board/board.ts:967</note>
       </notes>
       <segment>
         <source>Give the template a name.</source>
@@ -3470,7 +3470,7 @@
     </unit>
     <unit id="board.error.templateEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:980</note>
+        <note category="location">src/app/board/board.ts:984</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to save as a template.</source>
@@ -3478,7 +3478,7 @@
     </unit>
     <unit id="board.notice.templateSaved">
       <notes>
-        <note category="location">src/app/board/board.ts:991</note>
+        <note category="location">src/app/board/board.ts:995</note>
       </notes>
       <segment>
         <source>Saved the template “<ph id="0" equiv="name" disp="name"/>”.</source>
@@ -3486,7 +3486,7 @@
     </unit>
     <unit id="board.error.templateSaveFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:1002</note>
+        <note category="location">src/app/board/board.ts:1006</note>
       </notes>
       <segment>
         <source>The template could not be saved.</source>
@@ -6471,7 +6471,7 @@
     </unit>
     <unit id="topbar.agenda-title">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:106,107</note>
+        <note category="location">src/app/topbar/top-bar.html:107,108</note>
       </notes>
       <segment>
         <source>Agenda (Alt+A)</source>
@@ -6479,7 +6479,7 @@
     </unit>
     <unit id="topbar.agenda">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:113,115</note>
+        <note category="location">src/app/topbar/top-bar.html:114,116</note>
       </notes>
       <segment>
         <source>Agenda</source>
@@ -6487,7 +6487,7 @@
     </unit>
     <unit id="topbar.share-title">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:155,156</note>
+        <note category="location">src/app/topbar/top-bar.html:156,157</note>
       </notes>
       <segment>
         <source>Share this board</source>
@@ -6495,7 +6495,7 @@
     </unit>
     <unit id="topbar.share">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:164,166</note>
+        <note category="location">src/app/topbar/top-bar.html:165,167</note>
       </notes>
       <segment>
         <source>Share</source>
@@ -6527,7 +6527,7 @@
     </unit>
     <unit id="topbar.favorite-on">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:127</note>
+        <note category="location">src/app/topbar/top-bar.ts:129</note>
       </notes>
       <segment>
         <source>Add to favorites</source>
@@ -6535,7 +6535,7 @@
     </unit>
     <unit id="topbar.favorite-off">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:128</note>
+        <note category="location">src/app/topbar/top-bar.ts:130</note>
       </notes>
       <segment>
         <source>Remove from favorites</source>
@@ -6543,7 +6543,7 @@
     </unit>
     <unit id="topbar.rename.blank">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:181</note>
+        <note category="location">src/app/topbar/top-bar.ts:183</note>
       </notes>
       <segment>
         <source>A board needs a name.</source>
@@ -6551,7 +6551,7 @@
     </unit>
     <unit id="topbar.presence.one">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:199</note>
+        <note category="location">src/app/topbar/top-bar.ts:201</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="names[0]"/> is on this board</source>
@@ -6559,7 +6559,7 @@
     </unit>
     <unit id="topbar.presence.many">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:200</note>
+        <note category="location">src/app/topbar/top-bar.ts:202</note>
       </notes>
       <segment>
         <source>On this board: <ph id="0" equiv="names" disp="names.join(&apos;, &apos;)"/></source>
@@ -6567,7 +6567,7 @@
     </unit>
     <unit id="topbar.presence.follow">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:204</note>
+        <note category="location">src/app/topbar/top-bar.ts:206</note>
       </notes>
       <segment>
         <source>Follow <ph id="0" equiv="name" disp="name"/></source>
@@ -6575,7 +6575,7 @@
     </unit>
     <unit id="topbar.rename-aria">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:226</note>
+        <note category="location">src/app/topbar/top-bar.ts:228</note>
       </notes>
       <segment>
         <source>Rename the board <ph id="0" equiv="title" disp="this.title()"/></source>
@@ -6583,7 +6583,7 @@
     </unit>
     <unit id="topbar.status.connected.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:235</note>
+        <note category="location">src/app/topbar/top-bar.ts:237</note>
       </notes>
       <segment>
         <source>Connected to the board server: changes reach everyone at once.</source>
@@ -6591,7 +6591,7 @@
     </unit>
     <unit id="topbar.status.outdated.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:238</note>
+        <note category="location">src/app/topbar/top-bar.ts:240</note>
       </notes>
       <segment>
         <source>No connection. Elysion was updated: reload the page.</source>
@@ -6599,7 +6599,7 @@
     </unit>
     <unit id="topbar.status.offline.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:241</note>
+        <note category="location">src/app/topbar/top-bar.ts:243</note>
       </notes>
       <segment>
         <source>No connection. Your changes are sent when it is back.</source>
@@ -6607,7 +6607,7 @@
     </unit>
     <unit id="topbar.status.connecting.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:242</note>
+        <note category="location">src/app/topbar/top-bar.ts:244</note>
       </notes>
       <segment>
         <source>Connecting to the board server.</source>
@@ -6814,9 +6814,49 @@
         <source>Show who voted for what in the result</source>
       </segment>
     </unit>
+    <unit id="topbar.voting.scope">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:107,108</note>
+      </notes>
+      <segment>
+        <source>What is voted on</source>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-selected">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:110,112</note>
+      </notes>
+      <segment>
+        <source>{VAR_PLURAL, plural, =1 {1 selected element} other {<ph id="0" equiv="INTERPOLATION"/> selected elements}}</source>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-all">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:116,118</note>
+      </notes>
+      <segment>
+        <source>Everything on the board</source>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-selected-hint">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:123,125</note>
+      </notes>
+      <segment>
+        <source>Change the selection on the board, or select nothing to vote on everything.</source>
+      </segment>
+    </unit>
+    <unit id="topbar.voting.scope-all-hint">
+      <notes>
+        <note category="location">src/app/topbar/voting-menu.html:128,130</note>
+      </notes>
+      <segment>
+        <source>To vote on some elements only, select them on the board.</source>
+      </segment>
+    </unit>
     <unit id="topbar.voting.start">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:109,112</note>
+        <note category="location">src/app/topbar/voting-menu.html:136,139</note>
       </notes>
       <segment>
         <source>Start</source>
@@ -6824,7 +6864,7 @@
     </unit>
     <unit id="topbar.voting.results-title">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:134,136</note>
+        <note category="location">src/app/topbar/voting-menu.html:161,163</note>
       </notes>
       <segment>
         <source> Results: <ph id="0" equiv="INTERPOLATION" disp="{{ session()!.name }}"/> </source>
@@ -6832,7 +6872,7 @@
     </unit>
     <unit id="topbar.voting.move-aria">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:139,140</note>
+        <note category="location">src/app/topbar/voting-menu.html:166,167</note>
       </notes>
       <segment>
         <source>Move the dialog (arrow keys)</source>
@@ -6840,7 +6880,7 @@
     </unit>
     <unit id="topbar.voting.move-title">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:141,142</note>
+        <note category="location">src/app/topbar/voting-menu.html:168,169</note>
       </notes>
       <segment>
         <source>Drag the title to move the dialog</source>
@@ -6848,7 +6888,7 @@
     </unit>
     <unit id="topbar.voting.close">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:154,155</note>
+        <note category="location">src/app/topbar/voting-menu.html:181,182</note>
       </notes>
       <segment>
         <source>Close the results</source>
@@ -6856,7 +6896,7 @@
     </unit>
     <unit id="topbar.voting.nobody">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:165,167</note>
+        <note category="location">src/app/topbar/voting-menu.html:192,194</note>
       </notes>
       <segment>
         <source> Nobody voted for anything that is still on the board. </source>
@@ -6864,7 +6904,7 @@
     </unit>
     <unit id="topbar.voting.voters">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:177,178</note>
+        <note category="location">src/app/topbar/voting-menu.html:204,205</note>
       </notes>
       <segment>
         <source>Voted by <ph id="0" equiv="INTERPOLATION" disp="{{ names(entry) }}"/></source>
@@ -6872,7 +6912,7 @@
     </unit>
     <unit id="topbar.voting.total">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:184,188</note>
+        <note category="location">src/app/topbar/voting-menu.html:211,215</note>
       </notes>
       <segment>
         <source> <ph id="0" equiv="ICU" disp="{total(), plural, =1 {1 vote in total.} other {{{ total() }} votes in total.}}" subFlows="8346785399981803578"/> </source>
@@ -6880,7 +6920,7 @@
     </unit>
     <unit id="4390155632486311196">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:184,186</note>
+        <note category="location">src/app/topbar/voting-menu.html:211,213</note>
       </notes>
       <segment>
         <source>{VAR_PLURAL, plural, =1 {1 vote in total.} other {<ph id="0" equiv="INTERPOLATION"/> votes in total.}}</source>
@@ -6888,7 +6928,7 @@
     </unit>
     <unit id="topbar.voting.clear-confirm">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:191,193</note>
+        <note category="location">src/app/topbar/voting-menu.html:218,220</note>
       </notes>
       <segment>
         <source> Clear these results? The votes are removed for everybody. </source>
@@ -6896,7 +6936,7 @@
     </unit>
     <unit id="topbar.voting.clear-yes">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:197,198</note>
+        <note category="location">src/app/topbar/voting-menu.html:224,225</note>
       </notes>
       <segment>
         <source>Yes, clear the results</source>
@@ -6904,7 +6944,7 @@
     </unit>
     <unit id="topbar.voting.clear">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:199,201</note>
+        <note category="location">src/app/topbar/voting-menu.html:226,228</note>
       </notes>
       <segment>
         <source>Clear results</source>
@@ -6912,7 +6952,7 @@
     </unit>
     <unit id="topbar.voting.new">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:208,209</note>
+        <note category="location">src/app/topbar/voting-menu.html:235,236</note>
       </notes>
       <segment>
         <source> New voting… </source>
@@ -6920,7 +6960,7 @@
     </unit>
     <unit id="topbar.voting.error">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.ts:206</note>
+        <note category="location">src/app/topbar/voting-menu.ts:208</note>
       </notes>
       <segment>
         <source>Enter a whole number of votes between 1 and <ph id="0" equiv="max" disp="MAX_VOTES"/>.</source>

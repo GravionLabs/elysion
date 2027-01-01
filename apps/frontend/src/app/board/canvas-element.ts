@@ -47,12 +47,20 @@ export interface BoardVoting {
     count: number;
     voters?: Array<{ id: string; name: string }>;
   }>;
+  /** The only elements that take votes; missing when every element does. */
+  elementIds?: string[] | null;
 }
 
 /** What the canvas calls to reach the voting on the server (`votingApi` of `<elysion-canvas>`, ADR 0029). */
 export interface BoardVotingApi {
   get(): Promise<BoardVoting | null>;
-  start(options: { name?: string; votesPerPerson: number; named?: boolean }): Promise<BoardVoting>;
+  start(options: {
+    name?: string;
+    votesPerPerson: number;
+    named?: boolean;
+    /** Limits the voting to these elements (the canvas sends the selected ones). */
+    elementIds?: readonly string[];
+  }): Promise<BoardVoting>;
   vote(votingId: string, elementId: string): Promise<BoardVoting>;
   retract(votingId: string, elementId: string): Promise<BoardVoting | null>;
   close(votingId: string): Promise<BoardVoting>;
@@ -214,7 +222,7 @@ export type CanvasElement = HTMLElement & {
   stopTimer?(): Promise<void>;
   /**
    * Dot voting for everybody on the board; the first three reject on a read-only canvas and before the canvas is up.
-   * `startVoting` rejects while a voting is open, `endVoting` and `clearVotingResults` are no-ops without one. The canvas
+   * `startVoting` limits the voting to the selected elements, if any; it rejects while a voting is open, `endVoting` and `clearVotingResults` are no-ops without one. The canvas
    * announces the state as the `voting` event.
    */
   startVoting?(options: { name?: string; votesPerPerson: number; named?: boolean }): Promise<void>;

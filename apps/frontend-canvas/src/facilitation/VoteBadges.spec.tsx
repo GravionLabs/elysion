@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { CanvasApp, type CanvasControls } from '../CanvasApp';
+import { de, en } from '../i18n';
 import { excalidrawReady } from '../test-utils';
 import {
   CLICK_TOLERANCE,
@@ -60,6 +61,7 @@ async function setup(options: { readOnly?: boolean; userId?: string } = {}) {
   fireEvent.click(screen.getByRole('button', { name: 'Rectangle' }));
   press(canvas, [100, 100], [260, 200]);
   fireEvent.click(screen.getByRole('button', { name: 'Selection' }));
+  press(canvas, [600, 500]); // nothing is selected: the voting is about everything
   const view = () => onVotingChange.mock.calls.at(-1)?.[0] as VotingView | null | undefined;
   const dots = () => container.querySelectorAll('[data-vote-dot]');
   const hint = () => container.querySelector('.elysion-vote-hint')?.textContent ?? null;
@@ -354,5 +356,13 @@ describe('the hint', () => {
   it('counts what is left, and says what to do when nothing is', () => {
     expect(hintText(3, 5)).toBe('Voting: 3 of 5 votes left (click an element to vote)');
     expect(hintText(0, 5)).toContain('no votes left');
+  });
+
+  it('speaks of framed elements in a limited voting', () => {
+    expect(hintText(3, 5, en, true)).toBe(
+      'Voting: 3 of 5 votes left (click a framed element to vote)',
+    );
+    expect(hintText(3, 5, de, true)).toContain('ein umrahmtes Element anklicken');
+    expect(hintText(0, 5, en, true)).toContain('no votes left');
   });
 });

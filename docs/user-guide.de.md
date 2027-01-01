@@ -326,9 +326,16 @@ für den Signalton. Der Timer gehört zum Board: Wer später dazukommt oder neu 
 
 1. **Abstimmung** öffnet ein Formular: ein **Name**, die **Stimmen pro Person** (3, 5, 10 oder eine eigene Zahl) und, wenn du willst, **Zeigen, wer
    wofür gestimmt hat** (aus: Das Ergebnis zeigt nur Zahlen). Drücke **Starten**.
+
+   **Um nur über bestimmte Elemente abzustimmen**, wähle sie auf dem Board aus, bevor du das Formular öffnest oder während es offen ist: Das
+   Formular zeigt, worüber abgestimmt wird, „3 ausgewählte Elemente“ oder „Alles auf dem Board“. Mehrere wählst du mit gedrückter
+   Umschalttaste aus, oder indem du einen Rahmen um sie ziehst. Linien, Pfeile und Zeichnungen bekommen keine Stimmen und zählen nicht mit.
+   Ist nichts ausgewählt, kann über alles abgestimmt werden. Eine Abstimmung kann sich auf höchstens 500 Elemente beziehen.
+
 2. Während die Abstimmung läuft, **klicke ein Element an** (eine Haftnotiz, eine Form), um ihm eine Stimme zu geben. Kleine Punkte an seiner Ecke
    sind deine eigenen Stimmen; ein Klick auf einen Punkt nimmt die Stimme zurück. Der Knopf in der Kopfleiste und ein Hinweis über der
-   Werkzeugleiste sagen, wie viele Stimmen du noch hast.
+   Werkzeugleiste sagen, wie viele Stimmen du noch hast. Geht es um ausgewählte Elemente, sehen alle diese bis zum Ende in einem **fetten
+   Rahmen**, und nur sie bekommen Stimmen.
 
    Während die Abstimmung läuft, **kann niemand das Board ändern**, auch nicht, wer sie gestartet hat: Die Zeichenwerkzeuge sind gesperrt, und
    ein Import oder eine Vorlage wird abgelehnt. Verschieben der Ansicht, Zoomen, Kommentare, Timer und Agenda gehen wie immer. Ein Text, den du

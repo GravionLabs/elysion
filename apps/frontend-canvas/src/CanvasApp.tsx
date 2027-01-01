@@ -23,6 +23,7 @@ import { forgetLegacyGridSettings, readStickyColor, writeStickyColor } from './c
 import { controlRect, type ControlName } from './control-rect';
 import { ConnectionPoints } from './ConnectionPoints';
 import { VoteBadges } from './facilitation/VoteBadges';
+import { VotingFrames } from './facilitation/VotingFrames';
 import { commitConnector } from './connector-commit';
 import {
   connectableSelection,
@@ -137,7 +138,7 @@ import {
   type VotingView,
   NO_VOTING,
 } from './facilitation/voting';
-import { elementLabel } from './facilitation/voting';
+import { elementLabel, votableSelection } from './facilitation/voting';
 import {
   type CommentAnchor,
   type CommentThread,
@@ -205,7 +206,8 @@ export interface CanvasControls {
    * without a `votingApi`. `startVoting` rejects while a voting is open (the server says so). Viewers vote on the canvas
    * like anybody else. The canvas keeps the state and announces it (`onVotingChange`).
    */
-  startVoting(options: StartOptions): Promise<void>;
+  // The elements are the canvas's to know: those selected at the start that can take votes, and everything without any.
+  startVoting(options: Omit<StartOptions, 'elementIds'>): Promise<void>;
   /** Closes the open voting: nobody can vote any more and the result is shown. A no-op when none is open. */
   endVoting(): Promise<void>;
   /** Removes the results: every closed voting, with its votes. An open voting stays. A no-op when there are none. */
@@ -271,8 +273,8 @@ export interface CanvasAppProps {
   onControls?: (controls: CanvasControls) => void;
   /** The library sidebar opened or closed, by the host or by the user. */
   onLibraryChange?: (open: boolean) => void;
-  /** The number of selected elements changed. */
-  onSelectionCount?: (count: number) => void;
+  /** The number of selected elements changed, or how many of them can take votes (`votable`). */
+  onSelectionCount?: (count: number, votable: number) => void;
   /**
    * This person finished an action on the board: once per action, and never for what others, a sync, an import, undo or redo
    * changed.
@@ -476,7 +478,7 @@ export function CanvasApp({
   const libraryOpen = useRef(false);
   const selectionCallback = useRef(onSelectionCount);
   selectionCallback.current = onSelectionCount;
-  const selectionCount = useRef(0);
+  const selectionCount = useRef({ count: 0, votable: 0 });
   const userActionCallback = useRef(onUserAction);
   userActionCallback.current = onUserAction;
   const userActionWatch = useRef<UserActionWatch | null>(null);
@@ -846,6 +848,7 @@ export function CanvasApp({
       messages: () => ({
         notReady: tRef.current.errorNotReady,
         votesPerPerson: tRef.current.errorVotesPerPerson,
+        votingElements: tRef.current.errorVotingElements,
       }),
     });
     votingControllerRef.current = votingSync;
@@ -1881,7 +1884,18 @@ export function CanvasApp({
               resumeTimer: () => timerCommand((doc) => resumeTimer(doc, serverNow())),
               extendTimer: (ms) => timerCommand((doc) => extendTimer(doc, ms, serverNow())),
               stopTimer: () => timerCommand((doc) => stopTimer(doc)),
-              startVoting: (options) => votingCommand((controller) => controller.start(options)),
+              startVoting: (options) =>
+                votingCommand((controller) => {
+                  // Read now, once: the lock clears the selection as soon as the voting is open.
+                  const canvas = apiRef.current;
+                  const elementIds = canvas
+                    ? votableSelection(
+                        canvas.getSceneElements(),
+                        canvas.getAppState().selectedElementIds,
+                      )
+                    : [];
+                  return controller.start({ ...options, elementIds });
+                }),
               endVoting: () => votingCommand((controller) => controller.end()),
               // All the results: every closed voting goes, so an older one does not show up after the last was cleared.
               clearVotingResults: () => votingCommand((controller) => controller.clear()),
@@ -2028,9 +2042,11 @@ export function CanvasApp({
             if (panelRef.current === 'agenda') readFramesOf(elements, appState.selectedElementIds);
             setZoomPercent(Math.round(appState.zoom.value * 100));
             const selected = Object.values(appState.selectedElementIds).filter(Boolean).length;
-            if (selected !== selectionCount.current) {
-              selectionCount.current = selected;
-              selectionCallback.current?.(selected);
+            const votable = votableSelection(elements, appState.selectedElementIds).length;
+            const known = selectionCount.current;
+            if (selected !== known.count || votable !== known.votable) {
+              selectionCount.current = { count: selected, votable };
+              selectionCallback.current?.(selected, votable);
             }
             const open = appState.openSidebar?.name === LIBRARY_SIDEBAR;
             if (open !== libraryOpen.current) {
@@ -2080,6 +2096,11 @@ export function CanvasApp({
             onMore={showMoreOptions}
           />
         )}
+        <VotingFrames
+          apiRef={apiRef}
+          store={sceneStoreRef.current}
+          elementIds={voting.elementIds}
+        />
         <VoteBadges
           apiRef={apiRef}
           rootRef={rootRef}

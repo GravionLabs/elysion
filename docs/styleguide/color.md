@@ -14,6 +14,7 @@ Read when you add a color role, a theme, or a status color. Roles only: values l
 | danger            | destructive action, error              | `--c-danger`                                         |
 | warning           | caution that does not block            | `--c-warning`                                        |
 | focus             | the focus ring                         | `--c-focus`                                          |
+| votable           | the frame of what a voting is about    | `--c-votable`                                        |
 | canvas accents    | sticky notes and shapes on the board   | `--c-node-*`                                         |
 
 ## Rules

@@ -156,6 +156,8 @@ export class Board {
 
   /** How many elements are selected, from the element's `selectioncount` event. */
   readonly selectionCount = signal(0);
+  /** How many of them can take votes: what a voting started now is limited to (0: everything). */
+  readonly votableCount = signal(0);
 
   /** A short message about the last export or import; `null` when there is none. */
   readonly notice = signal<string | null>(null);
@@ -784,7 +786,9 @@ export class Board {
   }
 
   onSelectionCount(event: Event): void {
-    this.selectionCount.set((event as CustomEvent<{ count: number }>).detail.count);
+    const { count, votable } = (event as CustomEvent<{ count: number; votable?: number }>).detail;
+    this.selectionCount.set(count);
+    this.votableCount.set(votable ?? 0);
   }
 
   async exportBoard(request: ExportRequest): Promise<void> {

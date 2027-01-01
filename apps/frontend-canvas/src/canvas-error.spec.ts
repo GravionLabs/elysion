@@ -21,6 +21,7 @@ const ERROR_TEXTS = [
   'errorTimerDuration',
   'errorTimerExtension',
   'errorVotesPerPerson',
+  'errorVotingElements',
   'errorImageNotStored',
   'errorImageNotLoaded',
   'errorImageWaiting',

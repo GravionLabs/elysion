@@ -32,6 +32,7 @@
   --c-focus: var(--c-primary);
   --c-danger: #d14343;
   --c-warning: #b54708;
+  --c-votable: #a21caf;
 
   /* Accent colors for canvas elements such as sticky notes. */
   --c-node-red: #ef4444;
@@ -94,6 +95,7 @@
   --c-selection-overlay: rgba(28, 31, 39, 0.6);
   --c-danger: #f87171;
   --c-warning: #fdb022;
+  --c-votable: #f0abfc;
 
   --c-node-red: #f87171;
   --c-node-orange: #fb923c;

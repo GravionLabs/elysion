@@ -13,6 +13,7 @@ export function fakeVotingApi(options: { me?: { id: string; name: string } } = {
     named: boolean;
     status: 'open' | 'closed';
     votes: string[];
+    elementIds?: readonly string[];
   }> = [];
   const view = (index: number): ApiVoting => {
     const s = sessions[index];
@@ -25,6 +26,7 @@ export function fakeVotingApi(options: { me?: { id: string; name: string } } = {
       status: s.status,
       named: s.named,
       startedBy: me,
+      ...(s.elementIds ? { elementIds: s.elementIds } : {}),
       myVotes: s.votes.length,
       myElementVotes: s.status === 'open' ? mine : {},
       ...(s.status === 'open'
@@ -54,6 +56,7 @@ export function fakeVotingApi(options: { me?: { id: string; name: string } } = {
         named: o.named === true,
         status: 'open',
         votes: [],
+        ...(o.elementIds?.length ? { elementIds: o.elementIds } : {}),
       });
       return Promise.resolve(view(sessions.length - 1));
     },
@@ -61,6 +64,8 @@ export function fakeVotingApi(options: { me?: { id: string; name: string } } = {
       const index = find(id);
       const s = sessions[index];
       if (!s || s.status !== 'open' || s.votes.length >= s.votesPerPerson)
+        return Promise.reject(new Error('409'));
+      if (s.elementIds && !s.elementIds.includes(elementId))
         return Promise.reject(new Error('409'));
       s.votes.push(elementId);
       return Promise.resolve(view(index));

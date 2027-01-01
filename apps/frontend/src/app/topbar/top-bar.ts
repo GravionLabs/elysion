@@ -65,6 +65,8 @@ export class TopBar {
   readonly clockOffsetMs = input(0);
   /** The board's current dot voting, or `null` (ADR 0020): everybody sees it, only those who may write control it. */
   readonly voting = input<VotingSession | null>(null);
+  /** How many selected elements can take votes: what a voting started now is about (0: everything). */
+  readonly votableCount = input(0);
   /** Whether the library sidebar is open. */
   readonly libraryOpen = input(false);
   /** Whether the user may share the board (an owner): the Share button is shown. */

@@ -2,10 +2,10 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { en, useI18n, type Messages } from '../i18n';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import { connectableAt, toScene, toScreen, type View } from '../connection-points';
+import { toScene, toScreen, type View } from '../connection-points';
 import type { ScenePoint } from '../connector';
 import type { SceneStore } from '../scene-store';
-import type { VotingSnapshot } from './voting';
+import { type VotingSnapshot, voteTarget } from './voting';
 
 /** A press that moves no further than this (screen pixels) before it is released is a click, not a drag. */
 export const CLICK_TOLERANCE = 4;
@@ -39,7 +39,7 @@ export interface VoteBadgesProps {
   onRetract: (elementId: string) => void;
 }
 
-function currentView(api: ExcalidrawImperativeAPI): View {
+export function currentView(api: ExcalidrawImperativeAPI): View {
   const { scrollX, scrollY, zoom } = api.getAppState();
   return { scrollX, scrollY, zoom: zoom.value };
 }
@@ -90,9 +90,10 @@ export function dotsAnchor(corner: ScenePoint, middle: ScenePoint): ScenePoint {
   return { x: corner.x, y: Math.min(corner.y, middle.y - DOT_RADIUS) };
 }
 
-/** How the person is told what is left: the hint under the votes. */
-export function hintText(left: number, total: number, t: Messages = en): string {
-  return left > 0 ? t.votesLeft(left, total) : t.votesNone;
+/** How the person is told what is left: the hint under the votes. `limited`: only the framed elements take votes. */
+export function hintText(left: number, total: number, t: Messages = en, limited = false): string {
+  if (left <= 0) return t.votesNone;
+  return limited ? t.votesLeftFramed(left, total) : t.votesLeft(left, total);
 }
 
 /**
@@ -134,7 +135,7 @@ export function VoteBadges({ apiRef, rootRef, store, voting, onVote, onRetract }
       const box = root.getBoundingClientRect();
       const view = currentView(api);
       const point = toScene({ x: event.clientX - box.left, y: event.clientY - box.top }, view);
-      const target = connectableAt(api.getSceneElements(), point, view.zoom);
+      const target = voteTarget(api.getSceneElements(), point, view.zoom, state.elementIds);
       if (target) latest.current.onVote(target.id);
     };
     root.addEventListener('pointerdown', onDown, true);
@@ -219,7 +220,7 @@ export function VoteBadges({ apiRef, rootRef, store, voting, onVote, onRetract }
       </div>
       {open && (
         <div className="elysion-vote-hint" role="status">
-          {hintText(left, session.votesPerPerson, t)}
+          {hintText(left, session.votesPerPerson, t, voting.elementIds !== null)}
         </div>
       )}
     </>

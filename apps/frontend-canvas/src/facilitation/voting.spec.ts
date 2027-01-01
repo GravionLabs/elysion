@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { type ApiVoting, NO_VOTING, elementLabel, snapshotOf, tally } from './voting';
+import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
+import {
+  type ApiVoting,
+  NO_VOTING,
+  elementLabel,
+  snapshotOf,
+  tally,
+  votableSelection,
+  voteTarget,
+} from './voting';
 
 const note = (id: string, text: string, extra = {}) => ({ id, type: 'text', text, ...extra });
 
@@ -14,6 +23,74 @@ describe('elementLabel', () => {
     const shape = { id: 's', type: 'rectangle', boundElements: [{ id: 't', type: 'text' }] };
     expect(elementLabel(shape, [shape, text])).toBe('Idea');
     expect(elementLabel({ id: 'r', type: 'ellipse' }, [])).toBe('ellipse');
+  });
+});
+
+/** A 100 by 100 element at (x, 0). */
+const shape = (id: string, type: string, x = 0, extra = {}) =>
+  ({
+    id,
+    type,
+    x,
+    y: 0,
+    width: 100,
+    height: 100,
+    angle: 0,
+    isDeleted: false,
+    ...extra,
+  }) as unknown as ExcalidrawElement;
+
+describe('votableSelection', () => {
+  const elements = [
+    shape('note', 'rectangle'),
+    shape('inside', 'text', 0, { containerId: 'note' }),
+    shape('free', 'text'),
+    shape('picture', 'image'),
+    shape('area', 'frame'),
+    shape('line', 'line'),
+    shape('arrow', 'arrow'),
+    shape('drawing', 'freedraw'),
+    shape('gone', 'rectangle', 0, { isDeleted: true }),
+  ];
+
+  it('keeps what can take votes: no lines, arrows, drawings, text inside a shape or deleted elements', () => {
+    const all = Object.fromEntries(elements.map((element) => [element.id, true]));
+
+    expect(votableSelection(elements, all)).toEqual(['note', 'free', 'picture', 'area']);
+  });
+
+  it('leaves out what is not selected', () => {
+    expect(votableSelection(elements, { free: true, picture: false })).toEqual(['free']);
+    expect(votableSelection(elements, {})).toEqual([]);
+  });
+});
+
+describe('voteTarget', () => {
+  const at = (x: number) => ({ x, y: 50 });
+  const elements = [shape('a', 'rectangle'), shape('b', 'rectangle', 200)];
+
+  it('is the element under the click, whichever it is, when the voting is not limited', () => {
+    expect(voteTarget(elements, at(50), 1, null)?.id).toBe('a');
+    expect(voteTarget(elements, at(250), 1, null)?.id).toBe('b');
+    expect(voteTarget(elements, at(150), 1, null)).toBeUndefined();
+  });
+
+  it('is only an element of the list in a limited voting', () => {
+    expect(voteTarget(elements, at(50), 1, ['a'])?.id).toBe('a');
+    expect(voteTarget(elements, at(250), 1, ['a'])).toBeUndefined();
+  });
+
+  it('is nothing when another element covers the one of the list', () => {
+    const covered = [shape('a', 'rectangle'), shape('cover', 'ellipse')];
+
+    expect(voteTarget(covered, at(50), 1, ['a'])).toBeUndefined();
+  });
+
+  it('looks through a frame that is not in the list, which lies above what it holds', () => {
+    const framed = [shape('a', 'rectangle'), shape('area', 'frame')];
+
+    expect(voteTarget(framed, at(50), 1, ['a'])?.id).toBe('a');
+    expect(voteTarget(framed, at(50), 1, ['area'])?.id).toBe('area');
   });
 });
 
@@ -64,6 +141,17 @@ describe('snapshotOf', () => {
     expect(snapshot.own).toEqual({ a: 2 });
     expect(snapshot.view).toMatchObject({ status: 'open', myVotes: 2, named: false });
     expect(snapshot.view?.tally).toBeUndefined();
+  });
+
+  it('tells the elements a voting is limited to only while it is open', () => {
+    const elementIds = ['a', 'b'];
+
+    expect(snapshotOf({ ...base, elementIds }, []).elementIds).toEqual(['a', 'b']);
+    expect(snapshotOf({ ...base, status: 'closed', elementIds }, []).elementIds).toBeNull();
+  });
+
+  it.each([undefined, null, []])('is not limited when the server says %s', (elementIds) => {
+    expect(snapshotOf({ ...base, elementIds }, []).elementIds).toBeNull();
   });
 
   it('shows a closed voting with its tally and no dots', () => {
