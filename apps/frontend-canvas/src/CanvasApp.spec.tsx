@@ -7,8 +7,9 @@ import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excali
 import { CanvasApp } from './CanvasApp';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
-import { STICKY_COLORS, borderColor, paperColor } from './sticky-note';
+import { STICKY_COLORS, borderColor, createStickyNote, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
+import { startTestYjsServer } from './yjs/test-yjs-server';
 
 /** Excalidraw's own theme shortcut, Alt+Shift+D; it listens on its container, once it has loaded. */
 async function switchThemeWithShortcut(container: HTMLElement) {
@@ -339,7 +340,7 @@ describe('CanvasApp', () => {
     const red = STICKY_COLORS[2];
 
     fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // selected at once
-    const bar = await screen.findByRole('toolbar', { name: 'Note color' });
+    const bar = await screen.findByRole('toolbar', { name: 'Note options' });
     expect(root.classList).toContain('elysion-canvas--sticky-bar'); // which hides Excalidraw's panel
 
     fireEvent.click(within(bar).getByRole('button', { name: 'Red' }));
@@ -356,6 +357,147 @@ describe('CanvasApp', () => {
     );
   });
 
+  it('sizes, duplicates and deletes the selected note from the bar, one Undo each', async () => {
+    const onControls = vi.fn();
+    const { container } = render(<CanvasApp boardId="test-board" onControls={onControls} />);
+    await screen.findByTestId('toolbar-rectangle');
+    await excalidrawReady(container);
+    const controls = onControls.mock.calls[0][0];
+    const elements = async () =>
+      (
+        JSON.parse(await ((await controls.exportBoard('excalidraw')) as Blob).text()).elements as {
+          type: string;
+          isDeleted: boolean;
+          fontSize?: number;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+        }[]
+      ).filter((element) => !element.isDeleted);
+    const sizes = async () =>
+      (await elements()).flatMap((element) => (element.type === 'text' ? [element.fontSize] : []));
+    const undo = () => fireEvent.click(screen.getByTestId('elysion-undo'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    const button = async (name: string) =>
+      within(await screen.findByRole('toolbar', { name: 'Note options' })).getByRole('button', {
+        name,
+      });
+
+    await waitFor(async () => expect((await elements())[1]?.height).toBeCloseTo(23));
+    fireEvent.click(await button('Text size XL'));
+    await waitFor(async () => expect(await sizes()).toEqual([36]));
+    const [card, text] = await elements();
+    expect(text.height).toBeCloseTo(41.4); // one line of the new size, laid out again
+    // Centered in the note, and inside it.
+    expect(text.x + text.width / 2).toBeCloseTo(card.x + card.width / 2);
+    expect(text.y + text.height / 2).toBeCloseTo(card.y + card.height / 2);
+    expect(text.height).toBeLessThan(card.height);
+    expect((await button('Text size XL')).getAttribute('aria-pressed')).toBe('true');
+    undo();
+    await waitFor(async () => expect(await sizes()).toEqual([20]));
+
+    fireEvent.click(await button('Duplicate'));
+    await waitFor(async () => expect(await elements()).toHaveLength(4));
+    // The copy is the selection: a size changes it alone.
+    fireEvent.click(await button('Text size S'));
+    await waitFor(async () => expect(await sizes()).toEqual([20, 16]));
+
+    const remove = await button('Delete');
+    remove.focus();
+    fireEvent.click(remove);
+    await waitFor(async () => expect(await elements()).toHaveLength(2));
+    expect(document.activeElement).toBe(container.querySelector('.excalidraw'));
+    undo();
+    await waitFor(async () => expect(await elements()).toHaveLength(4));
+  });
+
+  it('sizes the other selected notes when one of them has an empty text', async () => {
+    const server = await startTestYjsServer();
+    onTestFinished(() => server.close());
+    // Somebody else clears the text of a note to type another one: the note keeps an empty text.
+    const notes = [
+      ...createStickyNote(STICKY_COLORS[0], { x: 0, y: 0 }),
+      ...createStickyNote(STICKY_COLORS[0], { x: 400, y: 0 }, 'Other'),
+    ];
+    const doc = server.docOf('test-board');
+    const shared = doc.getMap('elements');
+    let emptied = false;
+    for (const note of notes) {
+      const empty: boolean = !emptied && note.type === 'text';
+      emptied ||= empty;
+      shared.set(note.id, empty ? { ...note, text: '', originalText: '' } : { ...note });
+    }
+    const onSynced = vi.fn();
+    const { container, unmount } = render(
+      <CanvasApp boardId="test-board" yjsServerUrl={server.url} onSynced={onSynced} />,
+    );
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const texts = () =>
+      [...shared.values()]
+        .map((element) => element as { type: string; originalText: string; fontSize: number })
+        .filter((element) => element.type === 'text')
+        .map(({ originalText, fontSize }) => `${originalText}:${fontSize}`)
+        .sort((a, b) => a.localeCompare(b));
+
+    fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+      key: 'a',
+      code: 'KeyA',
+      ctrlKey: true,
+      metaKey: true,
+    });
+    const bar = await screen.findByRole('toolbar', { name: 'Note options' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Text size XL' }));
+
+    await waitFor(() => expect(texts()).toEqual([':36', 'Other:36']));
+  });
+
+  it('grows a note whose text does not fit in the new size, so that the text stays inside it', async () => {
+    const server = await startTestYjsServer();
+    onTestFinished(() => server.close());
+    // Five lines: 115 px high in the size M, 207 px in XL, more than the 160 px of the note.
+    const shared = server.docOf('test-board').getMap('elements');
+    for (const element of createStickyNote(
+      STICKY_COLORS[0],
+      { x: 0, y: 0 },
+      'One\nTwo\nThree\nFour\nFive',
+    )) {
+      shared.set(element.id, { ...element });
+    }
+    const onSynced = vi.fn();
+    const { container, unmount } = render(
+      <CanvasApp boardId="test-board" yjsServerUrl={server.url} onSynced={onSynced} />,
+    );
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const element = (type: string) =>
+      [...shared.values()]
+        .map((value) => value as { type: string; y: number; height: number })
+        .find((value) => value.type === type)!;
+    expect(element('rectangle').height).toBe(160);
+    expect(element('text').height).toBeCloseTo(115);
+
+    fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+      key: 'a',
+      code: 'KeyA',
+      ctrlKey: true,
+      metaKey: true,
+    });
+    const bar = await screen.findByRole('toolbar', { name: 'Note options' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Text size XL' }));
+
+    await waitFor(() => expect(element('text').height).toBeCloseTo(207));
+    const card = element('rectangle');
+    const text = element('text');
+    expect(card.height).toBeGreaterThan(207);
+    expect(text.y).toBeGreaterThan(card.y);
+    expect(text.y + text.height).toBeLessThan(card.y + card.height);
+  });
+
   it("shows Excalidraw's panel after More options, and the bar again for the next selection", async () => {
     const { container } = render(<CanvasApp boardId="test-board" />);
     await screen.findByTestId('toolbar-rectangle');
@@ -364,11 +506,11 @@ describe('CanvasApp', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
     fireEvent.click(await screen.findByRole('button', { name: 'More options' }));
-    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Note options' })).toBeNull();
     expect(root.classList).not.toContain('elysion-canvas--sticky-bar');
 
     fireEvent.click(screen.getByRole('button', { name: 'Sticky note' })); // another selection
-    expect(await screen.findByRole('toolbar', { name: 'Note color' })).toBeTruthy();
+    expect(await screen.findByRole('toolbar', { name: 'Note options' })).toBeTruthy();
     expect(root.classList).toContain('elysion-canvas--sticky-bar');
 
     // Excalidraw's panel is hidden by its internal class, checked as written (its stylesheet is not applied here).
@@ -391,7 +533,7 @@ describe('CanvasApp', () => {
     await screen.findByTestId('toolbar-rectangle');
     await excalidrawReady(container);
     const panel = () => container.querySelector('.App-mobile-menu');
-    const bar = () => screen.queryByRole('toolbar', { name: 'Note color' });
+    const bar = () => screen.queryByRole('toolbar', { name: 'Note options' });
     expect(container.querySelector('.mobile-misc-tools-container')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
@@ -414,10 +556,10 @@ describe('CanvasApp', () => {
     await screen.findByTestId('toolbar-rectangle');
     await excalidrawReady(container);
     fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
-    await screen.findByRole('toolbar', { name: 'Note color' });
+    await screen.findByRole('toolbar', { name: 'Note options' });
 
     rerender(<CanvasApp boardId="test-board" readOnly />);
-    expect(screen.queryByRole('toolbar', { name: 'Note color' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Note options' })).toBeNull();
     expect(container.querySelector('.elysion-canvas--sticky-bar')).toBeNull();
   });
 

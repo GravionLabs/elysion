@@ -10,6 +10,7 @@ import {
 } from '../sticky-note';
 import {
   BAR_SIZE,
+  TEXT_SIZES,
   GAP_ABOVE,
   GAP_BELOW,
   barPosition,
@@ -17,6 +18,7 @@ import {
   selectedNotes,
   selectionKey,
   sharedColor,
+  sharedTextSize,
 } from './sticky-selection';
 
 const [yellow, orange] = STICKY_COLORS;
@@ -92,6 +94,44 @@ describe('the selection of notes', () => {
     const elements = [a, aText, b, bText, c, cText];
     expect(sharedColor(selectedNotes(elements, select(a, b))!)).toBe(yellow);
     expect(sharedColor(selectedNotes(elements, select(a, c))!)).toBeNull();
+  });
+});
+
+describe('the text size of the selection', () => {
+  const sized = (fontSize: number) => {
+    const [card, text] = note();
+    return [card, { ...text, fontSize }] as const;
+  };
+
+  it('is S, M, L or XL of Excalidraw when all notes have it', () => {
+    for (const size of TEXT_SIZES) {
+      const [a, aText] = sized(size.fontSize);
+      const [b, bText] = sized(size.fontSize);
+      const elements = [a, aText, b, bText];
+      expect(sharedTextSize(selectedNotes(elements, select(a, b))!, elements)).toBe(size);
+    }
+    expect(TEXT_SIZES.map((size) => [size.name, size.fontSize])).toEqual([
+      ['S', 16],
+      ['M', 20],
+      ['L', 28],
+      ['XL', 36],
+    ]);
+  });
+
+  it('is none when the notes differ or have a size of their own', () => {
+    const [a, aText] = sized(16);
+    const [b, bText] = sized(28);
+    const [c, cText] = sized(22);
+    const elements = [a, aText, b, bText, c, cText];
+    expect(sharedTextSize(selectedNotes(elements, select(a, b))!, elements)).toBeNull();
+    expect(sharedTextSize(selectedNotes(elements, select(c))!, elements)).toBeNull();
+  });
+
+  it('counts only the selected notes', () => {
+    const [a, aText] = sized(16);
+    const [b, bText] = sized(28);
+    const elements = [a, aText, b, bText];
+    expect(sharedTextSize(selectedNotes(elements, select(a))!, elements)?.name).toBe('S');
   });
 });
 

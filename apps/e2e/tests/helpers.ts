@@ -270,6 +270,8 @@ export interface BoardElement {
   height: number;
   backgroundColor: string;
   text?: string;
+  fontSize?: number;
+  containerId?: string | null;
   fileId?: string | null;
   points?: [number, number][];
   startBinding?: { elementId: string } | null;

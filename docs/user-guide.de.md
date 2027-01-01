@@ -94,7 +94,9 @@ Orange, Rot, Pink, Lila, Blau, Türkis und Grün. Ein Doppelklick auf eine Notiz
 wie in Excalidraw: Ziehen verschiebt, die Anfasser ändern die Größe, und links erscheint das Eigenschaftenfeld, sobald etwas ausgewählt ist.
 
 Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit den acht Farben neben ihnen: Ein Klick färbt alle ausgewählten Notizen
-um (**Rückgängig** nimmt das in einem Schritt zurück). **Weitere Optionen** (`⋯`) öffnet das Feld für diese Auswahl.
+um (**Rückgängig** nimmt das in einem Schritt zurück). Unter den Farben stehen die Schriftgrößen **S, M, L, XL**, die den Text aller ausgewählten
+Notizen ändern, **Duplizieren** (wie Strg+D oder Cmd+D) und **Löschen** (wie die Entf-Taste). **Weitere Optionen** (`⋯`) öffnet das Feld für
+diese Auswahl.
 
 ### Dinge verbinden
 

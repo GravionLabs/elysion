@@ -48,15 +48,20 @@ import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
 import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
 import { storedToScene } from './sticky-dark';
 import { StickyBar } from './sticky-bar/StickyBar';
-import { selectedNotes, selectionKey } from './sticky-bar/sticky-selection';
+import { selectedNotes, selectionKey, type TextSize } from './sticky-bar/sticky-selection';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
   CaptureUpdateAction,
   newElementWith,
   DefaultSidebar,
   Excalidraw,
+  convertToExcalidrawElements,
   viewportCoordsToSceneCoords,
 } from '@excalidraw/excalidraw';
+import type {
+  ExcalidrawElement,
+  ExcalidrawTextElement,
+} from '@excalidraw/excalidraw/element/types';
 import '@excalidraw/excalidraw/index.css';
 import '@elysion/design-tokens/tokens.css';
 import './styles/excalidraw-theme.css';
@@ -1532,6 +1537,77 @@ export function CanvasApp({
     });
   };
 
+  /**
+   * The text of all selected notes in one size, as one undo step. Excalidraw's own way to lay out the text of a shape
+   * (`convertToExcalidrawElements`, which measures like the panel does) gives the new lines and place; a note whose text
+   * does not fit grows.
+   */
+  const resizeNoteText = ({ fontSize }: TextSize) => {
+    const api = apiRef.current;
+    if (!api || readOnlyRef.current) return;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const notes = selectedNotes(elements, api.getAppState().selectedElementIds);
+    if (!notes) return;
+    const cards = new Map(notes.map((note) => [note.element.id, note.element]));
+    const changed = new Map<string, ExcalidrawElement>();
+    for (const text of elements) {
+      if (text.type !== 'text' || text.isDeleted || !text.containerId) continue;
+      const card = cards.get(text.containerId);
+      if (!card || text.fontSize === fontSize) continue;
+      // Nothing to lay out, and Excalidraw makes no text element for an empty label. A text is empty while somebody
+      // else clears it to type another one.
+      if (!text.originalText) {
+        changed.set(text.id, newElementWith(text, { fontSize }));
+        continue;
+      }
+      const { id, x, y, width, height, angle } = card;
+      const { fontFamily, lineHeight, textAlign, verticalAlign } = text;
+      // A variable, not a literal: the library's type of a label leaves out `lineHeight`, which it does take.
+      const label = {
+        text: text.originalText,
+        fontSize,
+        fontFamily,
+        lineHeight,
+        textAlign,
+        verticalAlign,
+      };
+      // The id is kept: Excalidraw remembers the height of a shape by it while its text is edited.
+      const [box, laidText] = convertToExcalidrawElements(
+        [{ type: 'rectangle', id, x, y, width, height, angle, label }],
+        { regenerateIds: false },
+      );
+      const laid = laidText as ExcalidrawTextElement;
+      changed.set(id, newElementWith(card, { width: box.width, height: box.height }));
+      changed.set(
+        text.id,
+        newElementWith(text, {
+          fontSize,
+          text: laid.text,
+          x: laid.x,
+          y: laid.y,
+          width: laid.width,
+          height: laid.height,
+        }),
+      );
+    }
+    if (changed.size === 0) return;
+    api.updateScene({
+      elements: elements.map((element) => changed.get(element.id) ?? element),
+      captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    });
+  };
+
+  // Duplicate and Delete go the way of their keys, so that Excalidraw keeps its rules for bindings, groups and selection.
+  // `pressKey` focuses the canvas first, where the keyboard stays after the bar is gone.
+  const duplicateNotes = () => {
+    if (readOnlyRef.current) return;
+    // Excalidraw reads Ctrl or Cmd depending on the platform; sending both is correct on each.
+    pressKey({ key: 'd', code: 'KeyD', ctrlKey: true, metaKey: true });
+  };
+  const deleteNotes = () => {
+    if (!readOnlyRef.current) pressKey({ key: 'Delete', code: 'Delete' });
+  };
+
   /** Excalidraw's panel for this selection; the keyboard goes back to the canvas, from where Tab reaches the panel. */
   const showMoreOptions = () => {
     setMoreOptions(true);
@@ -1878,6 +1954,9 @@ export function CanvasApp({
             store={sceneStoreRef.current}
             theme={activeTheme}
             onColor={recolorNotes}
+            onTextSize={resizeNoteText}
+            onDuplicate={duplicateNotes}
+            onDelete={deleteNotes}
             onMore={showMoreOptions}
           />
         )}

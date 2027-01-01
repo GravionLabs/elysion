@@ -1,6 +1,6 @@
 /**
- * What the bar of a selected sticky note (StickyBar.tsx) decides: whether the selection is notes only, which color they
- * share, and where the bar goes. Pure: elements and the view come in, nothing of Excalidraw's API is used.
+ * What the bar of a selected sticky note (StickyBar.tsx) decides: whether the selection is notes only, which color and text
+ * size they share, and where the bar goes. Pure: elements and the view come in, nothing of Excalidraw's API is used.
  */
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import { HOVER_MARGIN, toScreen, type View } from '../connection-points';
@@ -85,8 +85,33 @@ export function sharedColor(notes: readonly Note[]): StickyColor | null {
   return first && notes.every((note) => note.color === first.color) ? first.color : null;
 }
 
+/** Excalidraw's four text sizes, as its panel offers them. */
+export const TEXT_SIZES = [
+  { name: 'S', fontSize: 16 },
+  { name: 'M', fontSize: 20 },
+  { name: 'L', fontSize: 28 },
+  { name: 'XL', fontSize: 36 },
+] as const;
+
+export type TextSize = (typeof TEXT_SIZES)[number];
+
+/** The size of the text all notes have, or `null` when they differ or it is none of the four. */
+export function sharedTextSize(
+  notes: readonly Note[],
+  elements: readonly ExcalidrawElement[],
+): TextSize | null {
+  const ids = new Set(notes.map((note) => note.element.id));
+  const sizes = new Set<number>();
+  for (const element of elements) {
+    if (element.type !== 'text' || element.isDeleted || !element.containerId) continue;
+    if (ids.has(element.containerId)) sizes.add(element.fontSize);
+  }
+  if (sizes.size !== 1) return null;
+  return TEXT_SIZES.find((size) => sizes.has(size.fontSize)) ?? null;
+}
+
 /** The size of the bar in screen pixels; `styles/sticky-bar.css` gives it exactly this one. */
-export const BAR_SIZE = { width: 303, height: 40 } as const;
+export const BAR_SIZE = { width: 264, height: 72 } as const;
 /** Above the selection the bar also stays clear of Excalidraw's rotation handle, which reaches higher than the points. */
 export const GAP_ABOVE = 44;
 /** Below it only the connection points are to be kept free. */
