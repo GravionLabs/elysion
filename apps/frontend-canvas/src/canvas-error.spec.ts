@@ -58,6 +58,7 @@ const UNSEEN: Record<string, string> = {
   'The server could not serve the board.': 'the `error` event: the host shows a status',
   'The board could not be removed.': 'reset of the local board: the host says that it failed',
   'Missing #root element': 'the development page',
+  'Missing #demo-header or #demo-board': 'the demo page: only a broken `demo.html` lacks them',
 };
 
 /** Test helpers: the fakes of the two servers. */
