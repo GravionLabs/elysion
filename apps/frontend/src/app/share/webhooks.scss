@@ -106,8 +106,10 @@ button {
     border-color: var(--c-primary);
   }
 
+  // A host whose light theme is too pale behind red text sets the surface: 4.5:1 needs more than `--c-surface-3`.
   &.danger {
     color: var(--c-danger);
+    background: var(--webhooks-danger-surface, var(--c-surface-3));
   }
 
   &.link {
@@ -187,6 +189,7 @@ button {
 
   &.off {
     color: var(--c-danger);
+    background: var(--webhooks-danger-surface, var(--c-surface-3));
   }
 }
 

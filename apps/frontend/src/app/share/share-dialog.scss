@@ -111,6 +111,8 @@
 app-webhooks {
   --webhooks-divider: none;
   --webhooks-divider-space: 0;
+  // Red text on the dialog's own surface reaches the contrast of 4.5:1; the administration page keeps its buttons.
+  --webhooks-danger-surface: var(--c-surface-1);
 }
 
 .invite {

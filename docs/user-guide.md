@@ -155,7 +155,7 @@ A room has the same section and gives access to all its boards.
 
 A **room** can also be shared with a **group** (for example a department from your company's sign-in): in the room's **Members** window, search the **Groups** section by name, choose a group, give it a role and press **Add**. Everybody in the group gets that role on every board in the room. The window of a board that is in a room tells you who else has access through the room.
 
-**History** (at the bottom of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
+**History** (a tab of the window, for owners; not the [versions](#versions-and-the-history-panel) of the board) shows the last 20 changes of the board or room: who gave whom which role, who took access
 away, which links were made, revoked or used. Open it to load it.
 
 Change a role in the list, or **Remove** somebody. A person has to have logged in to Elysion once before they can be added. A new role also reaches somebody who has the board open, within about 15 seconds and without a reload: a message says what changed, and a viewer can no longer edit. For a whole team

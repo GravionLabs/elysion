@@ -21,6 +21,21 @@ const ROOM = 'E2E accessibility room';
 
 let a: Page;
 
+/** The open Webhooks tab with a webhook in it, turned on and off; the webhook is deleted again. */
+async function expectWebhookAccessible(page: Page, where: string): Promise<void> {
+  const panel = page.getByRole('tabpanel');
+  await panel.getByLabel('URL', { exact: true }).fill('https://example.com/elysion');
+  await panel.getByRole('button', { name: 'Add webhook' }).click();
+  const remove = panel.getByRole('button', { name: 'Delete' });
+  await expect(remove).toBeEnabled();
+  await expectAccessible(page, `${where}, a webhook`);
+  await panel.getByRole('button', { name: 'Turn off' }).click();
+  await expect(panel.getByRole('button', { name: 'Turn on' })).toBeEnabled();
+  await expectAccessible(page, `${where}, a webhook that is off`);
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+}
+
 test.beforeAll(async ({ browser }) => {
   a = await login(browser, USER_A);
 });
@@ -114,6 +129,7 @@ test('the new board dialog and the board page with its menus', async () => {
     await expect(a.getByRole('tabpanel').getByRole('status')).toHaveCount(0); // loaded
     await expectAccessible(a, `the share dialog, ${tab}`);
   }
+  await expectWebhookAccessible(a, 'the share dialog');
   await a.keyboard.press('Escape');
 
   await a.getByTestId('elysion-sticky-color').click();
@@ -148,6 +164,7 @@ test('the board page in the dark theme', async () => {
     await expect(a.getByRole('tabpanel').getByRole('status')).toHaveCount(0); // loaded
     await expectAccessible(a, `the share dialog, dark theme, ${tab}`);
   }
+  await expectWebhookAccessible(a, 'the share dialog, dark theme');
   await a.keyboard.press('Escape');
   await openBoardList(a);
   await expectAccessible(a, 'the board list, dark theme');
