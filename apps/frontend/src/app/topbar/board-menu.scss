@@ -57,6 +57,15 @@
   width: auto;
 }
 
+.shortcut {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--c-text-subtle);
+  font-family: inherit;
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
 .panel {
   position: absolute;
   z-index: 30;

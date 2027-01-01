@@ -76,6 +76,7 @@
     <button
       type="button"
       class="menu-button history-toggle"
+      aria-keyshortcuts="Alt+H"
       title="Show the versions of this board (Alt+H)"
       i18n-title="@@topbar.history-title"
       (click)="pickHistory()"
@@ -84,6 +85,7 @@
         <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
       </svg>
       <span i18n="@@topbar.history">History</span>
+      <kbd class="shortcut" aria-hidden="true">Alt+H</kbd>
     </button>
   </div>
 }

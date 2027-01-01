@@ -1471,23 +1471,7 @@ export function CanvasApp({
       keepOpen: true,
       onSelect: () => setGridSize(size),
     })),
-    { type: 'heading', label: t.menuFacilitation },
-    {
-      type: 'item',
-      id: 'agenda',
-      label: t.menuAgenda,
-      hint: 'Alt+A',
-      onSelect: toggleAgenda,
-    },
     { type: 'heading', label: t.menuCanvas },
-    {
-      type: 'item',
-      id: 'history',
-      label: t.menuHistory,
-      hint: 'Alt+H',
-      disabled: !snapshotApi,
-      onSelect: toggleHistory,
-    },
     {
       type: 'item',
       id: 'help',
@@ -1502,6 +1486,7 @@ export function CanvasApp({
             type: 'item' as const,
             id: 'clear',
             label: t.menuClear,
+            danger: true,
             onSelect: clearBoard,
             confirm: {
               message: t.clearMessage,

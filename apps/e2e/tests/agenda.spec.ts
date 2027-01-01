@@ -59,10 +59,9 @@ test.afterAll(async () => {
   await b?.context().close();
 });
 
-/** Opens the agenda panel from the canvas menu (Facilitation, Agenda). */
+/** Opens the agenda panel with the button of the top bar. */
 async function openAgenda(page: Page) {
-  await page.getByRole('button', { name: 'Canvas menu' }).click();
-  await page.getByRole('menuitem', { name: /Agenda/ }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Agenda', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Agenda' });
   await expect(panel).toBeVisible();
   return panel;
