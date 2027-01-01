@@ -615,6 +615,8 @@ Connectors between two points in the same direction (U-turns) and connectors to 
 
 - WHEN the page is opened for the first time THEN the board shows an example; WHEN it is opened again THEN it shows the visitor's own changes, also an emptied board.
 - WHEN "Reset board" is confirmed THEN the board and the votings are removed and the example comes back, in every open tab.
+- WHEN the page is opened and its notice was not closed in this browser before THEN a modal dialog says that this is a demo of limited scope and links to the documentation; WHEN it was closed, by its button or Escape, THEN it does not open again, also after "Reset board".
+- WHEN the browser refuses `localStorage` THEN the page works and the notice can be closed; it opens again on the next visit.
 - WHEN a second tab has the page open THEN it shows the changes and the cursor of the first, and the header says so.
 
 ### Presence in the client (awareness)

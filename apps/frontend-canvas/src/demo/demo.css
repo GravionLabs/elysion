@@ -169,12 +169,17 @@ body {
 }
 
 .demo-dialog {
+  box-sizing: border-box;
   max-width: min(400px, calc(100% - 32px));
   border: none;
   border-radius: var(--radius-l);
   background: var(--c-surface-1);
   color: var(--c-text);
   box-shadow: var(--shadow-3);
+}
+
+.demo-dialog a {
+  color: var(--c-primary);
 }
 
 .demo-dialog h2 {
