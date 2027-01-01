@@ -8,12 +8,18 @@ import {
   countAnchor,
   dotsAnchor,
   hintText,
+  middleOf,
   topRightCorner,
 } from './VoteBadges';
 import type { VotingView } from './voting';
 import { fakeVotingApi } from './fake-voting-api';
 
 type Point = [number, number];
+
+/** Whether the middle lies inside the box of a count three digits wide (26 px half width, 18 px half height). */
+function coversMiddle(anchor: { x: number; y: number }, middle: { x: number; y: number }) {
+  return Math.abs(middle.x - anchor.x) < 26 - 1e-9 && Math.abs(middle.y - anchor.y) < 18 - 1e-9;
+}
 
 const pointer = (point: Point, buttons = 1) => ({
   clientX: point[0],
@@ -288,13 +294,36 @@ describe('the size and place of the marks', () => {
 
   it('moves a count out along the diagonal when the middle of a small element would be under it', () => {
     const anchor = countAnchor({ x: 10, y: 10 }, { x: 0, y: 0 });
-    expect(Math.hypot(anchor.x, anchor.y)).toBeCloseTo(24, 5);
     expect(anchor.x).toBeGreaterThan(0);
     expect(anchor.y).toBeGreaterThan(0);
+    expect(coversMiddle(anchor, { x: 0, y: 0 })).toBe(false);
+  });
+
+  it('keeps the middle out of the box of a count with three digits, at every angle of a flat element', () => {
+    const middle = { x: 0, y: 0 };
+    for (let degrees = 0; degrees < 360; degrees += 5) {
+      for (const distance of [2, 10, 20, 25, 30, 45]) {
+        const radians = (degrees * Math.PI) / 180;
+        const corner = { x: distance * Math.cos(radians), y: distance * Math.sin(radians) };
+        const anchor = countAnchor(corner, middle);
+        expect(coversMiddle(anchor, middle), `${degrees}° at ${distance}px`).toBe(false);
+      }
+    }
   });
 
   it('raises the dots above the middle of an element that is too low for them', () => {
     expect(dotsAnchor({ x: 50, y: 100 }, { x: 40, y: 104 })).toEqual({ x: 50, y: 92 });
+  });
+
+  it('leaves the dots on the corner of a large element turned by any angle', () => {
+    // A 200x160 element at (100,100): its middle is (200,180). The dots must not move off the corner.
+    const element = (angle: number) =>
+      ({ x: 100, y: 100, width: 200, height: 160, angle }) as Parameters<typeof topRightCorner>[0];
+    for (const angle of [0, Math.PI / 4, Math.PI / 2, Math.PI]) {
+      const corner = topRightCorner(element(angle));
+      expect(dotsAnchor(corner, middleOf(element(angle)))).toEqual(corner);
+      expect(countAnchor(corner, middleOf(element(angle)))).toEqual(corner);
+    }
   });
 });
 

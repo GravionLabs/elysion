@@ -16,9 +16,16 @@ export const CLICK_TOLERANCE = 4;
  */
 export const DOT_SPACING = 24;
 const MAX_DOTS = 5;
-/** Screen pixels: how far a mark keeps from the middle of an element. Half a dot's clickable area; a count of three digits is about this wide. */
+/** Screen pixels: how far the dots' row keeps from the middle of an element vertically. Half a dot's clickable area. */
 const DOT_RADIUS = DOT_SPACING / 2;
-const COUNT_RADIUS = 24;
+/** Screen pixels: how far the row of dots reaches left of its anchor: every dot and the "+n" (the widest case). */
+const DOT_ROW_WIDTH = (MAX_DOTS + 1) * DOT_SPACING;
+/**
+ * Screen pixels: half the box of a count, measured in Chromium with Inter and voting.css. A count of three digits ('888')
+ * is 51.3 px wide, so its half is 26 px; it is 36 px high.
+ */
+const COUNT_HALF_WIDTH = 26;
+const COUNT_HALF_HEIGHT = 18;
 
 export interface VoteBadgesProps {
   apiRef: { readonly current: ExcalidrawImperativeAPI | null };
@@ -54,25 +61,31 @@ export function middleOf(element: ExcalidrawElement): ScenePoint {
 }
 
 /**
- * Where a count sits: on the corner, and moved out along the diagonal when the element is so small that the count
- * would cover its middle. Screen pixels, so the marks keep their size at every zoom.
+ * Where a count sits: on the corner, and moved out along the diagonal when the element is so small that the count's box
+ * would cover its middle. The anchor is the box's centre, in screen pixels, so the marks keep their size at every zoom.
  */
 export function countAnchor(corner: ScenePoint, middle: ScenePoint): ScenePoint {
   const dx = corner.x - middle.x;
   const dy = corner.y - middle.y;
+  // The box around the corner covers the middle exactly when the middle is inside it.
+  if (Math.abs(dx) >= COUNT_HALF_WIDTH || Math.abs(dy) >= COUNT_HALF_HEIGHT) return corner;
   const distance = Math.hypot(dx, dy);
-  if (distance >= COUNT_RADIUS) return corner;
-  if (distance === 0)
-    return { x: middle.x + COUNT_RADIUS / Math.SQRT2, y: middle.y - COUNT_RADIUS / Math.SQRT2 };
-  const k = COUNT_RADIUS / distance;
-  return { x: middle.x + dx * k, y: middle.y + dy * k };
+  const ux = distance === 0 ? Math.SQRT1_2 : dx / distance;
+  const uy = distance === 0 ? -Math.SQRT1_2 : dy / distance;
+  // The shortest reach along the direction at which the middle is outside the box.
+  const reach = 1 / Math.max(Math.abs(ux) / COUNT_HALF_WIDTH, Math.abs(uy) / COUNT_HALF_HEIGHT);
+  return { x: middle.x + ux * reach, y: middle.y + uy * reach };
 }
 
 /**
- * Where the dots of an element start: on the corner, and raised above the middle when the element is too low for them,
- * so the row of dots (which runs to the left from here) never crosses the middle. Screen pixels.
+ * Where the dots of an element start: on the corner. The row runs to the left of it, DOT_RADIUS above and below. Only
+ * when that row would cover the middle (an element too small for its marks) are the dots raised above the middle.
  */
 export function dotsAnchor(corner: ScenePoint, middle: ScenePoint): ScenePoint {
+  const dx = corner.x - middle.x;
+  const dy = corner.y - middle.y;
+  const rowCoversMiddle = dx >= 0 && dx < DOT_ROW_WIDTH && Math.abs(dy) < DOT_RADIUS;
+  if (!rowCoversMiddle) return corner;
   return { x: corner.x, y: Math.min(corner.y, middle.y - DOT_RADIUS) };
 }
 
