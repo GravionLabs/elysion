@@ -35,13 +35,13 @@ describe('TopBar', () => {
     expect(back.textContent).toContain('All boards');
   });
 
-  it('tells where Timer and Share are for the introduction, and null when not shown', async () => {
+  it('tells where Timer, Voting and Share are for the introduction, and null when not shown', async () => {
     const bar = fixture.componentInstance;
     expect(bar.controlRect('share')).toBeNull();
     fixture.componentRef.setInput('canShare', true);
     await fixture.whenStable();
     const rect = { width: 30, height: 20 } as DOMRect;
-    for (const name of ['timer', 'share']) {
+    for (const name of ['timer', 'voting', 'share']) {
       vi.spyOn(
         el().querySelector(`[data-control="${name}"]`)!,
         'getBoundingClientRect',
@@ -49,6 +49,7 @@ describe('TopBar', () => {
     }
 
     expect(bar.controlRect('timer')).toBe(rect);
+    expect(bar.controlRect('voting')).toBe(rect);
     expect(bar.controlRect('share')).toBe(rect);
   });
 

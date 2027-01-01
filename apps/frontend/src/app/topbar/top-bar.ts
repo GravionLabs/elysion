@@ -30,7 +30,7 @@ import type { SessionUser } from '../auth/session.service';
 export type SyncStatus = 'connecting' | 'connected' | 'disconnected';
 
 /** The controls of the bar that the introduction highlights (#1312); each carries its name in `data-control`. */
-export type TopBarControlName = 'timer' | 'share';
+export type TopBarControlName = 'timer' | 'voting' | 'share';
 
 const MAX_AVATARS = 3;
 

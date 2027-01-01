@@ -140,12 +140,12 @@ test('the sample board offers the introduction, which waits for the person', asy
   await canvasSynced(a);
   await expect.poll(() => elementCount(a)).toBeGreaterThan(10); // its template was written
   await expect(card(a).getByRole('button', { name: 'Not now' })).toBeVisible();
-  await expect(card(a)).not.toContainText('of 6');
+  await expect(card(a)).not.toContainText('of 7');
   await expectAccessible(a, 'the offer of the introduction');
   await expectCardClearOnPhone(a);
 
   await card(a).getByRole('button', { name: 'Start the introduction' }).press('Space');
-  await expect(card(a)).toContainText('Step 1 of 6');
+  await expect(card(a)).toContainText('Step 1 of 7');
   await expectRingAround(a, 'elysion-tool-sticky');
   await expectAccessible(a, 'a step of the introduction');
   await expectCardClearOnPhone(a);
@@ -154,14 +154,14 @@ test('the sample board offers the introduction, which waits for the person', asy
 test('a note, its text and its place are the first steps', async () => {
   await a.getByTestId('elysion-tool-sticky').click();
   await expect(card(a)).toContainText('Done: Add a sticky note');
-  await expect(card(a)).toContainText('Step 2 of 6');
+  await expect(card(a)).toContainText('Step 2 of 7');
   await expect(ring(a)).toHaveCount(0);
 
   const { x, y, top } = await middle(a);
   await a.mouse.dblclick(x, y);
   await a.keyboard.type('Mine');
   await a.mouse.click(x, top + 30);
-  await expect(card(a)).toContainText('Step 3 of 6');
+  await expect(card(a)).toContainText('Step 3 of 7');
   await expectRingAround(a, 'elysion-zoom-in');
 
   await dragNoteAside(a);
@@ -173,13 +173,13 @@ test('a note, its text and its place are the first steps', async () => {
 test('after a reload it goes on where it was', async () => {
   await a.reload();
   await canvasSynced(a);
-  await expect(card(a)).toContainText('Step 3 of 6');
+  await expect(card(a)).toContainText('Step 3 of 7');
   await expect(card(a).getByRole('listitem').filter({ hasText: 'Note moved' })).toContainText(
     '(done)',
   );
 
   await pan(a, 130);
-  await expect(card(a)).toContainText('Step 4 of 6');
+  await expect(card(a)).toContainText('Step 4 of 7');
   await expectCardClearOnPhone(a);
 });
 
@@ -197,7 +197,7 @@ test('two notes are connected', async () => {
   await a.getByTestId('elysion-connect').click();
 
   await expect(card(a)).toContainText('Done: Connect two notes');
-  await expect(card(a)).toContainText('Step 5 of 6');
+  await expect(card(a)).toContainText('Step 5 of 7');
 });
 
 const timerControl = (page: Page) => page.locator('app-top-bar [data-control="timer"]');
@@ -222,8 +222,58 @@ test('a timer is started and stopped, with the ring on the top bar also in a nar
   await card(a).getByRole('button', { name: 'Next' }).click();
 });
 
+test('a voting on two notes is started, voted in and ended, with the lock and the frames', async () => {
+  const votingControl = a.locator('app-top-bar [data-control="voting"]');
+  const nextPart = card(a).locator('[aria-current="step"]');
+  const frames = a.locator('[data-voting-frame]');
+  await expect(card(a)).toContainText('Step 6 of 7');
+  const { x, y } = await middle(a);
+  await a.mouse.click(x, y + 170); // beside everything
+  await expect(nextPart).toContainText('Select notes');
+  await expect(ring(a)).toHaveCount(0);
+
+  await a.mouse.click(x - 290, y - 30);
+  await a.keyboard.down('Shift');
+  await a.mouse.click(x - 30, y - 30);
+  await a.keyboard.up('Shift');
+  await expect(nextPart).toContainText('Start the voting');
+  await expectRingOver(a, votingControl.getByRole('button', { name: 'Voting' }));
+  await votingControl.getByRole('button', { name: 'Voting' }).click();
+  await votingControl.getByRole('button', { name: 'Start', exact: true }).click();
+
+  await expect(nextPart).toContainText('Click one of the framed notes');
+  await expect(frames).toHaveCount(2);
+  await expect(a.getByTestId('elysion-tool-sticky')).toBeDisabled(); // the board is locked
+  await expectAccessible(a, 'the voting step of the introduction');
+  const frame = (await frames.first().boundingBox())!;
+  await a.mouse.click(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  await expect(nextPart).toContainText('End the voting');
+  await expectCardClearOnPhone(a);
+
+  await card(a).getByRole('button', { name: 'Skip' }).click();
+  await expect(card(a)).toContainText('End the voting?');
+  await card(a).getByRole('button', { name: 'Back' }).click();
+  await votingControl.getByRole('button', { name: /^Voting/ }).click();
+  await votingControl.getByRole('button', { name: 'End voting' }).click();
+
+  await expect(card(a)).toContainText('Done: Try a voting');
+  await expect(frames).toHaveCount(0);
+  await expect(a.getByTestId('elysion-tool-sticky')).toBeEnabled();
+  const dialog = a.getByRole('dialog', { name: /^Results/ });
+  const results = (await dialog.boundingBox())!;
+  const box = (await card(a).boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(results.x);
+  // No room side by side: the dialog lies on top.
+  const before = a.viewportSize()!;
+  await a.setViewportSize({ width: 390, height: 700 });
+  for (const name of ['Close the results', 'Clear results'])
+    await dialog.getByRole('button', { name }).click({ trial: true });
+  await a.setViewportSize(before);
+  await card(a).getByRole('button', { name: 'Next' }).click();
+});
+
 test('Share is shown, and the introduction ends with an own board, once', async () => {
-  await expect(card(a)).toContainText('Step 6 of 6');
+  await expect(card(a)).toContainText('Step 7 of 7');
   const share = a.locator('app-top-bar [data-control="share"]');
   await expectRingOver(a, share);
   const before = a.viewportSize()!;

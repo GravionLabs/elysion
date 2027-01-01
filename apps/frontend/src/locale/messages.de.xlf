@@ -4129,6 +4129,177 @@
         <target>Wähle in der Leiste oben „Timer“, such eine Dauer aus und klicke auf „Starten“.</target>
       </segment>
     </unit>
+    <unit id="introduction.voting.leave.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:19,20</note>
+      </notes>
+      <segment>
+        <source>End the voting?</source>
+        <target>Abstimmung beenden?</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.leave.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:21,23</note>
+      </notes>
+      <segment>
+        <source> It is still open. Until it ends, nobody can change this board. </source>
+        <target>Sie läuft noch. Bis sie endet, kann niemand dieses Board ändern.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.closed">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:49,52</note>
+      </notes>
+      <segment>
+        <source> The voting is over, and the board can be changed again. The results show what got votes. </source>
+        <target>Die Abstimmung ist vorbei, und das Board lässt sich wieder ändern. Die Ergebnisse zeigen, was Stimmen bekommen hat.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.found">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:54,57</note>
+      </notes>
+      <segment>
+        <source> This board already has a voting or its results, which stay as they are. For a voting of your own, select notes, choose Voting in the bar at the top and press Start. A click on a note is a vote, and nobody can draw until the voting ends. </source>
+        <target>Auf diesem Board gibt es schon eine Abstimmung oder ihre Ergebnisse; sie bleiben, wie sie sind. Für eine eigene Abstimmung wählst du Notizen aus, wählst in der Leiste oben „Abstimmung“ und klickst auf „Starten“. Ein Klick auf eine Notiz ist eine Stimme, und bis zum Ende der Abstimmung kann niemand zeichnen.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.others">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:62,64</note>
+      </notes>
+      <segment>
+        <source> The other people on this board will see the voting and cannot draw while it is open. </source>
+        <target>Die anderen auf diesem Board sehen die Abstimmung und können nicht zeichnen, solange sie läuft.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.everything">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:80,82</note>
+      </notes>
+      <segment>
+        <source>Nothing was selected, so everything on the board can be voted on. Click a note to vote for it.</source>
+        <target>Es war nichts ausgewählt, also kann über alles auf dem Board abgestimmt werden. Klick auf eine Notiz, um für sie zu stimmen.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.leave.end">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:123,126</note>
+      </notes>
+      <segment>
+        <source> End the voting </source>
+        <target>Abstimmung beenden</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.leave.open">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:131,134</note>
+      </notes>
+      <segment>
+        <source> Leave it open </source>
+        <target>Laufen lassen</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.leave.back">
+      <notes>
+        <note category="location">src/app/introduction/introduction-card.html:139,141</note>
+      </notes>
+      <segment>
+        <source> Back </source>
+        <target>Zurück</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.title">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:52</note>
+      </notes>
+      <segment>
+        <source>Try a voting</source>
+        <target>Probiere eine Abstimmung aus</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:53</note>
+      </notes>
+      <segment>
+        <source>In a voting everybody on the board clicks what they like best.</source>
+        <target>In einer Abstimmung klicken alle auf dem Board an, was ihnen am besten gefällt.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.select">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:71</note>
+      </notes>
+      <segment>
+        <source>Select notes</source>
+        <target>Notizen auswählen</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.select.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:72</note>
+      </notes>
+      <segment>
+        <source>Click a note, then another one with Shift held.</source>
+        <target>Klick auf eine Notiz, dann mit gedrückter Umschalttaste auf eine zweite.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.start">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:75</note>
+      </notes>
+      <segment>
+        <source>Start the voting</source>
+        <target>Abstimmung starten</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.start.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:76</note>
+      </notes>
+      <segment>
+        <source>Choose Voting in the bar at the top and press Start.</source>
+        <target>Wähle in der Leiste oben „Abstimmung“ und klicke auf „Starten“.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.vote">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:79</note>
+      </notes>
+      <segment>
+        <source>Give a vote</source>
+        <target>Eine Stimme geben</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.vote.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:80</note>
+      </notes>
+      <segment>
+        <source>Click one of the framed notes to vote for it.</source>
+        <target>Klick auf eine der eingerahmten Notizen, um für sie zu stimmen.</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.end">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:83</note>
+      </notes>
+      <segment>
+        <source>End the voting</source>
+        <target>Abstimmung beenden</target>
+      </segment>
+    </unit>
+    <unit id="introduction.voting.end.text">
+      <notes>
+        <note category="location">src/app/introduction/introduction-steps.ts:84</note>
+      </notes>
+      <segment>
+        <source>Choose Voting again and press End voting. It also ends by itself when everybody has used all their votes.</source>
+        <target>Wähle noch einmal „Abstimmung“ und klicke auf „Abstimmung beenden“. Sie endet auch von selbst, wenn alle ihre Stimmen vergeben haben.</target>
+      </segment>
+    </unit>
     <unit id="introduction.share.title">
       <notes>
         <note category="location">src/app/introduction/introduction-steps.ts:52</note>

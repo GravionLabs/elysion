@@ -35,6 +35,11 @@
   }
 }
 
+.card.beside-results {
+  right: auto;
+  left: 16px;
+}
+
 .message {
   display: flex;
   min-height: 0;
@@ -70,6 +75,20 @@
   gap: 4px 14px;
   padding: 0;
   list-style: none;
+}
+
+// One part below the other, and the next one says what to do.
+.parts {
+  flex-direction: column;
+
+  .next {
+    font-weight: 600;
+  }
+
+  .part-text {
+    padding-left: 18px;
+    font-weight: 400;
+  }
 }
 
 .mark {
