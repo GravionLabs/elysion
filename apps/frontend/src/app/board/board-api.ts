@@ -22,6 +22,8 @@ export interface BoardInfo {
   isFavorite?: boolean;
   /** The template the board's canvas is to start with (the sample board's, #960), until a writer took it. */
   starterTemplateId?: string | null;
+  /** When the content was last saved, or `null`/absent when never (or from an older BFF) (#1282). */
+  contentUpdatedAt?: string | null;
 }
 
 /** What the user may do on a board: the shell shows Share to owners and a read-only canvas to viewers. */

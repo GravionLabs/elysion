@@ -74,18 +74,23 @@ export function boardTint(id: string): string {
   return `var(${PREVIEW_TINTS[hash % PREVIEW_TINTS.length]})`;
 }
 
-/** Newest first by default; `opened` puts the boards never opened last; in the all-boards view the starred ones come first. */
+/**
+ * Newest first by default; `opened` puts the boards never opened last, `changed` counts a board never saved with its
+ * creation; in the all-boards view the starred ones come first.
+ */
 export function sortBoards(
   boards: readonly BoardInfo[],
   sort: BoardSort,
   favoritesFirst: boolean,
 ): BoardInfo[] {
   const byNewest = (a: BoardInfo, b: BoardInfo) => b.createdAt.localeCompare(a.createdAt);
+  const changed = (board: BoardInfo) => Date.parse(board.contentUpdatedAt ?? board.createdAt);
   const order: Record<BoardSort, (a: BoardInfo, b: BoardInfo) => number> = {
     newest: byNewest,
     name: (a, b) =>
       a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || byNewest(a, b),
     opened: (a, b) => (b.lastOpenedAt ?? '').localeCompare(a.lastOpenedAt ?? '') || byNewest(a, b),
+    changed: (a, b) => changed(b) - changed(a) || byNewest(a, b),
   };
   return [...boards].sort((a, b) => {
     if (favoritesFirst && (a.isFavorite === true) !== (b.isFavorite === true)) {
@@ -442,6 +447,8 @@ export class BoardList {
         return $localize`:@@boards.sort.name:Name`;
       case 'opened':
         return $localize`:@@boards.sort.opened:Last opened`;
+      case 'changed':
+        return $localize`:@@boards.sort.changed:Last changed`;
       default:
         return $localize`:@@boards.sort.newest:Newest`;
     }
@@ -910,7 +917,12 @@ export class BoardList {
     }
     this.#api.moveToRoom(board.id, roomId).subscribe({
       next: (moved) =>
-        this.boards.update((boards) => boards.map((b) => (b.id === moved.id ? moved : b))),
+        this.boards.update((boards) =>
+          // The answer of a move does not carry the time of the last save, and a move does not change it.
+          boards.map((b) =>
+            b.id === moved.id ? { ...moved, contentUpdatedAt: b.contentUpdatedAt } : b,
+          ),
+        ),
       error: (error: unknown) =>
         this.roomError.set(
           `${$localize`:@@boards.error.move:The board “${board.name}:board:” could not be moved.`} ${describeError(

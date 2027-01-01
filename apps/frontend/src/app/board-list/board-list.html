@@ -646,6 +646,10 @@
                         <span class="board-date" i18n="@@boards.card.opened"
                           >Opened {{ board.lastOpenedAt | date: 'medium' }}</span
                         >
+                      } @else if (board.contentUpdatedAt) {
+                        <span class="board-date" i18n="@@boards.card.changed"
+                          >Changed {{ board.contentUpdatedAt | date: 'mediumDate' }}</span
+                        >
                       } @else {
                         <span class="board-date" i18n="@@boards.card.created"
                           >Created {{ board.createdAt | date: 'mediumDate' }}</span

@@ -30,6 +30,14 @@ public interface IBoardDocumentRepository
     Task<BoardDocument?> FindAsync(string boardId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// When the content of each of these boards was last saved, in one query that does not read the state. A board
+    /// that was never saved has no entry.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, DateTimeOffset>> UpdatedAtsAsync(
+        IReadOnlyCollection<Guid> boardIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Stores <paramref name="state"/> and commits at once. <paramref name="expectedVersion"/> is the version
     /// the state is based on; null is a first save, which conflicts when a document exists already. A write
     /// that loses a race against another writer is a <see cref="DocumentSaveStatus.Conflict"/> too.
