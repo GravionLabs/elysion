@@ -4,9 +4,13 @@ import { Injectable, InjectionToken } from '@angular/core';
  * URL of the bundled <elysion-canvas> custom element script (built from
  * apps/frontend-canvas, see its `build:element` script). Overridable per
  * environment; defaults to the path the Angular build copies it to.
+ *
+ * The query is there for browsers that stored the bundle before nginx sent
+ * `Cache-Control: no-cache` (up to v0.6.0, #1344): they may use that copy
+ * without asking, but not for another URL. It needs no change per release.
  */
 export const CANVAS_ELEMENT_SRC = new InjectionToken<string>('CANVAS_ELEMENT_SRC', {
-  factory: () => '/canvas/elysion-canvas.js',
+  factory: () => '/canvas/elysion-canvas.js?revalidate',
 });
 
 /**
