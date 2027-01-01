@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { excalidrawClientColor } from './vite-plugin-excalidraw-client-color';
 import { excalidrawNoGridLines } from './vite-plugin-excalidraw-no-grid';
 
 export default defineConfig({
-  plugins: [react(), excalidrawNoGridLines()],
+  plugins: [react(), excalidrawNoGridLines(), excalidrawClientColor()],
   test: {
     environment: 'jsdom',
     globals: true,

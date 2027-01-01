@@ -41,7 +41,7 @@ Under `/api`, the prefix the gateway routes to the BFF. Backed by the business b
 | `GET /api/templates` | `200`, the template catalog without scenes |
 | `GET /api/templates/:id` | `200` with the template and its `scene` (the text of an `.excalidraw` file), or `404` |
 
-A board is `{ id, name, createdAt, path }`: the backend's fields plus `path`, the frontend route that opens it (`/board/:id`).
+A board is `{ id, name, createdAt, path }`: the backend's fields plus `path`, the frontend route that opens it (`/board/:id`). `GET /api/boards` and `GET /api/boards/:id` also carry `contentUpdatedAt`, the time of the last save of the content or `null` (#1282); the public API does not.
 
 Errors: an id that is not a UUID is a `404` without a call to the backend; a body without a string `name` is a `400`; a name the backend rejects (blank, over 120 characters) stays a `400` with the backend's message; an unknown board stays `404`; an unreachable or failing backend is a `502` (`The business backend is not reachable.`), while `/health` stays up. A call that ran out of time is a `504` (`The business backend did not answer in time, so the outcome is not known.`, #1079): the backend may still finish the work. A call of JSON has 5 seconds; a duplicate or "open as new board" and deleting a board (the backend copies or deletes the board's files) have 60 seconds, "Save version" (the backend first waits for the realtime service to save) 15 seconds, a restore and a write of elements 35 seconds, a file 60 seconds. A connection that hangs for a whole call of 5 seconds is a `504` too.
 

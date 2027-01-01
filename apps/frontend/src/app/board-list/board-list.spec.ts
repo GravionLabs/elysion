@@ -100,6 +100,14 @@ describe('sortBoards', () => {
     expect(ids(sortBoards([a, b, c], 'opened', false))).toEqual(['c', 'a', 'b']);
   });
 
+  it('puts the last changed first and counts a board without a time with its creation', () => {
+    const saved = { ...a, contentUpdatedAt: '2026-10-08T00:00:00+00:00' };
+    const savedBefore = { ...c, contentUpdatedAt: '2026-10-01T12:00:00+00:00' };
+
+    // `b` was never saved and was made on 10-02.
+    expect(ids(sortBoards([savedBefore, b, saved], 'changed', false))).toEqual(['a', 'b', 'c']);
+  });
+
   it('floats the starred boards to the top when asked to', () => {
     expect(ids(sortBoards([a, b, c], 'newest', true))).toEqual(['b', 'c', 'a']);
   });
@@ -182,6 +190,37 @@ describe('BoardList', () => {
     ]);
     expect(cards.map((card) => card.getAttribute('href'))).toEqual(['/board/b2', '/board/b1']);
     expect(cards[0].textContent).toContain('Oct 5, 2026');
+  });
+
+  describe('the date on a card', () => {
+    const dates = () => el().querySelector('ul.boards .board-date')?.textContent?.trim();
+    const choose = async (sort: string) => {
+      const select = el().querySelector('select[name="sort"]') as HTMLSelectElement;
+      select.value = sort;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const used: BoardInfo = {
+      ...board('b1', 'Retro', '2026-10-05T10:00:00Z'),
+      contentUpdatedAt: '2026-10-08T10:00:00Z',
+      lastOpenedAt: '2026-10-09T10:00:00Z',
+    };
+
+    it('says when the board was changed, whatever the order, and when it was opened in that order', async () => {
+      await respondWith([used]);
+
+      expect(dates()).toBe('Changed Oct 8, 2026');
+      await choose('changed');
+      expect(dates()).toBe('Changed Oct 8, 2026');
+      await choose('opened');
+      expect(dates()).toMatch(/^Opened Oct 9, 2026/);
+    });
+
+    it('says when the board was created while it was never saved', async () => {
+      await respondWith([{ ...board('b1', 'Retro'), contentUpdatedAt: null }]);
+
+      expect(dates()).toBe('Created Oct 5, 2026');
+    });
   });
 
   it('jumps to the search with /', async () => {
@@ -1445,6 +1484,22 @@ describe('BoardList', () => {
           'Customer X 1',
         ]);
         expect(el().querySelector('.move-menu')).toBeNull();
+      });
+
+      it('keeps the time of the last change, which the answer of a move does not carry', async () => {
+        fixture.componentInstance['boards'].update((boards) =>
+          boards.map((b) =>
+            b.id === 'b3' ? { ...b, contentUpdatedAt: '2026-10-08T10:00:00Z' } : b,
+          ),
+        );
+        await openMenu('Loose board');
+        (el().querySelector('.move-item') as HTMLElement).click();
+        await fixture.whenStable();
+
+        http.expectOne('/api/boards/b3/room').flush({ ...LOOSE, roomId: 'r1' });
+        await fixture.whenStable();
+
+        expect(text()).toContain('Changed Oct 8, 2026');
       });
 
       it('takes the board out of its room', async () => {

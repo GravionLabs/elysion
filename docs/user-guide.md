@@ -29,13 +29,13 @@ the top right and choose **English** or **Deutsch**; the page loads again, the c
 ![The board overview](images/01-boards.png)
 
 The start page lists **your boards**: the ones you made and the ones shared with you. A card shows a small picture of the board (made when someone who can edit it last left it; the board's initials until then), its name and the date
-it was made; the room it is in is shown as a small label.
+its content was last changed (or it was made, if it was never saved); the room it is in is shown as a small label.
 
 - The first time, the list has a board **Welcome to Elysion** (unless your operator switched that off), made for you to show sticky notes, voting and the timer; delete it like any other.
 - **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, Welcome to Elysion, and your own,
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
-  **Sort by** orders the list by newest, name or last opened, and the browser remembers your choice.
+  **Sort by** orders the list by newest, name, last opened or last changed, and the browser remembers your choice.
 - **Recently opened** shows the last six boards you opened above the list, once the list has more than 12 boards (not in a room, and not
   while you search).
 - The **star** on a card (or in the top bar of a board) makes the board a **favorite**: it shows up under **Favorites** on the left and
@@ -78,6 +78,9 @@ the part you see; click or drag in it to move there.
 The sticky note button makes a note in the current color (or press **N**). The small arrow next to it opens the eight colors: yellow, orange,
 red, pink, purple, blue, teal and green. Double-click a note to write in it. Notes, shapes and arrows work as in Excalidraw: drag to move,
 drag the handles to resize, and the property panel on the left appears when something is selected.
+
+With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
+(**Undo** takes it back in one step). **More options** (`⋯`) opens the panel for this selection.
 
 ### Connecting things
 

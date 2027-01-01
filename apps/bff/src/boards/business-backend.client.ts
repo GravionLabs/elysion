@@ -39,6 +39,8 @@ export interface Board {
   isFavorite?: boolean;
   /** The template the board's canvas is to start with (the sample board's, #960), or null. */
   starterTemplateId?: string | null;
+  /** When the content was last saved, or null when never (#1282). */
+  contentUpdatedAt?: string | null;
 }
 
 /** A version of a board in its history (ADR 0032); `author` is null for an automatic one. */

@@ -377,3 +377,21 @@
   color: var(--c-text-subtle);
   font-size: var(--text-s);
 }
+
+// The viewer's note is cut rather than pushing the bar wider than the window (#1274).
+.viewer-chip {
+  max-width: 220px;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// The bar has two rows there (#1274): the results start below it.
+@media (max-width: 767px) {
+  .results-dialog {
+    top: 100px;
+  }
+}

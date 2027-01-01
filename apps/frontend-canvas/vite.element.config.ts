@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { excalidrawLocalAssets } from './vite-plugin-excalidraw-local-assets';
+import { excalidrawClientColor } from './vite-plugin-excalidraw-client-color';
 import { excalidrawNoGridLines } from './vite-plugin-excalidraw-no-grid';
 import cssInjectedByJsPlugin from 'vite-plugin-css-injected-by-js';
 
@@ -68,6 +69,7 @@ export default defineConfig({
   plugins: [
     react(),
     excalidrawNoGridLines(),
+    excalidrawClientColor(),
     excalidrawLocalAssets(),
     cssInjectedByJsPlugin(),
     copyExcalidrawFonts(),

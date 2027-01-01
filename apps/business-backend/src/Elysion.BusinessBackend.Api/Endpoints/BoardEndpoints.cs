@@ -51,23 +51,33 @@ public static class BoardEndpoints
         return routes;
     }
 
-    /// <summary>The caller's boards, newest first; <c>?query=</c> keeps those whose name contains it. Each carries the caller's own state (#730).</summary>
+    /// <summary>
+    /// The caller's boards, newest first; <c>?query=</c> keeps those whose name contains it. Each carries the caller's own
+    /// state (#730) and when its content was last saved (<c>ContentUpdatedAt</c>, null when never).
+    /// </summary>
     private static async Task<Ok<IReadOnlyList<BoardDto>>> List(IBoardRepository boards,
         IBoardUserStateRepository states,
+        IBoardDocumentRepository documents,
         ICurrentUser user,
         string? query,
         CancellationToken cancellationToken)
     {
         var all = await boards.ListVisibleToAsync(user.Id, query, cancellationToken);
-        var personal = await states.StatesAsync(user.Id, all.Select(b => b.Id).ToList(), cancellationToken);
+        var ids = all.Select(b => b.Id).ToList();
+        var personal = await states.StatesAsync(user.Id, ids, cancellationToken);
+        var saved = await documents.UpdatedAtsAsync(ids, cancellationToken);
         return TypedResults.Ok<IReadOnlyList<BoardDto>>(all
-            .Select(board => BoardDto.From(board, personal.GetValueOrDefault(board.Id)))
+            .Select(board => BoardDto.From(board, personal.GetValueOrDefault(board.Id)) with
+            {
+                ContentUpdatedAt = saved.TryGetValue(board.Id, out var at) ? at : null,
+            })
             .ToList());
     }
 
     private static async Task<Results<Ok<BoardDto>, NotFound>> Get(Guid id,
         IBoardRepository boards,
         IBoardUserStateRepository states,
+        IBoardDocumentRepository documents,
         ICurrentUser user,
         CancellationToken cancellationToken)
     {
@@ -78,7 +88,11 @@ public static class BoardEndpoints
         }
 
         var personal = await states.StatesAsync(user.Id, [id], cancellationToken);
-        return TypedResults.Ok(BoardDto.From(board, personal.GetValueOrDefault(id)));
+        var saved = await documents.UpdatedAtsAsync([id], cancellationToken);
+        return TypedResults.Ok(BoardDto.From(board, personal.GetValueOrDefault(id)) with
+        {
+            ContentUpdatedAt = saved.TryGetValue(id, out var at) ? at : null,
+        });
     }
 
     /// <summary>

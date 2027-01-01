@@ -11,7 +11,8 @@ public sealed record BoardDto(
     DateTimeOffset? ThumbnailUpdatedAt = null,
     DateTimeOffset? LastOpenedAt = null,
     bool IsFavorite = false,
-    Guid? StarterTemplateId = null)
+    Guid? StarterTemplateId = null,
+    DateTimeOffset? ContentUpdatedAt = null)
 {
     /// <summary>Whether the board has a preview picture (<c>GET /boards/{id}/thumbnail</c>).</summary>
     public bool HasThumbnail => ThumbnailUpdatedAt is not null;

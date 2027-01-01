@@ -32,7 +32,7 @@ Die Adresse ändert sich dabei nicht.
 ![Die Übersicht der Boards](images/01-boards.png)
 
 Die Startseite listet **deine Boards**: die selbst erstellten und die mit dir geteilten. Eine Karte zeigt ein kleines Bild des Boards (es entsteht,
-wenn jemand, der es bearbeiten darf, es zuletzt verlassen hat; bis dahin die Initialen des Boards), seinen Namen und das Erstellungsdatum; der Raum,
+wenn jemand, der es bearbeiten darf, es zuletzt verlassen hat; bis dahin die Initialen des Boards), seinen Namen und das Datum der letzten Änderung am Inhalt (oder das Erstellungsdatum, wenn er nie gespeichert wurde); der Raum,
 in dem es liegt, steht als kleines Etikett dabei.
 
 - Beim ersten Mal steht in der Liste ein Board **Willkommen bei Elysion** (sofern dein Betreiber das nicht abgeschaltet hat), das Haftnotizen, die
@@ -40,7 +40,7 @@ in dem es liegt, steht als kleines Etikett dabei.
 - **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Brainstorming, Kanban,
   Retrospektive, Willkommen bei Elysion und eigene, siehe [Vorlagen](#vorlagen)).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
-  ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name oder zuletzt geöffnet; der Browser merkt sich deine Wahl.
+  ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name, zuletzt geöffnet oder zuletzt geändert; der Browser merkt sich deine Wahl.
 - **Zuletzt geöffnet** zeigt über der Liste die sechs Boards, die du zuletzt geöffnet hast, sobald die Liste mehr als 12 Boards hat (nicht in
   einem Raum und nicht während der Suche).
 - Der **Stern** auf einer Karte (oder in der Kopfleiste eines Boards) macht das Board zum **Favoriten**: Es erscheint links unter
@@ -92,6 +92,9 @@ du siehst; klicke oder ziehe darin, um dorthin zu gelangen.
 Der Knopf für Haftnotizen erzeugt eine Notiz in der aktuellen Farbe (oder drücke **N**). Der kleine Pfeil daneben öffnet die acht Farben: Gelb,
 Orange, Rot, Pink, Lila, Blau, Türkis und Grün. Ein Doppelklick auf eine Notiz lässt dich darin schreiben. Notizen, Formen und Pfeile funktionieren
 wie in Excalidraw: Ziehen verschiebt, die Anfasser ändern die Größe, und links erscheint das Eigenschaftenfeld, sobald etwas ausgewählt ist.
+
+Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit den acht Farben neben ihnen: Ein Klick färbt alle ausgewählten Notizen
+um (**Rückgängig** nimmt das in einem Schritt zurück). **Weitere Optionen** (`⋯`) öffnet das Feld für diese Auswahl.
 
 ### Dinge verbinden
 
