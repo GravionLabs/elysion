@@ -94,6 +94,8 @@ export interface IntroductionState {
   readonly timer?: (typeof TIMER_PHASES)[number];
   /** Only in the step that waits for a voting, once the board said whether there is one. */
   readonly voting?: VotingProgress;
+  /** Started from the canvas menu, on a board of the person's choice: a sample board does not take its place. */
+  readonly fromMenu?: true;
 }
 
 export type IntroductionEvent =
@@ -129,16 +131,26 @@ export const openVotingId = (state: IntroductionState | null): string | null =>
 
 /**
  * The person opened this board, which is their sample board. What was begun there goes on, and after an end there is no second
- * offer in this browser. Progress on another board gives way: a person has one sample board, so that one was somebody else's.
+ * offer in this browser. An offer or progress on another sample board gives way: a person has one, so that one was somebody
+ * else's. What was started from the canvas menu stays.
  */
 export function offerOn(
   state: IntroductionState | null,
   boardId: string,
   steps: Steps,
 ): IntroductionState {
-  if (state && (isOver(state) || state.boardId === boardId)) return state;
+  if (state && (isOver(state) || state.fromMenu || state.boardId === boardId)) return state;
   return { boardId, stepId: steps[0].id, status: 'offered', reached: [] };
 }
+
+/** The person chose to start it on this board: at the first step, whatever there was before. */
+export const startOn = (boardId: string, steps: Steps): IntroductionState => ({
+  boardId,
+  stepId: steps[0].id,
+  status: 'running',
+  reached: [],
+  fromMenu: true,
+});
 
 /** The steps this person gets; all of them while nothing is known about the board. */
 export const stepsFor = (steps: Steps, board: IntroductionBoard | null): Steps =>
@@ -248,7 +260,10 @@ export function readState(stored: string | null, steps: Steps): IntroductionStat
     return null;
   }
   if (typeof value !== 'object' || value === null) return null;
-  const { boardId, stepId, status, reached, timer, voting } = value as Record<string, unknown>;
+  const { boardId, stepId, status, reached, timer, voting, fromMenu } = value as Record<
+    string,
+    unknown
+  >;
   const known = STATUSES.find((name) => name === status);
   const step = steps.find(({ id }) => id === stepId);
   if (typeof boardId !== 'string' || boardId === '' || !known || !step || !Array.isArray(reached)) {
@@ -264,5 +279,6 @@ export function readState(stored: string | null, steps: Steps): IntroductionStat
     reached: kinds,
     ...(phase && { timer: phase }),
     ...(progress && { voting: progress }),
+    ...(fromMenu === true && { fromMenu }),
   };
 }

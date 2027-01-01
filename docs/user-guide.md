@@ -49,6 +49,24 @@ its content was last changed (or it was made, if it was never saved); the room i
 
 ![The new board form with the templates](images/02-new-board.png)
 
+## The introduction
+
+The first time you open your sample board, a card offers to show you around. **Start the introduction** begins it, **Not now** closes the
+offer for good. You try each tool on the board itself; the card says what to do, a ring marks the control, and the card moves on when you
+have done it. **Skip** goes on without a step, **End** (or Escape in the card) stops. The steps:
+
+1. Add a sticky note.
+2. Change its text.
+3. Move the note and the view.
+4. Connect two notes (with only one note on the board, add another one first).
+5. Start a timer. Others on the board see it too.
+6. Try a voting: select notes, start it, give a vote and end it. While it is open, nobody can change the board.
+7. Invite others with **Share** (only for owners of the board; others have six steps).
+
+At the end you can make a board of your own. A reload keeps your place, in this browser. To see the introduction again, or to start it
+on any board you may edit, open the canvas menu (`⋯`) and choose **Start the introduction** below **Help**. It starts at the first step,
+also while it is running. The item is disabled while a voting is open, and viewers do not have it.
+
 ## The board
 
 ![The board with the top bar and the toolbar](images/03-board.png)
@@ -68,7 +86,7 @@ drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a r
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
 images but cannot add any. A file that is too large, of another type or one too many is refused with a message that names it and does not stay on the board.
-The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
+The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
 the part you see; click or drag in it to move there.
 
 ### Sticky notes

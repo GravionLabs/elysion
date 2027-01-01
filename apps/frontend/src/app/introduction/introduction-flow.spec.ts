@@ -8,6 +8,7 @@ import {
   offerOn,
   openVotingId,
   readState,
+  startOn,
   stepsFor,
   votingParts,
 } from './introduction-flow';
@@ -85,6 +86,18 @@ describe('the flow of the introduction', () => {
   it('is not offered a second time, on any board', () => {
     expect(offerOn(at({ status: 'ended' }), 'b', STEPS).status).toBe('ended');
     expect(offerOn(at({ status: 'finished' }), 'a', STEPS).status).toBe('finished');
+  });
+});
+
+describe('starting again from the canvas menu', () => {
+  it('begins at the first step on the board that is given', () => {
+    expect(startOn('c', STEPS)).toEqual(at({ boardId: 'c', fromMenu: true }));
+  });
+
+  it('is kept when a sample board is opened, and over a reload', () => {
+    const second = after(startOn('own', STEPS), { type: 'skip' });
+    expect(offerOn(second, 'sample', STEPS)).toBe(second);
+    expect(readState(JSON.stringify(second), STEPS)).toEqual(second);
   });
 });
 

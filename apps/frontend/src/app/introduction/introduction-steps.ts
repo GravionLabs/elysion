@@ -35,7 +35,7 @@ export const INTRODUCTION_STEPS: readonly IntroductionStep[] = [
   {
     id: 'connect',
     title: $localize`:@@introduction.connect.title:Connect two notes`,
-    text: $localize`:@@introduction.connect.text:Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note.`,
+    text: $localize`:@@introduction.connect.text:Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note. With fewer than two notes on the board, add another one first: press N.`,
     control: 'connect',
     goals: [{ kind: 'connected' }],
   },

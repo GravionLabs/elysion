@@ -4107,8 +4107,8 @@
         <note category="location">src/app/introduction/introduction-steps.ts:38</note>
       </notes>
       <segment>
-        <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note.</source>
-        <target>Klick auf eine Notiz, dann mit gedrückter Umschalttaste auf eine zweite, und wähle Verbinden in der Werkzeugleiste. Oder zieh von einem Punkt am Rand einer Notiz zu einer anderen.</target>
+        <source>Click one note, then another one with Shift held, and choose Connect in the toolbar. Or drag from a dot at the edge of a note to another note. With fewer than two notes on the board, add another one first: press N.</source>
+        <target>Klick auf eine Notiz, dann mit gedrückter Umschalttaste auf eine zweite, und wähle Verbinden in der Werkzeugleiste. Oder zieh von einem Punkt am Rand einer Notiz zu einer anderen. Sind weniger als zwei Notizen auf dem Board, füge zuerst eine weitere hinzu: Drück N.</target>
       </segment>
     </unit>
     <unit id="introduction.timer.title">

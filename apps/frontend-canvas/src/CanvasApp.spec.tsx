@@ -673,6 +673,35 @@ describe('the canvas menu', () => {
     });
   }, 20000);
 
+  it.each([
+    [
+      'an editor of a host that asks for it',
+      true,
+      false,
+      ['Help?', 'Start the introduction', 'Clear canvas…'],
+    ],
+    ['a viewer', true, true, ['Help?']],
+    ['an editor of a host that does not ask', false, false, ['Help?', 'Clear canvas…']],
+  ])('lists the introduction below Help for %s', async (_who, introduction, readOnly, entries) => {
+    const onIntroduction = vi.fn();
+    const { container } = render(
+      <CanvasApp
+        boardId="test-board"
+        readOnly={readOnly}
+        introduction={introduction}
+        onIntroduction={onIntroduction}
+      />,
+    );
+    await excalidrawReady(container);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(entries);
+
+    const item = screen.queryByRole('menuitem', { name: 'Start the introduction' });
+    if (item) fireEvent.click(item);
+    expect(onIntroduction).toHaveBeenCalledTimes(item ? 1 : 0);
+  });
+
   it('clears the board only after the question, as tombstones, and one undo brings it back', async () => {
     const onControls = vi.fn();
     const { container } = render(<CanvasApp boardId="test-board" onControls={onControls} />);
@@ -1369,6 +1398,7 @@ describe('the lock of an open voting (#1306)', () => {
         onSynced={onSynced}
         onSelectionCount={onSelectionCount}
         readOnly={readOnly}
+        introduction
         imagesEnabled
       />
     );
@@ -1492,6 +1522,22 @@ describe('the lock of an open voting (#1306)', () => {
     if (menu.getAttribute('aria-expanded') === 'true') fireEvent.click(menu);
     change(canvas);
     await waitFor(() => expect(canvas.board()).not.toEqual(before));
+  });
+
+  it('disables Start the introduction while a voting is open', async () => {
+    const { start, end } = await setup();
+    const disabled = () => {
+      const menu = screen.getByRole('button', { name: 'Canvas menu' });
+      fireEvent.click(menu);
+      const item = screen.getByRole('menuitem', { name: 'Start the introduction' });
+      const value = item.getAttribute('aria-disabled');
+      fireEvent.click(menu);
+      return value;
+    };
+    await start();
+    expect(disabled()).toBe('true');
+    await end();
+    expect(disabled()).toBeNull();
   });
 
   it('connects nothing with C, which opens the comments, and connects after the voting', async () => {
