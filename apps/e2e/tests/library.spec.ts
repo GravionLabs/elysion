@@ -14,6 +14,7 @@ import {
  * library site is stubbed: the test is about what the app does with the address, not about the third party being up.
  */
 const BOARD = 'E2E library';
+const PANEL_BOARD = 'E2E library panels';
 const LIBRARY_URL = 'https://libraries.excalidraw.com/libraries/elysion/e2e.excalidrawlib';
 const STORAGE_KEY = 'elysion:library';
 
@@ -108,6 +109,37 @@ test('a library chosen on the library site is added after the confirmation, and 
     await tab?.close();
     await openBoardList(a);
     await deleteBoardsNamed(a, BOARD);
+    await a.context().close();
+  }
+});
+
+/** One panel on the right edge (#1276), with Excalidraw's real sidebar. */
+test('the library and the agenda close each other', async ({ browser }) => {
+  const a = await login(browser, USER_A);
+  try {
+    await openBoardList(a);
+    await createBoard(a, PANEL_BOARD);
+    const sidebar = a.locator('.default-sidebar');
+    const agenda = a.getByRole('complementary', { name: 'Agenda' });
+    const openLibrary = async () => {
+      await openBoardMenu(a);
+      await a.getByRole('button', { name: 'Library', exact: true }).click();
+      await expect(sidebar).toBeVisible();
+    };
+
+    await openLibrary();
+    // The key, not the button: a click outside the sidebar would close it by itself.
+    // The canvas takes the key from the body, not from the top bar's button that has the focus.
+    await a.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await a.keyboard.press('Alt+a');
+    await expect(agenda).toBeVisible();
+    await expect(sidebar).toHaveCount(0);
+
+    await openLibrary();
+    await expect(agenda).toHaveCount(0);
+  } finally {
+    await openBoardList(a);
+    await deleteBoardsNamed(a, PANEL_BOARD);
     await a.context().close();
   }
 });
