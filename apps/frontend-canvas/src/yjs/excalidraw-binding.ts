@@ -63,6 +63,8 @@ export interface BindingOptions {
   canWrite?: () => boolean;
   /** Keeps the bytes of the images on the device until they are uploaded. Without it they live as long as the tab. */
   waitingImages?: WaitingImages;
+  /** These elements of the scene were just replaced or added from the document: somebody else's change, or the first sync. */
+  onRemoteElements?: (elements: readonly OrderedExcalidrawElement[]) => void;
 }
 
 /**
@@ -349,6 +351,9 @@ export class ExcalidrawYjsBinding {
       detached.some((element, index) => element !== localElements[index]);
     if (changed) {
       api.updateScene({ elements: detached, captureUpdate: CaptureUpdateAction.NEVER });
+      this.#options.onRemoteElements?.(
+        detached.filter((element) => element !== localById.get(element.id)),
+      );
     }
     // Two people who changed the same element while apart, each the same number of times, have the same `version`: Excalidraw
     // keeps the one with the lower `versionNonce` on both screens, but the document keeps the one that Yjs happened to pick.

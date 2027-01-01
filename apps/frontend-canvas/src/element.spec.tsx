@@ -1,5 +1,5 @@
 import { fireEvent, waitFor, within } from '@testing-library/dom';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ELEMENT_TAG_NAME } from './element';
 import { fakeVotingApi } from './facilitation/fake-voting-api';
 import type { VotingApi } from './facilitation/voting';
@@ -572,6 +572,73 @@ describe('elysion-canvas custom element', () => {
         await expect(el.scrollToElement('missing')).rejects.toThrow('not on the board');
       });
       document.body.removeChild(el);
+    });
+  });
+
+  describe('the first steps of a person (#1310)', () => {
+    type Steps = HTMLElement & { controlRect(name: string): DOMRect | null };
+
+    const mount = async (attributes: Record<string, string> = {}) => {
+      const el = document.createElement(ELEMENT_TAG_NAME) as Steps;
+      for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+      onTestFinished(() => el.remove());
+      expect(el.controlRect('sticky')).toBeNull(); // the canvas is not up
+      document.body.appendChild(el);
+      await waitFor(() => {
+        expect(el.querySelector('.LoadingMessage')).toBeNull();
+        expect(el.querySelector('canvas.interactive')).toBeTruthy();
+      });
+      return el;
+    };
+    /** jsdom has no layout: the buttons get a place by their label, everything else has none. */
+    const layOut = (places: Record<string, [number, number, number, number]>) => {
+      const spy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockImplementation(function (this: HTMLElement) {
+          return new DOMRect(...(places[this.getAttribute('aria-label') ?? ''] ?? [0, 0, 0, 0]));
+        });
+      onTestFinished(() => spy.mockRestore());
+    };
+
+    it('sends one useraction event, which the host hears outside of the element', async () => {
+      const el = await mount();
+      const details: unknown[] = [];
+      const listen = (event: Event) => details.push((event as CustomEvent).detail);
+      document.addEventListener('useraction', listen);
+      onTestFinished(() => document.removeEventListener('useraction', listen));
+
+      fireEvent.click(within(el).getByRole('button', { name: 'Sticky note' }));
+
+      await waitFor(() => expect(details).toEqual([{ kind: 'note-added' }]));
+    });
+
+    it('answers where a control is, the zoom buttons as one, and null for one that is not shown', async () => {
+      const el = await mount();
+      layOut({
+        'Sticky note': [300, 700, 34, 34],
+        'Zoom out': [400, 700, 34, 34],
+        'Zoom in': [480, 702, 34, 34],
+        Help: [600, 700, 34, 34],
+      });
+      const rect = (name: string) => {
+        const box = el.controlRect(name);
+        return box && [box.x, box.y, box.width, box.height];
+      };
+
+      expect(rect('sticky')).toEqual([300, 700, 34, 34]);
+      expect(rect('zoom')).toEqual([400, 700, 114, 36]);
+      expect(rect('help')).toEqual([600, 700, 34, 34]);
+      expect(rect('comments')).toBeNull(); // in the toolbar, but hidden by the layout
+      expect(rect('connect')).toBeNull(); // only with two elements selected
+      expect(rect('minimap')).toBeNull(); // no name of the contract
+    });
+
+    it('has no sticky control for a viewer', async () => {
+      const el = await mount({ readonly: '' });
+      layOut({ 'Sticky note': [300, 700, 34, 34], 'Zoom in': [480, 700, 34, 34] });
+
+      expect(el.controlRect('sticky')).toBeNull();
+      expect(el.controlRect('zoom')).not.toBeNull();
     });
   });
 });

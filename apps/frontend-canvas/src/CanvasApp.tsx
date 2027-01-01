@@ -20,6 +20,7 @@ import {
   type GridSize,
 } from './board-settings';
 import { forgetLegacyGridSettings, readStickyColor, writeStickyColor } from './canvas-settings';
+import { controlRect, type ControlName } from './control-rect';
 import { ConnectionPoints } from './ConnectionPoints';
 import { VoteBadges } from './facilitation/VoteBadges';
 import { commitConnector } from './connector-commit';
@@ -50,6 +51,8 @@ import { borderColor, createStickyNote, paperColor, type StickyColor } from './s
 import { storedToScene } from './sticky-dark';
 import { StickyBar } from './sticky-bar/StickyBar';
 import { selectedNotes, selectionKey, type TextSize } from './sticky-bar/sticky-selection';
+import { textBefore, textEdited, type TextBefore, type UserActionKind } from './user-action';
+import { UserActionWatch, VIEW_ANIMATION_MS } from './user-action-watch';
 import { useResolvedTheme, type CanvasTheme } from './useResolvedTheme';
 import {
   CaptureUpdateAction,
@@ -217,6 +220,8 @@ export interface CanvasControls {
   follow(userId: string): Promise<void>;
   /** Ends following a person or the presenter (what Esc does). */
   stopFollowing(): Promise<void>;
+  /** Where a control of the toolbar is in the window, or `null` when it is not shown. */
+  controlRect(name: ControlName): DOMRect | null;
   /** Goes back into the presentation this person stepped out of. */
   followPresenter(): Promise<void>;
   /**
@@ -268,6 +273,11 @@ export interface CanvasAppProps {
   onLibraryChange?: (open: boolean) => void;
   /** The number of selected elements changed. */
   onSelectionCount?: (count: number) => void;
+  /**
+   * This person finished an action on the board: once per action, and never for what others, a sync, an import, undo or redo
+   * changed.
+   */
+  onUserAction?: (kind: UserActionKind) => void;
   /** The other people on the board changed (somebody joined, left or was renamed); settled, not per pointer move. */
   onPresenceChange?: (users: PresentUser[]) => void;
   /**
@@ -403,6 +413,7 @@ export function CanvasApp({
   onControls,
   onLibraryChange,
   onSelectionCount,
+  onUserAction,
   onPresenceChange,
   onFollowChange,
   onTimerChange,
@@ -466,6 +477,11 @@ export function CanvasApp({
   const selectionCallback = useRef(onSelectionCount);
   selectionCallback.current = onSelectionCount;
   const selectionCount = useRef(0);
+  const userActionCallback = useRef(onUserAction);
+  userActionCallback.current = onUserAction;
+  const userActionWatch = useRef<UserActionWatch | null>(null);
+  /** The text that is being edited, as it was when the editing began. */
+  const editedText = useRef<TextBefore | null>(null);
   const presenceCallback = useRef(onPresenceChange);
   const followCallback = useRef(onFollowChange);
   followCallback.current = onFollowChange;
@@ -656,6 +672,7 @@ export function CanvasApp({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const pdfSettle = useRef<((inserted: number) => void) | null>(null);
   const finishPdf = (inserted: number, notice?: string) => {
+    userActionWatch.current?.sceneReplaced();
     setPdfFile(null);
     pdfSettle.current?.(inserted);
     pdfSettle.current = null;
@@ -762,6 +779,27 @@ export function CanvasApp({
     return () => document.removeEventListener('paste', onPaste, true);
   }, []);
 
+  // What this person does (user-action-watch.ts). Before the effect below, whose first changes it hears of.
+  useEffect(() => {
+    if (!rootRef.current) return;
+    const watch = new UserActionWatch({
+      scene: () => {
+        const api = apiRef.current;
+        if (!api) return null;
+        const { scrollX, scrollY, zoom } = api.getAppState();
+        return { elements: api.getSceneElements(), view: { scrollX, scrollY, zoom: zoom.value } };
+      },
+      isTextEntry: (event) => isTextEntry(event, apiRef.current),
+      send: (kind) => userActionCallback.current?.(kind),
+    });
+    userActionWatch.current = watch;
+    const stop = watch.listen(rootRef.current);
+    return () => {
+      stop();
+      userActionWatch.current = null;
+    };
+  }, []);
+
   // Connection setup lives in the effect, not render, and is re-created (not
   // just torn down) on cleanup: React StrictMode's dev-only
   // mount→cleanup→mount for effects means a render-time "create once" ref
@@ -817,6 +855,7 @@ export function CanvasApp({
       fileStore: () => fileStoreRef.current,
       canWrite: () => !readOnlyRef.current,
       waitingImages,
+      onRemoteElements: (elements) => userActionWatch.current?.takenOver(elements),
       onError: (error) => fileErrorCallback.current?.(error),
       messages: () => ({
         imageNotStored: tRef.current.errorImageNotStored,
@@ -860,6 +899,7 @@ export function CanvasApp({
         // Before following starts, so that a follower's view of the target is not overwritten.
         if (!openFitted.current && apiRef.current) {
           openFitted.current = true;
+          userActionWatch.current?.viewTaken();
           const api = apiRef.current;
           fitOnOpen({
             getSceneElements: () => api.getSceneElements(),
@@ -956,6 +996,7 @@ export function CanvasApp({
         setFollow(state);
         followCallback.current?.(state);
       },
+      onShow: (view) => userActionWatch.current?.viewTaken(view),
     });
     followRef.current = followController;
 
@@ -1220,6 +1261,7 @@ export function CanvasApp({
     if (followRef.current?.state.following) followRef.current.stop();
     const { width, height, zoom } = api.getAppState();
     const view = fitViewport(target, { width, height });
+    userActionWatch.current?.viewTaken(view);
     api.updateScene({
       appState: {
         scrollX: view.scrollX,
@@ -1261,6 +1303,7 @@ export function CanvasApp({
     const api = apiRef.current;
     if (!thread || !api) return;
     setActiveThread(threadId);
+    userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
     if ('elementId' in thread.anchor) {
       const id = thread.anchor.elementId;
       const target = api.getSceneElements().find((element) => element.id === id);
@@ -1328,12 +1371,14 @@ export function CanvasApp({
     else {
       const elements = api.getSceneElements();
       if (elements.length === 0) zoomTo(1);
-      else
+      else {
+        userActionWatch.current?.viewAnimates();
         api.scrollToContent(elements, {
           fitToViewport: true,
           viewportZoomFactor: 0.9,
           animate: true,
         });
+      }
     }
   };
 
@@ -1782,6 +1827,7 @@ export function CanvasApp({
                 const count = await importFile(guarded(api), file).catch((error: unknown) => {
                   throw localized(error, tRef.current);
                 });
+                userActionWatch.current?.sceneReplaced();
                 // A file that carries an agenda (a template, #849) brings it as a plan to start from; one without leaves it.
                 const plan = agendaFromFile(await file.text());
                 const doc = docRef.current;
@@ -1793,7 +1839,9 @@ export function CanvasApp({
                 const refusal = refusalNow();
                 if (refusal) throw new Error(refusal);
                 try {
-                  return await importCsvNotes(guarded(api), file);
+                  const count = await importCsvNotes(guarded(api), file);
+                  userActionWatch.current?.sceneReplaced();
+                  return count;
                 } catch (error) {
                   if (!(error instanceof CsvImportError)) throw error;
                   const text = tRef.current;
@@ -1807,13 +1855,16 @@ export function CanvasApp({
                   );
                 }
               },
-              insertFile: (file) => {
+              insertFile: async (file) => {
                 const refusal = refusalNow();
-                if (refusal) return Promise.reject(new Error(refusal));
-                return insertFile(guarded(api), file).catch((error: unknown) => {
+                if (refusal) throw new Error(refusal);
+                const count = await insertFile(guarded(api), file).catch((error: unknown) => {
                   throw localized(error, tRef.current);
                 });
+                userActionWatch.current?.sceneReplaced();
+                return count;
               },
+              controlRect: (name) => rootRef.current && controlRect(rootRef.current, name),
               startTimer: (durationMs) =>
                 timerCommand((doc) =>
                   startTimer(
@@ -1883,6 +1934,7 @@ export function CanvasApp({
               scrollToElement: (elementId) => {
                 const target = api.getSceneElements().find((element) => element.id === elementId);
                 if (!target) return Promise.reject(new Error(tRef.current.errorNotOnBoard));
+                userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
                 api.scrollToContent(target, { fitToViewport: false, animate: true });
                 return Promise.resolve();
               },
@@ -1910,6 +1962,14 @@ export function CanvasApp({
               if (size.width > 0 && size.height > 0) {
                 presenceRef.current?.viewportChanged(viewportOf(view, size));
               }
+            }
+            const editing =
+              appState.editingTextElement?.type === 'text' ? appState.editingTextElement : null;
+            if (editing?.id !== editedText.current?.id) {
+              const before = editedText.current;
+              editedText.current = editing && textBefore(editing, elements);
+              if (before && textEdited(before, elements))
+                userActionCallback.current?.('text-edited');
             }
             setActiveTool(appState.activeTool.type);
             if (rightsNow().locked) {

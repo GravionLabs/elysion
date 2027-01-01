@@ -4,10 +4,11 @@ import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
-import { CanvasApp } from './CanvasApp';
+import { CanvasApp, type CanvasControls } from './CanvasApp';
 import { fakeVotingApi } from './facilitation/fake-voting-api';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
+import { createConnector } from './connector';
 import { STICKY_COLORS, borderColor, createStickyNote, paperColor } from './sticky-note';
 import { excalidrawReady } from './test-utils';
 import { startTestYjsServer } from './yjs/test-yjs-server';
@@ -1737,4 +1738,181 @@ describe('the lock of an open voting (#1306)', () => {
     expect(within(toolbar).queryByTestId('elysion-tool-rectangle')).toBeNull();
     expect(toolbar.querySelector('[aria-disabled]')).toBeNull();
   });
+});
+
+describe('what the person did (onUserAction)', () => {
+  beforeEach(() => localStorage.clear());
+
+  /** Longer than an action takes to be over: 1 s for a key whose release is not seen. */
+  const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 1200)));
+
+  async function setup() {
+    const server = await startTestYjsServer();
+    onTestFinished(() => server.close());
+    const shared = server.docOf('test-board').getMap<object>('elements');
+    // Two notes of somebody else, far from the middle of the view, where a new one goes.
+    const notes = [
+      ...createStickyNote(STICKY_COLORS[0], { x: 300, y: 300 }, 'One'),
+      ...createStickyNote(STICKY_COLORS[0], { x: 700, y: 300 }, 'Two'),
+    ];
+    for (const element of notes) shared.set(element.id, { ...element });
+    const onUserAction = vi.fn();
+    const onControls = vi.fn();
+    const onSynced = vi.fn();
+    const { container, unmount } = render(
+      <CanvasApp
+        boardId="test-board"
+        yjsServerUrl={server.url}
+        onSynced={onSynced}
+        onControls={onControls}
+        onUserAction={onUserAction}
+      />,
+    );
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const canvas = container.querySelector('canvas.interactive') as HTMLElement;
+    const pointer = (x: number, y: number, buttons = 1) => ({
+      clientX: x,
+      clientY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      buttons,
+    });
+    const key = (init: KeyboardEventInit) => {
+      const target = container.querySelector('.excalidraw') as HTMLElement;
+      fireEvent.keyDown(target, init);
+      fireEvent.keyUp(target, init);
+    };
+    return {
+      container,
+      shared,
+      notes,
+      controls: onControls.mock.calls[0][0] as CanvasControls,
+      canvas,
+      pointer,
+      key,
+      kinds: () => onUserAction.mock.calls.map(([kind]) => kind as string),
+    };
+  }
+
+  it('sends nothing for the first sync, for other people, and for an import', async () => {
+    const { kinds, shared, notes, controls, canvas, pointer } = await setup();
+    await settled();
+    // Somebody else adds, moves and connects while this person holds the pointer down.
+    fireEvent.pointerDown(canvas, pointer(20, 20));
+    const [first, , second] = notes;
+    const moved = { ...first, x: first.x + 40, version: first.version + 5 };
+    const { arrow, updated } = createConnector([moved, second], first.id, second.id);
+    act(() => {
+      for (const element of [
+        ...createStickyNote(STICKY_COLORS[1], { x: 0, y: 900 }),
+        ...updated,
+        arrow,
+      ])
+        shared.set(element.id, { ...element });
+    });
+    await waitFor(async () => {
+      const file = (await controls.exportBoard('excalidraw')) as Blob;
+      expect(JSON.parse(await file.text()).elements).toHaveLength(7);
+    });
+    fireEvent.pointerUp(canvas, pointer(20, 20, 0));
+    await settled();
+
+    fireEvent.keyDown(document.body, { key: 'Enter', code: 'Enter' }); // the button of the shell that imports
+    const file = new Blob([
+      serializeAsJSON(createStickyNote(STICKY_COLORS[0], { x: 0, y: 0 }), {}, {}, 'local'),
+    ]);
+    await act(() => controls.insertFile(file));
+    await act(() => controls.importFile(file));
+    await settled();
+
+    expect(kinds()).toEqual([]);
+  }, 20000);
+
+  it('sends note-added for the button and the key, and nothing for undo and redo', async () => {
+    const { kinds, key } = await setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    await waitFor(() => expect(kinds()).toEqual(['note-added']));
+    key({ key: 'n', code: 'KeyN' });
+    await waitFor(() => expect(kinds()).toEqual(['note-added', 'note-added']));
+
+    key({ key: 'z', code: 'KeyZ', ctrlKey: true });
+    // Ours and Excalidraw's own, which its compact layout has.
+    for (const name of ['Undo', 'Redo']) {
+      const buttons = screen.getAllByRole('button', { name });
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) fireEvent.click(button);
+    }
+    await settled();
+    expect(kinds()).toHaveLength(2);
+  }, 20000);
+
+  it('sends element-moved once for a drag, when it is over', async () => {
+    const { kinds, canvas, pointer } = await setup();
+    // A note in the middle of the view, which is the corner of the window: jsdom has no layout.
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    await waitFor(() => expect(kinds()).toEqual(['note-added']));
+    const from = { x: 3, y: 3 };
+
+    fireEvent.pointerDown(canvas, pointer(from.x, from.y));
+    for (let step = 1; step <= 10; step++)
+      fireEvent.pointerMove(canvas, pointer(from.x + step * 10, from.y + step * 5));
+    await settled();
+    expect(kinds()).toEqual(['note-added']);
+
+    fireEvent.pointerUp(canvas, pointer(from.x + 100, from.y + 50, 0));
+    await waitFor(() => expect(kinds()).toEqual(['note-added', 'element-moved']));
+    await settled();
+    expect(kinds()).toEqual(['note-added', 'element-moved']);
+  }, 20000);
+
+  it('sends connected for the key C with two elements selected', async () => {
+    const { kinds, key } = await setup();
+    key({ key: 'a', code: 'KeyA', ctrlKey: true });
+    await screen.findByTestId('elysion-connect');
+
+    key({ key: 'c', code: 'KeyC' });
+
+    await waitFor(() => expect(kinds()).toEqual(['connected']));
+  }, 20000);
+
+  it('sends view-moved once for a turn of the wheel and for a zoom button, not for a scroll by the host', async () => {
+    const { kinds, canvas, controls, notes } = await setup();
+    for (let step = 0; step < 5; step++) fireEvent.wheel(canvas, { deltaY: 30 });
+    await waitFor(() => expect(kinds()).toEqual(['view-moved']));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    await waitFor(() => expect(kinds()).toEqual(['view-moved', 'view-moved']));
+
+    fireEvent.keyDown(document.body, { key: 'Enter', code: 'Enter' }); // a result in the shell's panel
+    await act(() => controls.scrollToElement(notes[0].id));
+    await settled();
+    expect(kinds()).toHaveLength(2);
+  }, 20000);
+
+  it('sends text-edited when the changed text of a note is finished, not for one left as it was', async () => {
+    const { kinds, key, container } = await setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    await waitFor(() => expect(kinds()).toEqual(['note-added']));
+    const edit = async (text?: string) => {
+      key({ key: 'Enter', code: 'Enter' });
+      const editor = await waitFor(() => {
+        const found = container.querySelector<HTMLTextAreaElement>('textarea.excalidraw-wysiwyg');
+        expect(found).toBeTruthy();
+        return found as HTMLTextAreaElement;
+      });
+      if (text) fireEvent.input(editor, { target: { value: text } });
+      await settled();
+      expect(kinds()).toEqual(['note-added']);
+      fireEvent.keyDown(editor, { key: 'Escape', code: 'Escape' });
+    };
+
+    await edit();
+    await settled();
+    await edit('Pairing');
+    await waitFor(() => expect(kinds()).toEqual(['note-added', 'text-edited']));
+  }, 20000);
 });
