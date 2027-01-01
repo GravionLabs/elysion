@@ -1578,6 +1578,28 @@ describe('the lock of an open voting (#1306)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('closes the context menu, whose Paste would still add elements', async () => {
+    const { container, canvas, start } = await setup();
+    // jsdom has neither; Excalidraw asks for the element below the pointer before it opens the menu.
+    const elementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: () => canvas,
+    });
+    onTestFinished(() => {
+      if (elementFromPoint) Object.defineProperty(document, 'elementFromPoint', elementFromPoint);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+    });
+    fireEvent.contextMenu(canvas, { clientX: 300, clientY: 400, button: 2 });
+    await waitFor(() =>
+      expect(container.querySelector('.context-menu [data-testid="paste"]')).toBeTruthy(),
+    );
+
+    await start();
+
+    await waitFor(() => expect(container.querySelector('.context-menu')).toBeNull());
+  });
+
   it('closes the library, whose items a click would add, and does not open it', async () => {
     const { container, controls, start, onNotice } = await setup();
     act(() => {

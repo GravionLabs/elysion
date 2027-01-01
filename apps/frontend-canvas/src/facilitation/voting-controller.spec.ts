@@ -212,6 +212,71 @@ describe('VotingController', () => {
     });
   });
 
+  describe('an answer that was on its way when the voting ended', () => {
+    const closed = voting({ status: 'closed', result: [] });
+
+    it.each([
+      ['closed', { event: 'close', voting: closed }],
+      ['cleared', { event: 'clear', voting: null }],
+    ])('does not reopen a voting that was %s', async (_how, broadcast) => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const late = controller.vote('a');
+      controller.handleBroadcast(broadcast);
+
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('does not reopen it when the end came with the answer of an earlier call', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.get.mockResolvedValueOnce(closed);
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const asked = controller.refresh();
+      const late = controller.vote('a');
+      await asked;
+
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('does not reopen it for the late news of a vote', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      controller.handleBroadcast({ event: 'close', voting: closed });
+      api.get.mockResolvedValue(closed);
+
+      controller.handleBroadcast({ event: 'vote', voting: { ...voting(), placed: { u2: 1 } } });
+
+      expect(seen.at(-1)?.openSessionId).toBeNull();
+    });
+
+    it('takes the own votes of an answer after the news of another vote, and the next voting', async () => {
+      const { api, controller, seen } = setup(voting());
+      await controller.refresh();
+      let release!: (value: ApiVoting) => void;
+      api.vote.mockReturnValueOnce(new Promise<ApiVoting>((resolve) => (release = resolve)));
+      const late = controller.vote('a');
+      controller.handleBroadcast({ event: 'vote', voting: { ...voting(), placed: { u2: 1 } } });
+      release(voting({ myVotes: 1, myElementVotes: { a: 1 } }));
+      await late;
+      expect(seen.at(-1)?.own).toEqual({ a: 1 });
+
+      controller.handleBroadcast({ event: 'close', voting: closed });
+      api.start.mockResolvedValueOnce(voting({ id: 'v2' }));
+      await controller.start({ votesPerPerson: 2 });
+      expect(seen.at(-1)?.openSessionId).toBe('v2');
+    });
+  });
+
   it('does not let a slow old answer undo a newer one', async () => {
     const { api, controller } = setup(voting());
     await controller.refresh();

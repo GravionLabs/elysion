@@ -6,7 +6,8 @@ export type LastPointer = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId'
 /**
  * Ends what the person is in the middle of on the canvas and keeps it as it is: a text or the name of a frame that is being
  * typed, a drag or a stroke with the button still down, a line with several points. Excalidraw's view mode stops only what
- * begins after it, so this runs before the canvas is locked (#1306). Its dialogs that would add elements are closed.
+ * begins after it, so this runs before the canvas is locked (#1306). Its dialogs that would add elements
+ * and its context menu, which keeps the items it was opened with, are closed.
  * There is no public API for these, so each ends the way the person would end it.
  */
 export function finishEditing(
@@ -28,7 +29,8 @@ export function finishEditing(
       new PointerEvent('pointerup', { clientX, clientY, pointerId, pointerType, button: 0 }),
     );
   }
-  const { multiElement, editingLinearElement, openDialog, pasteDialog } = api.getAppState();
+  const { multiElement, editingLinearElement, openDialog, pasteDialog, contextMenu } =
+    api.getAppState();
   if (multiElement || editingLinearElement) {
     root.querySelector('.excalidraw')?.dispatchEvent(
       new KeyboardEvent('keydown', {
@@ -40,6 +42,7 @@ export function finishEditing(
     );
   }
   if (openDialog?.name === 'ttd') api.updateScene({ appState: { openDialog: null } });
+  if (contextMenu) api.updateScene({ appState: { contextMenu: null } });
   if (pasteDialog.shown) {
     api.updateScene({ appState: { pasteDialog: { shown: false, data: null } } });
   }
