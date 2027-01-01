@@ -68,7 +68,7 @@ drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a r
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
 images but cannot add any. A file that is too large, of another type or one too many is refused with a message that names it and does not stay on the board.
-The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. The small **map** at the bottom left shows the whole board and
+The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
 the part you see; click or drag in it to move there.
 
 ### Sticky notes
@@ -237,8 +237,7 @@ whose header is neither export, or a file without notes, is refused with a messa
 
 ## Versions and the History panel
 
-Elysion keeps earlier states of a board, so you can go back. Open the **History** panel from the **Board** menu, from the canvas menu (**⋯**, **History**)
-or with **Alt+H**. It lists the versions grouped by day, newest first, each with a preview picture (without images), its name or kind, the time,
+Elysion keeps earlier states of a board, so you can go back. Open the **History** panel from the **Board** menu, or with **Alt+H**. It lists the versions grouped by day, newest first, each with a preview picture (without images), its name or kind, the time,
 the author, the number of elements and the size.
 
 - **Save version** (owners and editors) keeps the board as it is now, with a name of up to 120 characters if you like.
@@ -257,8 +256,7 @@ The agenda, the timer and the voting are for the people who lead a session. Ever
 
 ### The agenda
 
-The **agenda** plans a workshop step by step and runs it. Open it from the canvas menu (**⋯** at the end of the toolbar, under
-**Facilitation**, **Agenda**), with the **Agenda** button in the top bar or with **Alt+A**; it sits on the right, where the comments and the history do.
+The **agenda** plans a workshop step by step and runs it. Open it with the **Agenda** button in the top bar or with **Alt+A**; it sits on the right, where the comments and the history do.
 
 1. **Add** the steps: a title (up to 200 characters) and the planned minutes. Rename a step or change its minutes in place; reorder by dragging a
    step, with the arrow buttons, or with **Alt+Arrow Up** and **Alt+Arrow Down** on it; the **×** deletes it. The bottom line has the total and

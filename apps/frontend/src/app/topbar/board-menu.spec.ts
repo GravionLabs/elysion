@@ -53,6 +53,16 @@ describe('BoardMenu', () => {
     expect(el().querySelector('.history-toggle')).not.toBeNull();
   });
 
+  it('shows the shortcut of History in its row and in its tooltip', async () => {
+    trigger().click();
+    await fixture.whenStable();
+
+    const history = el().querySelector('.history-toggle') as HTMLButtonElement;
+    expect(history.querySelector('.shortcut')?.textContent).toBe('Alt+H');
+    expect(history.title).toContain('(Alt+H)');
+    expect(history.getAttribute('aria-keyshortcuts')).toBe('Alt+H');
+  });
+
   it('closes on Escape and gives the focus back to its button', async () => {
     trigger().click();
     await fixture.whenStable();

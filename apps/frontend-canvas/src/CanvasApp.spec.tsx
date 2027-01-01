@@ -130,17 +130,11 @@ describe('CanvasApp', () => {
       restore: vi.fn(),
       openAsNew: vi.fn(),
     };
-    const fromMenu = (item: RegExp) => () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: item }));
-    };
     const alt = (code: string) => () => {
       fireEvent.keyDown(document.body, { code, altKey: true });
     };
     const ways: [string, 'Agenda' | 'Comments' | 'History', () => void][] = [
-      ['the canvas menu', 'Agenda', fromMenu(/Agenda/)],
       ['Alt+A', 'Agenda', alt('KeyA')],
-      ['the canvas menu', 'History', fromMenu(/History/)],
       ['Alt+H', 'History', alt('KeyH')],
       [
         'the toolbar',
@@ -710,6 +704,34 @@ describe('the canvas menu', () => {
     await waitFor(async () => expect(await live()).toBe(1));
   });
 
+  it.each([
+    ['an editor', false, ['Help?', 'Clear canvas…']],
+    ['a viewer', true, ['Help?']],
+  ])('holds only the view for %s, Clear canvas last', async (_who, readOnly, entries) => {
+    const snapshotApi = {
+      list: vi.fn(async () => []),
+      create: vi.fn(),
+      rename: vi.fn(),
+      remove: vi.fn(),
+      document: vi.fn(),
+      restore: vi.fn(),
+      openAsNew: vi.fn(),
+    };
+    const { container } = render(
+      <CanvasApp boardId="test-board" readOnly={readOnly} snapshotApi={snapshotApi} />,
+    );
+    await excalidrawReady(container);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
+
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.textContent)).toEqual(entries);
+    expect(screen.queryByRole('menuitem', { name: /Agenda|History/ })).toBeNull();
+    expect(
+      items.filter((item) => item.classList.contains('elysion-menu__item--danger')),
+    ).toHaveLength(readOnly ? 0 : 1);
+  });
+
   describe('the history (#846)', () => {
     const snapshotApi = () => ({
       list: vi.fn(async () => []),
@@ -721,14 +743,12 @@ describe('the canvas menu', () => {
       openAsNew: vi.fn(),
     });
 
-    it('opens from the canvas menu and closes with its close button', async () => {
+    it('opens with Alt+H and closes with its close button', async () => {
       const api = snapshotApi();
       const { container } = render(<CanvasApp boardId="test-board" snapshotApi={api} />);
       await excalidrawReady(container);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
-      expect(screen.getByRole('menuitem', { name: /History/ }).textContent).toContain('Alt+H');
-      fireEvent.click(screen.getByRole('menuitem', { name: /History/ }));
+      fireEvent.keyDown(document.body, { key: 'h', code: 'KeyH', altKey: true });
 
       expect(await screen.findByRole('complementary', { name: 'History' })).toBeTruthy();
       expect(api.list).toHaveBeenCalled();
@@ -812,16 +832,13 @@ describe('the canvas menu', () => {
       fireEvent.keyDown(editor, { key: 'Escape' });
     });
 
-    it('is unavailable without a snapshotApi: the menu item is disabled and Alt+H does nothing', async () => {
+    it('is unavailable without a snapshotApi: Alt+H does nothing', async () => {
       const { container } = render(<CanvasApp boardId="test-board" />);
       await excalidrawReady(container);
 
       fireEvent.keyDown(document.body, { key: 'h', code: 'KeyH', altKey: true });
+
       expect(screen.queryByRole('complementary', { name: 'History' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
-      expect(screen.getByRole('menuitem', { name: /History/ }).getAttribute('aria-disabled')).toBe(
-        'true',
-      );
     });
 
     it('gives a viewer the list without Save version', async () => {
@@ -851,14 +868,11 @@ describe('the canvas menu', () => {
       return { frameId: frame.id, file: new Blob([JSON.stringify(json)]) };
     };
 
-    it('opens from the Facilitation part of the canvas menu, and with Alt+A (also as Option+A on a Mac)', async () => {
+    it('opens and closes with Alt+A (also as Option+A on a Mac)', async () => {
       const { container } = render(<CanvasApp boardId="test-board" />);
       await excalidrawReady(container);
 
-      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
-      expect(screen.getByText('Facilitation')).toBeTruthy();
-      expect(screen.getByRole('menuitem', { name: /Agenda/ }).textContent).toContain('Alt+A');
-      fireEvent.click(screen.getByRole('menuitem', { name: /Agenda/ }));
+      fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
       expect(await screen.findByRole('complementary', { name: 'Agenda' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Close the agenda' }));
       expect(screen.queryByRole('complementary', { name: 'Agenda' })).toBeNull();

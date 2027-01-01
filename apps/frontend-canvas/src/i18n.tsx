@@ -101,7 +101,6 @@ export const en = {
   errorPresenterBusy: 'Somebody else is presenting. Only they or an owner can end it.',
   errorNotPresenter: 'Only the presenter or an owner can end the presentation.',
   // History of the board (#846)
-  menuHistory: 'History',
   historyPanel: 'History',
   historyClose: 'Close the history',
   historySave: 'Save version',
@@ -146,8 +145,6 @@ export const en = {
   historyOpenAsNewOf: (title: string) => `Open as new board: ${title}`,
   historyOpenAsNewFailed: 'The version could not be opened as a new board.',
   // The agenda of a workshop (#849)
-  menuFacilitation: 'Facilitation',
-  menuAgenda: 'Agenda',
   agendaPanel: 'Agenda',
   agendaClose: 'Close the agenda',
   agendaItems: 'Agenda items',
@@ -389,7 +386,6 @@ export const de: Messages = {
   imageUnreadable: (name: string) =>
     `${name} wurde nicht hinzugefügt: Die Datei ist kein lesbares Bild.`,
   // Verlauf des Boards (#846)
-  menuHistory: 'Verlauf',
   historyPanel: 'Verlauf',
   historyClose: 'Verlauf schließen',
   historySave: 'Version speichern',
@@ -435,8 +431,6 @@ export const de: Messages = {
   historyOpenAsNew: 'Als neues Board öffnen',
   historyOpenAsNewOf: (title: string) => `Als neues Board öffnen: ${title}`,
   historyOpenAsNewFailed: 'Die Version konnte nicht als neues Board geöffnet werden.',
-  menuFacilitation: 'Moderation',
-  menuAgenda: 'Agenda',
   agendaPanel: 'Agenda',
   agendaClose: 'Agenda schließen',
   agendaItems: 'Punkte der Agenda',

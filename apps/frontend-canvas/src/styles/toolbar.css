@@ -320,6 +320,10 @@
   cursor: default;
 }
 
+.elysion-menu__item--danger {
+  color: var(--c-danger);
+}
+
 .elysion-menu__mark {
   width: 14px;
   color: var(--c-primary);

@@ -82,7 +82,7 @@ einer Meldung abgelehnt, die sie nennt, und bleibt nicht auf dem Board. Der Knop
 Rastereinstellungen: **Raster anzeigen** (ein dezentes Punktraster im Hintergrund; `Strg+'` schaltet es um), **Am Raster ausrichten** (Elemente
 richten sich an den Rasterpunkten aus, ob die Punkte sichtbar sind oder nicht), **An Objekten ausrichten** (beim Ziehen oder Skalieren rastet ein
 Element an Kanten und Mitten der anderen ein, mit roten Hilfslinien) und die Rastergröße. Raster und Hilfslinien sind standardmäßig an und gehören
-zum Board: Alle darauf sehen dieselben, und nur Bearbeiter ändern sie. Die kleine **Übersicht** unten links zeigt das ganze Board und den Teil, den
+zum Board: Alle darauf sehen dieselben, und nur Bearbeiter ändern sie. Darunter stehen **Hilfe** und, für Bearbeiter, **Canvas leeren…**, das vorher nachfragt. Die kleine **Übersicht** unten links zeigt das ganze Board und den Teil, den
 du siehst; klicke oder ziehe darin, um dorthin zu gelangen.
 
 ### Haftnotizen
@@ -270,8 +270,7 @@ keiner der Exporte ist, oder eine ohne Notizen wird mit einer Meldung abgelehnt.
 
 ## Versionen und der Verlauf
 
-Elysion bewahrt frühere Stände eines Boards auf, damit du zurückgehen kannst. Öffne das Fenster **Verlauf** über das Menü **Board**, das
-Canvas-Menü (**⋯**, **Verlauf**) oder mit **Alt+H**. Es listet die Versionen nach Tagen gruppiert, neueste zuerst, jede mit einem Vorschaubild
+Elysion bewahrt frühere Stände eines Boards auf, damit du zurückgehen kannst. Öffne das Fenster **Verlauf** über das Menü **Board** oder mit **Alt+H**. Es listet die Versionen nach Tagen gruppiert, neueste zuerst, jede mit einem Vorschaubild
 (ohne Bilder), Name oder Art, Uhrzeit, Urheber, Zahl der Elemente und Größe.
 
 - **Version speichern** (Eigentümer und Bearbeiter) behält das Board, wie es jetzt ist, auf Wunsch mit einem Namen bis 120 Zeichen.
@@ -292,8 +291,7 @@ Agenda, Timer und Abstimmung sind für die, die eine Sitzung leiten. Alle auf de
 
 ### Die Agenda
 
-Die **Agenda** plant einen Workshop Schritt für Schritt und führt ihn. Öffne sie über das Canvas-Menü (**⋯** am Ende der Werkzeugleiste, unter
-**Moderation**, **Agenda**), mit dem Knopf **Agenda** in der Kopfleiste oder mit **Alt+A**; sie liegt rechts, wo auch Kommentare und Verlauf sind.
+Die **Agenda** plant einen Workshop Schritt für Schritt und führt ihn. Öffne sie mit dem Knopf **Agenda** in der Kopfleiste oder mit **Alt+A**; sie liegt rechts, wo auch Kommentare und Verlauf sind.
 
 1. **Füge** die Schritte **hinzu**: Titel (bis zu 200 Zeichen) und geplante Minuten. Benenne einen Schritt um oder ändere seine Minuten direkt;
    ordne neu durch Ziehen, mit den Pfeilknöpfen oder mit **Alt+Pfeil nach oben** und **Alt+Pfeil nach unten** auf ihm; das **×** löscht ihn. Die
