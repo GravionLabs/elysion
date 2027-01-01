@@ -134,18 +134,26 @@ describe('dot voting on the canvas', () => {
     expect(view()?.myVotes).toBe(0);
   });
 
-  it('does not vote for a drag, for a click on empty canvas, or with another tool', async () => {
+  it('does not vote for a drag or for a click on empty canvas', async () => {
     const { canvas, open, dots, view } = await setup();
     await open();
 
-    press(canvas, [180, 150], [180 + CLICK_TOLERANCE + 20, 150]); // a drag: the element moves, nothing is voted
+    press(canvas, [180, 150], [180 + CLICK_TOLERANCE + 20, 150]); // a drag: the view moves, nothing is voted
     press(canvas, [600, 500]); // empty canvas
-    fireEvent.click(screen.getByRole('button', { name: 'Rectangle' }));
-    press(canvas, [180, 150]); // the rectangle tool draws, it does not vote
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(dots()).toHaveLength(0);
     expect(view()?.myVotes).toBe(0);
+  });
+
+  it('votes whatever tool was picked before the voting started', async () => {
+    const { canvas, open, dots } = await setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Rectangle' }));
+    await open();
+
+    press(canvas, [180, 150]);
+
+    await waitFor(() => expect(dots()).toHaveLength(1));
   });
 
   it('does nothing without an open voting', async () => {

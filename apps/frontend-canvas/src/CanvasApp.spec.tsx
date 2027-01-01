@@ -5,6 +5,7 @@ import { inflateSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
 import { CanvasApp, type CanvasControls } from './CanvasApp';
+import { fakeVotingApi } from './facilitation/fake-voting-api';
 import { MAX_TIMER_MS } from './facilitation/timer';
 import { de } from './i18n';
 import { createConnector } from './connector';
@@ -1314,6 +1315,428 @@ describe('sticky notes made with one click', () => {
 
     expect(screen.queryByRole('button', { name: 'Sticky note' })).toBeNull();
     expect(await notes(onControls.mock.calls[0][0])).toEqual([]);
+  });
+});
+
+describe('the lock of an open voting (#1306)', () => {
+  type Point = [number, number];
+  const REASON = 'The voting “Pick” is open. The board can be changed again when it ends.';
+  const pointer = ([clientX, clientY]: Point, buttons = 1) => ({
+    clientX,
+    clientY,
+    pointerId: 1,
+    pointerType: 'mouse',
+    button: 0,
+    buttons,
+  });
+  const drag = (canvas: Element, from: Point, to: Point) => {
+    fireEvent.pointerDown(canvas, pointer(from));
+    fireEvent.pointerMove(canvas, pointer([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]));
+    fireEvent.pointerMove(canvas, pointer(to));
+    fireEvent.pointerUp(canvas, pointer(to, 0));
+  };
+  /** A drag that leaves the view where it was: while the board is locked a drag pans. */
+  const dragOnBoard = (canvas: Element, from: Point, to: Point) => {
+    const pans = canvas.closest('.excalidraw--view-mode') !== null;
+    drag(canvas, from, to);
+    if (pans) drag(canvas, to, from);
+  };
+  interface Element_ {
+    id: string;
+    type: string;
+    x: number;
+    y: number;
+    width: number;
+    text?: string;
+  }
+
+  /** A synced board with two rectangles, (100,100)-(260,200) and (400,100)-(560,200), the second one selected. */
+  async function setup(server = fakeVotingApi()) {
+    const yjs = await startTestYjsServer();
+    onTestFinished(() => yjs.close());
+    const onControls = vi.fn();
+    const onNotice = vi.fn();
+    const onSynced = vi.fn();
+    const onSelectionCount = vi.fn();
+    const app = (readOnly = false) => (
+      <CanvasApp
+        boardId="lock-board"
+        yjsServerUrl={yjs.url}
+        userId="kc-1"
+        votingApi={server.api}
+        onControls={onControls}
+        onNotice={onNotice}
+        onSynced={onSynced}
+        onSelectionCount={onSelectionCount}
+        readOnly={readOnly}
+        imagesEnabled
+      />
+    );
+    const { container, unmount, rerender } = render(app());
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const controls = onControls.mock.calls[0][0];
+    const canvas = container.querySelector('canvas.interactive')!;
+    const excalidraw = container.querySelector<HTMLElement>('.excalidraw')!;
+    /** What the board holds, as the others get it. */
+    const board = () =>
+      [...yjs.docOf('lock-board').getMap('elements').values()]
+        .map((element) => element as Element_ & { isDeleted: boolean })
+        .filter((element) => !element.isDeleted);
+    const key = (init: KeyboardEventInit) => fireEvent.keyDown(excalidraw, init);
+    for (const x of [100, 400]) {
+      fireEvent.click(screen.getByTestId('elysion-tool-rectangle'));
+      drag(canvas, [x, 100], [x + 160, 200]);
+    }
+    await waitFor(() => expect(board()).toHaveLength(2));
+    const start = async () => {
+      await act(() => controls.startVoting({ name: 'Pick', votesPerPerson: 3 }));
+      await waitFor(() => expect(container.querySelector('.excalidraw--view-mode')).toBeTruthy());
+    };
+    const end = async () => {
+      await act(() => controls.endVoting());
+      await waitFor(() => expect(container.querySelector('.excalidraw--view-mode')).toBeNull());
+    };
+    const scene = (id: string) =>
+      new Blob([
+        JSON.stringify({
+          type: 'excalidraw',
+          elements: createStickyNote(STICKY_COLORS[0], { x: 0, y: 0 }, id),
+        }),
+      ]);
+    const selected = () => onSelectionCount.mock.lastCall?.[0] as number | undefined;
+    return {
+      yjs,
+      server,
+      container,
+      controls,
+      canvas,
+      excalidraw,
+      board,
+      key,
+      start,
+      end,
+      scene,
+      selected,
+      onNotice,
+      rerender: (readOnly: boolean) => rerender(app(readOnly)),
+    };
+  }
+
+  /** Long enough for a change to have reached the server of the test. */
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
+  /** The ways to change the board without a file: each does it on an unlocked board with the second rectangle selected. */
+  const WAYS: [string, (canvas: Awaited<ReturnType<typeof setup>>) => void][] = [
+    ['resizing', ({ canvas }) => dragOnBoard(canvas, [480, 100], [480, 60])],
+    [
+      'moving',
+      ({ canvas, key }) => {
+        key({ key: 'a', code: 'KeyA', ctrlKey: true, metaKey: true });
+        dragOnBoard(canvas, [330, 150], [370, 190]); // between the two, in the box of the selection
+      },
+    ],
+    ['Delete', ({ key }) => key({ key: 'Delete', code: 'Delete' })],
+    ['Ctrl+D', ({ key }) => key({ key: 'd', code: 'KeyD', ctrlKey: true, metaKey: true })],
+    // More than once: a change of the selection is a step of its own.
+    [
+      'Ctrl+Z',
+      ({ key }) => {
+        for (let step = 0; step < 4; step++)
+          key({ key: 'z', code: 'KeyZ', ctrlKey: true, metaKey: true });
+      },
+    ],
+    [
+      'the Undo button',
+      () => {
+        for (let step = 0; step < 4; step++) fireEvent.click(screen.getByTestId('elysion-undo'));
+      },
+    ],
+    ['N', () => fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' })],
+    ['the note button', () => fireEvent.click(screen.getByTestId('elysion-tool-sticky'))],
+    [
+      'drawing',
+      ({ canvas, key }) => {
+        key({ key: 'r', code: 'KeyR' });
+        dragOnBoard(canvas, [100, 300], [200, 400]);
+      },
+    ],
+    [
+      'Clear canvas',
+      () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
+        fireEvent.click(screen.getByRole('menuitem', { name: /Clear canvas/ }));
+        const sure = screen.queryByRole('button', { name: 'Clear everything' });
+        if (sure) fireEvent.click(sure);
+      },
+    ],
+  ];
+
+  it.each(WAYS)('%s changes nothing during a voting, and works after it', async (_way, change) => {
+    const canvas = await setup();
+    const before = canvas.board();
+    await canvas.start();
+
+    change(canvas);
+    await settle();
+    expect(canvas.board()).toEqual(before);
+
+    await canvas.end();
+    fireEvent.click(screen.getByTestId('elysion-tool-selection'));
+    drag(canvas.canvas, [480, 100], [480, 100]); // a click on the edge selects the second rectangle
+    await waitFor(() => expect(canvas.selected()).toBe(1));
+    const menu = screen.getByRole('button', { name: 'Canvas menu' });
+    if (menu.getAttribute('aria-expanded') === 'true') fireEvent.click(menu);
+    change(canvas);
+    await waitFor(() => expect(canvas.board()).not.toEqual(before));
+  });
+
+  it('connects nothing with C, which opens the comments, and connects after the voting', async () => {
+    const { board, key, start, end, selected } = await setup();
+    key({ key: 'a', code: 'KeyA', ctrlKey: true, metaKey: true });
+    await waitFor(() => expect(selected()).toBe(2));
+    await screen.findByTestId('elysion-connect');
+    await start();
+    await waitFor(() => expect(selected()).toBe(0));
+    expect(screen.queryByTestId('elysion-connect')).toBeNull();
+
+    fireEvent.keyDown(document.body, { key: 'c', code: 'KeyC' });
+    expect(await screen.findByRole('complementary', { name: 'Comments' })).toBeTruthy();
+    await settle();
+    expect(board()).toHaveLength(2);
+
+    await end();
+    key({ key: 'a', code: 'KeyA', ctrlKey: true, metaKey: true });
+    await waitFor(() => expect(selected()).toBe(2));
+    fireEvent.keyDown(document.body, { key: 'c', code: 'KeyC' });
+    await waitFor(() => expect(board()).toHaveLength(3));
+  });
+
+  it('refuses an import, a template, a CSV and a PDF with the name of the voting, and takes them after it', async () => {
+    const { controls, board, start, end, scene } = await setup();
+    const csv = new Blob(['text\nIdea']);
+    await start();
+
+    await expect(controls.importFile(scene('import'))).rejects.toThrow(REASON);
+    await expect(controls.insertFile(scene('template'))).rejects.toThrow(REASON);
+    await expect(controls.importCsv(csv)).rejects.toThrow(REASON);
+    await expect(controls.importPdf(new Blob(['%PDF']))).rejects.toThrow(REASON);
+    expect(board()).toHaveLength(2);
+
+    await end();
+    await act(() => controls.insertFile(scene('template')));
+    await waitFor(() => expect(board()).toHaveLength(4));
+  });
+
+  it('refuses a template whose file was still being read when the voting started', async () => {
+    const { controls, board, start, scene } = await setup();
+    const file = scene('late');
+    let read: (value: string) => void = () => {};
+    const text = await file.text();
+    const slow = new Promise<string>((resolve) => (read = resolve));
+    Object.defineProperty(file, 'text', { value: () => slow });
+    const buffer = new TextEncoder().encode(text).buffer;
+    Object.defineProperty(file, 'arrayBuffer', { value: () => slow.then(() => buffer) });
+    const inserted = controls.insertFile(file) as Promise<number>;
+    const outcome = inserted.then(
+      () => 'inserted',
+      (error: Error) => error.message,
+    );
+    await start();
+    read(text);
+
+    expect(await outcome).toBe(REASON);
+    expect(board()).toHaveLength(2);
+  });
+
+  it('takes a dropped and a pasted file away from Excalidraw and says why', async () => {
+    const { canvas, board, start, onNotice } = await setup();
+    await start();
+    const file = new File(['x'], 'photo.png', { type: 'image/png' });
+    const files = { files: [file], types: ['Files'], items: [], getData: () => '' };
+
+    // `false`: the default (the browser opening the file) was prevented.
+    expect(fireEvent.drop(canvas, { dataTransfer: files })).toBe(false);
+    expect(fireEvent.paste(document.body, { clipboardData: files })).toBe(false);
+
+    expect(onNotice.mock.calls).toEqual([[REASON], [REASON]]);
+    await settle();
+    expect(board()).toHaveLength(2);
+  });
+
+  it('closes the dialog of a PDF that was being imported, and says why', async () => {
+    const { controls, start, onNotice } = await setup();
+    let imported: Promise<number> | undefined;
+    act(() => {
+      imported = controls.importPdf(new Blob(['%PDF']));
+    });
+
+    await start();
+
+    expect(await imported).toBe(0);
+    expect(onNotice).toHaveBeenCalledWith(REASON);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes the context menu, whose Paste would still add elements', async () => {
+    const { container, canvas, start } = await setup();
+    // jsdom has neither; Excalidraw asks for the element below the pointer before it opens the menu.
+    const elementFromPoint = Object.getOwnPropertyDescriptor(document, 'elementFromPoint');
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: () => canvas,
+    });
+    onTestFinished(() => {
+      if (elementFromPoint) Object.defineProperty(document, 'elementFromPoint', elementFromPoint);
+      else Reflect.deleteProperty(document, 'elementFromPoint');
+    });
+    fireEvent.contextMenu(canvas, { clientX: 300, clientY: 400, button: 2 });
+    await waitFor(() =>
+      expect(container.querySelector('.context-menu [data-testid="paste"]')).toBeTruthy(),
+    );
+
+    await start();
+
+    await waitFor(() => expect(container.querySelector('.context-menu')).toBeNull());
+  });
+
+  it('closes the library, whose items a click would add, and does not open it', async () => {
+    const { container, controls, start, onNotice } = await setup();
+    act(() => {
+      controls.toggleLibrary();
+    });
+    await waitFor(() => expect(container.querySelector('.layer-ui__library')).toBeTruthy());
+
+    await start();
+    await waitFor(() => expect(container.querySelector('.layer-ui__library')).toBeNull());
+
+    act(() => {
+      controls.toggleLibrary();
+    });
+    expect(onNotice).toHaveBeenCalledWith(REASON);
+    expect(container.querySelector('.layer-ui__library')).toBeNull();
+  });
+
+  it('clears the selection with its bar and points, and a click that votes selects nothing', async () => {
+    const { container, canvas, start, selected, server } = await setup();
+    fireEvent.click(screen.getByTestId('elysion-tool-sticky'));
+    await screen.findByRole('toolbar', { name: 'Note options' });
+    await waitFor(() => expect(container.querySelector('[data-connection-point]')).not.toBeNull());
+
+    await start();
+    await waitFor(() => expect(selected()).toBe(0));
+    expect(screen.queryByRole('toolbar', { name: 'Note options' })).toBeNull();
+    expect(container.querySelector('[data-connection-point]')).toBeNull();
+
+    drag(canvas, [480, 150], [480, 150]);
+    await waitFor(() => expect(server.sessions[0].votes).toHaveLength(1));
+    expect(selected()).toBe(0);
+  });
+
+  it('keeps a text as it was typed when the voting starts, and ends the editing', async () => {
+    const { container, board, key, start } = await setup();
+    key({ key: 'Enter', code: 'Enter' });
+    const editor = await waitFor(() => {
+      const found = container.querySelector<HTMLTextAreaElement>('textarea.excalidraw-wysiwyg');
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    fireEvent.input(editor, { target: { value: 'Half a sent' } });
+
+    await start();
+
+    expect(container.querySelector('textarea.excalidraw-wysiwyg')).toBeNull();
+    await waitFor(() =>
+      expect(board().flatMap((element) => element.text ?? [])).toEqual(['Half a sent']),
+    );
+  });
+
+  it('ends a shape that is being drawn where it is', async () => {
+    const { canvas, board, start } = await setup();
+    const width = () => board()[2]?.width;
+    fireEvent.click(screen.getByTestId('elysion-tool-rectangle'));
+    fireEvent.pointerDown(canvas, pointer([100, 300]));
+    fireEvent.pointerMove(canvas, pointer([150, 350]));
+    fireEvent.pointerMove(canvas, pointer([200, 400]));
+    await waitFor(() => expect(width()).toBeGreaterThan(0));
+    await start();
+    await settle();
+    const held = width();
+
+    fireEvent.pointerMove(canvas, pointer([500, 500]));
+    fireEvent.pointerUp(canvas, pointer([500, 500], 0));
+    await settle();
+
+    expect(held).toBeGreaterThan(0);
+    expect(width()).toBe(held);
+  });
+
+  it('ends a line with several points where it is', async () => {
+    const { canvas, board, start } = await setup();
+    const line = () => board().find((element) => element.type === 'line')?.width;
+    fireEvent.click(screen.getByTestId('elysion-tool-line'));
+    for (const point of [
+      [100, 300],
+      [200, 300],
+    ] as Point[]) {
+      fireEvent.pointerDown(canvas, pointer(point));
+      fireEvent.pointerUp(canvas, pointer(point, 0));
+      fireEvent.pointerMove(canvas, pointer([point[0] + 50, 320], 0));
+    }
+    await start();
+    await settle();
+    const held = line();
+    expect(held).toBeGreaterThan(0);
+
+    fireEvent.pointerMove(canvas, pointer([600, 400], 0));
+    await settle();
+
+    expect(line()).toBe(held);
+  });
+
+  it('leaves the timer, the agenda, presenting and the voting to an editor', async () => {
+    const { controls, start, server } = await setup();
+    await start();
+
+    await act(() => controls.startTimer(60_000));
+    await act(() => controls.startPresenting());
+    await act(() => controls.stopPresenting());
+    fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA', altKey: true });
+    const panel = await screen.findByRole('complementary', { name: 'Agenda' });
+    expect(within(panel).getAllByRole('textbox').length).toBeGreaterThan(0); // the field for a new item
+    await act(() => controls.endVoting());
+    await act(() => controls.clearVotingResults());
+
+    expect(server.sessions).toEqual([]);
+  });
+
+  it('follows the server: there for somebody who joins during the voting, gone when it ended while the connection was lost', async () => {
+    const server = fakeVotingApi();
+    const canvas = await setup(server);
+    // Somebody else starts it: this canvas learns it with the next connection, as somebody who joins or reloads does.
+    await server.api.start({ name: 'Pick', votesPerPerson: 3 });
+    canvas.yjs.dropConnections();
+    await waitFor(() =>
+      expect(canvas.container.querySelector('.excalidraw--view-mode')).toBeTruthy(),
+    );
+
+    await server.api.close(server.sessions[0].id);
+    canvas.yjs.dropConnections();
+    await waitFor(() =>
+      expect(canvas.container.querySelector('.excalidraw--view-mode')).toBeNull(),
+    );
+    expect(screen.getByTestId('elysion-tool-rectangle').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('shows a viewer the same canvas with and without a voting', async () => {
+    const { rerender, start } = await setup();
+    await start();
+    rerender(true);
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Canvas tools' });
+    expect(within(toolbar).queryByTestId('elysion-tool-rectangle')).toBeNull();
+    expect(toolbar.querySelector('[aria-disabled]')).toBeNull();
   });
 });
 

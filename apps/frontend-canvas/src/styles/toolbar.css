@@ -104,7 +104,7 @@
     color var(--transition-fast);
 }
 
-.elysion-icon-button:hover:not(:disabled) {
+.elysion-icon-button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--c-surface-3);
   color: var(--c-text);
 }
@@ -114,7 +114,8 @@
   outline-offset: -2px;
 }
 
-.elysion-icon-button:disabled {
+.elysion-icon-button:disabled,
+.elysion-icon-button[aria-disabled='true'] {
   opacity: 0.3;
   cursor: default;
 }

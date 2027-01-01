@@ -230,6 +230,8 @@ export const en = {
   commentsAppendixOnPoint: 'On a point of the board',
   // Errors the host receives (as a rejection or an `error` event)
   errorReadOnly: 'This board is read-only.',
+  errorVotingOpen: (name: string) =>
+    `The voting “${name}” is open. The board can be changed again when it ends.`,
   errorBusy: 'Another import is still open.',
   errorNotReady: 'The canvas is not ready yet.',
   errorNotOnBoard: 'That element is not on the board.',
@@ -362,6 +364,8 @@ export const de: Messages = {
   errorPresenterBusy: 'Jemand anderes präsentiert. Nur diese Person oder ein Owner kann beenden.',
   errorNotPresenter: 'Nur die präsentierende Person oder ein Owner kann die Präsentation beenden.',
   errorReadOnly: 'Dieses Board ist schreibgeschützt.',
+  errorVotingOpen: (name: string) =>
+    `Die Abstimmung „${name}“ läuft. Das Board lässt sich wieder ändern, wenn sie beendet ist.`,
   errorBusy: 'Ein anderer Import ist noch offen.',
   errorNotReady: 'Der Canvas ist noch nicht bereit.',
   errorNotOnBoard: 'Dieses Element befindet sich nicht auf dem Board.',
