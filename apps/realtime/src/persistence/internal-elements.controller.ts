@@ -23,7 +23,7 @@ import {
 import { YjsRoomRegistry } from '../yjs/yjs-room-registry.js';
 
 /**
- * The media type of the backend's call. Not `application/json` on purpose: the global JSON parser (100 kB) leaves the body alone,
+ * The media type of the backend's call. Not `application/json` on purpose: the global JSON parser (1 MiB) leaves the body alone,
  * and it is read here, after the service token was checked, up to {@link MAX_BODY_BYTES}.
  */
 export const ELEMENTS_MEDIA_TYPE = 'application/vnd.elysion.elements+json';

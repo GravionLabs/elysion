@@ -150,6 +150,37 @@ describe('Voting notifications (e2e)', () => {
     await Promise.all([a.app.close(), b.app.close()]);
   });
 
+  it('passes on the longest list of elements, as the backend escapes it, with a result for each', async () => {
+    const boardId = randomUUID();
+    const a = await startInstance(new InMemoryDocumentStore(), slowSaves);
+    const client = new Listener(boardUrl(a.url, boardId));
+    await client.open();
+    const elementIds = Array.from({ length: 500 }, (_, i) => String(i).padStart(128, 'ü'));
+    const closed = {
+      ...voting,
+      status: 'closed',
+      closedAt: '2026-10-11T10:05:00Z',
+      placed: undefined,
+      result: elementIds.map((elementId) => ({ elementId, count: 1 })),
+      elementIds,
+    };
+
+    const response = await fetch(`${httpOf(a.url)}/internal/boards/${boardId}/voting`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${await serviceToken()}`,
+      },
+      body: JSON.stringify({ event: 'close', voting: closed }).replaceAll('ü', '\\u00fc'),
+    });
+
+    expect(response.status).toBe(204);
+    await waitUntil(() => client.received.length === 1);
+    expect(client.received[0]).toMatchObject({ voting: { elementIds } });
+    client.close();
+    await a.app.close();
+  });
+
   it('does not send it to another board', async () => {
     const store = new InMemoryDocumentStore();
     const boardId = randomUUID();
