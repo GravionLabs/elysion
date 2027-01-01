@@ -332,6 +332,44 @@ export function AgendaPanel({
                           {t.agendaSpent(formatSpent(spent))}
                         </span>
                       )}
+                      {!readOnly && (
+                        <div className="elysion-agenda__order">
+                          <button
+                            type="button"
+                            className="elysion-agenda__icon"
+                            aria-label={t.agendaMoveUpOf(item.title)}
+                            title={t.agendaMoveUpOf(item.title)}
+                            data-agenda-control={`up-${item.id}`}
+                            disabled={index === 0}
+                            onClick={() => move(item.id, index - 1, `up-${item.id}`)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="elysion-agenda__icon"
+                            aria-label={t.agendaMoveDownOf(item.title)}
+                            title={t.agendaMoveDownOf(item.title)}
+                            data-agenda-control={`down-${item.id}`}
+                            disabled={index === items.length - 1}
+                            onClick={() => move(item.id, index + 1, `down-${item.id}`)}
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            className="elysion-agenda__icon"
+                            aria-label={t.agendaDeleteOf(item.title)}
+                            title={t.agendaDeleteOf(item.title)}
+                            onClick={() => {
+                              onChange((list) => removeItem(list, item.id));
+                              queueMicrotask(() => closeButton.current?.focus());
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      )}
                     </div>
                     {item.frameId && (
                       <div className="elysion-agenda__frame">
@@ -353,7 +391,6 @@ export function AgendaPanel({
                       <div className="elysion-agenda__actions">
                         <button
                           type="button"
-                          className="elysion-agenda__primary"
                           aria-label={t.agendaStartOf(item.title)}
                           disabled={item.state === 'current'}
                           onClick={() => onStart(item.id)}
@@ -374,40 +411,6 @@ export function AgendaPanel({
                         >
                           {t.agendaLinkFrame}
                         </button>
-                        <button
-                          type="button"
-                          className="elysion-agenda__icon"
-                          aria-label={t.agendaMoveUpOf(item.title)}
-                          title={t.agendaMoveUpOf(item.title)}
-                          data-agenda-control={`up-${item.id}`}
-                          disabled={index === 0}
-                          onClick={() => move(item.id, index - 1, `up-${item.id}`)}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="elysion-agenda__icon"
-                          aria-label={t.agendaMoveDownOf(item.title)}
-                          title={t.agendaMoveDownOf(item.title)}
-                          data-agenda-control={`down-${item.id}`}
-                          disabled={index === items.length - 1}
-                          onClick={() => move(item.id, index + 1, `down-${item.id}`)}
-                        >
-                          ↓
-                        </button>
-                        <button
-                          type="button"
-                          className="elysion-agenda__icon"
-                          aria-label={t.agendaDeleteOf(item.title)}
-                          title={t.agendaDeleteOf(item.title)}
-                          onClick={() => {
-                            onChange((list) => removeItem(list, item.id));
-                            queueMicrotask(() => closeButton.current?.focus());
-                          }}
-                        >
-                          ×
-                        </button>
                       </div>
                     )}
                   </li>
@@ -425,7 +428,7 @@ export function AgendaPanel({
         </p>
         {!readOnly && (
           <form className="elysion-agenda__new" onSubmit={add}>
-            <div className="elysion-agenda__field">
+            <div className="elysion-agenda__field elysion-agenda__field--title">
               <label htmlFor={newTitleId}>{t.agendaNewLabel}</label>
               <input
                 ref={firstField}
@@ -438,7 +441,7 @@ export function AgendaPanel({
                 onChange={(event) => setDraft(event.target.value)}
               />
             </div>
-            <div className="elysion-agenda__field elysion-agenda__field--minutes">
+            <div className="elysion-agenda__field">
               <label htmlFor={newMinutesId}>{t.agendaNewMinutes}</label>
               <input
                 id={newMinutesId}
@@ -450,11 +453,7 @@ export function AgendaPanel({
                 onChange={(event) => setDraftMinutes(event.target.value)}
               />
             </div>
-            <button
-              type="submit"
-              className="elysion-agenda__primary"
-              disabled={draft.trim() === ''}
-            >
+            <button type="submit" disabled={draft.trim() === ''}>
               {t.agendaAdd}
             </button>
           </form>

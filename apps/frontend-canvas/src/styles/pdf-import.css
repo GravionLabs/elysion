@@ -20,8 +20,8 @@
   max-height: calc(100% - 2rem);
   padding: 1rem 1.25rem;
   overflow: hidden;
-  color: var(--color-text, #1b1b1f);
-  background: var(--color-surface, #fff);
+  color: var(--c-text);
+  background: var(--c-surface-1);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-3);
 }
@@ -42,6 +42,19 @@
 
 .elysion-canvas .elysion-pdf-buttons {
   justify-content: flex-end;
+}
+
+.elysion-canvas .elysion-pdf-actions label {
+  font-size: var(--text-m);
+}
+
+.elysion-canvas .elysion-pdf-actions select {
+  padding: 4px 8px;
+  color: var(--c-text);
+  font: inherit;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
 }
 
 .elysion-canvas .elysion-pdf-pages {
@@ -72,6 +85,6 @@
   width: 100%;
   min-height: 6rem;
   object-fit: contain;
-  background: var(--color-surface-muted, #f1f1f4);
-  border: 1px solid var(--color-border, #d0d0d8);
+  background: var(--c-surface-3);
+  border: 1px solid var(--c-border);
 }
