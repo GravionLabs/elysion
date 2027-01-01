@@ -385,9 +385,11 @@ describe('CanvasApp', () => {
         name,
       });
 
+    await waitFor(async () => expect((await elements())[1]?.height).toBeCloseTo(23));
     fireEvent.click(await button('Text size XL'));
     await waitFor(async () => expect(await sizes()).toEqual([36]));
     const [card, text] = await elements();
+    expect(text.height).toBeCloseTo(41.4); // one line of the new size, laid out again
     // Centered in the note, and inside it.
     expect(text.x + text.width / 2).toBeCloseTo(card.x + card.width / 2);
     expect(text.y + text.height / 2).toBeCloseTo(card.y + card.height / 2);
@@ -451,6 +453,49 @@ describe('CanvasApp', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'Text size XL' }));
 
     await waitFor(() => expect(texts()).toEqual([':36', 'Other:36']));
+  });
+
+  it('grows a note whose text does not fit in the new size, so that the text stays inside it', async () => {
+    const server = await startTestYjsServer();
+    onTestFinished(() => server.close());
+    // Five lines: 115 px high in the size M, 207 px in XL, more than the 160 px of the note.
+    const shared = server.docOf('test-board').getMap('elements');
+    for (const element of createStickyNote(
+      STICKY_COLORS[0],
+      { x: 0, y: 0 },
+      'One\nTwo\nThree\nFour\nFive',
+    )) {
+      shared.set(element.id, { ...element });
+    }
+    const onSynced = vi.fn();
+    const { container, unmount } = render(
+      <CanvasApp boardId="test-board" yjsServerUrl={server.url} onSynced={onSynced} />,
+    );
+    onTestFinished(unmount);
+    await excalidrawReady(container);
+    await waitFor(() => expect(onSynced).toHaveBeenCalled());
+    const element = (type: string) =>
+      [...shared.values()]
+        .map((value) => value as { type: string; y: number; height: number })
+        .find((value) => value.type === type)!;
+    expect(element('rectangle').height).toBe(160);
+    expect(element('text').height).toBeCloseTo(115);
+
+    fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+      key: 'a',
+      code: 'KeyA',
+      ctrlKey: true,
+      metaKey: true,
+    });
+    const bar = await screen.findByRole('toolbar', { name: 'Note options' });
+    fireEvent.click(within(bar).getByRole('button', { name: 'Text size XL' }));
+
+    await waitFor(() => expect(element('text').height).toBeCloseTo(207));
+    const card = element('rectangle');
+    const text = element('text');
+    expect(card.height).toBeGreaterThan(207);
+    expect(text.y).toBeGreaterThan(card.y);
+    expect(text.y + text.height).toBeLessThan(card.y + card.height);
   });
 
   it("shows Excalidraw's panel after More options, and the bar again for the next selection", async () => {

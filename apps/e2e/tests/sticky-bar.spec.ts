@@ -129,6 +129,7 @@ test('the bar sizes the text, duplicates and deletes, and Undo takes each back',
     const card = (await live('rectangle')).find((element) => element.id === text.containerId)!;
     expect(text.x + text.width / 2).toBeCloseTo(card.x + card.width / 2, 0);
     expect(text.y + text.height / 2).toBeCloseTo(card.y + card.height / 2, 0);
+    expect(text.height).toBeCloseTo(41.4, 0); // one line of 36 px, laid out again: it was 23 in the size M
     expect(text.height).toBeLessThan(card.height);
   }
   await a.getByTestId('elysion-undo').click();
