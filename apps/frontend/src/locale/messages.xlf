@@ -3131,7 +3131,7 @@
     </unit>
     <unit id="board.role.unreadable">
       <notes>
-        <note category="location">src/app/board/board.html:74,76</note>
+        <note category="location">src/app/board/board.html:73,75</note>
       </notes>
       <segment>
         <source>Your role on this board could not be read, so the board cannot be edited.</source>
@@ -3139,7 +3139,7 @@
     </unit>
     <unit id="board.role.retrying">
       <notes>
-        <note category="location">src/app/board/board.html:78,80</note>
+        <note category="location">src/app/board/board.html:77,79</note>
       </notes>
       <segment>
         <source>Trying again…</source>
@@ -3147,7 +3147,7 @@
     </unit>
     <unit id="board.role.retry">
       <notes>
-        <note category="location">src/app/board/board.html:80,82</note>
+        <note category="location">src/app/board/board.html:79,81</note>
       </notes>
       <segment>
         <source>Try again</source>
@@ -3155,7 +3155,7 @@
     </unit>
     <unit id="board.import.confirmLabel">
       <notes>
-        <note category="location">src/app/board/board.html:89,90</note>
+        <note category="location">src/app/board/board.html:88,89</note>
       </notes>
       <segment>
         <source>Confirm import</source>
@@ -3163,7 +3163,7 @@
     </unit>
     <unit id="board.import.confirmText">
       <notes>
-        <note category="location">src/app/board/board.html:93,95</note>
+        <note category="location">src/app/board/board.html:92,94</note>
       </notes>
       <segment>
         <source>Replace everything on this board with “<ph id="0" equiv="INTERPOLATION" disp="{{ file.name }}"/>”?</source>
@@ -3171,7 +3171,7 @@
     </unit>
     <unit id="board.import.replace">
       <notes>
-        <note category="location">src/app/board/board.html:101,103</note>
+        <note category="location">src/app/board/board.html:100,102</note>
       </notes>
       <segment>
         <source> Replace </source>
@@ -3179,7 +3179,7 @@
     </unit>
     <unit id="board.import.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:109,111</note>
+        <note category="location">src/app/board/board.html:108,110</note>
       </notes>
       <segment>
         <source> Cancel </source>
@@ -3187,7 +3187,7 @@
     </unit>
     <unit id="board.template.formLabel">
       <notes>
-        <note category="location">src/app/board/board.html:115,116</note>
+        <note category="location">src/app/board/board.html:114,115</note>
       </notes>
       <segment>
         <source>Save as template</source>
@@ -3195,7 +3195,7 @@
     </unit>
     <unit id="board.template.fromSelection">
       <notes>
-        <note category="location">src/app/board/board.html:121,123</note>
+        <note category="location">src/app/board/board.html:120,122</note>
       </notes>
       <segment>
         <source>Template from the selection</source>
@@ -3203,7 +3203,7 @@
     </unit>
     <unit id="board.template.fromBoard">
       <notes>
-        <note category="location">src/app/board/board.html:123,126</note>
+        <note category="location">src/app/board/board.html:122,125</note>
       </notes>
       <segment>
         <source>Template from the board</source>
@@ -3211,7 +3211,7 @@
     </unit>
     <unit id="board.template.nameLabel">
       <notes>
-        <note category="location">src/app/board/board.html:132,133</note>
+        <note category="location">src/app/board/board.html:131,132</note>
       </notes>
       <segment>
         <source>Template name</source>
@@ -3219,7 +3219,7 @@
     </unit>
     <unit id="board.template.descriptionLabel">
       <notes>
-        <note category="location">src/app/board/board.html:147,148</note>
+        <note category="location">src/app/board/board.html:146,147</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3227,7 +3227,7 @@
     </unit>
     <unit id="board.template.descriptionPlaceholder">
       <notes>
-        <note category="location">src/app/board/board.html:149,150</note>
+        <note category="location">src/app/board/board.html:148,149</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3235,7 +3235,7 @@
     </unit>
     <unit id="board.template.saving">
       <notes>
-        <note category="location">src/app/board/board.html:162,164</note>
+        <note category="location">src/app/board/board.html:161,163</note>
       </notes>
       <segment>
         <source>Saving…</source>
@@ -3243,7 +3243,7 @@
     </unit>
     <unit id="board.template.save">
       <notes>
-        <note category="location">src/app/board/board.html:164,166</note>
+        <note category="location">src/app/board/board.html:163,165</note>
       </notes>
       <segment>
         <source>Save</source>
@@ -3251,7 +3251,7 @@
     </unit>
     <unit id="board.template.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:173,175</note>
+        <note category="location">src/app/board/board.html:172,174</note>
       </notes>
       <segment>
         <source>Cancel</source>
@@ -3259,7 +3259,7 @@
     </unit>
     <unit id="board.notice.dismiss">
       <notes>
-        <note category="location">src/app/board/board.html:185,188</note>
+        <note category="location">src/app/board/board.html:184,187</note>
       </notes>
       <segment>
         <source> Dismiss </source>
@@ -3267,7 +3267,7 @@
     </unit>
     <unit id="board.canvas.label">
       <notes>
-        <note category="location">src/app/board/board.html:194,195</note>
+        <note category="location">src/app/board/board.html:193,194</note>
       </notes>
       <segment>
         <source>Board canvas</source>
@@ -5699,22 +5699,6 @@
         <source>History</source>
       </segment>
     </unit>
-    <unit id="topbar.theme.light">
-      <notes>
-        <note category="location">src/app/topbar/board-menu.html:102,104</note>
-      </notes>
-      <segment>
-        <source>Light</source>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.dark">
-      <notes>
-        <note category="location">src/app/topbar/board-menu.html:107,110</note>
-      </notes>
-      <segment>
-        <source>Dark</source>
-      </segment>
-    </unit>
     <unit id="topbar.export.button-title">
       <notes>
         <note category="location">src/app/topbar/export-menu.html:7,8</note>
@@ -6295,7 +6279,7 @@
     </unit>
     <unit id="topbar.facilitation">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:80,81</note>
+        <note category="location">src/app/topbar/top-bar.html:81,82</note>
       </notes>
       <segment>
         <source>Facilitation</source>
@@ -6303,7 +6287,7 @@
     </unit>
     <unit id="topbar.agenda-title">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:105,106</note>
+        <note category="location">src/app/topbar/top-bar.html:106,107</note>
       </notes>
       <segment>
         <source>Agenda (Alt+A)</source>
@@ -6311,7 +6295,7 @@
     </unit>
     <unit id="topbar.agenda">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:112,114</note>
+        <note category="location">src/app/topbar/top-bar.html:113,115</note>
       </notes>
       <segment>
         <source>Agenda</source>
@@ -6319,7 +6303,7 @@
     </unit>
     <unit id="topbar.share-title">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:154,155</note>
+        <note category="location">src/app/topbar/top-bar.html:155,156</note>
       </notes>
       <segment>
         <source>Share this board</source>
@@ -6327,7 +6311,7 @@
     </unit>
     <unit id="topbar.share">
       <notes>
-        <note category="location">src/app/topbar/top-bar.html:163,165</note>
+        <note category="location">src/app/topbar/top-bar.html:164,166</note>
       </notes>
       <segment>
         <source>Share</source>
@@ -6359,7 +6343,7 @@
     </unit>
     <unit id="topbar.favorite-on">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:128</note>
+        <note category="location">src/app/topbar/top-bar.ts:127</note>
       </notes>
       <segment>
         <source>Add to favorites</source>
@@ -6367,7 +6351,7 @@
     </unit>
     <unit id="topbar.favorite-off">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:129</note>
+        <note category="location">src/app/topbar/top-bar.ts:128</note>
       </notes>
       <segment>
         <source>Remove from favorites</source>
@@ -6375,7 +6359,7 @@
     </unit>
     <unit id="topbar.rename.blank">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:182</note>
+        <note category="location">src/app/topbar/top-bar.ts:181</note>
       </notes>
       <segment>
         <source>A board needs a name.</source>
@@ -6383,7 +6367,7 @@
     </unit>
     <unit id="topbar.presence.one">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:200</note>
+        <note category="location">src/app/topbar/top-bar.ts:199</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="names[0]"/> is on this board</source>
@@ -6391,7 +6375,7 @@
     </unit>
     <unit id="topbar.presence.many">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:201</note>
+        <note category="location">src/app/topbar/top-bar.ts:200</note>
       </notes>
       <segment>
         <source>On this board: <ph id="0" equiv="names" disp="names.join(&apos;, &apos;)"/></source>
@@ -6399,7 +6383,7 @@
     </unit>
     <unit id="topbar.presence.follow">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:205</note>
+        <note category="location">src/app/topbar/top-bar.ts:204</note>
       </notes>
       <segment>
         <source>Follow <ph id="0" equiv="name" disp="name"/></source>
@@ -6407,7 +6391,7 @@
     </unit>
     <unit id="topbar.rename-aria">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:227</note>
+        <note category="location">src/app/topbar/top-bar.ts:226</note>
       </notes>
       <segment>
         <source>Rename the board <ph id="0" equiv="title" disp="this.title()"/></source>
@@ -6415,7 +6399,7 @@
     </unit>
     <unit id="topbar.status.connected.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:236</note>
+        <note category="location">src/app/topbar/top-bar.ts:235</note>
       </notes>
       <segment>
         <source>Connected to the board server: changes reach everyone at once.</source>
@@ -6423,7 +6407,7 @@
     </unit>
     <unit id="topbar.status.outdated.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:239</note>
+        <note category="location">src/app/topbar/top-bar.ts:238</note>
       </notes>
       <segment>
         <source>No connection. Elysion was updated: reload the page.</source>
@@ -6431,7 +6415,7 @@
     </unit>
     <unit id="topbar.status.offline.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:242</note>
+        <note category="location">src/app/topbar/top-bar.ts:241</note>
       </notes>
       <segment>
         <source>No connection. Your changes are sent when it is back.</source>
@@ -6439,26 +6423,10 @@
     </unit>
     <unit id="topbar.status.connecting.hint">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:243</note>
+        <note category="location">src/app/topbar/top-bar.ts:242</note>
       </notes>
       <segment>
         <source>Connecting to the board server.</source>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.to-light">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.ts:247</note>
-      </notes>
-      <segment>
-        <source>Switch to the light theme</source>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.to-dark">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.ts:248</note>
-      </notes>
-      <segment>
-        <source>Switch to the dark theme</source>
       </segment>
     </unit>
     <unit id="topbar.user.menu">
@@ -6469,9 +6437,25 @@
         <source>Account</source>
       </segment>
     </unit>
+    <unit id="topbar.user.theme">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.html:24,25</note>
+      </notes>
+      <segment>
+        <source>Theme</source>
+      </segment>
+    </unit>
+    <unit id="topbar.user.language">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.html:38,39</note>
+      </notes>
+      <segment>
+        <source>Language</source>
+      </segment>
+    </unit>
     <unit id="topbar.user.tokens">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:42,44</note>
+        <note category="location">src/app/topbar/user-menu.html:59,61</note>
       </notes>
       <segment>
         <source> Access tokens </source>
@@ -6479,7 +6463,7 @@
     </unit>
     <unit id="topbar.user.admin">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:52,55</note>
+        <note category="location">src/app/topbar/user-menu.html:69,72</note>
       </notes>
       <segment>
         <source> Administration </source>
@@ -6487,15 +6471,39 @@
     </unit>
     <unit id="topbar.user.logout">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:62,66</note>
+        <note category="location">src/app/topbar/user-menu.html:79,83</note>
       </notes>
       <segment>
         <source> Log out </source>
       </segment>
     </unit>
+    <unit id="topbar.theme.light">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.ts:31</note>
+      </notes>
+      <segment>
+        <source>Light</source>
+      </segment>
+    </unit>
+    <unit id="topbar.theme.dark">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.ts:32</note>
+      </notes>
+      <segment>
+        <source>Dark</source>
+      </segment>
+    </unit>
+    <unit id="topbar.theme.system">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.ts:33</note>
+      </notes>
+      <segment>
+        <source>System</source>
+      </segment>
+    </unit>
     <unit id="topbar.user.signed-in">
       <notes>
-        <note category="location">src/app/topbar/user-menu.ts:48</note>
+        <note category="location">src/app/topbar/user-menu.ts:55</note>
       </notes>
       <segment>
         <source>Signed in as <ph id="0" equiv="name" disp="this.user().name"/></source>

@@ -401,12 +401,24 @@ export async function expectAccessible(page: Page, where: string): Promise<void>
   expect.soft(found, `accessibility violations: ${where}`).toEqual([]);
 }
 
-/** Opens the board menu of the top bar (#951), where Import, Templates, Export, Library and the theme switch are; no-op when open. */
+/** Opens the board menu of the top bar (#951), where Import, Templates, Export and Library are; no-op when open. */
 export async function openBoardMenu(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Board', exact: true });
   if ((await button.getAttribute('aria-expanded')) !== 'true') {
     await button.click();
   }
+}
+
+/** Chooses the theme in the account menu of the top bar or the page header (#1279) and closes the menu again. */
+export async function chooseTheme(page: Page, theme: 'Light' | 'Dark' | 'System'): Promise<void> {
+  const account = page.locator('app-user-menu .user-button');
+  await account.click();
+  await page
+    .getByRole('group', { name: 'Theme' })
+    .getByRole('menuitemradio', { name: theme, exact: true })
+    .click();
+  await account.click();
+  await expect(page.getByRole('menu', { name: 'Account' })).toHaveCount(0);
 }
 
 export interface Sent {

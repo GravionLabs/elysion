@@ -114,28 +114,13 @@ describe('Board', () => {
     expect(canvas().getAttribute('theme')).toBe('dark');
   });
 
-  /** The Import, Library, Export, Templates and theme controls are in the board menu (#951). */
+  /** The Import, Library, Export and Templates controls are in the board menu (#951). */
   const openBoardMenu = () => {
     (
       fixture.nativeElement.querySelector('app-board-menu > .menu-button') as HTMLButtonElement
     ).click();
     fixture.detectChanges();
   };
-
-  it('switches the app theme from the top bar', () => {
-    const theme = TestBed.inject(ThemeService);
-    theme.set('light');
-    fixture.detectChanges();
-    openBoardMenu();
-
-    fixture.nativeElement.querySelector('.theme-toggle').click();
-    fixture.detectChanges();
-
-    expect(theme.theme()).toBe('dark');
-    expect(fixture.nativeElement.querySelector('elysion-canvas').getAttribute('theme')).toBe(
-      'dark',
-    );
-  });
 
   it('adopts a theme the user switched inside the canvas as the explicit choice', () => {
     const theme = TestBed.inject(ThemeService);

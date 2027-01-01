@@ -11,14 +11,13 @@ import {
 } from '@angular/core';
 import type { ExportFormat } from '../board/download';
 import type { TemplateInfo } from '../board/template-api';
-import type { Theme } from '../theme/theme.service';
 import type { ExportRequest } from './export-menu';
 import { ExportMenu } from './export-menu';
 import { TemplateMenu } from './template-menu';
 
 /**
  * The board menu of the top bar (#951): what is done to the board as a whole and not while facilitating it: Import, Templates,
- * Export, the shape library, History and the theme. The Templates and Export menus are the ones they were, moved in.
+ * Export, the shape library and History. The Templates and Export menus are the ones they were, moved in.
  */
 @Component({
   imports: [ExportMenu, TemplateMenu],
@@ -30,8 +29,6 @@ export class BoardMenu {
   readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
-  readonly theme = input.required<Theme>();
-  readonly themeTitle = input.required<string>();
   readonly hasSelection = input(false);
   readonly exporting = input<ExportFormat | null>(null);
   readonly libraryOpen = input(false);
@@ -44,7 +41,6 @@ export class BoardMenu {
   readonly exportRequested = output<ExportRequest>();
   readonly libraryToggle = output();
   readonly historyToggle = output();
-  readonly themeToggle = output();
 
   protected readonly open = signal(false);
 

@@ -91,3 +91,18 @@
   right: calc(100% + 6px);
   left: auto;
 }
+
+// In a narrow window there is no room to the left of the panel: they open under their own button.
+@media (max-width: 599px) {
+  .panel app-template-menu ::ng-deep .menu,
+  .panel app-export-menu ::ng-deep .popup {
+    top: calc(100% + 2px);
+    right: 0;
+  }
+
+  // The list with its options is taller than a short window.
+  .panel app-export-menu ::ng-deep .popup {
+    max-height: calc(100vh - 240px);
+    overflow-y: auto;
+  }
+}

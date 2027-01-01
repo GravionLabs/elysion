@@ -3,6 +3,7 @@ import {
   USER_A,
   USER_B,
   boardElements,
+  chooseTheme,
   createBoard,
   deleteBoardsNamed,
   elementCount,
@@ -11,7 +12,6 @@ import {
   login,
   openBoard,
   openBoardList,
-  openBoardMenu,
 } from './helpers.js';
 
 /**
@@ -113,10 +113,8 @@ test('More options shows the panel, and the bar comes back for the next selectio
 });
 
 test('the bar is accessible in the dark theme', async () => {
-  await openBoardMenu(a);
-  await a.getByRole('button', { name: 'Switch to the dark theme' }).click();
+  await chooseTheme(a, 'Dark');
   await expect(a.locator('elysion-canvas')).toHaveAttribute('theme', 'dark');
-  await a.keyboard.press('Escape');
   await a.getByTestId('elysion-tool-sticky').click();
   await expect(bar(a)).toBeVisible();
   await expectAccessible(a, 'the bar of one note, dark theme');

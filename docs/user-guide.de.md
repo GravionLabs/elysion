@@ -66,8 +66,9 @@ führt zusammen, was inzwischen geschah.
 
 **Kopfleiste, von links:** _Alle Boards_, der Name des Boards (Klick zum Umbenennen), der Favoritenstern, der Verbindungsstatus; in der Mitte
 **Timer**, **Abstimmung**, **Agenda** und **Präsentieren**; dann die Personen auf dem Board, **Teilen** (für Eigentümer), das Menü **Board** und
-das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek**, **Verlauf** und der Schalter
-**Hell** / **Dunkel**; Betrachter finden dort nur **Exportieren**, **Verlauf** und das Farbschema und haben keinen Knopf **Präsentieren**.
+das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek** und **Verlauf**; Betrachter
+finden dort nur **Exportieren** und **Verlauf** und haben keinen Knopf **Präsentieren**. Das Menü deines Kontos, auf jeder Seite, enthält das
+[Farbschema](#hell-und-dunkel), die Sprache, deine Zugriffstoken und **Abmelden**.
 
 **Die Werkzeugleiste unten** hat Rückgängig und Wiederholen, die Hand (Ansicht verschieben), die Auswahl, Rechteck, Raute, Ellipse, Pfeil, Linie,
 Freihandzeichnen, Text, die **Haftnotiz**, das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
@@ -149,8 +150,9 @@ Kopie hast, exportiere das Board als Datei.
 
 ![Das dunkle Farbschema](images/16-dark.png)
 
-**Dunkel** / **Hell** im Menü **Board** wechselt das Farbschema. Ohne eigene Wahl folgt Elysion der Einstellung deines Systems. Die Wahl wird im
-Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
+Unter **Farbschema** im Menü deines Kontos (dein Name oben rechts, auf jeder Seite) wählst du **Hell**, **Dunkel** oder **System**. **System**,
+markiert, solange du nichts gewählt hast, folgt der Einstellung deines Systems, auch während eine Seite offen ist. **Hell** und **Dunkel** werden
+im Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
 gelbe Notiz bleibt gelb, in einem tiefen Ton). Die Farbe, die eine Notiz im Board hat, ändert sich nicht: Alle anderen sehen sie in ihrem eigenen
 Schema.
 

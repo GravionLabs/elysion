@@ -12,8 +12,9 @@ import { RouterLink } from '@angular/router';
 import { Account } from '../auth/account';
 import type { SessionUser } from '../auth/session.service';
 import { LANGUAGES, LanguageService } from '../shared/language';
+import { type ThemeChoice, ThemeService } from '../theme/theme.service';
 
-/** The signed-in user in the top bar: their name, and a menu to switch the language and to log out. */
+/** The signed-in user in the top bar: their name, and a menu to switch the theme and the language and to log out. */
 @Component({
   imports: [RouterLink],
   selector: 'app-user-menu',
@@ -25,6 +26,12 @@ export class UserMenu {
 
   protected readonly languageService = inject(LanguageService);
   protected readonly languages = LANGUAGES;
+  protected readonly themeService = inject(ThemeService);
+  protected readonly themes: readonly { choice: ThemeChoice; name: string }[] = [
+    { choice: 'light', name: $localize`:@@topbar.theme.light:Light` },
+    { choice: 'dark', name: $localize`:@@topbar.theme.dark:Dark` },
+    { choice: 'system', name: $localize`:@@topbar.theme.system:System` },
+  ];
   /** Whether the person administers the instance: the menu then has a way to the administration (ADR 0027). */
   protected readonly isAdministrator = inject(Account).isAdministrator;
 
