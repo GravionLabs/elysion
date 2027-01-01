@@ -36,6 +36,8 @@ it was made; the room it is in is shown as a small label.
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
   **Sort by** orders the list by newest, name or last opened, and the browser remembers your choice.
+- **Recently opened** shows the last six boards you opened above the list, once the list has more than 12 boards (not in a room, and not
+  while you search).
 - The **star** on a card (or in the top bar of a board) makes the board a **favorite**: it shows up under **Favorites** on the left and
   comes first in the list of all boards. Stars are yours alone.
 - On a card, the icons in the corner **move** the board to a room, **duplicate** it and **delete** it (delete asks first and cannot be undone).

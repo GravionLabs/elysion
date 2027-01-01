@@ -119,6 +119,91 @@ describe('CanvasApp', () => {
     expect(onLibraryChange).toHaveBeenCalledTimes(2);
   });
 
+  describe('one panel on the right edge, the library included (#1276)', () => {
+    const snapshotApi = {
+      list: vi.fn(async () => []),
+      create: vi.fn(),
+      rename: vi.fn(),
+      remove: vi.fn(),
+      document: vi.fn(),
+      restore: vi.fn(),
+      openAsNew: vi.fn(),
+    };
+    const fromMenu = (item: RegExp) => () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Canvas menu' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: item }));
+    };
+    const alt = (code: string) => () => {
+      fireEvent.keyDown(document.body, { code, altKey: true });
+    };
+    const ways: [string, 'Agenda' | 'Comments' | 'History', () => void][] = [
+      ['the canvas menu', 'Agenda', fromMenu(/Agenda/)],
+      ['Alt+A', 'Agenda', alt('KeyA')],
+      ['the canvas menu', 'History', fromMenu(/History/)],
+      ['Alt+H', 'History', alt('KeyH')],
+      [
+        'the toolbar',
+        'Comments',
+        () => fireEvent.click(screen.getByRole('button', { name: /^Comments/ })),
+      ],
+    ];
+    const renderWithLibrary = async () => {
+      const onControls = vi.fn();
+      const onLibraryChange = vi.fn();
+      const { container } = render(
+        <CanvasApp
+          boardId="test-board"
+          snapshotApi={snapshotApi}
+          onControls={onControls}
+          onLibraryChange={onLibraryChange}
+        />,
+      );
+      await excalidrawReady(container);
+      const toggle = onControls.mock.calls[0][0].toggleLibrary as () => void;
+      return { container, onLibraryChange, toggleLibrary: () => act(() => toggle()) };
+    };
+
+    it.each(ways)('with %s, %s and the library close each other', async (_, name, open) => {
+      const { onLibraryChange, toggleLibrary } = await renderWithLibrary();
+      toggleLibrary();
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(true));
+
+      open();
+      expect(await screen.findByRole('complementary', { name })).toBeTruthy();
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(false));
+
+      toggleLibrary();
+      await waitFor(() => expect(screen.queryByRole('complementary', { name })).toBeNull());
+      expect(onLibraryChange).toHaveBeenLastCalledWith(true);
+    });
+
+    it('gives up the comment being placed when the library opens', async () => {
+      const { container, toggleLibrary } = await renderWithLibrary();
+      fireEvent.click(screen.getByRole('button', { name: /^Comments/ }));
+      expect(container.querySelector('[data-comment-mode]')).toBeTruthy();
+
+      toggleLibrary();
+
+      await waitFor(() => expect(container.querySelector('[data-comment-mode]')).toBeNull());
+    });
+
+    it('closes the panel when the library opens from inside Excalidraw', async () => {
+      const { container, onLibraryChange } = await renderWithLibrary();
+      alt('KeyA')();
+      await screen.findByRole('complementary', { name: 'Agenda' });
+
+      // Excalidraw's own shortcut of the search, a tab of the same sidebar.
+      fireEvent.keyDown(container.querySelector('.excalidraw') as HTMLElement, {
+        key: 'f',
+        code: 'KeyF',
+        ctrlKey: true,
+      });
+
+      await waitFor(() => expect(onLibraryChange).toHaveBeenLastCalledWith(true));
+      expect(screen.queryByRole('complementary', { name: 'Agenda' })).toBeNull();
+    });
+  });
+
   it("does not show Excalidraw's own floating Library button", async () => {
     const { container } = render(<CanvasApp boardId="test-board" />);
     await screen.findByTestId('toolbar-rectangle');
