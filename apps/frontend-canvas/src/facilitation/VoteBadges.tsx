@@ -84,7 +84,8 @@ export function countAnchor(corner: ScenePoint, middle: ScenePoint): ScenePoint 
 export function dotsAnchor(corner: ScenePoint, middle: ScenePoint): ScenePoint {
   const dx = corner.x - middle.x;
   const dy = corner.y - middle.y;
-  const rowCoversMiddle = dx >= 0 && dx < DOT_ROW_WIDTH && Math.abs(dy) < DOT_RADIUS;
+  // The first dot's button reaches DOT_RADIUS right of the corner, the row DOT_ROW_WIDTH left of it.
+  const rowCoversMiddle = dx > -DOT_RADIUS && dx < DOT_ROW_WIDTH && Math.abs(dy) < DOT_RADIUS;
   if (!rowCoversMiddle) return corner;
   return { x: corner.x, y: Math.min(corner.y, middle.y - DOT_RADIUS) };
 }

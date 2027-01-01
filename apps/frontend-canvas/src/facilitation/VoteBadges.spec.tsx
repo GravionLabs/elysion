@@ -315,6 +315,29 @@ describe('the size and place of the marks', () => {
     expect(dotsAnchor({ x: 50, y: 100 }, { x: 40, y: 104 })).toEqual({ x: 50, y: 92 });
   });
 
+  it('keeps the middle out of the row of dots of a small element, at every angle', () => {
+    // The row: the first dot's button reaches DOT_SPACING / 2 right of the anchor, the last mark DOT_ROW_WIDTH left of it.
+    const rowCovers = (anchor: { x: number; y: number }, middle: { x: number; y: number }) =>
+      middle.x >= anchor.x - 6 * DOT_SPACING + 1e-9 &&
+      middle.x <= anchor.x + DOT_SPACING / 2 - 1e-9 &&
+      Math.abs(middle.y - anchor.y) < DOT_SPACING / 2 - 1e-9;
+    for (const size of [10, 16]) {
+      // A square of this size centred on (0,0), turned by every five degrees.
+      const middle = { x: 0, y: 0 };
+      for (let degrees = 0; degrees < 360; degrees += 5) {
+        const corner = topRightCorner({
+          x: -size / 2,
+          y: -size / 2,
+          width: size,
+          height: size,
+          angle: (degrees * Math.PI) / 180,
+        } as Parameters<typeof topRightCorner>[0]);
+        const anchor = dotsAnchor(corner, middle);
+        expect(rowCovers(anchor, middle), `${size}px at ${degrees}°`).toBe(false);
+      }
+    }
+  });
+
   it('leaves the dots on the corner of a large element turned by any angle', () => {
     // A 200x160 element at (100,100): its middle is (200,180). The dots must not move off the corner.
     const element = (angle: number) =>
