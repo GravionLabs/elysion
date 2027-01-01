@@ -20,6 +20,14 @@
   display: none;
 }
 
+/*
+ * With sticky notes selected their own bar (StickyBar.tsx) stands for Excalidraw's property panel until "More options".
+ * Excalidraw has no option to hide the panel, so its internal class is hidden, like the ones above.
+ */
+.elysion-canvas--sticky-bar .selected-shape-actions {
+  display: none;
+}
+
 /* ariadne's `.floating` + `.toolbox` (apps/web/src/app/editor/editor.scss). */
 .elysion-toolbar {
   position: absolute;

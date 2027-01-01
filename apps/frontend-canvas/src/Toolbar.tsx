@@ -270,7 +270,7 @@ const HELP_ICON = (
  * A sticky note in a color: its paper with the darker border, and the folded corner, in the color the note really has
  * on the canvas in this theme (the dark theme darkens the canvas), so the menu and the note drawn look the same.
  */
-function StickyIcon({ color, theme }: { color: StickyColor; theme: 'light' | 'dark' }) {
+export function StickyIcon({ color, theme }: { color: StickyColor; theme: 'light' | 'dark' }) {
   const paper = seenColor(paperColor(color), theme);
   const border = seenColor(borderColor(color), theme);
   return (
