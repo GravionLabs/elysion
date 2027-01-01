@@ -66,8 +66,9 @@ führt zusammen, was inzwischen geschah.
 
 **Kopfleiste, von links:** _Alle Boards_, der Name des Boards (Klick zum Umbenennen), der Favoritenstern, der Verbindungsstatus; in der Mitte
 **Timer**, **Abstimmung**, **Agenda** und **Präsentieren**; dann die Personen auf dem Board, **Teilen** (für Eigentümer), das Menü **Board** und
-das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek**, **Verlauf** und der Schalter
-**Hell** / **Dunkel**; Betrachter finden dort nur **Exportieren**, **Verlauf** und das Farbschema und haben keinen Knopf **Präsentieren**.
+das Menü deines Kontos. Im Menü **Board** stehen **Importieren**, **Vorlagen**, **Exportieren**, **Bibliothek** und **Verlauf**; Betrachter
+finden dort nur **Exportieren** und **Verlauf** und haben keinen Knopf **Präsentieren**. Das Menü deines Kontos, auf jeder Seite, enthält das
+[Farbschema](#hell-und-dunkel), die Sprache, deine Zugriffstoken und **Abmelden**.
 
 **Die Werkzeugleiste unten** hat Rückgängig und Wiederholen, die Hand (Ansicht verschieben), die Auswahl, Rechteck, Raute, Ellipse, Pfeil, Linie,
 Freihandzeichnen, Text, die **Haftnotiz**, das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
@@ -151,8 +152,9 @@ Kopie hast, exportiere das Board als Datei.
 
 ![Das dunkle Farbschema](images/16-dark.png)
 
-**Dunkel** / **Hell** im Menü **Board** wechselt das Farbschema. Ohne eigene Wahl folgt Elysion der Einstellung deines Systems. Die Wahl wird im
-Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
+Unter **Farbschema** im Menü deines Kontos (dein Name oben rechts, auf jeder Seite) wählst du **Hell**, **Dunkel** oder **System**. **System**,
+markiert, solange du nichts gewählt hast, folgt der Einstellung deines Systems, auch während eine Seite offen ist. **Hell** und **Dunkel** werden
+im Browser gemerkt. Im dunklen Schema ist die Zeichenfläche abgedunkelt, und Haftnotizen werden in den Farben der dunklen Palette gezeichnet (eine
 gelbe Notiz bleibt gelb, in einem tiefen Ton). Die Farbe, die eine Notiz im Board hat, ändert sich nicht: Alle anderen sehen sie in ihrem eigenen
 Schema.
 
@@ -168,7 +170,7 @@ installieren.
 
 ![Das Fenster zum Teilen](images/05-share.png)
 
-**Teilen** (für Eigentümer) zeigt, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
+**Teilen** (für Eigentümer) öffnet ein Fenster mit den Reitern **Zugriff**, **Verlauf** und bei einem Board **Webhooks**. Es öffnet sich auf **Zugriff**, wo steht, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
 haben und passen, werden gelistet (wähle mit den Pfeiltasten und Enter oder per Klick). Wähle eine **Rolle** und drücke **Hinzufügen**. Eine
 vollständige E-Mail-Adresse, zu der niemand passt, lässt sich trotzdem hinzufügen, wenn sich diese Person einmal angemeldet hat:
 
@@ -188,7 +190,7 @@ Ein **Raum** lässt sich auch mit einer **Gruppe** teilen (etwa einer Abteilung 
 Raums im Abschnitt **Gruppen** nach Namen, wähle eine Gruppe, gib ihr eine Rolle und drücke **Hinzufügen**. Alle in der Gruppe bekommen diese Rolle
 auf jedem Board im Raum. Das Fenster eines Boards in einem Raum sagt dir, wer sonst über den Raum Zugriff hat.
 
-**Verlauf** (unten im Fenster, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
+**Verlauf** (ein Reiter des Fensters, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
 Boards oder Raums: wer wem welche Rolle gegeben hat, wer Zugriff genommen hat, welche Links erstellt, widerrufen oder benutzt wurden. Er wird erst
 beim Öffnen geladen.
 
@@ -370,7 +372,7 @@ Um Elysion aus einem Skript zu benutzen, öffne im Menü unter deinem Namen **Zu
 braucht, wähle, wie lange es gilt (7, 30 oder 90 Tage oder ein Jahr), und kopiere es, wenn es erstellt ist, denn es wird nur einmal gezeigt.
 **Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch).
 
-Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer im Abschnitt **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
+Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer auf dem Reiter **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
 (ein Board hat höchstens 10). Siehe [webhooks](./webhooks.md) (englisch).
 
 ## Tipps

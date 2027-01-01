@@ -16,8 +16,6 @@ describe('BoardMenu', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     fixture = TestBed.createComponent(BoardMenu);
-    fixture.componentRef.setInput('theme', 'light');
-    fixture.componentRef.setInput('themeTitle', 'Switch to the dark theme');
     await fixture.whenStable();
   });
 
@@ -32,7 +30,7 @@ describe('BoardMenu', () => {
     expect(trigger().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('holds Import, Templates, Export, Library and the theme switch', async () => {
+  it('holds Import, Templates, Export and Library, and no theme switch', async () => {
     trigger().click();
     await fixture.whenStable();
 
@@ -40,10 +38,10 @@ describe('BoardMenu', () => {
     expect(el().querySelector('app-template-menu')).not.toBeNull();
     expect(el().querySelector('app-export-menu')).not.toBeNull();
     expect(el().querySelector('.library-toggle')).not.toBeNull();
-    expect(el().querySelector('.theme-toggle')).not.toBeNull();
+    expect(panel()?.textContent).not.toMatch(/Light|Dark|Theme/);
   });
 
-  it('offers a viewer only Export and the theme', async () => {
+  it('offers a viewer only Export and History', async () => {
     fixture.componentRef.setInput('readOnly', true);
     trigger().click();
     await fixture.whenStable();
@@ -52,7 +50,7 @@ describe('BoardMenu', () => {
     expect(el().querySelector('app-template-menu')).toBeNull();
     expect(el().querySelector('.library-toggle')).toBeNull();
     expect(el().querySelector('app-export-menu')).not.toBeNull();
-    expect(el().querySelector('.theme-toggle')).not.toBeNull();
+    expect(el().querySelector('.history-toggle')).not.toBeNull();
   });
 
   it('closes on Escape and gives the focus back to its button', async () => {

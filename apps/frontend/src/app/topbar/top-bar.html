@@ -165,8 +165,6 @@
       </button>
     }
     <app-board-menu
-      [theme]="theme()"
-      [themeTitle]="themeTitle()"
       [hasSelection]="hasSelection()"
       [exporting]="exporting()"
       [libraryOpen]="libraryOpen()"
@@ -177,7 +175,6 @@
       (exportRequested)="exportRequested.emit($event)"
       (libraryToggle)="libraryToggle.emit()"
       (historyToggle)="historyToggle.emit()"
-      (themeToggle)="themeToggle.emit()"
     />
     @if (user(); as signedIn) {
       <app-user-menu [user]="signedIn" (logoutRequested)="logoutRequested.emit()" />

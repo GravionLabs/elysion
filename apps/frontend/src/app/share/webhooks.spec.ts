@@ -46,15 +46,14 @@ describe('Webhooks', () => {
   const button = (text: string, root: Element = el()) =>
     [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
 
-  const create = async (collapsible: boolean) => {
+  const create = async () => {
     fixture = TestBed.createComponent(Webhooks);
     fixture.componentRef.setInput('base', BASE);
-    fixture.componentRef.setInput('collapsible', collapsible);
     await settle();
   };
 
   const openWith = async (list: Webhook[]) => {
-    await create(false);
+    await create();
     http.expectOne(BASE).flush(list);
     await settle();
   };
@@ -69,15 +68,12 @@ describe('Webhooks', () => {
 
   afterEach(() => http.verify());
 
-  it('loads nothing while collapsed and the list once it is opened', async () => {
-    await create(true);
-    http.expectNone(BASE);
-
-    (el().querySelector('.toggle') as HTMLButtonElement).click();
-    await settle();
+  it('loads the list when it is made, with no toggle of its own', async () => {
+    await create();
     http.expectOne(BASE).flush([webhook(1, { events: ['board.renamed', 'member.added'] })]);
     await settle();
 
+    expect(el().querySelector('.toggle')).toBeNull();
     expect(items().length).toBe(1);
     expect(items()[0].textContent).toContain('https://hooks.example.com/1');
     expect(items()[0].textContent).toContain('board.renamed, member.added');
@@ -200,12 +196,15 @@ describe('Webhooks', () => {
     await openWith([webhook(1)]);
 
     button('Deliveries')!.click();
-    http
-      .expectOne(`${BASE}/w1/deliveries`)
-      .flush([
-        delivery(1),
-        delivery(2, { status: 'failed', responseStatus: 500, attempts: 3, error: 'HTTP 500' }),
-      ]);
+    http.expectOne(`${BASE}/w1/deliveries`).flush([
+      delivery(1),
+      delivery(2, {
+        status: 'failed',
+        responseStatus: 500,
+        attempts: 3,
+        error: 'HTTP 500',
+      }),
+    ]);
     await settle();
 
     const rows = [...el().querySelectorAll('.deliveries tbody tr')];
@@ -218,7 +217,13 @@ describe('Webhooks', () => {
     button('Send again', rows[1])!.click();
     const request = http.expectOne(`${BASE}/w1/deliveries/d2/redeliver`);
     expect(request.request.method).toBe('POST');
-    request.flush(delivery(3, { status: 'pending', responseStatus: null, durationMs: null }));
+    request.flush(
+      delivery(3, {
+        status: 'pending',
+        responseStatus: null,
+        durationMs: null,
+      }),
+    );
     await settle();
 
     expect(el().querySelectorAll('.deliveries tbody tr').length).toBe(3);

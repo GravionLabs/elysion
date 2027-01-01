@@ -4790,6 +4790,24 @@
         <target>Schließen</target>
       </segment>
     </unit>
+    <unit id="share.tabs.label">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:36</note>
+      </notes>
+      <segment>
+        <source>Sharing</source>
+        <target>Freigabe</target>
+      </segment>
+    </unit>
+    <unit id="share.tabs.access">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:52,54</note>
+      </notes>
+      <segment>
+        <source>Access</source>
+        <target>Zugriff</target>
+      </segment>
+    </unit>
     <unit id="share.person">
       <notes>
         <note category="location">src/app/share/share-dialog.html:31</note>
@@ -5698,24 +5716,6 @@
         <target>Agenda</target>
       </segment>
     </unit>
-    <unit id="topbar.theme.light">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:190,192</note>
-      </notes>
-      <segment>
-        <source>Light</source>
-        <target>Hell</target>
-      </segment>
-    </unit>
-    <unit id="topbar.theme.dark">
-      <notes>
-        <note category="location">src/app/topbar/top-bar.html:195,198</note>
-      </notes>
-      <segment>
-        <source>Dark</source>
-        <target>Dunkel</target>
-      </segment>
-    </unit>
     <unit id="topbar.status.connecting">
       <notes>
         <note category="location">src/app/topbar/top-bar.ts:33</note>
@@ -5824,22 +5824,49 @@
         <target>Verbindung zum Board-Server wird aufgebaut.</target>
       </segment>
     </unit>
-    <unit id="topbar.theme.to-light">
+    <unit id="topbar.theme.light">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:221</note>
+        <note category="location">src/app/topbar/user-menu.ts:31</note>
       </notes>
       <segment>
-        <source>Switch to the light theme</source>
-        <target>Zum hellen Design wechseln</target>
+        <source>Light</source>
+        <target>Hell</target>
       </segment>
     </unit>
-    <unit id="topbar.theme.to-dark">
+    <unit id="topbar.theme.dark">
       <notes>
-        <note category="location">src/app/topbar/top-bar.ts:222</note>
+        <note category="location">src/app/topbar/user-menu.ts:32</note>
       </notes>
       <segment>
-        <source>Switch to the dark theme</source>
-        <target>Zum dunklen Design wechseln</target>
+        <source>Dark</source>
+        <target>Dunkel</target>
+      </segment>
+    </unit>
+    <unit id="topbar.theme.system">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.ts:33</note>
+      </notes>
+      <segment>
+        <source>System</source>
+        <target>System</target>
+      </segment>
+    </unit>
+    <unit id="topbar.user.theme">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.html:24,25</note>
+      </notes>
+      <segment>
+        <source>Theme</source>
+        <target>Farbschema</target>
+      </segment>
+    </unit>
+    <unit id="topbar.user.language">
+      <notes>
+        <note category="location">src/app/topbar/user-menu.html:38,39</note>
+      </notes>
+      <segment>
+        <source>Language</source>
+        <target>Sprache</target>
       </segment>
     </unit>
     <unit id="topbar.user.menu">

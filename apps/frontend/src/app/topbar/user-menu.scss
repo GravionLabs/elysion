@@ -84,6 +84,20 @@
   overflow-wrap: anywhere;
 }
 
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: 4px;
+}
+
+.menu-label {
+  padding: 4px 10px;
+  color: var(--c-text-subtle);
+  font-size: var(--text-s);
+}
+
 .menu-item {
   height: 32px;
   padding: 0 10px;
