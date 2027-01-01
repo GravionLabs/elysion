@@ -109,6 +109,11 @@ test('the new board dialog and the board page with its menus', async () => {
 
   await a.getByRole('button', { name: /^Share/ }).click();
   await expectAccessible(a, 'the share dialog');
+  for (const tab of ['History', 'Webhooks']) {
+    await a.getByRole('tab', { name: tab }).click();
+    await expect(a.getByRole('tabpanel').getByRole('status')).toHaveCount(0); // loaded
+    await expectAccessible(a, `the share dialog, ${tab}`);
+  }
   await a.keyboard.press('Escape');
 
   await a.getByTestId('elysion-sticky-color').click();
@@ -138,6 +143,11 @@ test('the board page in the dark theme', async () => {
   await expectAccessible(a, 'the board page, dark theme');
   await a.getByRole('button', { name: /^Share/ }).click();
   await expectAccessible(a, 'the share dialog, dark theme');
+  for (const tab of ['History', 'Webhooks']) {
+    await a.getByRole('tab', { name: tab }).click();
+    await expect(a.getByRole('tabpanel').getByRole('status')).toHaveCount(0); // loaded
+    await expectAccessible(a, `the share dialog, dark theme, ${tab}`);
+  }
   await a.keyboard.press('Escape');
   await openBoardList(a);
   await expectAccessible(a, 'the board list, dark theme');

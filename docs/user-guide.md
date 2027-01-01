@@ -137,7 +137,7 @@ In the dark theme the canvas is darkened and sticky notes are drawn in the color
 
 ![The share dialog](images/05-share.png)
 
-**Share** (for the owner) lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
+**Share** (for the owner) opens a window with the tabs **Access**, **History** and, for a board, **Webhooks**. It opens on **Access**, which lists who has access. Start typing a **name or an e-mail address**: the people who have logged in to Elysion and match are listed (use the arrow keys and Enter, or click, to choose one). Choose a **role** and press **Add**. A full e-mail address that matches nobody can still be added if that person has logged in once:
 
 | Role       | Can                                                                                              |
 | ---------- | ------------------------------------------------------------------------------------------------ |
@@ -325,7 +325,7 @@ To use Elysion from a script, open the menu under your name, **Access tokens**: 
 it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
 active tokens. What a token can do is in [the public API](./api.md).
 
-To be told when something happens on a board, its owner adds a **webhook** in the **Webhooks** section of the **Share** window (a board has at
+To be told when something happens on a board, its owner adds a **webhook** on the **Webhooks** tab of the **Share** window (a board has at
 most 10). See [webhooks](./webhooks.md).
 
 ## Tips

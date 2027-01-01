@@ -1,22 +1,7 @@
 <section class="webhooks" aria-labelledby="webhooks-title">
-  @if (collapsible()) {
-    <h3 id="webhooks-title">
-      <button
-        type="button"
-        class="toggle"
-        [attr.aria-expanded]="expanded()"
-        aria-controls="webhooks-body"
-        (click)="toggle()"
-      >
-        <ng-container i18n="@@webhooks.title">Webhooks</ng-container>
-        <span aria-hidden="true">{{ expanded() ? '▾' : '▸' }}</span>
-      </button>
-    </h3>
-  } @else {
-    <h2 id="webhooks-title" class="visually-hidden" i18n="@@webhooks.listTitle">Webhooks</h2>
-  }
+  <h2 id="webhooks-title" class="visually-hidden" i18n="@@webhooks.listTitle">Webhooks</h2>
 
-  <div id="webhooks-body" class="body" [hidden]="!open()">
+  <div class="body">
     <p class="note" i18n="@@webhooks.lead">
       Elysion posts a signed JSON message to each URL when something happens: never the content of a
       board. Only https URLs are accepted.
@@ -101,7 +86,6 @@
     @if (notice(); as message) {
       <p class="note" role="status">{{ message }}</p>
     }
-
     @switch (state()) {
       @case ('loading') {
         <p class="note" role="status" i18n="@@webhooks.loading">Loading the webhooks…</p>

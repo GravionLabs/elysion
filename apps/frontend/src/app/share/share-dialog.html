@@ -29,119 +29,180 @@
       </button>
     </header>
 
-    <form class="invite" (submit)="$event.preventDefault(); add()">
-      <app-typeahead
-        label="Person"
-        i18n-label="@@share.person"
-        placeholder="Name or name@example.com"
-        i18n-placeholder="@@share.person.placeholder"
-        emptyText="Nobody found. A full email address still works."
-        i18n-emptyText="@@share.person.empty"
-        [value]="email()"
-        (valueChange)="typed($event)"
-        [options]="options()"
-        [busy]="searching()"
-        [disabled]="busy()"
-        (searchFor)="searchPeople($event)"
-        (pick)="pickPerson($event)"
-      />
-      <label class="field role-field">
-        <span class="field-label" i18n="@@share.role">Role</span>
-        <select
-          aria-label="Role of the new member"
-          i18n-aria-label="@@share.newRole.label"
-          [disabled]="busy()"
-          (change)="updateNewRole($event)"
+    <div class="tabs" role="tablist" aria-label="Sharing" i18n-aria-label="@@share.tabs.label">
+      @for (name of tabs(); track name) {
+        <button
+          type="button"
+          class="tab"
+          role="tab"
+          [id]="'share-tab-' + name"
+          [attr.aria-controls]="'share-panel-' + name"
+          [attr.aria-selected]="tab() === name"
+          [attr.tabindex]="tab() === name ? 0 : -1"
+          (click)="selectTab(name)"
+          (keydown)="moveTab($event)"
         >
-          @for (role of roles; track role) {
-            <option [value]="role" [selected]="role === newRole()">{{ roleLabel(role) }}</option>
+          @switch (name) {
+            @case ('access') {
+              <ng-container i18n="@@share.tabs.access">Access</ng-container>
+            }
+            @case ('history') {
+              <ng-container i18n="@@share.history.title">History</ng-container>
+            }
+            @case ('webhooks') {
+              <ng-container i18n="@@webhooks.title">Webhooks</ng-container>
+            }
           }
-        </select>
-      </label>
-      <button type="submit" class="primary" [disabled]="busy()" i18n="@@share.add">Add</button>
-    </form>
-
-    @if (error(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
-    }
-
-    <section aria-label="Members" i18n-aria-label="@@share.members.label">
-      @if (loading()) {
-        <p class="note" role="status" i18n="@@share.loading">Loading members…</p>
-      } @else if (loadError(); as message) {
-        <p class="error" role="alert">
-          {{ message }}
-          <button type="button" class="link" (click)="load()" i18n="@@share.retry">
-            Try again
-          </button>
-        </p>
-      } @else {
-        <ul class="members">
-          @for (member of members(); track member.userId) {
-            <li class="member">
-              <span class="member-text">
-                <span class="member-name">{{ member.displayName }}</span>
-                @if (member.isDeactivated) {
-                  <span class="member-state" i18n="@@share.member.deactivated">deactivated</span>
-                }
-                @if (member.email) {
-                  <span class="member-email">{{ member.email }}</span>
-                }
-              </span>
-              <select
-                [attr.aria-label]="roleOfLabel(member)"
-                [disabled]="busy()"
-                (change)="changeRole(member, $event)"
-              >
-                @for (role of roles; track role) {
-                  <option [value]="role" [selected]="role === member.role">
-                    {{ roleLabel(role) }}
-                  </option>
-                }
-              </select>
-              <button
-                type="button"
-                class="remove"
-                [attr.aria-label]="removeLabel(member)"
-                [disabled]="busy()"
-                (click)="remove(member)"
-              >
-                <ng-container i18n="@@share.remove">Remove</ng-container>
-              </button>
-            </li>
-          }
-        </ul>
+        </button>
       }
-    </section>
+    </div>
 
-    @if (scope() === 'room') {
-      <app-room-groups [roomId]="boardId()" />
-    } @else if (roomId(); as room) {
-      <app-room-access [roomId]="room" />
-    }
+    <div
+      id="share-panel-access"
+      class="panel"
+      role="tabpanel"
+      aria-labelledby="share-tab-access"
+      [hidden]="tab() !== 'access'"
+    >
+      <form class="invite" (submit)="$event.preventDefault(); add()">
+        <app-typeahead
+          label="Person"
+          i18n-label="@@share.person"
+          placeholder="Name or name@example.com"
+          i18n-placeholder="@@share.person.placeholder"
+          emptyText="Nobody found. A full email address still works."
+          i18n-emptyText="@@share.person.empty"
+          [value]="email()"
+          (valueChange)="typed($event)"
+          [options]="options()"
+          [busy]="searching()"
+          [disabled]="busy()"
+          (searchFor)="searchPeople($event)"
+          (pick)="pickPerson($event)"
+        />
+        <label class="field role-field">
+          <span class="field-label" i18n="@@share.role">Role</span>
+          <select
+            aria-label="Role of the new member"
+            i18n-aria-label="@@share.newRole.label"
+            [disabled]="busy()"
+            (change)="updateNewRole($event)"
+          >
+            @for (role of roles; track role) {
+              <option [value]="role" [selected]="role === newRole()">
+                {{ roleLabel(role) }}
+              </option>
+            }
+          </select>
+        </label>
+        <button type="submit" class="primary" [disabled]="busy()" i18n="@@share.add">Add</button>
+      </form>
 
-    <app-invite-links [boardId]="boardId()" [scope]="scope()" />
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
 
-    <app-share-history [boardId]="boardId()" [scope]="scope()" />
+      <section aria-label="Members" i18n-aria-label="@@share.members.label">
+        @if (loading()) {
+          <p class="note" role="status" i18n="@@share.loading">Loading members…</p>
+        } @else if (loadError(); as message) {
+          <p class="error" role="alert">
+            {{ message }}
+            <button type="button" class="link" (click)="load()" i18n="@@share.retry">
+              Try again
+            </button>
+          </p>
+        } @else {
+          <ul class="members">
+            @for (member of members(); track member.userId) {
+              <li class="member">
+                <span class="member-text">
+                  <span class="member-name">{{ member.displayName }}</span>
+                  @if (member.isDeactivated) {
+                    <span class="member-state" i18n="@@share.member.deactivated">deactivated</span>
+                  }
+                  @if (member.email) {
+                    <span class="member-email">{{ member.email }}</span>
+                  }
+                </span>
+                <select
+                  [attr.aria-label]="roleOfLabel(member)"
+                  [disabled]="busy()"
+                  (change)="changeRole(member, $event)"
+                >
+                  @for (role of roles; track role) {
+                    <option [value]="role" [selected]="role === member.role">
+                      {{ roleLabel(role) }}
+                    </option>
+                  }
+                </select>
+                <button
+                  type="button"
+                  class="remove"
+                  [attr.aria-label]="removeLabel(member)"
+                  [disabled]="busy()"
+                  (click)="remove(member)"
+                >
+                  <ng-container i18n="@@share.remove">Remove</ng-container>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (scope() === 'room') {
+        <app-room-groups [roomId]="boardId()" />
+      } @else if (roomId(); as room) {
+        <app-room-access [roomId]="room" />
+      }
+
+      <app-invite-links [boardId]="boardId()" [scope]="scope()" />
+
+      <p class="hint">
+        <ng-container i18n="@@share.hint.login"
+          >Someone has to log in to Elysion once before they can be added.</ng-container
+        >
+        @if (scope() === 'room') {
+          <ng-container i18n="@@share.hint.room"
+            >A member gets this role on every board in the room. Viewers can look at them but not
+            change them.</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@share.hint.board"
+            >Viewers can look at the board but not change it.</ng-container
+          >
+        }
+      </p>
+    </div>
+
+    <!-- History and Webhooks are made when their tab is first opened, so that only then they ask the server; they stay after. -->
+    <div
+      id="share-panel-history"
+      class="panel"
+      role="tabpanel"
+      tabindex="0"
+      aria-labelledby="share-tab-history"
+      [hidden]="tab() !== 'history'"
+    >
+      @if (opened().has('history')) {
+        <app-share-history [boardId]="boardId()" [scope]="scope()" />
+      }
+    </div>
 
     @if (scope() === 'board') {
-      <app-webhooks [base]="webhooksBase()" />
-    }
-
-    <p class="hint">
-      <ng-container i18n="@@share.hint.login"
-        >Someone has to log in to Elysion once before they can be added.</ng-container
+      <div
+        id="share-panel-webhooks"
+        class="panel"
+        role="tabpanel"
+        tabindex="0"
+        aria-labelledby="share-tab-webhooks"
+        [hidden]="tab() !== 'webhooks'"
       >
-      @if (scope() === 'room') {
-        <ng-container i18n="@@share.hint.room"
-          >A member gets this role on every board in the room. Viewers can look at them but not
-          change them.</ng-container
-        >
-      } @else {
-        <ng-container i18n="@@share.hint.board"
-          >Viewers can look at the board but not change it.</ng-container
-        >
-      }
-    </p>
+        @if (opened().has('webhooks')) {
+          <app-webhooks [base]="webhooksBase()" />
+        }
+      </div>
+    }
   </div>
 </div>

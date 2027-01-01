@@ -7,8 +7,18 @@ import { ShareDialog, describeError } from './share-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 
 const board = '0197a8d2-1c3e-7a10-8000-000000000001';
-const ada = { userId: 'u1', displayName: 'Ada', email: 'ada@example.com', role: 'Owner' };
-const bea = { userId: 'u2', displayName: 'Bea', email: 'bea@example.com', role: 'Viewer' };
+const ada = {
+  userId: 'u1',
+  displayName: 'Ada',
+  email: 'ada@example.com',
+  role: 'Owner',
+};
+const bea = {
+  userId: 'u2',
+  displayName: 'Bea',
+  email: 'bea@example.com',
+  role: 'Viewer',
+};
 const url = `/api/boards/${board}/members`;
 
 describe('ShareDialog', () => {
@@ -111,7 +121,12 @@ describe('ShareDialog', () => {
     const close = el().querySelector('.close') as HTMLElement;
     const tab = (shiftKey = false) =>
       (document.activeElement ?? document.body).dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+        new KeyboardEvent('keydown', {
+          key: 'Tab',
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        }),
       );
 
     close.focus();
@@ -167,8 +182,16 @@ describe('ShareDialog', () => {
       await submit();
       const request = http.expectOne(url);
       expect(request.request.method).toBe('POST');
-      expect(request.request.body).toEqual({ email: 'cy@example.com', role: 'Viewer' });
-      request.flush({ userId: 'u3', displayName: 'Cy', email: 'cy@example.com', role: 'Viewer' });
+      expect(request.request.body).toEqual({
+        email: 'cy@example.com',
+        role: 'Viewer',
+      });
+      request.flush({
+        userId: 'u3',
+        displayName: 'Cy',
+        email: 'cy@example.com',
+        role: 'Viewer',
+      });
       await settle();
 
       expect(rows().map((r) => r.querySelector('.member-name')?.textContent)).toEqual([
@@ -184,7 +207,10 @@ describe('ShareDialog', () => {
       await type('cy@example.com');
       await submit();
 
-      expect(http.expectOne(url).request.body).toEqual({ email: 'cy@example.com', role: 'Editor' });
+      expect(http.expectOne(url).request.body).toEqual({
+        email: 'cy@example.com',
+        role: 'Editor',
+      });
     });
 
     it('does not send an empty email, and says what is missing', async () => {
@@ -327,6 +353,127 @@ describe('ShareDialog', () => {
 
       expect(closed).toBe(3);
     });
+  });
+});
+
+describe('ShareDialog tabs', () => {
+  let fixture: ComponentFixture<ShareDialog>;
+  let http: HttpTestingController;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const tabs = () => [...el().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const selected = () => tabs().find((t) => t.getAttribute('aria-selected') === 'true')!;
+  const panel = () => el().querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')!;
+  const history = `/api/boards/${board}/history`;
+  const webhooks = `/api/boards/${board}/webhooks`;
+  const settle = async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const click = async (name: string) => {
+    tabs()
+      .find((t) => t.textContent?.trim() === name)!
+      .click();
+    await settle();
+  };
+  const press = async (key: string) => {
+    selected().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    await settle();
+  };
+  const create = async (scope: 'board' | 'room' = 'board') => {
+    TestBed.configureTestingModule({
+      imports: [ShareDialog],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ShareDialog);
+    fixture.componentRef.setInput('boardId', board);
+    fixture.componentRef.setInput('scope', scope);
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+    await settle();
+    http.match((r) => r.url.endsWith('/members')).forEach((r) => r.flush([ada]));
+    http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
+    http.match((r) => r.url.endsWith('/groups')).forEach((r) => r.flush([]));
+    await settle();
+  };
+
+  afterEach(() => {
+    http.verify();
+    el().remove();
+  });
+
+  it('has Access, History and Webhooks for a board and opens on Access in the person field', async () => {
+    await create();
+
+    expect(el().querySelector('[role="tablist"]')?.getAttribute('aria-label')).toBe('Sharing');
+    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Access', 'History', 'Webhooks']);
+    expect(tabs().map((t) => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(selected().textContent?.trim()).toBe('Access');
+    expect(panel().getAttribute('aria-labelledby')).toBe(selected().id);
+    for (const tab of tabs()) {
+      expect(el().querySelector(`#${tab.getAttribute('aria-controls')}`)).not.toBeNull();
+    }
+    expect(document.activeElement).toBe(el().querySelector('app-typeahead input'));
+  });
+
+  it('has only Access and History for a room', async () => {
+    await create('room');
+
+    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Access', 'History']);
+    expect(el().querySelector('app-webhooks')).toBeNull();
+  });
+
+  it('moves with the arrow keys, Home and End, with the focus and one tab stop', async () => {
+    await create();
+    const expectOn = (name: string) => {
+      expect(selected().textContent?.trim()).toBe(name);
+      expect(document.activeElement).toBe(selected());
+      expect(tabs().filter((t) => t.getAttribute('tabindex') === '0')).toEqual([selected()]);
+    };
+
+    await press('ArrowLeft');
+    expectOn('Webhooks');
+    await press('ArrowRight');
+    expectOn('Access');
+    await press('ArrowRight');
+    expectOn('History');
+    await press('End');
+    expectOn('Webhooks');
+    await press('Home');
+    expectOn('Access');
+
+    http.expectOne(history).flush([]);
+    http.expectOne(webhooks).flush([]);
+  });
+
+  it('asks for the history and the webhooks only when their tab is first opened', async () => {
+    await create();
+    http.expectNone(history);
+    http.expectNone(webhooks);
+
+    await click('History');
+    http.expectOne(history).flush([]);
+    http.expectNone(webhooks);
+    await click('Webhooks');
+    http.expectOne(webhooks).flush([]);
+
+    await click('History');
+    await click('Webhooks');
+    http.expectNone(history);
+    http.expectNone(webhooks);
+  });
+
+  it('keeps what was typed in Webhooks after a look at another tab', async () => {
+    await create();
+    await click('Webhooks');
+    http.expectOne(webhooks).flush([]);
+    const urlField = () => el().querySelector<HTMLInputElement>('app-webhooks input[type="url"]')!;
+    urlField().value = 'https://hooks.example.com/x';
+    urlField().dispatchEvent(new Event('input'));
+
+    await click('Access');
+    await click('Webhooks');
+
+    expect(urlField().value).toBe('https://hooks.example.com/x');
   });
 });
 
@@ -497,7 +644,10 @@ describe('ShareDialog finding people', () => {
 
     await submit();
 
-    expect(http.expectOne(url).request.body).toEqual({ email: 'cy@example.com', role: 'Editor' });
+    expect(http.expectOne(url).request.body).toEqual({
+      email: 'cy@example.com',
+      role: 'Editor',
+    });
   });
 
   it('does not search for fewer than two characters', async () => {
@@ -534,9 +684,14 @@ describe('ShareDialog for a board in a room', () => {
   it('explains the access through the room, with no group controls', async () => {
     await create(room);
     http.expectOne(url).flush([ada]);
-    http
-      .expectOne('/api/rooms')
-      .flush([{ id: room, name: 'Sprint', createdAt: '2026-10-01T00:00:00Z', role: 'Editor' }]);
+    http.expectOne('/api/rooms').flush([
+      {
+        id: room,
+        name: 'Sprint',
+        createdAt: '2026-10-01T00:00:00Z',
+        role: 'Editor',
+      },
+    ]);
     http
       .expectOne(`/api/rooms/${room}/groups`)
       .flush([{ groupId: 'g1', name: 'Design', role: 'Editor' }]);

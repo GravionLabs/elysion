@@ -88,7 +88,7 @@ Saving is optimistic: `Board.rename` shows the new name at once and sends `PATCH
 
 ## Audit log (#669)
 
-`AdminAudit` (`/admin/audit`, `src/app/admin/admin-audit.*`) lists the instance's audit log, newest first, 25 to a page with the pager of the other admin pages. Each entry is a sentence made by `describeAuditEntry` (`src/app/audit/audit.ts`, one `$localize` message per action, English and German; an action this version does not know is shown as its own name). The filters are two dates (the end date is a whole day) and two chips: a click on the board, room, group or person in a row filters by it (`subject` or `actor`), and the chip's × takes the filter away, so nobody has to type an id. The Share dialog has **History** (`app-share-history`, `src/app/share/history.*`) at the bottom, for boards and rooms: a toggle that loads the last 20 entries when it is opened (`GET /api/boards|rooms/:id/history`), so a dialog that only adds a person costs no extra request. Only owners get the dialog, and a failed load says so with a retry.
+`AdminAudit` (`/admin/audit`, `src/app/admin/admin-audit.*`) lists the instance's audit log, newest first, 25 to a page with the pager of the other admin pages. Each entry is a sentence made by `describeAuditEntry` (`src/app/audit/audit.ts`, one `$localize` message per action, English and German; an action this version does not know is shown as its own name). The filters are two dates (the end date is a whole day) and two chips: a click on the board, room, group or person in a row filters by it (`subject` or `actor`), and the chip's × takes the filter away, so nobody has to type an id. The Share dialog has a tab **History** (`app-share-history`, `src/app/share/history.*`; see [The Share dialog's tabs](#the-share-dialogs-tabs)), for boards and rooms: it loads the last 20 entries when the tab is first opened (`GET /api/boards|rooms/:id/history`), so a dialog that only adds a person costs no extra request. Only owners get the dialog, and a failed load says so with a retry.
 
 ## Administration
 
@@ -106,10 +106,14 @@ The pages for the administrators of the instance ([ADR 0027](../adr/0027-enterpr
 
 - **Access tokens** (`/admin/tokens`, `AdminTokens`, #851): every personal access token of the instance (`GET /api/admin/access-tokens`), a `PagedList` searched by name, start of the token or owner: name (with a "revoked" or "expired" chip), the start (`elp_` and eight characters, so a token reported by a secret scanner can be found), owner, scopes, last use, expiry, and **Revoke** after a question for one that is not revoked. **Users** has a select (people and integrations, people, integrations; `?kind=`) and an "Integration" chip; the dialog of an integration says what it is, and deactivating it stops its next call.
 
+## The Share dialog's tabs
+
+`ShareDialog` (`src/app/share/`) has the tabs **Access** (the person field, the members, the access through the room or the room's groups, the invitation links and the hint), **History** and, for a board, **Webhooks**. It always opens on Access with the cursor in the person field. The tabs follow the WAI-ARIA pattern (`tablist`, `tab`, `tabpanel`): one tab stop, Left and Right go round, Home and End go to the first and the last tab, and moving selects. The content of History and Webhooks is made when its tab is first opened, so only then the server is asked, and it stays afterwards, with what was typed in it. The title and the tabs stay in view; only the panel scrolls. The dialog alone knows about the tabs: each part loads when it is made.
+
 ## Webhooks (#853)
 
-`Webhooks` (`src/app/share/webhooks.ts`, [webhooks.md](../webhooks.md)) is one component for two places: a collapsed **Webhooks**
-section of the Share dialog of a board (its owners; nothing is loaded until it is opened; `WebhooksApi` on `/api/boards/:id/webhooks`)
+`Webhooks` (`src/app/share/webhooks.ts`, [webhooks.md](../webhooks.md)) is one component for two places: the **Webhooks**
+tab of the Share dialog of a board (its owners; nothing is loaded until the tab is first opened; `WebhooksApi` on `/api/boards/:id/webhooks`)
 and the administration's page **Webhooks** (`/admin/webhooks`, `AdminWebhooks`, always open, on `/api/admin/webhooks`: the endpoints that
 hear every board). It lists the endpoints (URL, events or "All events", the start of the secret, a "Switched off" state with the reason
 and the time), adds one (an URL and the eight events as checkboxes, none ticked for all), shows the **secret** of the one just added once

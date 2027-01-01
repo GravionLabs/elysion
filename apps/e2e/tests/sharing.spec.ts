@@ -5,6 +5,7 @@ import {
   createBoard,
   deleteBoardsNamed,
   deleteRoomsNamed,
+  emailOf,
   USER_B,
   expectAccessible,
   knownPerson,
@@ -120,23 +121,43 @@ test('the dialog of a board in the room says who else has access through it', as
   await createBoard(a, BOARD);
   await a.getByRole('button', { name: /^Share/ }).click();
 
-  const access = dialog(a).getByRole('region', { name: 'Access through the room' });
+  const access = dialog(a).getByRole('region', {
+    name: 'Access through the room',
+  });
   await expect(access).toContainText(ROOM);
   await expect(access).toContainText(`${GROUP} (Viewer)`);
   await expect(access.getByRole('link', { name: 'Manage the room' })).toBeVisible();
   await expect(access.locator('select, input')).toHaveCount(0);
 
-  // The Webhooks section starts closed: its content is neither shown nor reachable with Tab until it is opened.
-  const webhooks = dialog(a).getByRole('button', { name: 'Webhooks', exact: true });
+  // The dialog opens on Access; what was typed in Webhooks is still there after a look at another tab.
+  const tab = (name: string) => dialog(a).getByRole('tab', { name });
   const webhookUrl = dialog(a).getByLabel('URL', { exact: true });
-  await expect(webhooks).toHaveAttribute('aria-expanded', 'false');
-  await expect(webhookUrl).toBeHidden();
-  await webhooks.click();
-  await expect(webhooks).toHaveAttribute('aria-expanded', 'true');
-  await expect(webhookUrl).toBeVisible();
-  await webhooks.click();
-  await expect(webhooks).toHaveAttribute('aria-expanded', 'false');
-  await expect(webhookUrl).toBeHidden();
+  await expect(tab('Access')).toHaveAttribute('aria-selected', 'true');
+  await expect(webhookUrl).toHaveCount(0);
+
+  const person = dialog(a).getByRole('combobox', { name: 'Person' });
+  await expect(person).toBeFocused();
+  await person.fill(emailOf(USER_B));
+  await person.press('Escape');
+  await dialog(a).getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog(a).getByRole('region', { name: 'Members' })).toContainText(emailOf(USER_B));
+
+  await tab('Webhooks').click();
+  await webhookUrl.fill('https://example.com/elysion');
+  await tab('Access').click();
+  await expect(person).toBeVisible();
+  await tab('Webhooks').click();
+  await expect(webhookUrl).toHaveValue('https://example.com/elysion');
+
+  // Low and narrow: the title and the tabs stay in view, the panel scrolls.
+  const size = a.viewportSize()!;
+  await a.setViewportSize({ width: 390, height: 700 });
+  const panel = dialog(a).getByRole('tabpanel');
+  await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(dialog(a).getByRole('heading', { name: 'Share this board' })).toBeInViewport();
+  await expect(tab('Access')).toBeInViewport();
+  await expect(dialog(a).getByRole('button', { name: 'Add webhook' })).toBeInViewport();
+  await a.setViewportSize(size);
 
   await a.keyboard.press('Escape');
 

@@ -4366,7 +4366,8 @@
     </unit>
     <unit id="share.history.title">
       <notes>
-        <note category="location">src/app/share/history.html:10,11</note>
+        <note category="location">src/app/share/history.html:2,4</note>
+        <note category="location">src/app/share/share-dialog.html:50,52</note>
       </notes>
       <segment>
         <source>History</source>
@@ -4374,7 +4375,7 @@
     </unit>
     <unit id="share.history.loading">
       <notes>
-        <note category="location">src/app/share/history.html:17,19</note>
+        <note category="location">src/app/share/history.html:5,8</note>
       </notes>
       <segment>
         <source>Loading the history…</source>
@@ -4382,7 +4383,7 @@
     </unit>
     <unit id="share.history.error">
       <notes>
-        <note category="location">src/app/share/history.html:21,22</note>
+        <note category="location">src/app/share/history.html:9,10</note>
       </notes>
       <segment>
         <source>The history could not be loaded.</source>
@@ -4390,18 +4391,18 @@
     </unit>
     <unit id="share.retry">
       <notes>
-        <note category="location">src/app/share/history.html:23,24</note>
+        <note category="location">src/app/share/history.html:10,12</note>
         <note category="location">src/app/share/room-access.html:10,12</note>
         <note category="location">src/app/share/room-groups.html:47,49</note>
-        <note category="location">src/app/share/share-dialog.html:75,76</note>
+        <note category="location">src/app/share/share-dialog.html:112,113</note>
       </notes>
       <segment>
-        <source> Try again </source>
+        <source>Try again</source>
       </segment>
     </unit>
     <unit id="share.history.empty">
       <notes>
-        <note category="location">src/app/share/history.html:29,31</note>
+        <note category="location">src/app/share/history.html:15,17</note>
       </notes>
       <segment>
         <source>Nothing was recorded yet.</source>
@@ -4428,7 +4429,7 @@
         <note category="location">src/app/share/invite-links.html:9,11</note>
         <note category="location">src/app/share/invite-links.ts:172</note>
         <note category="location">src/app/share/room-groups.ts:198</note>
-        <note category="location">src/app/share/share-dialog.ts:264</note>
+        <note category="location">src/app/share/share-dialog.ts:298</note>
       </notes>
       <segment>
         <source> Viewer </source>
@@ -4439,7 +4440,7 @@
         <note category="location">src/app/share/invite-links.html:12,14</note>
         <note category="location">src/app/share/invite-links.ts:171</note>
         <note category="location">src/app/share/room-groups.ts:196</note>
-        <note category="location">src/app/share/share-dialog.ts:262</note>
+        <note category="location">src/app/share/share-dialog.ts:296</note>
       </notes>
       <segment>
         <source> Editor </source>
@@ -4776,7 +4777,7 @@
     <unit id="share.role">
       <notes>
         <note category="location">src/app/share/room-groups.html:22,24</note>
-        <note category="location">src/app/share/share-dialog.html:49,51</note>
+        <note category="location">src/app/share/share-dialog.html:84,85</note>
       </notes>
       <segment>
         <source>Role</source>
@@ -4793,7 +4794,7 @@
     <unit id="share.add">
       <notes>
         <note category="location">src/app/share/room-groups.html:34,36</note>
-        <note category="location">src/app/share/share-dialog.html:61,64</note>
+        <note category="location">src/app/share/share-dialog.html:98,100</note>
       </notes>
       <segment>
         <source>Add</source>
@@ -4818,7 +4819,7 @@
     <unit id="share.remove">
       <notes>
         <note category="location">src/app/share/room-groups.html:77,78</note>
-        <note category="location">src/app/share/share-dialog.html:109,110</note>
+        <note category="location">src/app/share/share-dialog.html:146,147</note>
       </notes>
       <segment>
         <source>Remove</source>
@@ -4891,7 +4892,7 @@
     <unit id="share.role.owner">
       <notes>
         <note category="location">src/app/share/room-groups.ts:194</note>
-        <note category="location">src/app/share/share-dialog.ts:260</note>
+        <note category="location">src/app/share/share-dialog.ts:294</note>
       </notes>
       <segment>
         <source>Owner</source>
@@ -4937,9 +4938,33 @@
         <source>Close</source>
       </segment>
     </unit>
+    <unit id="share.tabs.label">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:32</note>
+      </notes>
+      <segment>
+        <source>Sharing</source>
+      </segment>
+    </unit>
+    <unit id="share.tabs.access">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:47,49</note>
+      </notes>
+      <segment>
+        <source>Access</source>
+      </segment>
+    </unit>
+    <unit id="webhooks.title">
+      <notes>
+        <note category="location">src/app/share/share-dialog.html:53,54</note>
+      </notes>
+      <segment>
+        <source>Webhooks</source>
+      </segment>
+    </unit>
     <unit id="share.person">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:35</note>
+        <note category="location">src/app/share/share-dialog.html:70</note>
       </notes>
       <segment>
         <source>Person</source>
@@ -4947,7 +4972,7 @@
     </unit>
     <unit id="share.person.placeholder">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:36,37</note>
+        <note category="location">src/app/share/share-dialog.html:71,72</note>
       </notes>
       <segment>
         <source>Name or name@example.com</source>
@@ -4955,7 +4980,7 @@
     </unit>
     <unit id="share.person.empty">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:38,39</note>
+        <note category="location">src/app/share/share-dialog.html:73,74</note>
       </notes>
       <segment>
         <source>Nobody found. A full email address still works.</source>
@@ -4963,7 +4988,7 @@
     </unit>
     <unit id="share.newRole.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:51,52</note>
+        <note category="location">src/app/share/share-dialog.html:86,87</note>
       </notes>
       <segment>
         <source>Role of the new member</source>
@@ -4971,7 +4996,7 @@
     </unit>
     <unit id="share.members.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:68</note>
+        <note category="location">src/app/share/share-dialog.html:105</note>
       </notes>
       <segment>
         <source>Members</source>
@@ -4979,7 +5004,7 @@
     </unit>
     <unit id="share.loading">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:70,71</note>
+        <note category="location">src/app/share/share-dialog.html:107,108</note>
       </notes>
       <segment>
         <source>Loading members…</source>
@@ -4987,7 +5012,7 @@
     </unit>
     <unit id="share.member.deactivated">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:85,87</note>
+        <note category="location">src/app/share/share-dialog.html:122,124</note>
       </notes>
       <segment>
         <source>deactivated</source>
@@ -4995,7 +5020,7 @@
     </unit>
     <unit id="share.hint.login">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:133,135</note>
+        <note category="location">src/app/share/share-dialog.html:164,166</note>
       </notes>
       <segment>
         <source>Someone has to log in to Elysion once before they can be added.</source>
@@ -5003,7 +5028,7 @@
     </unit>
     <unit id="share.hint.room">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:137,139</note>
+        <note category="location">src/app/share/share-dialog.html:168,170</note>
       </notes>
       <segment>
         <source>A member gets this role on every board in the room. Viewers can look at them but not change them.</source>
@@ -5011,7 +5036,7 @@
     </unit>
     <unit id="share.hint.board">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:142,144</note>
+        <note category="location">src/app/share/share-dialog.html:173,175</note>
       </notes>
       <segment>
         <source>Viewers can look at the board but not change it.</source>
@@ -5019,7 +5044,7 @@
     </unit>
     <unit id="share.people.integration">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:88</note>
+        <note category="location">src/app/share/share-dialog.ts:99</note>
       </notes>
       <segment>
         <source>Integration</source>
@@ -5027,7 +5052,7 @@
     </unit>
     <unit id="share.error.loadFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:131</note>
+        <note category="location">src/app/share/share-dialog.ts:165</note>
       </notes>
       <segment>
         <source>The members could not be loaded.</source>
@@ -5035,7 +5060,7 @@
     </unit>
     <unit id="share.error.personRequired">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:191</note>
+        <note category="location">src/app/share/share-dialog.ts:225</note>
       </notes>
       <segment>
         <source>Search for a person by name or email, or enter an email address.</source>
@@ -5043,7 +5068,7 @@
     </unit>
     <unit id="share.error.pickPerson">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:196</note>
+        <note category="location">src/app/share/share-dialog.ts:230</note>
       </notes>
       <segment>
         <source>Choose a person from the list, or enter a full email address.</source>
@@ -5051,7 +5076,7 @@
     </unit>
     <unit id="share.error.addFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:202</note>
+        <note category="location">src/app/share/share-dialog.ts:236</note>
       </notes>
       <segment>
         <source>The member could not be added.</source>
@@ -5059,7 +5084,7 @@
     </unit>
     <unit id="share.error.roleFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:217</note>
+        <note category="location">src/app/share/share-dialog.ts:251</note>
       </notes>
       <segment>
         <source>The role could not be changed.</source>
@@ -5067,7 +5092,7 @@
     </unit>
     <unit id="share.error.removeFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:230</note>
+        <note category="location">src/app/share/share-dialog.ts:264</note>
       </notes>
       <segment>
         <source>The member could not be removed.</source>
@@ -5075,7 +5100,7 @@
     </unit>
     <unit id="share.remove.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:271</note>
+        <note category="location">src/app/share/share-dialog.ts:305</note>
       </notes>
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="member.displayName"/></source>
@@ -5083,7 +5108,7 @@
     </unit>
     <unit id="share.roleOf.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:275</note>
+        <note category="location">src/app/share/share-dialog.ts:309</note>
       </notes>
       <segment>
         <source>Role of <ph id="0" equiv="name" disp="member.displayName"/></source>
@@ -5113,17 +5138,9 @@
         <source><ph id="0" equiv="count" disp="count"/> matches. Use the arrow keys to choose.</source>
       </segment>
     </unit>
-    <unit id="webhooks.title">
-      <notes>
-        <note category="location">src/app/share/webhooks.html:11,12</note>
-      </notes>
-      <segment>
-        <source>Webhooks</source>
-      </segment>
-    </unit>
     <unit id="webhooks.listTitle">
       <notes>
-        <note category="location">src/app/share/webhooks.html:16,19</note>
+        <note category="location">src/app/share/webhooks.html:2,5</note>
       </notes>
       <segment>
         <source>Webhooks</source>
@@ -5131,7 +5148,7 @@
     </unit>
     <unit id="webhooks.lead">
       <notes>
-        <note category="location">src/app/share/webhooks.html:21,25</note>
+        <note category="location">src/app/share/webhooks.html:6,10</note>
       </notes>
       <segment>
         <source> Elysion posts a signed JSON message to each URL when something happens: never the content of a board. Only https URLs are accepted. </source>
@@ -5139,7 +5156,7 @@
     </unit>
     <unit id="webhooks.secret.title">
       <notes>
-        <note category="location">src/app/share/webhooks.html:28,30</note>
+        <note category="location">src/app/share/webhooks.html:13,15</note>
       </notes>
       <segment>
         <source> The signing secret of <ph id="0" equiv="INTERPOLATION" disp="{{ webhook.url }}"/> </source>
@@ -5147,7 +5164,7 @@
     </unit>
     <unit id="webhooks.secret.once">
       <notes>
-        <note category="location">src/app/share/webhooks.html:31,34</note>
+        <note category="location">src/app/share/webhooks.html:16,19</note>
       </notes>
       <segment>
         <source> Copy it now. It is shown only this once; the receiver needs it to check the Elysion-Signature header. </source>
@@ -5155,7 +5172,7 @@
     </unit>
     <unit id="webhooks.secret.label">
       <notes>
-        <note category="location">src/app/share/webhooks.html:39,40</note>
+        <note category="location">src/app/share/webhooks.html:24,25</note>
       </notes>
       <segment>
         <source>Signing secret</source>
@@ -5163,7 +5180,7 @@
     </unit>
     <unit id="webhooks.secret.copied">
       <notes>
-        <note category="location">src/app/share/webhooks.html:46,47</note>
+        <note category="location">src/app/share/webhooks.html:31,32</note>
       </notes>
       <segment>
         <source>Copied</source>
@@ -5171,7 +5188,7 @@
     </unit>
     <unit id="webhooks.secret.copy">
       <notes>
-        <note category="location">src/app/share/webhooks.html:48,50</note>
+        <note category="location">src/app/share/webhooks.html:33,35</note>
       </notes>
       <segment>
         <source>Copy</source>
@@ -5179,7 +5196,7 @@
     </unit>
     <unit id="webhooks.secret.done">
       <notes>
-        <note category="location">src/app/share/webhooks.html:53,55</note>
+        <note category="location">src/app/share/webhooks.html:38,40</note>
       </notes>
       <segment>
         <source> I have copied it </source>
@@ -5187,7 +5204,7 @@
     </unit>
     <unit id="webhooks.create.url">
       <notes>
-        <note category="location">src/app/share/webhooks.html:60,62</note>
+        <note category="location">src/app/share/webhooks.html:45,47</note>
       </notes>
       <segment>
         <source>URL</source>
@@ -5195,7 +5212,7 @@
     </unit>
     <unit id="webhooks.create.urlPlaceholder">
       <notes>
-        <note category="location">src/app/share/webhooks.html:65,66</note>
+        <note category="location">src/app/share/webhooks.html:50,51</note>
       </notes>
       <segment>
         <source>https://example.com/elysion</source>
@@ -5203,7 +5220,7 @@
     </unit>
     <unit id="webhooks.create.events">
       <notes>
-        <note category="location">src/app/share/webhooks.html:74,76</note>
+        <note category="location">src/app/share/webhooks.html:59,61</note>
       </notes>
       <segment>
         <source> Events (none ticked: all of them) </source>
@@ -5211,7 +5228,7 @@
     </unit>
     <unit id="webhooks.create.button">
       <notes>
-        <note category="location">src/app/share/webhooks.html:94,98</note>
+        <note category="location">src/app/share/webhooks.html:79,83</note>
       </notes>
       <segment>
         <source> Add webhook </source>
@@ -5219,7 +5236,7 @@
     </unit>
     <unit id="webhooks.loading">
       <notes>
-        <note category="location">src/app/share/webhooks.html:107,109</note>
+        <note category="location">src/app/share/webhooks.html:91,93</note>
       </notes>
       <segment>
         <source>Loading the webhooks…</source>
@@ -5227,7 +5244,7 @@
     </unit>
     <unit id="webhooks.list.error">
       <notes>
-        <note category="location">src/app/share/webhooks.html:112,114</note>
+        <note category="location">src/app/share/webhooks.html:96,98</note>
       </notes>
       <segment>
         <source>The webhooks could not be loaded.</source>
@@ -5235,8 +5252,8 @@
     </unit>
     <unit id="webhooks.retry">
       <notes>
-        <note category="location">src/app/share/webhooks.html:115,116</note>
-        <note category="location">src/app/share/webhooks.html:215,216</note>
+        <note category="location">src/app/share/webhooks.html:99,100</note>
+        <note category="location">src/app/share/webhooks.html:199,200</note>
       </notes>
       <segment>
         <source> Try again </source>
@@ -5244,7 +5261,7 @@
     </unit>
     <unit id="webhooks.list.empty">
       <notes>
-        <note category="location">src/app/share/webhooks.html:121,123</note>
+        <note category="location">src/app/share/webhooks.html:105,107</note>
       </notes>
       <segment>
         <source>No webhooks yet.</source>
@@ -5252,7 +5269,7 @@
     </unit>
     <unit id="webhooks.state.on">
       <notes>
-        <note category="location">src/app/share/webhooks.html:129,130</note>
+        <note category="location">src/app/share/webhooks.html:113,114</note>
       </notes>
       <segment>
         <source>active</source>
@@ -5260,7 +5277,7 @@
     </unit>
     <unit id="webhooks.state.off">
       <notes>
-        <note category="location">src/app/share/webhooks.html:131,133</note>
+        <note category="location">src/app/share/webhooks.html:115,117</note>
       </notes>
       <segment>
         <source>off</source>
@@ -5268,7 +5285,7 @@
     </unit>
     <unit id="webhooks.disabledReason">
       <notes>
-        <note category="location">src/app/share/webhooks.html:139,140</note>
+        <note category="location">src/app/share/webhooks.html:123,124</note>
       </notes>
       <segment>
         <source>Turned off:</source>
@@ -5276,7 +5293,7 @@
     </unit>
     <unit id="webhooks.test">
       <notes>
-        <note category="location">src/app/share/webhooks.html:154,155</note>
+        <note category="location">src/app/share/webhooks.html:138,139</note>
       </notes>
       <segment>
         <source> Send test event </source>
@@ -5284,7 +5301,7 @@
     </unit>
     <unit id="webhooks.disable">
       <notes>
-        <note category="location">src/app/share/webhooks.html:164,165</note>
+        <note category="location">src/app/share/webhooks.html:148,149</note>
       </notes>
       <segment>
         <source> Turn off </source>
@@ -5292,7 +5309,7 @@
     </unit>
     <unit id="webhooks.enable">
       <notes>
-        <note category="location">src/app/share/webhooks.html:174,175</note>
+        <note category="location">src/app/share/webhooks.html:158,159</note>
       </notes>
       <segment>
         <source> Turn on </source>
@@ -5300,7 +5317,7 @@
     </unit>
     <unit id="webhooks.deliveries.toggle">
       <notes>
-        <note category="location">src/app/share/webhooks.html:184,185</note>
+        <note category="location">src/app/share/webhooks.html:168,169</note>
       </notes>
       <segment>
         <source> Deliveries </source>
@@ -5308,7 +5325,7 @@
     </unit>
     <unit id="webhooks.remove">
       <notes>
-        <note category="location">src/app/share/webhooks.html:193,194</note>
+        <note category="location">src/app/share/webhooks.html:177,178</note>
       </notes>
       <segment>
         <source> Delete </source>
@@ -5316,7 +5333,7 @@
     </unit>
     <unit id="webhooks.deliveries.loading">
       <notes>
-        <note category="location">src/app/share/webhooks.html:201,202</note>
+        <note category="location">src/app/share/webhooks.html:185,186</note>
       </notes>
       <segment>
         <source> Loading the deliveries… </source>
@@ -5324,7 +5341,7 @@
     </unit>
     <unit id="webhooks.deliveries.error">
       <notes>
-        <note category="location">src/app/share/webhooks.html:207,208</note>
+        <note category="location">src/app/share/webhooks.html:191,192</note>
       </notes>
       <segment>
         <source>The deliveries could not be loaded.</source>
@@ -5332,7 +5349,7 @@
     </unit>
     <unit id="webhooks.deliveries.empty">
       <notes>
-        <note category="location">src/app/share/webhooks.html:221,223</note>
+        <note category="location">src/app/share/webhooks.html:205,207</note>
       </notes>
       <segment>
         <source>Nothing was sent yet.</source>
@@ -5340,7 +5357,7 @@
     </unit>
     <unit id="webhooks.deliveries.event">
       <notes>
-        <note category="location">src/app/share/webhooks.html:227,228</note>
+        <note category="location">src/app/share/webhooks.html:211,212</note>
       </notes>
       <segment>
         <source>Event</source>
@@ -5348,7 +5365,7 @@
     </unit>
     <unit id="webhooks.deliveries.status">
       <notes>
-        <note category="location">src/app/share/webhooks.html:228,229</note>
+        <note category="location">src/app/share/webhooks.html:212,213</note>
       </notes>
       <segment>
         <source>Status</source>
@@ -5356,7 +5373,7 @@
     </unit>
     <unit id="webhooks.deliveries.response">
       <notes>
-        <note category="location">src/app/share/webhooks.html:229,230</note>
+        <note category="location">src/app/share/webhooks.html:213,214</note>
       </notes>
       <segment>
         <source>Response</source>
@@ -5364,7 +5381,7 @@
     </unit>
     <unit id="webhooks.deliveries.duration">
       <notes>
-        <note category="location">src/app/share/webhooks.html:230,231</note>
+        <note category="location">src/app/share/webhooks.html:214,215</note>
       </notes>
       <segment>
         <source>Duration</source>
@@ -5372,7 +5389,7 @@
     </unit>
     <unit id="webhooks.deliveries.attempts">
       <notes>
-        <note category="location">src/app/share/webhooks.html:231,232</note>
+        <note category="location">src/app/share/webhooks.html:215,216</note>
       </notes>
       <segment>
         <source>Attempts</source>
@@ -5380,7 +5397,7 @@
     </unit>
     <unit id="webhooks.deliveries.time">
       <notes>
-        <note category="location">src/app/share/webhooks.html:232,233</note>
+        <note category="location">src/app/share/webhooks.html:216,217</note>
       </notes>
       <segment>
         <source>Time</source>
@@ -5388,7 +5405,7 @@
     </unit>
     <unit id="webhooks.deliveries.actions">
       <notes>
-        <note category="location">src/app/share/webhooks.html:235,236</note>
+        <note category="location">src/app/share/webhooks.html:219,220</note>
       </notes>
       <segment>
         <source>Actions</source>
@@ -5396,7 +5413,7 @@
     </unit>
     <unit id="webhooks.redeliver">
       <notes>
-        <note category="location">src/app/share/webhooks.html:278</note>
+        <note category="location">src/app/share/webhooks.html:262</note>
       </notes>
       <segment>
         <source> Send again </source>
@@ -5404,7 +5421,7 @@
     </unit>
     <unit id="webhooks.create.error">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:120</note>
+        <note category="location">src/app/share/webhooks.ts:111</note>
       </notes>
       <segment>
         <source>The webhook could not be added.</source>
@@ -5412,7 +5429,7 @@
     </unit>
     <unit id="webhooks.update.error">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:151</note>
+        <note category="location">src/app/share/webhooks.ts:142</note>
       </notes>
       <segment>
         <source>The webhook could not be changed.</source>
@@ -5420,7 +5437,7 @@
     </unit>
     <unit id="webhooks.remove.error">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:162</note>
+        <note category="location">src/app/share/webhooks.ts:153</note>
       </notes>
       <segment>
         <source>The webhook could not be deleted.</source>
@@ -5428,7 +5445,7 @@
     </unit>
     <unit id="webhooks.test.sent">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:171</note>
+        <note category="location">src/app/share/webhooks.ts:162</note>
       </notes>
       <segment>
         <source>A test event is on its way. Its delivery shows in the list below.</source>
@@ -5436,7 +5453,7 @@
     </unit>
     <unit id="webhooks.test.error">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:175</note>
+        <note category="location">src/app/share/webhooks.ts:166</note>
       </notes>
       <segment>
         <source>The test event could not be sent.</source>
@@ -5444,7 +5461,7 @@
     </unit>
     <unit id="webhooks.redeliver.error">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:199</note>
+        <note category="location">src/app/share/webhooks.ts:190</note>
       </notes>
       <segment>
         <source>The delivery could not be sent again.</source>
@@ -5452,7 +5469,7 @@
     </unit>
     <unit id="webhooks.events.all">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:205</note>
+        <note category="location">src/app/share/webhooks.ts:196</note>
       </notes>
       <segment>
         <source>all events</source>
@@ -5460,7 +5477,7 @@
     </unit>
     <unit id="webhooks.status.succeeded">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:212</note>
+        <note category="location">src/app/share/webhooks.ts:203</note>
       </notes>
       <segment>
         <source>delivered</source>
@@ -5468,7 +5485,7 @@
     </unit>
     <unit id="webhooks.status.failed">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:214</note>
+        <note category="location">src/app/share/webhooks.ts:205</note>
       </notes>
       <segment>
         <source>failed</source>
@@ -5476,7 +5493,7 @@
     </unit>
     <unit id="webhooks.status.pending">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:216</note>
+        <note category="location">src/app/share/webhooks.ts:207</note>
       </notes>
       <segment>
         <source>pending</source>
@@ -5484,7 +5501,7 @@
     </unit>
     <unit id="webhooks.event.boardCreated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:223</note>
+        <note category="location">src/app/share/webhooks.ts:214</note>
       </notes>
       <segment>
         <source>A board was created</source>
@@ -5492,7 +5509,7 @@
     </unit>
     <unit id="webhooks.event.boardRenamed">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:225</note>
+        <note category="location">src/app/share/webhooks.ts:216</note>
       </notes>
       <segment>
         <source>The board was renamed</source>
@@ -5500,7 +5517,7 @@
     </unit>
     <unit id="webhooks.event.boardDeleted">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:227</note>
+        <note category="location">src/app/share/webhooks.ts:218</note>
       </notes>
       <segment>
         <source>The board was deleted</source>
@@ -5508,7 +5525,7 @@
     </unit>
     <unit id="webhooks.event.contentChanged">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:229</note>
+        <note category="location">src/app/share/webhooks.ts:220</note>
       </notes>
       <segment>
         <source>The content changed (at most once a minute)</source>
@@ -5516,7 +5533,7 @@
     </unit>
     <unit id="webhooks.event.memberAdded">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:231</note>
+        <note category="location">src/app/share/webhooks.ts:222</note>
       </notes>
       <segment>
         <source>A member was added</source>
@@ -5524,7 +5541,7 @@
     </unit>
     <unit id="webhooks.event.memberRemoved">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:233</note>
+        <note category="location">src/app/share/webhooks.ts:224</note>
       </notes>
       <segment>
         <source>A member was removed</source>
@@ -5532,7 +5549,7 @@
     </unit>
     <unit id="webhooks.event.memberRoleChanged">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:235</note>
+        <note category="location">src/app/share/webhooks.ts:226</note>
       </notes>
       <segment>
         <source>The role of a member changed</source>
@@ -5540,7 +5557,7 @@
     </unit>
     <unit id="webhooks.event.snapshotCreated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:237</note>
+        <note category="location">src/app/share/webhooks.ts:228</note>
       </notes>
       <segment>
         <source>A version was saved</source>
@@ -5548,7 +5565,7 @@
     </unit>
     <unit id="webhooks.event.commentCreated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:239</note>
+        <note category="location">src/app/share/webhooks.ts:230</note>
       </notes>
       <segment>
         <source>A comment was added</source>
@@ -5556,7 +5573,7 @@
     </unit>
     <unit id="webhooks.event.commentUpdated">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:241</note>
+        <note category="location">src/app/share/webhooks.ts:232</note>
       </notes>
       <segment>
         <source>A comment was changed</source>
@@ -5564,7 +5581,7 @@
     </unit>
     <unit id="webhooks.event.commentDeleted">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:243</note>
+        <note category="location">src/app/share/webhooks.ts:234</note>
       </notes>
       <segment>
         <source>A comment was deleted</source>
@@ -5572,7 +5589,7 @@
     </unit>
     <unit id="webhooks.event.commentResolved">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:245</note>
+        <note category="location">src/app/share/webhooks.ts:236</note>
       </notes>
       <segment>
         <source>A comment thread was resolved</source>
@@ -5580,7 +5597,7 @@
     </unit>
     <unit id="webhooks.deliveries.aria">
       <notes>
-        <note category="location">src/app/share/webhooks.ts:252</note>
+        <note category="location">src/app/share/webhooks.ts:243</note>
       </notes>
       <segment>
         <source>Last deliveries to <ph id="0" equiv="url" disp="webhook.url"/></source>

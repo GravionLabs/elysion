@@ -161,7 +161,7 @@ installieren.
 
 ![Das Fenster zum Teilen](images/05-share.png)
 
-**Teilen** (für Eigentümer) zeigt, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
+**Teilen** (für Eigentümer) öffnet ein Fenster mit den Reitern **Zugriff**, **Verlauf** und bei einem Board **Webhooks**. Es öffnet sich auf **Zugriff**, wo steht, wer Zugriff hat. Tippe einen **Namen oder eine E-Mail-Adresse**: Die Personen, die sich bei Elysion angemeldet
 haben und passen, werden gelistet (wähle mit den Pfeiltasten und Enter oder per Klick). Wähle eine **Rolle** und drücke **Hinzufügen**. Eine
 vollständige E-Mail-Adresse, zu der niemand passt, lässt sich trotzdem hinzufügen, wenn sich diese Person einmal angemeldet hat:
 
@@ -181,7 +181,7 @@ Ein **Raum** lässt sich auch mit einer **Gruppe** teilen (etwa einer Abteilung 
 Raums im Abschnitt **Gruppen** nach Namen, wähle eine Gruppe, gib ihr eine Rolle und drücke **Hinzufügen**. Alle in der Gruppe bekommen diese Rolle
 auf jedem Board im Raum. Das Fenster eines Boards in einem Raum sagt dir, wer sonst über den Raum Zugriff hat.
 
-**Verlauf** (unten im Fenster, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
+**Verlauf** (ein Reiter des Fensters, für Eigentümer; nicht die [Versionen](#versionen-und-der-verlauf) des Boards) zeigt die letzten 20 Änderungen des
 Boards oder Raums: wer wem welche Rolle gegeben hat, wer Zugriff genommen hat, welche Links erstellt, widerrufen oder benutzt wurden. Er wird erst
 beim Öffnen geladen.
 
@@ -363,7 +363,7 @@ Um Elysion aus einem Skript zu benutzen, öffne im Menü unter deinem Namen **Zu
 braucht, wähle, wie lange es gilt (7, 30 oder 90 Tage oder ein Jahr), und kopiere es, wenn es erstellt ist, denn es wird nur einmal gezeigt.
 **Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch).
 
-Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer im Abschnitt **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
+Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer auf dem Reiter **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
 (ein Board hat höchstens 10). Siehe [webhooks](./webhooks.md) (englisch).
 
 ## Tipps
