@@ -35,6 +35,23 @@ describe('TopBar', () => {
     expect(back.textContent).toContain('All boards');
   });
 
+  it('tells where Timer and Share are for the introduction, and null when not shown', async () => {
+    const bar = fixture.componentInstance;
+    expect(bar.controlRect('share')).toBeNull();
+    fixture.componentRef.setInput('canShare', true);
+    await fixture.whenStable();
+    const rect = { width: 30, height: 20 } as DOMRect;
+    for (const name of ['timer', 'share']) {
+      vi.spyOn(
+        el().querySelector(`[data-control="${name}"]`)!,
+        'getBoundingClientRect',
+      ).mockReturnValue(rect);
+    }
+
+    expect(bar.controlRect('timer')).toBe(rect);
+    expect(bar.controlRect('share')).toBe(rect);
+  });
+
   it('shows the app title', () => {
     expect(el().querySelector('.app-title')?.textContent).toContain('Elysion');
   });

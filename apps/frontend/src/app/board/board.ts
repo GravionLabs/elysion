@@ -26,7 +26,7 @@ import { AppBrand } from '../shared/app-brand';
 import { PartFailed } from '../parts/part-failed';
 import { PartLoading } from '../parts/part-loading';
 import type { BoardLookup, BoardRole } from './board-api';
-import { BoardApi, isStoredBoardId } from './board-api';
+import { BoardApi, NEW_BOARD_STATE_KEY, isStoredBoardId } from './board-api';
 import { ServerClock } from './server-clock';
 import { FilesApi } from './files-api';
 import { SnapshotApi } from './snapshot-api';
@@ -35,7 +35,7 @@ import { ThumbnailUploader } from './thumbnail-uploader';
 import { ShareDialog } from '../share/share-dialog';
 import { MembersApi } from '../share/members-api';
 import { MIN_USER_QUERY, UsersApi } from '../share/users-api';
-import type { CanvasControlName, CanvasElement, UserActionKind } from './canvas-element';
+import type { CanvasElement, UserActionKind } from './canvas-element';
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
@@ -50,6 +50,7 @@ import { OutdatedBar } from './outdated-bar';
 import { SampleBoard } from '../board-list/sample-board';
 import { Introduction } from '../introduction/introduction';
 import { IntroductionCard } from '../introduction/introduction-card';
+import type { IntroductionControl } from '../introduction/introduction-flow';
 import { TEMPLATE_STATE_KEY, TemplateApi } from './template-api';
 
 /** What the user is typing into the Save as template form. */
@@ -162,6 +163,8 @@ export class Board {
 
   /** The board's shared timer from the canvas's `timer` event (ADR 0020), or `null`. */
   readonly timer = signal<TimerState | null>(null);
+  /** Whether the canvas has said what the timer is. */
+  readonly #timerReported = signal(false);
 
   /** Whom this user follows and who presents, from the canvas's `follow` event (#848), or `null` before it said. */
   readonly follow = signal<FollowState | null>(null);
@@ -317,9 +320,23 @@ export class Board {
     () => this.#isWriter() && this.#introduction.boardId() === this.boardId(),
   );
 
-  /** Where a control of the canvas is, for the introduction. */
-  protected readonly controlRect = (name: CanvasControlName): DOMRect | null =>
-    this.canvas()?.nativeElement.controlRect?.(name) ?? null;
+  private readonly topBar = viewChild(TopBar);
+
+  /** Where a control of the top bar or the canvas is, for the introduction. */
+  protected readonly controlRect = (name: IntroductionControl): DOMRect | null =>
+    name === 'timer' || name === 'share'
+      ? (this.topBar()?.controlRect(name) ?? null)
+      : (this.canvas()?.nativeElement.controlRect?.(name) ?? null);
+
+  /** Whether there is a timer, for the introduction: `null` before the canvas said. */
+  protected readonly timerRunning = computed(() =>
+    this.#timerReported() ? this.timer() !== null : null,
+  );
+
+  /** The introduction's New board: the board list opens its dialog. */
+  protected openNewBoard(): void {
+    void this.#router.navigateByUrl('/', { state: { [NEW_BOARD_STATE_KEY]: true } });
+  }
 
   /** Whether the Share dialog is open. */
   readonly shareOpen = signal(false);
@@ -753,6 +770,7 @@ export class Board {
 
   onTimer(event: Event): void {
     this.timer.set((event as CustomEvent<{ state: TimerState | null }>).detail.state);
+    this.#timerReported.set(true);
   }
 
   /** Asks the canvas to change the shared timer or voting; a refusal (read-only, not ready) is shown in the banner. */

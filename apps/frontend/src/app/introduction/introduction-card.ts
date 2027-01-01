@@ -8,12 +8,13 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import type { CanvasControlName } from '../board/canvas-element';
 import { Introduction } from './introduction';
+import { type IntroductionControl, stepsFor } from './introduction-flow';
 import { INTRODUCTION_STEPS } from './introduction-steps';
 
 /** How often the place of the highlighted control is read: it comes and goes with the selection, and the toolbar wraps. */
@@ -39,6 +40,7 @@ const samePlace = (a: Spot | null, b: Spot | null) =>
 /**
  * The card of the introduction (#1311): the offer, then one step after the other, and a ring around the control of the step. It
  * is no dialog: the board stays usable, and a step that changes because of something done on the canvas leaves the focus there.
+ * What changes the board or leaves it is asked of the board page.
  */
 @Component({
   selector: 'app-introduction-card',
@@ -49,20 +51,50 @@ export class IntroductionCard {
   protected readonly introduction = inject(Introduction);
   readonly #injector = inject(Injector);
 
-  /** Where a control of the canvas is in the window, or `null` when it is not shown. */
-  readonly controlRect = input.required<(name: CanvasControlName) => DOMRect | null>();
+  /** Where a control of the canvas or the top bar is in the window, or `null` when it is not shown. */
+  readonly controlRect = input.required<(name: IntroductionControl) => DOMRect | null>();
+  /** Whether the person may share the board. */
+  readonly canShare = input.required<boolean>();
+  /** Whether there is a timer on the board, or `null` before the canvas said. */
+  readonly timerRunning = input.required<boolean | null>();
+  /** Whether other people are on the board. */
+  readonly others = input(false);
+
+  /** The person wants the timer they started here stopped. */
+  readonly stopTimerRequested = output();
+  /** The person wants a board of their own. */
+  readonly newBoardRequested = output();
 
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
 
   protected readonly status = computed(() => this.introduction.state()?.status);
+  /** The steps this person gets; the progress counts only these. */
+  readonly #steps = computed(() =>
+    stepsFor(INTRODUCTION_STEPS, { canShare: this.canShare(), timer: null }),
+  );
   readonly #stepIndex = computed(() =>
-    INTRODUCTION_STEPS.findIndex((step) => step.id === this.introduction.state()?.stepId),
+    this.#steps().findIndex((step) => step.id === this.introduction.state()?.stepId),
   );
   protected readonly step = computed(() =>
-    this.status() === 'running' ? (INTRODUCTION_STEPS[this.#stepIndex()] ?? null) : null,
+    this.status() === 'running' ? (this.#steps()[this.#stepIndex()] ?? null) : null,
   );
   protected readonly stepNumber = computed(() => this.#stepIndex() + 1);
-  protected readonly stepCount = INTRODUCTION_STEPS.length;
+  protected readonly stepCount = computed(() => this.#steps().length);
+  protected readonly timerPhase = computed(() =>
+    this.step()?.waitsForTimer ? (this.introduction.state()?.timer ?? 'waiting') : null,
+  );
+  /** A step that is not done by doing something on the board is left with Next. */
+  protected readonly hasNext = computed(() => {
+    const step = this.step();
+    const phase = this.timerPhase();
+    return step !== null && step.goals.length === 0 && phase !== 'waiting';
+  });
+  /** The step that was just done; the timer step stays after it is done and says so itself. */
+  protected readonly doneTitle = computed(
+    () =>
+      this.introduction.done() ??
+      (this.timerPhase() === 'started' ? (this.step()?.title ?? null) : null),
+  );
 
   /** The goals of a step that has several, to mark the ones that are reached. */
   protected readonly goals = computed(() => {
@@ -76,6 +108,10 @@ export class IntroductionCard {
   protected readonly spot = signal<Spot | null>(null, { equal: samePlace });
 
   constructor() {
+    effect(() => {
+      const board = { canShare: this.canShare(), timer: this.timerRunning() };
+      untracked(() => this.introduction.sees(board));
+    });
     effect((onCleanup) => {
       const control = this.step()?.control ?? null;
       const locate = () =>
@@ -100,6 +136,17 @@ export class IntroductionCard {
   protected skip(): void {
     this.introduction.skip();
     this.#keepFocus();
+  }
+
+  /** The button goes when the canvas says the timer is gone, so the focus moves to the card at once. */
+  protected stopTimer(): void {
+    this.stopTimerRequested.emit();
+    this.card().nativeElement.focus();
+  }
+
+  protected newBoard(): void {
+    this.introduction.end();
+    this.newBoardRequested.emit();
   }
 
   /** The pressed button may be gone: the focus stays in the card instead of falling back to the start of the page. */

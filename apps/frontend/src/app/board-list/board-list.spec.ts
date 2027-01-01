@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
+import { Location } from '@angular/common';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -450,6 +451,32 @@ describe('BoardList', () => {
 
     expect(text()).toContain('Retro');
     expect(el().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  describe('arriving with a request for a new board (#1312)', () => {
+    const arrive = async (state: Record<string, unknown>) => {
+      TestBed.inject(Location).replaceState('/', '', state);
+      fixture.destroy();
+      http.match(() => true); // the requests of the page made before
+      fixture = TestBed.createComponent(BoardList);
+      await fixture.whenStable();
+      await respondWith([]);
+    };
+
+    it('opens the New board dialog once', async () => {
+      await arrive({ newBoard: true });
+
+      expect(el().querySelector('[role="dialog"]')).not.toBeNull();
+      expect((TestBed.inject(Location).getState() as Record<string, unknown>)['newBoard']).toBe(
+        undefined,
+      );
+    });
+
+    it('does not open it otherwise', async () => {
+      await arrive({});
+
+      expect(el().querySelector('[role="dialog"]')).toBeNull();
+    });
   });
 
   describe('the focus after the New board dialog is closed', () => {
