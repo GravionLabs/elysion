@@ -41,6 +41,9 @@ export const en = {
   stickyNote: 'Sticky note',
   stickyNoteColor: 'Sticky note color',
   stickyNoteOf: (color: string) => `${color} sticky note`,
+  // The bar of a selected sticky note
+  stickyBar: 'Note color',
+  stickyBarMore: 'More options',
   zoomOut: 'Zoom out',
   zoomIn: 'Zoom in',
   zoomFit: 'Zoom to fit',
@@ -303,6 +306,8 @@ export const de: Messages = {
   stickyNote: 'Haftnotiz',
   stickyNoteColor: 'Farbe der Haftnotiz',
   stickyNoteOf: (color: string) => `Haftnotiz (${color})`,
+  stickyBar: 'Farbe der Notiz',
+  stickyBarMore: 'Weitere Optionen',
   zoomOut: 'Verkleinern',
   zoomIn: 'Vergrößern',
   zoomFit: 'An Inhalt anpassen',
