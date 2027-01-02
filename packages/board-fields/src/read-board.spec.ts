@@ -162,6 +162,31 @@ describe('the contents of a field', () => {
     expect(textsOf(fieldOf(board, 'large'))).toEqual(['one']);
   });
 
+  it('belong to the field on top when several have the same size', () => {
+    const board = read(
+      field('below', 0, 0, { width: 200, height: 800 }),
+      field('on top', 0, 0),
+      note('both', 10, 10),
+    );
+
+    expect(textsOf(fieldOf(board, 'on top'))).toEqual(['both']);
+    expect(textsOf(fieldOf(board, 'below'))).toEqual([]);
+  });
+
+  it('are found in every corner of a field, also left of and above the origin', () => {
+    const board = read(
+      field('field', -300, -300, { width: 900, height: 600 }),
+      note('1', -340, -340),
+      note('2', 540, -340),
+      note('3', -340, 240),
+      note('4', 540, 240),
+      note('beside', 560, 240),
+    );
+
+    expect(textsOf(fieldOf(board, 'field'))).toEqual(['1', '2', '3', '4']);
+    expect(textsOf(board.outside)).toEqual(['beside']);
+  });
+
   it('are the own text of a text element with a name', () => {
     const board = read(text('goal', 0, 0, { customData: { elysionSlot: 'goal' } }));
 
@@ -431,7 +456,7 @@ describe('the workshop templates', () => {
 });
 
 describe('a large board', () => {
-  // Every note lies in no field, so that each is compared with all fields.
+  // Every note lies in no field: the worst case for a search that goes through all fields.
   it('of 20,000 elements is read in less than a second', () => {
     const grid = (index: number, left: number) =>
       [left + (index % 100) * 150, Math.floor(index / 100) * 150] as const;

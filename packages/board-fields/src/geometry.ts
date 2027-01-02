@@ -65,7 +65,24 @@ interface Placed {
   readonly box: Box | undefined;
 }
 
-/** Finds the smallest of `items` that a center lies in; of two with the same size the one drawn on top. */
+interface Candidate<T> {
+  readonly item: T;
+  readonly box: Box;
+  /** The place in the order from small to large, and from top to bottom at the same size. */
+  readonly rank: number;
+}
+
+const cellKey = (x: number, y: number, cell: number): string =>
+  `${Math.floor(x / cell)}:${Math.floor(y / cell)}`;
+
+/** The side of the cells for a box: a power of two above its longer side, so that it lies in at most 2 by 2 cells. */
+const cellFor = (box: Box): number =>
+  2 ** (Math.floor(Math.log2(Math.max(box.right - box.left, box.bottom - box.top, 1))) + 1);
+
+/**
+ * Finds the smallest of `items` that a center lies in; of two with the same size the one drawn on top. The boxes are
+ * sorted into grids, one for each magnitude, so that a center is compared only with the boxes near it.
+ */
 export function smallestAround<T extends Placed>(
   items: readonly T[],
 ): (box: Box | undefined) => T | undefined {
@@ -73,7 +90,32 @@ export function smallestAround<T extends Placed>(
     .toReversed()
     .flatMap((item) => (item.box ? [{ item, box: item.box }] : []))
     .toSorted((a, b) => a.box.width * a.box.height - b.box.width * b.box.height);
-  return (box) => box && bySize.find((candidate) => contains(candidate.box, box.x, box.y))?.item;
+  const grids = new Map<number, Map<string, Candidate<T>[]>>();
+  for (const [rank, { item, box }] of bySize.entries()) {
+    const cell = cellFor(box);
+    const grid = grids.get(cell) ?? new Map<string, Candidate<T>[]>();
+    grids.set(cell, grid);
+    // The box is smaller than a cell: the cells of its corners are all that it touches.
+    const keys = new Set(
+      [box.left, box.right].flatMap((x) => [box.top, box.bottom].map((y) => cellKey(x, y, cell))),
+    );
+    for (const key of keys) {
+      const candidates = grid.get(key) ?? [];
+      candidates.push({ item, box, rank });
+      grid.set(key, candidates);
+    }
+  }
+  return (box) => {
+    if (!box) return undefined;
+    let smallest: Candidate<T> | undefined;
+    for (const [cell, grid] of grids) {
+      const found = grid
+        .get(cellKey(box.x, box.y, cell))
+        ?.find((candidate) => contains(candidate.box, box.x, box.y));
+      if (found && (!smallest || found.rank < smallest.rank)) smallest = found;
+    }
+    return smallest?.item;
+  };
 }
 
 /**

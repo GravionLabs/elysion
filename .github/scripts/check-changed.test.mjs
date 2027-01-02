@@ -116,7 +116,7 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
-    assert.deepEqual(packagesOf(selection), named('board-fields'));
+    assert.deepEqual(packagesOf(selection), named('board-fields', 'frontend'));
   });
 
   it('builds the site when a file is gone: the docs may link to it', () => {
