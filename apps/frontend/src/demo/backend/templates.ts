@@ -32,11 +32,18 @@ export const WELCOME = builtIn(
   'Short notes on sticky notes, voting, the timer and sharing.',
 );
 
+/** By name, as the business backend lists them. */
+export const BUILT_IN_TEMPLATES: readonly TemplateInfo[] = [
+  BRAINSTORMING,
+  KANBAN,
+  RETROSPECTIVE,
+  WELCOME,
+];
+
 export const templateRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/templates',
-    // By name, as the business backend lists them.
-    answer: () => ok([BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME]),
+    answer: () => ok(BUILT_IN_TEMPLATES),
   },
 ];
