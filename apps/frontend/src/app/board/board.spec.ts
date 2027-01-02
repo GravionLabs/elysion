@@ -2064,7 +2064,7 @@ describe('Board', () => {
       const canvas = await openNewBoard();
 
       await connect(canvas);
-      http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+      http.expectOne('/api/templates/t1?language=en').flush({ id: 't1', scene: SCENE });
       await fixture.whenStable();
 
       expect(importFile).toHaveBeenCalledOnce();
@@ -2074,7 +2074,7 @@ describe('Board', () => {
       // A reconnect does not apply it again, and a reload finds no marker in the history any more.
       canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
       await connect(canvas);
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).toHaveBeenCalledOnce();
       expect(
         (TestBed.inject(Location).getState() as Record<string, unknown>)['templateId'],
@@ -2084,7 +2084,7 @@ describe('Board', () => {
     it('waits for the connection', async () => {
       await openNewBoard();
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).not.toHaveBeenCalled();
     });
 
@@ -2093,7 +2093,7 @@ describe('Board', () => {
 
       await connect(canvas);
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).not.toHaveBeenCalled();
     });
 
@@ -2110,7 +2110,7 @@ describe('Board', () => {
         request.flush({ templateId: 't1' });
         await fixture.whenStable();
         fixture.detectChanges();
-        http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+        http.expectOne('/api/templates/t1?language=en').flush({ id: 't1', scene: SCENE });
         await fixture.whenStable();
 
         expect(importFile).toHaveBeenCalledOnce();
@@ -2127,7 +2127,7 @@ describe('Board', () => {
         http.expectOne(take).flush(null, { status: 204, statusText: 'No Content' });
         await fixture.whenStable();
 
-        http.expectNone('/api/templates/t1');
+        http.expectNone('/api/templates/t1?language=en');
         expect(importFile).not.toHaveBeenCalled();
       });
 
@@ -2355,7 +2355,9 @@ describe('Board', () => {
       const canvas = await openNewBoard();
 
       await connect(canvas);
-      http.expectOne('/api/templates/t1').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      http
+        .expectOne('/api/templates/t1?language=en')
+        .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await fixture.whenStable();
       fixture.detectChanges();
 
@@ -2373,7 +2375,7 @@ describe('Board', () => {
       (canvas() as unknown as { insertFile: unknown }).insertFile = insertFile;
 
       const done = component.addTemplate('t1');
-      http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+      http.expectOne('/api/templates/t1?language=en').flush({ id: 't1', scene: SCENE });
       await done;
 
       expect(insertFile).toHaveBeenCalledOnce();
@@ -2383,7 +2385,7 @@ describe('Board', () => {
     it('says so when the canvas is not ready, without asking for the template', async () => {
       await component.addTemplate('t1');
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(component.notice()).toBe('The canvas is not ready yet.');
     });
 
@@ -2391,7 +2393,9 @@ describe('Board', () => {
       (canvas() as unknown as { insertFile: unknown }).insertFile = vi.fn();
 
       const done = component.addTemplate('t1');
-      http.expectOne('/api/templates/t1').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      http
+        .expectOne('/api/templates/t1?language=en')
+        .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await done;
 
       expect(component.notice()).toBe('The template could not be added.');

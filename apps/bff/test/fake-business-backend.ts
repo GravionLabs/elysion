@@ -123,11 +123,20 @@ export class FakeBusinessBackend {
   roomRefusal: { status: number; detail: string } | null = null;
   /** The last room request: method, path and parsed body. */
   lastRoomRequest: { method: string; path: string; body: unknown } | null = null;
-  /** The template catalog, served by the template routes. */
-  templates = [
+  /** The template catalog, served by the template routes; `german` is the name of a built-in one with `?language=de`. */
+  templates: Array<{
+    id: string;
+    name: string;
+    german?: string;
+    description: string;
+    isBuiltIn: boolean;
+    createdAt: string;
+    scene: string;
+  }> = [
     {
       id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
       name: 'Retrospective',
+      german: 'Retrospektive',
       description: 'Three columns.',
       isBuiltIn: true,
       createdAt: '2026-10-06T00:00:00+00:00',
@@ -330,7 +339,8 @@ export class FakeBusinessBackend {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
-    const templateRoute = /^\/templates(?:\/([^/]+))?$/.exec(req.url ?? '');
+    const [templatePath, templateQuery] = (req.url ?? '').split('?');
+    const templateRoute = /^\/templates(?:\/([^/]+))?$/.exec(templatePath);
     if (templateRoute && (req.method === 'POST' || req.method === 'DELETE')) {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -356,12 +366,17 @@ export class FakeBusinessBackend {
     }
     if (templateRoute && req.method === 'GET') {
       const id = templateRoute[1];
+      const inGerman = new URLSearchParams(templateQuery).get('language') === 'de';
+      const answers = this.templates.map(({ german, ...template }) => ({
+        ...template,
+        name: (inGerman && german) || template.name,
+      }));
       if (!id)
         return send(
           200,
-          this.templates.map(({ scene: _scene, ...summary }) => summary),
+          answers.map(({ scene: _scene, ...summary }) => summary),
         );
-      const template = this.templates.find((t) => t.id === id);
+      const template = answers.find((t) => t.id === id);
       return template ? send(200, template) : send(404);
     }
     const bearerToken = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];

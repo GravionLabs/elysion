@@ -2,21 +2,41 @@ import type { TemplateContent, TemplateInfo } from '../../app/board/template-api
 import { MemoryStore } from '../store/memory-store';
 import { handle } from './handle';
 import { firstVisit } from './seed';
-import { BRAINSTORMING, MAX_TEMPLATES } from './templates';
+import { BRAINSTORMING, KANBAN, MAX_TEMPLATES } from './templates';
 import { testServices } from './testing';
 
 const SCENE = JSON.stringify({ type: 'excalidraw', elements: [{ id: 'ü' }] });
 
 describe('demo backend: templates', () => {
   let store: MemoryStore;
-  const call = (method: string, path: string, body?: unknown) =>
-    handle({ method, path, body }, testServices(store), new Date('2027-01-02T11:00:00.000Z'));
+  const call = (method: string, address: string, body?: unknown) => {
+    const [path, query] = address.split('?');
+    return handle(
+      { method, path, query: new URLSearchParams(query), body },
+      testServices(store),
+      new Date('2027-01-02T11:00:00.000Z'),
+    );
+  };
   const list = async () => (await call('GET', '/api/templates')).body as TemplateInfo[];
   const save = (more: Record<string, unknown> = {}) =>
     call('POST', '/api/templates', { name: 'Mine', description: '', scene: SCENE, ...more });
 
   beforeEach(() => {
     store = new MemoryStore(() => firstVisit(new Date('2027-01-02T10:00:00.000Z')));
+  });
+
+  it.each([
+    ['', 'Retrospective', 'Welcome to Elysion', 'To do'],
+    ['?language=en', 'Retrospective', 'Welcome to Elysion', 'To do'],
+    ['?language=fr', 'Retrospective', 'Welcome to Elysion', 'To do'],
+    ['?language=de', 'Retrospektive', 'Willkommen bei Elysion', 'Zu erledigen'],
+  ])('has the built-in templates in the language of "%s"', async (query, retro, welcome, text) => {
+    const all = (await call('GET', `/api/templates${query}`)).body as TemplateInfo[];
+    const one = (await call('GET', `/api/templates/${KANBAN.id}${query}`)).body as TemplateContent;
+
+    expect(all.map((t) => t.name)).toEqual(['Brainstorming', 'Kanban', retro, welcome]);
+    expect(one.description).toContain(text);
+    expect(one.scene).toContain(`"${text}"`);
   });
 
   it('saves a template, listed after the built-in ones by name, and answers with its scene', async () => {

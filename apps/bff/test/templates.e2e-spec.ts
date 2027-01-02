@@ -50,6 +50,19 @@ describe('Templates (e2e, against a fake business backend)', () => {
     expect(upstream.authorizations.at(-1)).toBe(authorization);
   });
 
+  it.each([
+    ['?language=de', 'Retrospektive'],
+    ['?language=en', 'Retrospective'],
+    ['?language=fr%26language%3Dde', 'Retrospective'],
+    ['?language=de&language=de', 'Retrospective'],
+  ])('passes the language of %s to the backend', async (query, name) => {
+    const list = (await api().get(`/api/templates${query}`).expect(200)).body;
+    const one = await api().get(`/api/templates/${upstream.templates[0].id}${query}`).expect(200);
+
+    expect(list[0].name).toBe(name);
+    expect(one.body.name).toBe(name);
+  });
+
   it('answers 404 for an unknown template and for a non-UUID id without asking the backend', async () => {
     await api().get('/api/templates/00000000-0000-4000-8000-000000000000').expect(404);
     const before = upstream.requests;

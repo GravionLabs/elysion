@@ -1,7 +1,5 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { isStoredBoardId } from '../../app/board/board-api';
-import { localizeTemplateInfo } from '../../app/board/built-in-templates';
-import type { TemplateInfo } from '../../app/board/template-api';
 import { MemoryStore } from '../store/memory-store';
 import { handle } from './handle';
 import { firstVisit } from './seed';
@@ -214,20 +212,6 @@ describe('demo backend', () => {
   ])('answers 404 to %s …%s of a board that does not exist', async (method, rest) => {
     for (const id of [UNKNOWN_ID, 'default']) {
       expect((await call(method, `/api/boards/${id}${rest}`, { name: 'x' })).status).toBe(404);
-    }
-  });
-
-  it('lists the built-in templates with the ids the app has German texts for', async () => {
-    const templates = (await call('GET', '/api/templates')).body as TemplateInfo[];
-
-    expect(templates.map((t) => t.name)).toEqual([
-      'Brainstorming',
-      'Kanban',
-      'Retrospective',
-      'Welcome to Elysion',
-    ]);
-    for (const template of templates) {
-      expect(localizeTemplateInfo(template, 'de').description).not.toBe(template.description);
     }
   });
 

@@ -498,12 +498,14 @@ export class BusinessBackendClient {
     await this.request<void>(token, 'DELETE', backendPath`/rooms/${roomId}/groups/${groupId}`);
   }
 
-  listTemplates(token: string): Promise<TemplateSummary[]> {
-    return this.request<TemplateSummary[]>(token, 'GET', '/templates');
+  /** `language` is the one of the built-in templates; the backend answers in English without it. */
+  listTemplates(token: string, language?: string): Promise<TemplateSummary[]> {
+    return this.request<TemplateSummary[]>(token, 'GET', `/templates${languageQuery(language)}`);
   }
 
-  getTemplate(token: string, id: string): Promise<Template> {
-    return this.request<Template>(token, 'GET', backendPath`/templates/${id}`);
+  getTemplate(token: string, id: string, language?: string): Promise<Template> {
+    const path = backendPath`/templates/${id}` + languageQuery(language);
+    return this.request<Template>(token, 'GET', path);
   }
 
   createTemplate(
@@ -1260,6 +1262,9 @@ function webhookPath(boardId: string | null, id?: string): string {
   const base = boardId === null ? '/admin/webhooks' : backendPath`/boards/${boardId}/webhooks`;
   return id === undefined ? base : base + backendPath`/${id}`;
 }
+
+const languageQuery = (language?: string): string =>
+  language === undefined ? '' : `?language=${encodeURIComponent(language)}`;
 
 /** `?query=..&page=..&pageSize=..` from the three allowed values, encoded; empty when none is given. */
 function adminQuery(list: AdminList): string {

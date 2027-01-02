@@ -8,7 +8,9 @@ namespace Elysion.BusinessBackend.Api.Data.Repositories;
 
 public sealed class TemplateRepository(ElysionDbContext db) : ITemplateRepository
 {
-    public async Task<IReadOnlyList<Template>> ListVisibleToAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Template>> ListVisibleToAsync(Guid userId,
+        string? language,
+        CancellationToken cancellationToken)
     {
         Guard.Against.Default(userId);
         var owned = await OwnedBy(userId)
@@ -25,14 +27,17 @@ public sealed class TemplateRepository(ElysionDbContext db) : ITemplateRepositor
                 OwnerId = t.OwnerId,
             })
             .ToListAsync(cancellationToken);
-        return [.. BuiltInTemplates.All, .. owned];
+        return [.. BuiltInTemplates.In(language), .. owned];
     }
 
-    public async Task<Template?> FindVisibleAsync(Guid id, Guid userId, CancellationToken cancellationToken)
+    public async Task<Template?> FindVisibleAsync(Guid id,
+        Guid userId,
+        string? language,
+        CancellationToken cancellationToken)
     {
         Guard.Against.Default(userId);
         // Tracked: Remove after it needs the entity the context knows.
-        return BuiltInTemplates.Find(id)
+        return BuiltInTemplates.Find(id, language)
                ?? await OwnedBy(userId).FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
 

@@ -42,7 +42,7 @@ public class TemplatesApiTests
         body.ShouldNotContain("\"scene\"");
         var list = JsonSerializer.Deserialize<List<TemplateSummaryDto>>(body, JsonSerializerOptions.Web)!;
         var createdAt = new DateTimeOffset(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
-        // Boards refer to the ids, and the shell translates by them: they never change.
+        // Boards refer to the ids, and the app of a release before #1361 translates by them: they never change.
         list.ShouldBe([
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03"),
                 "Brainstorming",
@@ -65,6 +65,79 @@ public class TemplatesApiTests
                 true,
                 createdAt),
         ]);
+    }
+
+    [Test]
+    public async Task In_German_the_list_has_the_same_templates_with_German_names_and_descriptions()
+    {
+        var english = (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates?language=en"))!;
+
+        var german = (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates?language=de"))!;
+
+        german.Select(t => (t.Name, t.Description))
+            .ShouldBe([
+                ("Brainstorming", "Ein Thema in der Mitte mit Platz für Ideen drumherum."),
+                ("Kanban",
+                    "Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten."),
+                ("Retrospektive",
+                    "Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus."),
+                ("Willkommen bei Elysion", "Kurze Notizen zu Haftnotizen, Abstimmung, Timer und Teilen."),
+            ]);
+        german.Select(t => t.Id).ShouldBe(english.Select(t => t.Id));
+    }
+
+    [TestCase("01", "Went well|To improve|Actions|Add a note", "Lief gut|Zu verbessern|Maßnahmen|Notiz hinzufügen")]
+    [TestCase("02", "To do|Doing|Done|Task", "Zu erledigen|In Arbeit|Erledigt|Aufgabe")]
+    [TestCase("03", "Topic|Idea", "Thema|Idee")]
+    [TestCase("04",
+        "Welcome to Elysion|Add a note with\nSticky note in\nthe toolbar|Double-click a note\nto change its text|"
+        + "Drag notes to\ngroup them|Voting in the top bar:\neveryone votes\non the notes|"
+        + "Timer in the top bar\nkeeps a session\non time|Share invites others\nto this board|"
+        + "Delete this board\nwhen you no longer\nneed it",
+        "Willkommen bei Elysion|Mit Haftnotiz in der\nWerkzeugleiste eine\nNotiz hinzufügen|"
+        + "Doppelklick auf eine\nNotiz ändert\nihren Text|Notizen ziehen,\num sie zu gruppieren|"
+        + "Abstimmung oben:\nalle stimmen über\ndie Notizen ab|Der Timer oben\nhält eine Sitzung\nim Zeitplan|"
+        + "Mit Teilen lädst du\nandere zu diesem\nBoard ein|Lösche dieses Board,\nwenn du es nicht\nmehr brauchst")]
+    public async Task One_template_comes_with_the_texts_of_the_language(string id, string english, string german)
+    {
+        var path = $"/templates/0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b{id}";
+
+        (await TextsAsync(path)).ShouldBe(english.Split('|'), ignoreOrder: true);
+        (await TextsAsync($"{path}?language=de")).ShouldBe(german.Split('|'), ignoreOrder: true);
+    }
+
+    /// <summary>The different texts on the board of a template, as they are shown and as they were typed.</summary>
+    private async Task<List<string>> TextsAsync(string path)
+    {
+        var template = await _client.GetFromJsonAsync<TemplateDto>(path);
+        using var scene = JsonDocument.Parse(template!.Scene);
+        return scene.RootElement.GetProperty("elements")
+            .EnumerateArray()
+            .Where(e => e.GetProperty("type").GetString() == "text")
+            .SelectMany(e => new[] { e.GetProperty("text").GetString()!, e.GetProperty("originalText").GetString()! })
+            .Distinct()
+            .ToList();
+    }
+
+    [TestCase("?language=")]
+    [TestCase("?language=fr")]
+    [TestCase("?language=de&language=de")]
+    public async Task Another_language_is_answered_in_English(string query)
+    {
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>($"/templates{query}"))!.Select(t => t.Name)
+            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
+        (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{BuiltInTemplates.WelcomeId}{query}"))!.Name
+            .ShouldBe("Welcome to Elysion");
+    }
+
+    [Test]
+    public async Task A_users_template_does_not_depend_on_the_language()
+    {
+        var saved = await SaveAsync(_client, "Kanban");
+
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates?language=de"))!.Single(t => !t.IsBuiltIn)
+            .ShouldBe(new TemplateSummaryDto(saved.Id, saved.Name, saved.Description, false, saved.CreatedAt));
+        (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{saved.Id}?language=de")).ShouldBe(saved);
     }
 
     /// <summary>The rows that releases before #1365 seeded are still in the database after an update.</summary>
@@ -273,10 +346,11 @@ public class TemplatesApiTests
             Template.Create(Guid.NewGuid(), "n", "", Scene, false, DateTimeOffset.UtcNow));
     }
 
-    [Test]
-    public void Every_built_in_scene_is_a_valid_excalidraw_file_with_elements()
+    [TestCase("en")]
+    [TestCase("de")]
+    public void Every_built_in_scene_is_a_valid_excalidraw_file_with_elements(string language)
     {
-        var all = BuiltInTemplates.All;
+        var all = BuiltInTemplates.In(language);
 
         all.Count.ShouldBe(4);
         foreach (var template in all)

@@ -25,11 +25,11 @@ export const demoBackend: HttpInterceptorFn = (request, next) => {
     drawScene: (scene) => pictures.draw(scene),
     language: inject(LanguageService).current,
   };
-  const path = request.url.split('?', 1)[0];
-  const query = new URLSearchParams(request.urlWithParams.split('?')[1]);
+  // The parameters of a call can be in its address and next to it.
+  const [path, query] = request.urlWithParams.split('?', 2);
   return defer(async () => {
     const { status, body } = await answer(
-      { method: request.method, path, query, body: request.body },
+      { method: request.method, path, query: new URLSearchParams(query), body: request.body },
       services,
     );
     if (status >= 400) {

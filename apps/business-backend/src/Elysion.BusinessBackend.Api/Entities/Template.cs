@@ -6,7 +6,7 @@ namespace Elysion.BusinessBackend.Api.Entities;
 
 /// <summary>
 /// A starting point for a board: a named scene stored as the text of an <c>.excalidraw</c> file. Built-in
-/// templates ship with the service (<see cref="Data.BuiltInTemplates"/>, from the embedded files in <c>Templates/</c>),
+/// templates ship with the service (<see cref="Data.BuiltInTemplates"/>, from the embedded files in <c>Templates/</c>, once per language),
 /// are not stored and belong to nobody; a user template is a row, private to the user who saved it.
 /// </summary>
 public class Template
