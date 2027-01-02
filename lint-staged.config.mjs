@@ -10,6 +10,7 @@ const OXLINT_PROJECTS = [
   'apps/load',
   'apps/site',
   'packages/board-fields',
+  'packages/mcp-server',
   'packages/node-logging',
   'packages/shared-types',
 ];

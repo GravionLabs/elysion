@@ -10,6 +10,7 @@
       "apps/frontend/src/**": "docs/specs/frontend.md",
       "apps/frontend-canvas/src/**": "docs/specs/frontend.md",
       "apps/realtime/src/**": "docs/specs/realtime.md",
+      "packages/mcp-server/src/**": "docs/specs/mcp-server.md",
       "infra/traefik/**": "docs/specs/gateway.md",
       "infra/keycloak/**": "docs/specs/identity.md"
     },

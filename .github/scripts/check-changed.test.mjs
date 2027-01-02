@@ -103,8 +103,12 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
-    // The tests of board-fields and of the realtime service and the demo of the app read them.
-    assert.deepEqual(packagesOf(selection), named('board-fields', 'frontend', 'realtime', 'site'));
+    // The tests of board-fields, which the MCP server uses, and of the realtime service and the
+    // demo of the app read them.
+    assert.deepEqual(
+      packagesOf(selection),
+      named('board-fields', 'frontend', 'mcp-server', 'realtime', 'site'),
+    );
   });
 
   it('runs the frontend and the realtime service with .NET for a built-in template, which they read', () => {
