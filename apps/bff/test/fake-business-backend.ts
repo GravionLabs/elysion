@@ -94,6 +94,10 @@ export class FakeBusinessBackend {
     status: 200,
     body: { changed: 1, deleted: 0 },
   };
+  /** The body of the last board that was made (`POST /boards`, #1386). */
+  lastCreateRequest: unknown = null;
+  /** Answers a `POST /boards` that is otherwise fine with this status and detail (quota, unusable template, no realtime service). */
+  createRefusal: { status: number; detail: string } | null = null;
   /** The bytes the document route of a snapshot serves. */
   snapshotDocument = Buffer.from([1, 2, 3]);
   requests = 0;
@@ -655,7 +659,22 @@ export class FakeBusinessBackend {
     if (!id && req.method === 'GET') return send(200, [...this.boards.values()].reverse());
     if (!id && req.method === 'POST') {
       if (name.length < 1 || name.length > 120) return invalid();
-      const board = { id: randomUUID(), name, createdAt: new Date().toISOString(), roomId: null };
+      if (body.templateId && !this.templates.some((t) => t.id === body.templateId)) {
+        return send(404, { detail: 'The template does not exist.' });
+      }
+      if (body.roomId) {
+        const role = this.rooms.get(body.roomId)?.role;
+        if (role === undefined) return send(404, { detail: 'The room does not exist.' });
+        if (role === 'Viewer') return send(403);
+      }
+      if (this.createRefusal) return send(this.createRefusal.status, this.createRefusal);
+      this.lastCreateRequest = body;
+      const board = {
+        id: randomUUID(),
+        name,
+        createdAt: new Date().toISOString(),
+        roomId: body.roomId ?? null,
+      };
       this.boards.set(board.id, board);
       return send(201, board);
     }

@@ -173,7 +173,7 @@ public class OnboardingApiTests
     [Test]
     public async Task A_board_made_by_hand_has_no_starter_template()
     {
-        var created = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Plain"));
+        var created = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Plain"));
         var board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
 
         board.StarterTemplateId.ShouldBeNull();

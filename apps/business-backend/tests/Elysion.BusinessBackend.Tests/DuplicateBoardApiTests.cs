@@ -34,7 +34,7 @@ public class DuplicateBoardApiTests
 
     private async Task<BoardDto> CreateAsync(string name)
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest(name));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest(name));
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!;
     }
 

@@ -21,7 +21,7 @@ The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) a
 
 | Request                                      | Result                                                                        |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board                                  |
+| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board; see "From a template"           |
 | `GET /boards`                                | `200`, all boards, newest first                                               |
 | `GET /boards/{id}`                           | `200` or `404`                                                                |
 | `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`; `412` see "Expected state"            |
@@ -35,6 +35,21 @@ A board is `{ id, name, createdAt, roomId }` (`roomId` is the room it is in, or 
 Board access is governed by roles, see "Board authorization" below: the list holds only the boards the caller owns, is a member of, or can reach through a room, and every other board endpoint needs a role on the board.
 
 **Expected state** (#1084). The rename takes an optional `expected: { "name": "...", "roomId": null }`, the board as the caller read it (the BFF sends it for `If-Match` of the public API). The board is then renamed only while it still has that name (compared exactly) and room: one conditional update and the `board.renamed` event in one transaction. Otherwise nothing changes, no event is raised and the answer is `412`; a board that is gone is `404`. Of two renames at the same time with the same expected state and different names, one wins. Without `expected` the board is renamed whatever it is called now.
+
+**From a template** (#1386, for the public API; the browser opens an empty board and imports the file itself). `POST /boards` takes the optional `templateId`, `language` (`en`, the default, or `de`: the language of a built-in template; anything else is `400`) and `roomId`. `BoardCreationService` decides, the endpoint translates:
+
+1. Before anything is stored: a template the caller cannot see and a room they have no role in are `404`, a room without the right to put boards in it (`RoomPolicies.AllowsPuttingBoards`, the rule of `PUT /boards/{id}/room`) is `403`, a template that cannot be written is `422` with the reason, a reached quota of boards is `409`. `TemplateContent` reads the scene: elements that are deleted are left out, an image, an element type the realtime service does not write and a body over its 2 MiB are the `422`.
+2. The board is stored, outside the room and without an event, because the realtime service stores the content through this service and a save for an unknown board is refused.
+3. `IRealtimeElementWriter` writes the elements and the agenda (`elysionAgenda` of the file) in one update (`mode` `replace`, 30 seconds). The elements go without `index`, so the order of the file is the drawing order, as in the browser.
+4. Once the content is stored, one commit puts the board in the room (audit `board.moved`) and raises `board.created`.
+
+When step 3 or 4 fails, or the caller hangs up before the content is stored, the board of this call and its document are removed again, without an event or an audit entry. The answer is `503`, or `422` with the reason when the realtime service refused the content. A removal that fails is logged as an error with the id of the board. Until step 4 its owner can see the board in the list. A process that is killed between steps 2 and 4 leaves the board behind.
+
+- **WHEN** the realtime service does not answer in time, fails, or answers that the board is not stored **THEN** there is no board, no `board.created` and the answer is `503`.
+- **WHEN** the room is deleted while the content is written **THEN** there is no board and the answer is `503`.
+- **WHEN** `templateId` is missing **THEN** the board is empty and made in one commit, in the room if `roomId` names one.
+- **WHEN** an instance-wide webhook is subscribed to both events **THEN** it can get `board.content.changed` before `board.created`, and when the answer of the realtime service got lost also for a board that was removed again.
+- **WHEN** the realtime service is older than this service (during an update) **THEN** it ignores the agenda: the board has its elements and no agenda. It also does not say whether the board is stored, which counts as stored.
 
 **Duplicate** creates a board named "&lt;name&gt; (copy)" (the name is cut short, to 120 characters, when the suffix would not fit) and copies the source's stored document byte for byte as a fresh document (version 1), so the two boards are independent from then on. The copy is what was last saved: changes still inside a room's save window (a few seconds) are not in it yet. A board without content gets a copy without a document.
 
@@ -421,7 +436,7 @@ The picture on a board's card (#729). `PUT /boards/{id}/thumbnail` (the board's 
 `415`) write the elements of a board for the public API (`Endpoints/BoardElementEndpoints.cs`). The write policy: editors and owners,
 a viewer is `403`, a non-member `404`. The backend cannot decode the board, so it checks only that `elements` is a list (`400`) and has
 the realtime service merge it into the live document (`IRealtimeElementWriter`, `HttpRealtimeElementWriter`: `POST
-{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, the service token, 30 seconds), the path of a restore. It answers
+{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, for a template also `agenda`, the service token, 30 seconds), the path of a restore. It answers
 `200 { changed, deleted }`; the service's `400` (a malformed element) is a validation problem with its reason, its `422` (and `413`)
 a `422` problem with its reason, any other failure `503`. The realtime service's save raises `board.content.changed`.
 

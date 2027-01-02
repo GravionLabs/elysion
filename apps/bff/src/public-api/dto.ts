@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LANGUAGES, type Language } from './language.js';
 
 // The shapes of the public API (ADR 0033) as the OpenAPI document describes them. They are documentation only: the controllers
 // build their answers from the business backend's and check request bodies themselves. Every field has an example; a field that
@@ -98,6 +99,37 @@ export class BoardPage {
 export class BoardName {
   @ApiProperty({ example: 'Sprint 42 retro', minLength: 1, maxLength: 120 })
   name: string;
+}
+
+/** The body of a new board: its name and, all optional, what it starts with and where it is. */
+export class NewBoard extends BoardName {
+  @ApiProperty({
+    type: 'string',
+    format: 'uuid',
+    nullable: true,
+    required: false,
+    example: TEMPLATE_ID,
+    description:
+      'The template whose elements and agenda the board gets; none or `null`: an empty board.',
+  })
+  templateId?: string | null;
+  @ApiProperty({
+    enum: [...LANGUAGES],
+    default: 'en',
+    required: false,
+    description: 'The language of a built-in template; it changes no other template.',
+  })
+  language?: Language;
+  @ApiProperty({
+    type: 'string',
+    format: 'uuid',
+    nullable: true,
+    required: false,
+    example: ROOM_ID,
+    description:
+      'The room the board is made in, as an editor or owner of it; none or `null`: no room.',
+  })
+  roomId?: string | null;
 }
 
 export class PublicRoom {

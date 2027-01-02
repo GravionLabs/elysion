@@ -15,6 +15,11 @@ const READ_BY = [
     path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
     packages: [FRONTEND],
   },
+  // A test of the realtime service writes every template to a board (#1386).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
+    packages: ['@elysion/realtime'],
+  },
   // The realtime service's and the BFF's tests read the stored board documents (#1226).
   {
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,

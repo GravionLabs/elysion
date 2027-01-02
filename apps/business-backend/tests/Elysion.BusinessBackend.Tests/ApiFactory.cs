@@ -281,18 +281,19 @@ public sealed class RecordingRealtimeBoardRestorer : IRealtimeBoardRestorer
 /// <summary>Remembers the writes of elements that were asked for and answers with <see cref="Answer"/>.</summary>
 public sealed class RecordingRealtimeElementWriter : IRealtimeElementWriter
 {
-    public List<(Guid BoardId, string Mode, string Elements)> Asked { get; } = [];
+    public List<(Guid BoardId, string Mode, string Elements, string? Agenda)> Asked { get; } = [];
 
     public RealtimeElementWriteResult Answer { get; set; } = new(RealtimeElementWriteStatus.Written, 1, 0);
 
     public Task<RealtimeElementWriteResult> WriteAsync(Guid boardId,
         string mode,
         System.Text.Json.JsonElement elements,
+        System.Text.Json.JsonElement? agenda,
         CancellationToken cancellationToken)
     {
         lock (Asked)
         {
-            Asked.Add((boardId, mode, elements.GetRawText()));
+            Asked.Add((boardId, mode, elements.GetRawText(), agenda?.GetRawText()));
         }
 
         return Task.FromResult(Answer);

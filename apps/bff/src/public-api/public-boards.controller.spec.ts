@@ -16,6 +16,7 @@ import { PublicBoardsController, boardEtag } from './public-boards.controller.js
 const TOKEN = `elp_${'a'.repeat(43)}`;
 const BOARD_ID = '0192f7a5-6c1d-7e2f-8a3b-4c5d6e7f8a9b';
 const ROOM_ID = '0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20';
+const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
 
 const board = (overrides: Partial<Board> = {}): Board => ({
   id: BOARD_ID,
@@ -110,7 +111,7 @@ describe('PublicBoardsController', () => {
 
       const answer = await controller.create(TOKEN, { name: 'From a script' }, response);
 
-      expect(createBoard).toHaveBeenCalledWith(TOKEN, 'From a script');
+      expect(createBoard).toHaveBeenCalledWith(TOKEN, 'From a script', {});
       expect(answer).toEqual({
         id: BOARD_ID,
         name: 'From a script',
@@ -119,6 +120,37 @@ describe('PublicBoardsController', () => {
       });
       expect(headers.Location).toBe(`/public/v1/boards/${BOARD_ID}`);
       expect(headers.ETag).toBe(boardEtag(created));
+    });
+
+    it('passes the template, its language and the room on, and takes null for none', async () => {
+      const createBoard = vi.fn().mockResolvedValue(board());
+      const controller = new PublicBoardsController(backendWith({ createBoard }));
+      const create = (body: object) =>
+        controller.create(TOKEN, { name: 'x', ...body }, responseRecorder().response);
+
+      await create({ templateId: TEMPLATE_ID, language: 'de', roomId: ROOM_ID });
+      await create({ templateId: TEMPLATE_ID });
+      await create({ templateId: null, roomId: null });
+
+      expect(createBoard.mock.calls.map(([, , options]) => options)).toEqual([
+        { templateId: TEMPLATE_ID, language: 'de', roomId: ROOM_ID },
+        { templateId: TEMPLATE_ID, language: 'en' },
+        {},
+      ]);
+    });
+
+    it.each([
+      ['templateId is not an id.', { templateId: 'nope' }],
+      ['roomId is not an id.', { roomId: 7 }],
+      ['language must be one of: en, de.', { language: 'fr' }],
+    ])('refuses a malformed field: %s', async (message, body) => {
+      const createBoard = vi.fn();
+      const controller = new PublicBoardsController(backendWith({ createBoard }));
+
+      await expect(
+        controller.create(TOKEN, { name: 'x', ...body }, responseRecorder().response),
+      ).rejects.toThrow(message);
+      expect(createBoard).not.toHaveBeenCalled();
     });
 
     it('refuses a body without a name as text, without asking the backend', async () => {

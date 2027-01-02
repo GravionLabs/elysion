@@ -31,7 +31,7 @@ public class VotingApiTests
         // A person exists once their token was seen; then the owner can add them by email.
         await _viewer.GetAsync("/boards");
         await _editor.GetAsync("/boards");
-        var created = await _owner.PostAsJsonAsync("/boards", new BoardNameRequest("Voting board"));
+        var created = await _owner.PostAsJsonAsync("/boards", new CreateBoardRequest("Voting board"));
         _boardId = (await created.Content.ReadFromJsonAsync<BoardDto>())!.Id;
         await _owner.PostAsJsonAsync($"/boards/{_boardId}/members",
             new { email = "kc-sub-2@example.com", role = "Viewer" });
@@ -325,7 +325,7 @@ public class VotingApiTests
     public async Task A_voting_of_another_board_is_not_found_on_this_one()
     {
         var voting = await StartAsync();
-        var other = await (await _owner.PostAsJsonAsync("/boards", new BoardNameRequest("Other"))).Content
+        var other = await (await _owner.PostAsJsonAsync("/boards", new CreateBoardRequest("Other"))).Content
             .ReadFromJsonAsync<BoardDto>();
 
         (await VoteAsync(_owner, $"/boards/{other!.Id}/votings/{voting.Id}/votes", "a")).StatusCode

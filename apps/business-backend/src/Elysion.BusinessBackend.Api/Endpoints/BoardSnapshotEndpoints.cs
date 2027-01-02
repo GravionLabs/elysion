@@ -2,6 +2,7 @@ using Amazon.Runtime;
 
 using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
+using Elysion.BusinessBackend.Api.Boards;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
@@ -160,7 +161,7 @@ public static class BoardSnapshotEndpoints
             return TypedResults.NotFound();
         }
 
-        if (await BoardEndpoints.OverBoardQuotaAsync(boards, quotas.Value, user, cancellationToken))
+        if (await OwnedBoards.OverQuotaAsync(boards, quotas.Value, user, cancellationToken))
         {
             return BoardEndpoints.BoardQuotaReached(quotas.Value);
         }
@@ -180,8 +181,8 @@ public static class BoardSnapshotEndpoints
             return MissingVersion();
         }
 
-        var now = BoardEndpoints.TruncateToMicroseconds(time.GetUtcNow());
-        var copy = BoardEndpoints.NewOwnedBoard(CopyName(source.Name, found.Value.Snapshot), user, now);
+        var now = OwnedBoards.TruncateToMicroseconds(time.GetUtcNow());
+        var copy = OwnedBoards.New(CopyName(source.Name, found.Value.Snapshot), user, now);
         boards.Add(copy);
         documents.Add(new BoardDocument
         {

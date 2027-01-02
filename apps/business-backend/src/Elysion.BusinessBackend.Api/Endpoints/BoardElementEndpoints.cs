@@ -58,7 +58,7 @@ public static class BoardElementEndpoints
             return Invalid("The body needs elements, a list of Excalidraw elements.");
         }
 
-        var result = await writer.WriteAsync(id, mode, elements, cancellationToken);
+        var result = await writer.WriteAsync(id, mode, elements, agenda: null, cancellationToken);
         return result.Status switch
         {
             RealtimeElementWriteStatus.Written => TypedResults.Ok(new WriteElementsResponse(result.Changed,

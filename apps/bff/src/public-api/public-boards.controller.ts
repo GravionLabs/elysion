@@ -31,10 +31,12 @@ import {
   EXAMPLE_IDS,
   ElementsBody,
   ElementsWritten,
+  NewBoard,
   PublicBoard,
   Scene,
   SceneFile,
 } from './dto.js';
+import { languageOf } from './language.js';
 import { type Page, paginate, timeKey } from './pagination.js';
 import { PublicRoute } from './public-route.js';
 import { type Scene as SceneShape, emptyScene, sceneOf } from './scene.js';
@@ -83,6 +85,15 @@ function nameFrom(body: unknown): string {
     throw new BadRequestException('A board needs a name, as text.');
   }
   return name;
+}
+
+/** An optional id in a JSON body, `null` like none; whether it names something is the backend's to say. */
+function optionalId(body: unknown, field: 'templateId' | 'roomId'): string | undefined {
+  const id = (body as Record<string, unknown>)[field] ?? undefined;
+  if (id !== undefined && (typeof id !== 'string' || !isUuid(id))) {
+    throw new BadRequestException(`${field} is not an id.`);
+  }
+  return id;
 }
 
 /** The elements of a JSON body: a scene or `{ elements }`; each element is checked by the realtime service, which writes them. */
@@ -174,7 +185,11 @@ export class PublicBoardsController {
   @PublicRoute({
     scope: 'boards:write',
     summary: 'Create a board',
-    description: 'A new, empty board owned by the caller.',
+    description:
+      'A new board owned by the caller: empty, or with `templateId` with the elements and the agenda of a template, and with ' +
+      '`roomId` in a room, which needs the role of an editor or owner there. The content is stored before the answer. A ' +
+      'template with images, with an element type the API does not write, or over a limit of a board is `422`; when the content ' +
+      'cannot be written the answer is `503`. No board is made then. With as many boards as one person may own it is `409`.',
     status: 201,
     type: PublicBoard,
     example: BOARD_EXAMPLE,
@@ -185,15 +200,39 @@ export class PublicBoardsController {
         schema: { type: 'string' },
       },
     },
-    errors: [400, 413],
+    errors: [400, 404, 409, 413, 422, 503],
   })
-  @ApiBody({ type: BoardName, examples: { board: { value: { name: 'Sprint 42 retro' } } } })
+  @ApiBody({
+    type: NewBoard,
+    examples: {
+      board: { value: { name: 'Sprint 42 retro' } },
+      fromTemplate: {
+        value: {
+          name: 'Sprint 42 retro',
+          templateId: EXAMPLE_IDS.TEMPLATE_ID,
+          language: 'en',
+          roomId: EXAMPLE_IDS.ROOM_ID,
+        },
+      },
+    },
+  })
   async create(
     @AccessToken() token: string,
     @Body() body: unknown,
     @Res({ passthrough: true }) response: Response,
   ): Promise<PublicBoard> {
-    return this.created(response, await this.backend.createBoard(token, nameFrom(body)));
+    const name = nameFrom(body);
+    const templateId = optionalId(body, 'templateId');
+    const roomId = optionalId(body, 'roomId');
+    const language = languageOf((body as { language?: unknown }).language);
+    return this.created(
+      response,
+      await this.backend.createBoard(token, name, {
+        templateId,
+        language: templateId === undefined ? undefined : language,
+        roomId,
+      }),
+    );
   }
 
   @Get(':id')

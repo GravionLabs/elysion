@@ -33,6 +33,8 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 # {"type":"excalidraw","version":2,"source":"elysion","elements":[],"appState":{},"files":{}}
 ```
 
+With `templateId` the new board has the content of a template, see [A board from a template](#a-board-from-a-template).
+
 ## What v1 has
 
 | Resource  | Routes (under `/public/v1`)                                                                                                                                                                                 | Scope                                                        |
@@ -79,6 +81,32 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
   new values ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). A check proves it: every pull request compares
   [`openapi.v1.json`](api/openapi.v1.json) with the one of the last stable release and fails on a change that is not additive, naming the
   route and the field (`scripts/api-contract.mjs`). A break made on purpose, such as a security fix, is let through with a written reason.
+
+## A board from a template
+
+`POST /public/v1/boards` (scope `boards:write`) makes an empty board from a `name`. Three more fields are optional:
+
+| Field        | Meaning                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `templateId` | A template of `GET /templates`: the board gets its elements, with the same ids and `customData`, and its agenda, with every item pending and linked to its frame |
+| `language`   | `en` (the default) or `de`: the language of a built-in template; it changes no other                                                                             |
+| `roomId`     | The room the board is made in. You need to be an editor or owner of the room, as in the browser                                                                  |
+
+```sh
+TEMPLATE=$(curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/templates \
+  | jq -r '.items[] | select(.name == "Retrospective") | .id')
+curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"name\":\"Sprint 42 retro\",\"templateId\":\"$TEMPLATE\",\"language\":\"de\"}" https://elysion.example.com/public/v1/boards
+# {"id":"…","name":"Sprint 42 retro","createdAt":"…","roomId":null}
+```
+
+The content is stored before the answer: a `GET` of the elements right after it has them. Otherwise no board is made:
+
+- `404`: no such template or room, or one you may not see. `403`: your role in the room is too low.
+- `409`: you own as many boards as one person may; this also holds without a template.
+- `422`: the template cannot become a board through the API. It has images or an element type that the API does not write
+  ([Writing elements](#writing-elements)), or is too large (over 2 MiB, or over a limit of a board). `detail` has the reason.
+- `503`: the content could not be written. Try again in a moment.
 
 ## Writing elements
 

@@ -106,17 +106,20 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
-    // The tests of board-fields and the demo of the app read them.
-    assert.deepEqual(packagesOf(selection), named('board-fields', 'e2e', 'frontend', 'site'));
+    // The tests of board-fields and of the realtime service and the demo of the app read them.
+    assert.deepEqual(
+      packagesOf(selection),
+      named('board-fields', 'e2e', 'frontend', 'realtime', 'site'),
+    );
   });
 
-  it('runs the frontend with .NET for a built-in template, which its demo shows', () => {
+  it('runs the frontend and the realtime service with .NET for a built-in template, which they read', () => {
     const selection = of(
       'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
     );
 
     assert.equal(selection.dotnet, true);
-    assert.deepEqual(packagesOf(selection), named('e2e', 'frontend', 'site'));
+    assert.deepEqual(packagesOf(selection), named('e2e', 'frontend', 'realtime', 'site'));
   });
 
   it('runs the site, which builds the demo of the app, when the app changes', () => {
