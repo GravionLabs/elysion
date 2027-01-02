@@ -1,0 +1,63 @@
+/*
+ * "Field name…" (fields/FieldDialog.tsx): a modal over the canvas, above Excalidraw's UI layer; the colors are the design
+ * tokens'. Spacing as in the style guide: 6 px label to field, 8 px between buttons.
+ */
+.elysion-canvas .elysion-field-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.elysion-canvas .elysion-field-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(24rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  color: var(--c-text);
+  font-size: var(--text-m);
+  background: var(--c-surface-1);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-3);
+}
+
+.elysion-canvas .elysion-field-dialog h2 {
+  margin: 0 0 6px;
+  font-size: var(--text-lg);
+}
+
+.elysion-canvas .elysion-field-dialog p {
+  margin: 0;
+}
+
+.elysion-canvas .elysion-field-dialog input {
+  padding: 6px 8px;
+  color: var(--c-text);
+  font: inherit;
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
+}
+
+.elysion-canvas .elysion-field-dialog input:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.elysion-canvas .elysion-field-error {
+  color: var(--c-danger);
+}
+
+.elysion-canvas .elysion-field-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
