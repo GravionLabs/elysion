@@ -1,0 +1,81 @@
+/* The stamps (stamping/): the split button with its menu in the toolbar, and the stamp at the mouse while stamping. */
+.elysion-stamps {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.elysion-stamps__main,
+.elysion-stamps__choice {
+  font-size: var(--text-icon-s);
+  line-height: 1;
+}
+
+/* The arrow part of the split button hugs the main part, like the one of the sticky note. */
+.elysion-stamps__arrow {
+  width: 16px;
+  margin-left: -4px;
+}
+
+.elysion-stamps__menu {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  display: grid;
+  /* As many as COLUMNS in StampButton.tsx. */
+  grid-template-columns: repeat(4, 34px);
+  gap: 2px;
+  padding: 6px;
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-2);
+  transform: translateX(-50%);
+}
+
+.elysion-stamps__choice {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--c-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.elysion-stamps__choice:hover {
+  background: var(--c-surface-3);
+}
+
+.elysion-stamps__choice[aria-checked='true'] {
+  background: var(--c-primary-soft);
+  box-shadow: inset 0 0 0 1.5px var(--c-primary);
+}
+
+.elysion-stamps__choice:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+/* Over the canvas and below the toolbar; it never catches a pointer event. */
+.elysion-stamp-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.elysion-stamp-layer__stamp {
+  position: absolute;
+  font-family: Helvetica, sans-serif;
+  line-height: 1.15;
+  white-space: nowrap;
+  opacity: 0.7;
+  transform: translate(-50%, -50%);
+}
