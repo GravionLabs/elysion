@@ -3,7 +3,7 @@ import { MemoryStore } from '../store/memory-store';
 import { handle } from './handle';
 import type { SceneName } from './http';
 import { firstVisit } from './seed';
-import { BRAINSTORMING, KANBAN, MAX_TEMPLATES } from './templates';
+import { MAX_TEMPLATES, WELCOME } from './templates';
 import { testServices } from './testing';
 
 const SCENE = JSON.stringify({ type: 'excalidraw', elements: [{ id: 'ü' }] });
@@ -32,19 +32,19 @@ describe('demo backend: templates', () => {
   });
 
   it.each([
-    ['', 'Retrospective', 'Welcome to Elysion', 'To do'],
-    ['?language=en', 'Retrospective', 'Welcome to Elysion', 'To do'],
-    ['?language=fr', 'Retrospective', 'Welcome to Elysion', 'To do'],
-    ['?language=de', 'Retrospektive', 'Willkommen bei Elysion', 'Zu erledigen'],
+    ['', 'Sailboat retrospective', 'Welcome to Elysion', 'voting'],
+    ['?language=en', 'Sailboat retrospective', 'Welcome to Elysion', 'voting'],
+    ['?language=fr', 'Sailboat retrospective', 'Welcome to Elysion', 'voting'],
+    ['?language=de', 'Segelboot-Retrospektive', 'Willkommen bei Elysion', 'Abstimmung'],
   ])('has the built-in templates in the language of "%s"', async (query, retro, welcome, text) => {
     const all = (await call('GET', `/api/templates${query}`)).body as TemplateInfo[];
-    const one = (await call('GET', `/api/templates/${KANBAN.id}${query}`)).body as TemplateContent;
+    const one = (await call('GET', `/api/templates/${WELCOME.id}${query}`)).body as TemplateContent;
 
-    expect(all).toHaveLength(12);
+    expect(all).toHaveLength(9);
     expect(all.map((t) => t.name)).toEqual(expect.arrayContaining([retro, welcome]));
     expect(all.map((t) => t.name)).toEqual(all.map((t) => t.name).sort());
     expect(one.description).toContain(text);
-    expect(one.scene).toContain(`"${text}"`);
+    expect(one.scene).toContain(`"${welcome}"`);
   });
 
   it.each([
@@ -130,15 +130,21 @@ describe('demo backend: templates', () => {
     },
   );
 
+  it.each(['01', '02', '03'])('does not know the removed template %s', async (suffix) => {
+    const path = `/api/templates/0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b${suffix}`;
+
+    expect((await call('GET', path)).status).toBe(404);
+    expect((await call('DELETE', path)).status).toBe(404);
+  });
+
   it('names the group of each built-in template', async () => {
     const names = async (group: string) =>
       (await list()).filter((t) => t.group === group).map((t) => t.name);
 
-    expect(await names('basics')).toEqual(['Brainstorming', 'Kanban', 'Welcome to Elysion']);
+    expect(await names('basics')).toEqual(['Welcome to Elysion']);
     expect(await names('retrospectives')).toEqual([
       'Big retrospective',
       'Postmortem',
-      'Retrospective',
       'Sailboat retrospective',
     ]);
     expect(await names('planning')).toEqual([
@@ -165,8 +171,8 @@ describe('demo backend: templates', () => {
       isBuiltIn: false,
       group: null,
     });
-    expect((await list()).slice(12).map((t) => t.name)).toEqual(['Alpha', 'Zulu']);
-    expect((await list())[12]).not.toHaveProperty('scene');
+    expect((await list()).slice(9).map((t) => t.name)).toEqual(['Alpha', 'Zulu']);
+    expect((await list())[9]).not.toHaveProperty('scene');
     expect((await call('GET', `/api/templates/${saved.id}`)).body).toEqual(saved);
     expect(saved.scene).toBe(SCENE);
   });
@@ -182,7 +188,7 @@ describe('demo backend: templates', () => {
     ['a scene that is too long', { scene: SCENE + ' '.repeat(5_000_000) }],
   ])('refuses %s, and saves nothing', async (_, more) => {
     expect((await save(more)).status).toBe(400);
-    expect(await list()).toHaveLength(12);
+    expect(await list()).toHaveLength(9);
   });
 
   it('takes a name of 120 and a description of 500 characters', async () => {
@@ -206,15 +212,15 @@ describe('demo backend: templates', () => {
     const { id } = (await save()).body as TemplateContent;
 
     expect((await call('DELETE', `/api/templates/${id}`)).status).toBe(204);
-    expect(await list()).toHaveLength(12);
+    expect(await list()).toHaveLength(9);
     expect((await call('GET', `/api/templates/${id}`)).status).toBe(404);
     expect(await store.file(`templates/${id}`)).toBeNull();
     expect((await call('DELETE', `/api/templates/${id}`)).status).toBe(404);
   });
 
   it('does not delete a built-in template', async () => {
-    expect((await call('DELETE', `/api/templates/${BRAINSTORMING.id}`)).status).toBe(403);
-    expect(await list()).toHaveLength(12);
+    expect((await call('DELETE', `/api/templates/${WELCOME.id}`)).status).toBe(403);
+    expect(await list()).toHaveLength(9);
   });
 
   it('brings back the first visit after a reset', async () => {
@@ -222,6 +228,6 @@ describe('demo backend: templates', () => {
 
     await store.clear();
 
-    expect(await list()).toHaveLength(12);
+    expect(await list()).toHaveLength(9);
   });
 });

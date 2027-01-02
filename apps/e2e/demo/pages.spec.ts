@@ -44,24 +44,24 @@ test('every page and dialog of the board list', async ({ page }) => {
 
   await page.getByRole('button', { name: 'New board', exact: true }).click();
   // The pictures of the templates come with calls of their own, those of the tiles in view only.
-  await expect(dialog(page, 'New board').locator('app-template-preview img')).toHaveCount(6);
+  await expect(dialog(page, 'New board').locator('app-template-preview img')).toHaveCount(7);
   await close(page);
 
-  await page.getByRole('searchbox', { name: 'Search boards' }).fill('kanban');
-  await expect(boardCards(page, 'Kanban')).toHaveCount(1);
+  await page.getByRole('searchbox', { name: 'Search boards' }).fill('sprint');
+  await expect(boardCards(page, 'Sprint planning')).toHaveCount(1);
   await page.getByRole('searchbox', { name: 'Search boards' }).fill('');
 
-  await boardCards(page, 'Kanban')
+  await boardCards(page, 'Sprint planning')
     .getByRole('button', { name: /^Duplicate/ })
     .click();
   // A copy opens at once.
   await boardReady(page);
   await openDemo(page);
   await expect(page.locator('ul.boards > li')).toHaveCount(5);
-  await boardCards(page, 'Brainstorming')
+  await boardCards(page, 'Story mapping')
     .getByRole('button', { name: /^(Add|Remove) .*favorite/i })
     .click();
-  await boardCards(page, 'Kanban')
+  await boardCards(page, 'Sprint planning')
     .first()
     .getByRole('button', { name: /^Delete/ })
     .click();
@@ -256,7 +256,7 @@ test('the introduction, an export, an import and a comment with a mention', asyn
 
   // A thread on a point of the board, which offers the members of the board after an "@".
   await openDemo(page);
-  await boardCards(page, 'Retrospective').getByRole('link').click();
+  await boardCards(page, 'Sailboat retrospective').getByRole('link').click();
   await boardReady(page);
   await page.getByTestId('elysion-tool-comments').click();
   const comments = page.getByRole('complementary', { name: 'Comments' });

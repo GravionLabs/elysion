@@ -52,7 +52,7 @@ describe('demoBackend', () => {
     });
 
     expect(await firstValueFrom(TestBed.inject(HttpClient).get('/api/boards'))).toContainEqual(
-      expect.objectContaining({ name: 'Retrospektive' }),
+      expect.objectContaining({ name: 'Segelboot-Retrospektive' }),
     );
   });
 
@@ -60,7 +60,7 @@ describe('demoBackend', () => {
     const templates = http.get('/api/templates', { params: { language: 'de' } });
 
     expect(await firstValueFrom(templates)).toContainEqual(
-      expect.objectContaining({ name: 'Retrospektive' }),
+      expect.objectContaining({ name: 'Segelboot-Retrospektive' }),
     );
   });
 

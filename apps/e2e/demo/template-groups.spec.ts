@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark'] as const) {
 
       // An example board with content: an empty board cannot be saved as a template. One of one's own has a group and a
       // delete button in the menu.
-      await boardCards(page, 'Kanban').getByRole('link').click();
+      await boardCards(page, 'Sprint planning').getByRole('link').click();
       await boardReady(page);
       await expect.poll(async () => (await exported(page)).elements.length).toBeGreaterThan(0);
       await page.getByRole('button', { name: 'Board', exact: true }).click();
@@ -73,10 +73,10 @@ for (const viewport of [
     await newBoard(page).click();
     const dialog = page.getByRole('dialog', { name: 'New board' });
     const radios = dialog.getByRole('radio');
-    await expect(radios).toHaveCount(13);
+    await expect(radios).toHaveCount(10);
 
     await radios.first().focus();
-    for (let i = 1; i < 13; i++) await page.keyboard.press('ArrowDown');
+    for (let i = 1; i < 10; i++) await page.keyboard.press('ArrowDown');
 
     await expect(radios.last()).toBeChecked();
     await expect(radios.last()).toBeInViewport();

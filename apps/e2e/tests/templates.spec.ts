@@ -18,9 +18,9 @@ import {
 test.describe.configure({ mode: 'serial' });
 
 const BUILT_IN = [
-  { name: 'Retrospective', elements: 18 },
-  { name: 'Kanban', elements: 14 },
-  { name: 'Brainstorming', elements: 14 },
+  { name: 'Welcome to Elysion', elements: 15 },
+  { name: 'Sailboat retrospective', elements: 524 },
+  { name: 'Sprint planning', elements: 566 },
 ];
 /** A workshop template, which brings an agenda linked to its frames (#1366). */
 const WORKSHOP = 'Big retrospective';
@@ -34,7 +34,9 @@ const templatesMenu = (page: Page) => page.getByRole('menu', { name: 'Templates'
 async function openTemplates(page: Page) {
   await openBoardMenu(page);
   await page.getByRole('button', { name: 'Templates', exact: true }).click();
-  await expect(templatesMenu(page).getByRole('menuitem', { name: /^Kanban/ })).toBeVisible();
+  await expect(
+    templatesMenu(page).getByRole('menuitem', { name: /^Welcome to Elysion/ }),
+  ).toBeVisible();
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -80,16 +82,16 @@ test('a template is added to a board that exists', async () => {
 
   await openTemplates(a);
   await templatesMenu(a)
-    .getByRole('menuitem', { name: /^Kanban/ })
+    .getByRole('menuitem', { name: /^Welcome to Elysion/ })
     .click();
-  await expect.poll(() => elementCount(a)).toBe(14);
+  await expect.poll(() => elementCount(a)).toBe(15);
 
   await openTemplates(a);
   await templatesMenu(a)
-    .getByRole('menuitem', { name: /^Brainstorming/ })
+    .getByRole('menuitem', { name: /^Sprint planning/ })
     .click();
   await a.getByRole('alertdialog').getByRole('button', { name: 'Add beside' }).click();
-  await expect.poll(() => elementCount(a)).toBe(28);
+  await expect.poll(() => elementCount(a)).toBe(581);
 });
 
 test('the board is saved as a template of one’s own, found in the menu and deleted', async () => {

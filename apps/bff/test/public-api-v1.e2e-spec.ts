@@ -642,8 +642,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
 
       const names = (response: { body: { items: Array<{ name: string }> } }) =>
         response.body.items.map((template) => template.name);
-      expect(names(list)).toEqual(['Retrospective', 'A plan of mine']);
-      expect(names(german)).toEqual(['Retrospektive', 'A plan of mine']);
+      expect(names(list)).toEqual(['Sailboat retrospective', 'A plan of mine']);
+      expect(names(german)).toEqual(['Segelboot-Retrospektive', 'A plan of mine']);
       expect(list.body.items[0].id).toBe(builtIn.id);
       expect(one.body).toMatchObject({
         name: 'A plan of mine',

@@ -240,7 +240,7 @@ describe('classify', () => {
       'apps/frontend/src/demo/main.ts',
       'apps/frontend-canvas/src/CanvasApp.tsx',
       'packages/design-tokens/src/tokens.css',
-      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/welcome.excalidraw',
       'pnpm-lock.yaml',
       'apps/e2e/demo/boards.spec.ts',
       'apps/e2e/playwright.demo.config.ts',

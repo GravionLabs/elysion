@@ -27,47 +27,6 @@ const builtIn = (
 };
 
 /** The built-in templates of the business backend (`BuiltInTemplates.cs`), with the same ids and texts. */
-export const BRAINSTORMING = builtIn(
-  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03',
-  'brainstorming',
-  'basics',
-  {
-    name: 'Brainstorming',
-    description: 'A topic in the middle with room for ideas around it.',
-  },
-  {
-    name: 'Brainstorming',
-    description: 'Ein Thema in der Mitte mit Platz für Ideen drumherum.',
-  },
-);
-export const KANBAN = builtIn(
-  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
-  'kanban',
-  'basics',
-  {
-    name: 'Kanban',
-    description: 'To do, Doing and Done columns with a few task cards.',
-  },
-  {
-    name: 'Kanban',
-    description:
-      'Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten.',
-  },
-);
-export const RETROSPECTIVE = builtIn(
-  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
-  'retrospective',
-  'retrospectives',
-  {
-    name: 'Retrospective',
-    description: 'Three columns for what went well, what to improve and the actions that follow.',
-  },
-  {
-    name: 'Retrospektive',
-    description:
-      'Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus.',
-  },
-);
 export const WELCOME = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04',
   'welcome',
@@ -97,7 +56,7 @@ const BIG_RETRO = builtIn(
       'Acht Bereiche in 75 Minuten: Stimmung, alte Maßnahmen, Sammeln, Gewichten, Ursachen, Konsequenzen, Feedback.',
   },
 );
-const SAILBOAT_RETRO = builtIn(
+export const SAILBOAT_RETRO = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06',
   'sailboat-retro',
   'retrospectives',
@@ -123,7 +82,7 @@ const BACKLOG_REFINEMENT = builtIn(
     description: 'Storys verstehen, schneiden und schätzen, bis sie bereit sind, 60 Minuten.',
   },
 );
-const SPRINT_PLANNING = builtIn(
+export const SPRINT_PLANNING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08',
   'sprint-planning',
   'planning',
@@ -136,7 +95,7 @@ const SPRINT_PLANNING = builtIn(
     description: 'Ziel, Kapazität, Auswahl und Plan für den nächsten Sprint, 90 Minuten.',
   },
 );
-const STORY_MAPPING = builtIn(
+export const STORY_MAPPING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09',
   'story-mapping',
   'planning',
@@ -190,9 +149,6 @@ const ARCHITECTURE_WORKSHOP = builtIn(
 );
 
 const BUILT_IN_TEMPLATES: readonly BuiltIn[] = [
-  BRAINSTORMING,
-  KANBAN,
-  RETROSPECTIVE,
   WELCOME,
   BIG_RETRO,
   SAILBOAT_RETRO,

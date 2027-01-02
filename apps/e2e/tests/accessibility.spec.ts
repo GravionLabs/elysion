@@ -92,7 +92,7 @@ test('the new board dialog and the board page with its menus', async () => {
     .click();
   await expectAccessible(a, 'the new board dialog');
   await a.getByRole('textbox', { name: 'Board name' }).fill(BOARD);
-  await pickTemplate(a, 'Retrospective');
+  await pickTemplate(a, 'Welcome to Elysion');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a.getByText('Connected', { exact: true })).toBeVisible();
   await canvasSynced(a);

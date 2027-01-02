@@ -11,18 +11,18 @@ import {
 
 /**
  * Two people on one board, in two browsers: what the shell and the realtime service do together. The tests of the
- * file run in order on one board (made from the Retrospective template by user A, shared with user B as an editor).
+ * file run in order on one board (made from the Welcome to Elysion template by user A, shared with user B as an editor).
  * The canvas draws on a canvas element, so what is checked is what shows in the page: the top bar, the voting results.
  */
 test.describe.configure({ mode: 'serial' });
 
 const NOTE_TEXT = 'Pairing made the release smooth';
 /**
- * The first note of the Retrospective template in a 1280x800 window, in the view a board opens with: all of it in view at no
+ * The second note of the Welcome to Elysion template in a 1280x800 window, in the view a board opens with: all of it in view at no
  * more than 100 % (#954). Both people open the board that way (A reloads it after the template was applied), so the note is
  * at the same place for both.
  */
-const FIRST_NOTE = { x: 360, y: 345 };
+const FIRST_NOTE = { x: 510, y: 370 };
 
 let a: Page;
 let b: Page;
@@ -54,7 +54,7 @@ test('a board made from a template can be shared with a second person', async ()
     .first()
     .click();
   await a.getByRole('textbox', { name: 'Board name' }).fill('E2E retrospective');
-  await pickTemplate(a, 'Retrospective');
+  await pickTemplate(a, 'Welcome to Elysion');
   await a.getByRole('button', { name: 'Create' }).click();
   await expect(a).toHaveURL(/\/board\/[0-9a-f-]+$/);
   boardUrl = a.url();
