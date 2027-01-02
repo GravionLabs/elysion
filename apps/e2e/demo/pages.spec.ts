@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 import { expect, test } from './fixtures.js';
 import {
   boardCards,
@@ -104,6 +105,14 @@ test('every panel and dialog of a board, and the pages of a link', async ({ page
   const url = await createBoard(page, 'Demo walk');
   await drawRectangle(page, 400, 250);
 
+  // The name of a field, of the one element there is.
+  await page.keyboard.press('Control+a');
+  await page.getByTestId('elysion-menu').click();
+  await page.getByRole('menuitem', { name: 'Field name…' }).click();
+  const field = dialog(page, 'Field name');
+  await field.getByRole('button', { name: 'Cancel' }).click();
+  await expect(field).toHaveCount(0);
+
   // Templates: the list, saving the board as one, using it and deleting it.
   await boardMenu(page);
   await page.getByRole('button', { name: /^Templates/ }).click();
@@ -170,7 +179,7 @@ test('every panel and dialog of a board, and the pages of a link', async ({ page
   await page.getByRole('button', { name: 'End voting' }).click();
   const results = dialog(page, /^Results/);
   await results.getByRole('button', { name: /^Clear/ }).click();
-  await results.getByRole('button', { name: /^(Clear|Remove)/ }).click();
+  await results.getByRole('button', { name: 'Yes, clear the results' }).click();
   await expect(results).toHaveCount(0);
   await page.keyboard.press('Alt+a');
   await expect(page.getByRole('complementary', { name: 'Agenda' })).toBeVisible();
@@ -224,6 +233,22 @@ test('the introduction, an export, an import and a comment with a mention', asyn
     .getByRole('alertdialog', { name: 'Confirm import' })
     .getByRole('button', { name: 'Cancel' })
     .click();
+
+  // A PDF has a dialog of its own, with a picture of each page.
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'notes.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await pdf.save()),
+    });
+  const pdfImport = dialog(page, /notes\.pdf/);
+  await expect(pdfImport.locator('img')).toHaveCount(1);
+  await pdfImport.getByRole('button', { name: 'Cancel' }).click();
+  await expect(pdfImport).toHaveCount(0);
 
   // A thread on a point of the board, which offers the members of the board after an "@".
   await openDemo(page);
