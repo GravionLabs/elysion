@@ -76,6 +76,9 @@ const isStack = (file) =>
   IMAGES.some((name) => shapesImage(file, name));
 
 const E2E = 'apps/e2e/';
+/** The browser test that starts the MCP server, and the packages that this program is made of (#1389). */
+const MCP_TEST = 'tests/mcp-server.spec.ts';
+const MCP_PACKAGES = ['packages/mcp-server/', 'packages/board-fields/'];
 
 // What the built demo and its browser tests (the job `demo` of ci.yml) are made of.
 const DEMO_FOLDERS = [
@@ -93,12 +96,13 @@ const DEMO_FILES = [LOCKFILE, 'apps/e2e/tests/png.ts', ...DEMO_TESTS];
 const isDemo = (file) => isIn(file, DEMO_FOLDERS) || matches(file, DEMO_FILES);
 
 /**
- * The browser tests to run in Chromium: the changed specs, separated by a space, `all` when something they share changed,
- * or nothing.
+ * The browser tests to run in Chromium: the changed specs and the one of a changed MCP server, separated by a space, `all`
+ * when something they share changed, or nothing.
  */
 function browserTests(files, exists) {
   const specs = new Set();
   for (const file of files) {
+    if (isIn(file, MCP_PACKAGES) && exists(E2E + MCP_TEST)) specs.add(MCP_TEST);
     // The tests of the built demo are no tests of the stack.
     if (!file.startsWith(E2E) || file.startsWith(`${E2E}demo/`)) continue;
     if (file === `${E2E}playwright.demo.config.ts`) continue;

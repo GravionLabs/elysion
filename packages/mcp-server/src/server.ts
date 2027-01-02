@@ -1,13 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { type ElysionClient, ElysionError } from './elysion-client.js';
+import { addNotes } from './tools/add-notes.js';
+import { createBoard } from './tools/create-board.js';
+import { fillFields } from './tools/fill-fields.js';
 import { listBoards } from './tools/list-boards.js';
 import { listRooms } from './tools/list-rooms.js';
 import { listTemplates } from './tools/list-templates.js';
 import { readBoard } from './tools/read-board.js';
 import type { Tool } from './tools/tool.js';
 
-const TOOLS: readonly Tool[] = [listBoards, listRooms, listTemplates, readBoard];
+const TOOLS: readonly Tool[] = [
+  listBoards,
+  listRooms,
+  listTemplates,
+  readBoard,
+  createBoard,
+  fillFields,
+  addNotes,
+];
 const READ = 'boards:read';
 // Next to the folder of the program: in the workspace 0.0.0, in the file of a release its version (scripts/package.mjs).
 const { version } = JSON.parse(

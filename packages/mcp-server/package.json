@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
-  "description": "A local MCP server over stdio that reads the boards of a person through the public API (ADR 0042)",
+  "description": "A local MCP server over stdio that reads and fills the boards of a person through the public API (ADR 0042)",
   "type": "module",
   "bin": {
     "elysion-mcp": "./dist/main.js"

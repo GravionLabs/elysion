@@ -106,7 +106,7 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
-    // The tests of board-fields, which the MCP server uses, and of the realtime service and the
+    // The tests of board-fields, which the MCP server and so the browser tests use, and of the realtime service and the
     // demo of the app read them.
     assert.deepEqual(
       packagesOf(selection),

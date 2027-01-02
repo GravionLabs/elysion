@@ -95,6 +95,8 @@ test('a board whose file carries an agenda, shared with a second person', async 
 });
 
 test('A starts an item: B sees the timer and is moved to its frame, without following', async () => {
+  // The frame is fitted into what each person's own panel leaves free (#1423): with the same panel open, both see the same.
+  const panel = await openAgenda(b);
   await pan(b, 613);
   const before = await view(b);
 
@@ -107,7 +109,6 @@ test('A starts an item: B sees the timer and is moved to its frame, without foll
   await expect(b.getByRole('status').filter({ hasText: 'Following' })).toHaveCount(0);
 
   // B sees the current item highlighted and announced in its own panel.
-  const panel = await openAgenda(b);
   await expect(panel.getByRole('status')).toHaveText('Now: Warm-up');
   await expect(panel.locator('li[aria-current="step"]')).toContainText('Warm-up');
   await expect(panel.getByRole('button', { name: 'Next' })).toBeVisible();

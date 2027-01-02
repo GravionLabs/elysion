@@ -12,6 +12,8 @@ export function fakeElysion(answers: Partial<ElysionClient>): ElysionClient {
     listRooms: missing,
     listTemplates: missing,
     readElements: missing,
+    createBoard: missing,
+    writeElements: missing,
     ...answers,
   };
 }
