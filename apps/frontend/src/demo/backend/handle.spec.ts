@@ -41,6 +41,47 @@ describe('demo backend', () => {
     expect(first.every((b) => isStoredBoardId(b.id) && b.path === `/board/${b.id}`)).toBe(true);
   });
 
+  describe('the name of an example board', () => {
+    const inGerman = (method: string, path: string, body?: unknown) =>
+      handle({ method, path, body }, store, LATER, 'de');
+    const germanBoards = async () => (await inGerman('GET', '/api/boards')).body as BoardInfo[];
+    const german = ['Willkommen bei Elysion', 'Retrospektive', 'Kanban', 'Brainstorming'];
+
+    it('is in the language of the call, in the list and alone', async () => {
+      const first = await germanBoards();
+
+      expect(first.map((b) => b.name)).toEqual(german);
+      expect((await inGerman('GET', `/api/boards/${first[1].id}`)).body).toEqual(first[1]);
+      expect((await boards()).map((b) => b.name)[1]).toBe('Retrospective');
+      expect(first[1]).not.toHaveProperty('exampleTemplateId');
+    });
+
+    it('stays as the visitor renamed it, in both languages', async () => {
+      const { id } = await named('Retrospective');
+
+      await inGerman('PATCH', `/api/boards/${id}`, { name: 'Sprint 7' });
+
+      expect((await germanBoards()).map((b) => b.name)[1]).toBe('Sprint 7');
+      expect((await boards()).map((b) => b.name)[1]).toBe('Sprint 7');
+    });
+
+    it('is kept by a refused rename', async () => {
+      const { id } = await named('Retrospective');
+
+      await call('PATCH', `/api/boards/${id}`, { name: ' ' });
+
+      expect((await germanBoards()).map((b) => b.name)).toEqual(german);
+    });
+
+    it('goes into a copy as it is shown then', async () => {
+      const { id } = await named('Retrospective');
+
+      await inGerman('POST', `/api/boards/${id}/duplicate`);
+
+      expect((await boards()).map((b) => b.name)[0]).toBe('Retrospektive (copy)');
+    });
+  });
+
   it('makes no sample board: the welcome board is there already', async () => {
     expect(await call('POST', '/api/boards/sample', { language: 'en' })).toEqual({
       status: 200,
