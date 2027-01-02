@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { inflateSync } from 'node:zlib';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_PAGE_PX, pageSize, placePage, svgToPdf, svgsToPdf, setTextInHelvetica } from './pdf';
 
 /** What jsdom lacks and svg2pdf.js asks every element for. */
@@ -283,5 +284,119 @@ describe('svgsToPdf', () => {
 
   it('refuses a document without a page', async () => {
     await expect(svgsToPdf([])).rejects.toThrow();
+  });
+});
+
+describe('emoji', () => {
+  /** A PNG of one pixel: jsdom draws no canvas, so the drawing is passed in. */
+  const PNG =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+  const draw = vi.fn((_emoji: string, _color: string) => ({
+    href: PNG,
+    advance: 1,
+    left: 0,
+    ascent: 0.8,
+    width: 1,
+    height: 1,
+  }));
+
+  beforeEach(() => {
+    draw.mockClear();
+    // jsdom loads no images, and svg2pdf.js asks one for its size.
+    vi.stubGlobal(
+      'Image',
+      class {
+        width = 1;
+        height = 1;
+        onload: (() => void) | null = null;
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Everything in the file, with the compressed streams unpacked. */
+  async function unpacked(blob: Blob): Promise<string> {
+    const raw = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+    const streams = [...raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map(([, data]) => {
+      try {
+        return inflateSync(Buffer.from(data ?? '', 'latin1')).toString('latin1');
+      } catch {
+        return '';
+      }
+    });
+    return [raw, ...streams].join('\n');
+  }
+
+  const images = (pdf: string) => (pdf.match(/\/Subtype \/Image/g) ?? []).length;
+  const line = (text: string) =>
+    `<g transform="rotate(30 50 50)"><text x="0" y="20" font-size="16" fill="#1e1e1e" style="white-space: pre;">${text}</text></g>`;
+  const make = async (svgs: string[], title?: string) =>
+    unpacked(
+      await svgsToPdf(
+        svgs.map((inner) => ({ svg: svgOf(400, 200, inner), title })),
+        {},
+        null,
+        null,
+        draw,
+      ),
+    );
+
+  it('draws an emoji as a picture and keeps the words around it as text', async () => {
+    const pdf = await make([line('Hello 😀 world')]);
+
+    expect(pdf).toContain('(Hello ) Tj');
+    expect(pdf).toContain('( world) Tj');
+    expect(pdf).not.toContain('Ø=Þ');
+    expect(images(pdf)).toBeGreaterThan(0);
+  });
+
+  it('stores an emoji used often once, also on several pages', async () => {
+    const once = await make([line('😀')]);
+    const often = await make([line('😀 a 😀') + line('😀'), line('😀')]);
+
+    expect(images(often)).toBe(images(once));
+    expect(draw).toHaveBeenCalledTimes(2); // once per export
+  });
+
+  it('does not draw anything for a text without emoji', async () => {
+    const pdf = await make([line('Hello world © 2027')]);
+
+    expect(draw).not.toHaveBeenCalled();
+    expect(images(pdf)).toBe(0);
+    expect(pdf).toContain('(Hello world © 2027) Tj');
+  });
+
+  it('draws the emoji of a page title and leaves it out of the bookmark', async () => {
+    const pdf = await make([''], 'Mood 🚀');
+
+    expect(pdf).toContain('/Title (Mood)');
+    expect(pdf).toContain('(Mood ) Tj');
+    expect(images(pdf)).toBeGreaterThan(0);
+  });
+
+  it('leaves emoji out of the agenda page and the appendix', async () => {
+    const appendix = {
+      title: 'Comments',
+      sections: [
+        {
+          heading: 'Open',
+          threads: [
+            { where: 'On a note', messages: [{ author: 'Ada', date: 'today', text: 'Yes 👍🏽' }] },
+          ],
+        },
+      ],
+    };
+    const agenda = { title: 'Agenda', lines: [{ text: 'Warm up ❤️' }] };
+
+    const pdf = await unpacked(
+      await svgsToPdf([{ svg: svgOf(400, 200) }], {}, appendix, agenda, draw),
+    );
+
+    expect(pdf).toContain('(Yes ) Tj');
+    expect(pdf).toContain('(Warm up ) Tj');
+    expect(pdf).not.toMatch(/Ø|þÿ/);
   });
 });

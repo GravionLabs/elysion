@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Page, expect, test } from '@playwright/test';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import {
   USER_A,
   createBoard,
@@ -25,6 +25,7 @@ const FIXTURE = join(
   'fixtures',
   'two-frames.excalidraw',
 );
+const EMOJI_FIXTURE = join(dirname(FIXTURE), 'emoji.excalidraw');
 const BOARD = 'E2E pdf export';
 
 let a: Page;
@@ -98,4 +99,34 @@ test('A4 in landscape, and the choices are still there after a reload', async ()
   await openMenu(a);
   await expect(a.getByLabel('Page size')).toHaveValue('a4');
   await expect(a.getByLabel('Orientation')).toHaveValue('landscape');
+});
+
+test('emoji are pictures in the PDF, each stored once, and the words stay text', async () => {
+  // The test before leaves the Export menu open.
+  await a.keyboard.press('Escape');
+  await a.locator('input[type="file"]').setInputFiles(EMOJI_FIXTURE);
+  const confirm = a.getByRole('alertdialog', { name: 'Confirm import' });
+  await confirm.getByRole('button', { name: 'Replace' }).click();
+  // The new board has no frames, so its PDF has one page: the old one had two.
+  let pdf!: PDFDocument;
+  await expect
+    .poll(async () => (pdf = await exportPdf(a)).getPageCount(), { intervals: [1000] })
+    .toBe(1);
+
+  let pictures = 0;
+  let written = '';
+  for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+    if (!(object instanceof PDFRawStream)) continue;
+    if (object.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) {
+      written += Buffer.from(decodePDFRawStream(object).decode()).toString('latin1');
+    } else if (object.dict.has(PDFName.of('SMask'))) {
+      pictures += 1; // the mask of a picture is an image of its own
+    }
+  }
+  // 😀 👍🏽 👩‍💻 🇩🇪 ❤️ ⚠️ ⭐ 🚀
+  expect(pictures).toBe(8);
+  expect(written).toContain('(Hello ) Tj');
+  expect(written).toContain('(Turned ) Tj');
+  // What Helvetica writes for an emoji.
+  expect(written).not.toContain('Ø=');
 });

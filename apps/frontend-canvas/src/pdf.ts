@@ -2,6 +2,14 @@
 // Both libraries are loaded when a PDF is made, so they are not part of the initial bundle.
 import type { jsPDF as JsPdf } from 'jspdf';
 import { loadPart } from './load-part';
+import {
+  drawEmoji,
+  hasEmoji,
+  placeLine,
+  replaceEmoji,
+  withoutEmoji,
+  type DrawEmoji,
+} from './pdf-emoji';
 
 /** jsPDF's `px_scaling` hotfix makes one CSS pixel 0.75 points, the unit of a PDF page. */
 const POINTS_PER_PIXEL = 0.75;
@@ -144,7 +152,15 @@ export async function svgsToPdf(
   appendix?: PdfAppendix | null,
   /** A page of text that comes first (the agenda, #849). */
   cover?: PdfTextPage | null,
+  draw: DrawEmoji = drawEmoji,
 ): Promise<Blob> {
+  // One picture per emoji and color for the whole document.
+  const pictures = new Map<string, ReturnType<DrawEmoji>>();
+  const drawOnce: DrawEmoji = (emoji, color) => {
+    const key = `${emoji} ${color}`;
+    if (!pictures.has(key)) pictures.set(key, draw(emoji, color));
+    return pictures.get(key) ?? null;
+  };
   if (pages.length === 0) throw new Error('A PDF needs at least one page.');
   const [{ jsPDF }, { svg2pdf }] = await Promise.all([
     loadPart(() => import('jspdf')),
@@ -183,13 +199,17 @@ export async function svgsToPdf(
     } else {
       document.addPage(size, placed.orientation);
     }
+    const pdf = document;
+    replaceEmoji(svg, (text, fontSize) => widthInHelvetica(pdf, text, fontSize), drawOnce);
     if (title !== undefined) {
       document.setFont('helvetica', 'bold');
       document.setFontSize(14);
       const margin = layout.format === undefined || layout.format === 'fit' ? 8 : MARGIN;
       // A bookmark per page too: the pages can be found in a viewer's outline, and the titles are readable in the file.
-      document.outline.add(null, title, { pageNumber: document.getNumberOfPages() });
-      document.text(title, margin, margin + 14, { maxWidth: placed.page.width - 2 * margin });
+      document.outline.add(null, withoutEmoji(title).trim(), {
+        pageNumber: document.getNumberOfPages(),
+      });
+      writeTitle(document, title, margin, placed.page.width - 2 * margin, drawOnce);
     }
     await svg2pdf(svg, document, {
       x: placed.content.x,
@@ -205,13 +225,68 @@ export async function svgsToPdf(
 
 type PdfDocument = JsPdf;
 
+/** The width in font sizes, without kerning: jsPDF measures with it but writes the words without. */
+function unitWidth(document: PdfDocument, text: string): number {
+  return document.getStringUnitWidth(text, { doKerning: false });
+}
+
+/** The width of a text in the built-in Helvetica (normal or bold, as set last), in the unit of `fontSize`. */
+function widthInHelvetica(document: PdfDocument, text: string, fontSize: number): number {
+  document.setFont('helvetica', 'normal');
+  return unitWidth(document, text) * fontSize;
+}
+
+/** A page's title, 14 px bold. With emoji it is one line, made smaller when it is wider than the page. */
+function writeTitle(
+  document: PdfDocument,
+  title: string,
+  margin: number,
+  maxWidth: number,
+  draw: DrawEmoji,
+): void {
+  const baseline = margin + 14;
+  document.setFont('helvetica', 'bold');
+  document.setFontSize(14);
+  if (!hasEmoji(title)) {
+    document.text(title, margin, baseline, { maxWidth });
+    return;
+  }
+  const widthAt = (size: number) =>
+    placeLine(title, 0, 'start', (piece) =>
+      piece.emoji
+        ? (draw(piece.text, '#000000')?.advance ?? 0) * size
+        : unitWidth(document, piece.text) * size,
+    );
+  const end = widthAt(14).at(-1);
+  const size = 14 * Math.min(1, maxWidth / ((end?.x ?? 0) + (end?.width ?? 0) || 1));
+  document.setFontSize(size);
+  for (const piece of widthAt(size)) {
+    if (!piece.emoji) {
+      document.text(piece.text, margin + piece.x, baseline);
+      continue;
+    }
+    const picture = draw(piece.text, '#000000');
+    if (!picture) continue;
+    document.addImage(
+      picture.href,
+      'PNG',
+      margin + piece.x - picture.left * size,
+      baseline - picture.ascent * size,
+      picture.width * size,
+      picture.height * size,
+    );
+  }
+}
+
 /**
  * Writes the appendix on A4 pages in Helvetica: the title, a heading per section, and per thread the place it hangs on and its
  * messages. A line is wrapped to the page, and a new page starts when the next lines do not fit.
  */
 export function writeAppendix(document: PdfDocument, appendix: PdfAppendix): void {
   const line = textWriter(document, true);
-  document.outline.add(null, appendix.title, { pageNumber: document.getNumberOfPages() });
+  document.outline.add(null, withoutEmoji(appendix.title), {
+    pageNumber: document.getNumberOfPages(),
+  });
   line(appendix.title, 18, true, 0, 10);
   for (const section of appendix.sections) {
     line(section.heading, 14, true, 0, 6);
@@ -230,7 +305,9 @@ export function writeAppendix(document: PdfDocument, appendix: PdfAppendix): voi
 /** Writes a page of text on the document's current page, which is A4 portrait (the agenda before the board, #849). */
 export function writeTextPage(document: PdfDocument, page: PdfTextPage): void {
   const line = textWriter(document, false);
-  document.outline.add(null, page.title, { pageNumber: document.getNumberOfPages() });
+  document.outline.add(null, withoutEmoji(page.title), {
+    pageNumber: document.getNumberOfPages(),
+  });
   line(page.title, 18, true, 0, 10);
   for (const entry of page.lines) {
     line(entry.text, entry.size ?? 11, entry.bold ?? false, entry.indent ?? 0, entry.after ?? 4);
@@ -238,7 +315,8 @@ export function writeTextPage(document: PdfDocument, page: PdfTextPage): void {
 }
 
 /**
- * Lines of Helvetica on A4 pages: a line is wrapped to the page, and a new page starts when the next line does not fit.
+ * Lines of Helvetica on A4 pages, without emoji (Helvetica has none): a line is wrapped to the page, and a new page starts when
+ * the next line does not fit.
  * `startOnNewPage` adds a page first (an appendix after the board); otherwise the text starts on the current page.
  */
 function textWriter(
@@ -253,7 +331,8 @@ function textWriter(
     y = MARGIN;
   };
   if (startOnNewPage) newPage();
-  return (text, size, bold = false, indent = 0, after = 4) => {
+  return (written, size, bold = false, indent = 0, after = 4) => {
+    const text = withoutEmoji(written);
     if (text !== '') {
       document.setFont('helvetica', bold ? 'bold' : 'normal');
       document.setFontSize(size);
