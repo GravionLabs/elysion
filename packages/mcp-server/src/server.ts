@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { type ElysionClient, ElysionError } from './elysion-client.js';
 import { addNotes } from './tools/add-notes.js';
+import { carryOver, previewCarryOver } from './tools/carry-over.js';
 import { createBoard } from './tools/create-board.js';
 import { fillFields } from './tools/fill-fields.js';
 import { listBoards } from './tools/list-boards.js';
@@ -15,9 +16,11 @@ const TOOLS: readonly Tool[] = [
   listRooms,
   listTemplates,
   readBoard,
+  previewCarryOver,
   createBoard,
   fillFields,
   addNotes,
+  carryOver,
 ];
 const READ = 'boards:read';
 // Next to the folder of the program: in the workspace 0.0.0, in the file of a release its version (scripts/package.mjs).

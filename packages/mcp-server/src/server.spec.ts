@@ -5,8 +5,8 @@ import { connect, fakeElysion } from './testing/connect.js';
 
 const withScopes = (...scopes: string[]) => fakeElysion({ me: () => Promise.resolve({ scopes }) });
 const namesOf = (tools: readonly { name: string }[]) => tools.map(({ name }) => name);
-const READING = ['list_boards', 'list_rooms', 'list_templates', 'read_board'];
-const WRITING = ['create_board', 'fill_fields', 'add_notes'];
+const READING = ['list_boards', 'list_rooms', 'list_templates', 'read_board', 'preview_carry_over'];
+const WRITING = ['create_board', 'fill_fields', 'add_notes', 'carry_over'];
 
 describe('the tools on offer', () => {
   it('are described, with schemas and the mark for reading', async () => {

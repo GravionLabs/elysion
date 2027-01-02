@@ -15,7 +15,7 @@ import {
 import { BASE_URL } from './stack.js';
 
 /**
- * The MCP server (#1389), started as an MCP client does, against the running stack: a field that it filled is shown inside its
+ * The MCP server (#1389, #1390), started as an MCP client does, against the running stack: a field that it filled is shown inside its
  * shape, and a person can edit the text and move the field. Only the canvas can show that; the rules are tested in
  * `packages/board-fields`.
  */
@@ -180,4 +180,57 @@ test('a filled field is edited and moved like every other text in a shape', asyn
     expectInside(all, id);
     expect(all.find((element) => element.id === id)).toMatchObject({ backgroundColor: '#93bafa' });
   }
+});
+
+test('the actions of a filled retrospective appear in a new one that is open', async () => {
+  const { templates } = await use<{ templates: { id: string; name: string }[] }>('list_templates', {
+    language: 'en',
+  });
+  const templateId = templates.find(({ name }) => name === 'Big retrospective')!.id;
+  const create = (language: string) =>
+    use<{ id: string; url: string }>('create_board', { name: NAME, templateId, language });
+  const old = await create('en');
+  const next = await create('de');
+  const action = (part: string, number: number, text: string) => ({
+    meaning: { kind: 'action', part, number },
+    text,
+  });
+  const filled = await use<{ notWritten: object[] }>('fill_fields', {
+    boardId: old.id,
+    fields: [
+      action('what', 1, 'Write a checklist'),
+      action('who', 1, 'Ada'),
+      action('by-when', 1, 'Friday'),
+      action('what', 2, 'Pair on reviews'),
+    ],
+  });
+  expect(filled.notWritten).toEqual([]);
+
+  await openBoard(a, next.url);
+  const before = (await boardElements(a)).length;
+  const input = { fromBoardId: old.id, toBoardId: next.id };
+  // A board is read as it was last saved, so the texts can take some seconds to be there.
+  await expect
+    .poll(
+      async () => (await use<{ carried: object[] }>('preview_carry_over', input)).carried.length,
+      { timeout: 30_000, intervals: [1000] },
+    )
+    .toBe(2);
+  const { carried } = await use<{ carried: object[] }>('carry_over', input);
+  expect(carried).toMatchObject([
+    { number: 1, row: 1, who: 'Ada', whoNotWritten: null },
+    { number: 2, row: 2, who: '' },
+  ]);
+
+  await expect.poll(async () => (await boardElements(a)).length).toBe(before + 3);
+  const elements: (BoardElement & { customData?: Record<string, unknown> })[] =
+    await boardElements(a);
+  const textOf = (slot: string) => {
+    const shape = elements.find(({ customData }) => customData?.['elysionSlot'] === slot)!;
+    expectInside(elements, shape.id);
+    return textIn(elements, shape.id).text;
+  };
+  expect(textOf('what-did-we-agree-on/1/action')).toBe('Write a checklist\nFriday');
+  expect(textOf('what-did-we-agree-on/1/who')).toBe('Ada');
+  expect(textOf('what-did-we-agree-on/2/action')).toBe('Pair on reviews');
 });

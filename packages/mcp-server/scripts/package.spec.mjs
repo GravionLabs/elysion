@@ -130,6 +130,7 @@ describe('the made file', () => {
       'list_boards',
       'list_rooms',
       'list_templates',
+      'preview_carry_over',
       'read_board',
     ]);
     // npm may ask for the file more than once, but for nothing else.
