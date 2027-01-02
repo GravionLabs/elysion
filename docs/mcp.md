@@ -38,14 +38,17 @@ text and nothing else: no quotes, no name, no line that is not the token.
 
 The program is published with each release of Elysion as the file `elysion-mcp-VERSION.tgz`, on the release page of the repository on GitHub.
 The client runs it with `npx`, which downloads it on first start, so Node.js 22 or later must be installed. Replace `ADDRESS_OF_THE_FILE` with the
-address of that file, and `https://elysion.example.com` with the address of your Elysion (only the scheme, the host and the port).
+address of that file, and `https://elysion.example.com` with the address of your Elysion (only the scheme, the host and the port). For a file
+you saved on your disk, write `file:` and its path, for example `file:/Users/you/Downloads/elysion-mcp-VERSION.tgz`: `npx` would take a bare path
+with a slash for a command.
 
 ### Claude Code
 
-Run this once in a terminal. The `--env` options come before the name of the server:
+Run this once in a terminal. Each `--env` takes one `KEY=value` pair. `--transport stdio` comes after the last pair and before the name, so that
+the name is not read as another pair:
 
 ```sh
-claude mcp add --transport stdio --env ELYSION_URL=https://elysion.example.com --env ELYSION_TOKEN_FILE=/Users/you/.config/elysion/token elysion -- npx -y ADDRESS_OF_THE_FILE
+claude mcp add --env ELYSION_URL=https://elysion.example.com --env ELYSION_TOKEN_FILE=/Users/you/.config/elysion/token --transport stdio elysion -- npx -y ADDRESS_OF_THE_FILE
 ```
 
 Use the full path to the token file (`~` is not expanded in a setting on every system). Then start Claude Code and run `/mcp`: `elysion` is listed
@@ -119,7 +122,10 @@ are examples; names and texts are made up.
 > Prepare the next retro from our last one. Take the board "Retro sprint 41" and carry its actions over to a new board for sprint 42, made
 > from the template "Big retrospective". First show me what would be carried over, and only write after I say yes.
 
-**The preview** (`preview_carry_over` writes nothing). The agent shows the answer as a list, for example:
+The agent first makes the new board, empty of actions but from the template (`create_board`), because the preview needs its address. It then
+previews into that board, and writes the actions only after the yes.
+
+**The preview** (`preview_carry_over` writes nothing, and the new board still has no actions). The agent shows the answer as a list, for example:
 
 > Two actions would go to "Retro sprint 42":
 >
@@ -127,12 +133,13 @@ are examples; names and texts are made up.
 > 2. What: Pair on the release review. Who: empty, so it stays open.
 >    Nothing is left out, and nothing is already on the new board.
 
-**The result** after you say yes (the agent makes the board and calls `carry_over`):
+**The result** after you say yes (the agent calls `carry_over` from the old board to the board it made):
 
-> Created "Retro sprint 42" at the address the result gives, with the two actions in its past-action fields, in rows 1 and 2.
-> Both were written. Nothing was left out. Running the same step again writes nothing, because the actions are already there.
+> Both actions were written into "Retro sprint 42", at the address the result gives, in its past-action fields in rows 1 and 2.
+> Nothing was left out. Running the same step again writes nothing, because the actions are already there.
 
-In the app, the board shows the two actions in its past-action fields: What and Who are filled, and Status and Effect stay empty for the meeting.
+In the app, the board shows the two actions in its past-action fields: What is filled, and Who where the action has one. Status and Effect stay
+empty for the meeting.
 
 ## Tools
 
@@ -193,17 +200,18 @@ program what a field is for.
 
 ## Errors
 
-| What you see                                                                       | What it means and what to do                                                                                                                                   |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The program ends at start with "ELYSION_URL is missing" or names another setting   | A setting is missing or empty. Set it in the client, and check that the file of the token exists and is not empty.                                             |
-| "Elysion cannot be reached. Check ELYSION_URL and the network connection"          | Wrong address, or Elysion is not running there. Open the address of `ELYSION_URL` in a browser. Check the scheme, the port and that there is no path after it. |
-| "ELYSION_URL uses http, which would send your token unprotected"                   | Use `https`. Plain `http` is only accepted for `localhost`; for another plain address set `ELYSION_ALLOW_HTTP=1`, and only on a network you trust.             |
-| "does not accept the access token: it has expired, was revoked or is not complete" | The token is expired, revoked, or not the whole token. Make a new one in **Access tokens**, put it into the file and start the client again.                   |
-| "the scope boards:write is missing"                                                | The token has only `boards:read`, so the tools that write are not offered. Make a token with both scopes, put it into the file and start again.                |
-| A tool answers that a board was not found                                          | The board does not exist, or you are not a member of it. Check the address of the board in the app.                                                            |
-| `carry_over` reports a problem: "no field of the old board means an action"        | The fields have no meanings. In the app, open **Field name…** on the action fields and set **Action**, the part and the number. Then try again.                |
-| A field is refused: "no meaning" or a field that is not found by its name          | A name, or a meaning with its part and number, is not on the board. Check them in the canvas with **Show field names**.                                        |
-| A wait of some seconds, named in the answer                                        | Elysion limits the requests of a token (600 a minute). Wait for the number of seconds the answer names; the program does not repeat a request by itself.       |
+| What you see                                                                                                                 | What it means and what to do                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The program ends at start with "ELYSION_URL is missing" or names another setting                                             | A setting is missing or empty. Set it in the client, and check that the file of the token exists and is not empty.                                                                                        |
+| "Elysion cannot be reached. Check ELYSION_URL and the network connection"                                                    | Wrong address, or Elysion is not running there. Open the address of `ELYSION_URL` in a browser. Check the scheme, the port and that there is no path after it.                                            |
+| "ELYSION_URL uses http, which would send your token unprotected"                                                             | Use `https`. Plain `http` is only accepted for `localhost`; for another plain address set `ELYSION_ALLOW_HTTP=1`, and only on a network you trust.                                                        |
+| "does not accept the access token: it has expired, was revoked or is not complete"                                           | The token is expired, revoked, or not the whole token. Make a new one in **Access tokens**, put it into the file and start the client again.                                                              |
+| The four writing tools are not in the list of tools                                                                          | The token has only `boards:read`, so `create_board`, `fill_fields`, `add_notes` and `carry_over` are not offered. Make a token with both scopes, put it into the file and start again.                    |
+| The access token lacks the scope "boards:read", so there are no tools                                                        | The token has no `boards:read`, so the program offers no tool at all, and it says so when it starts. Make a token with `boards:read` (and `boards:write` to write), put it into the file and start again. |
+| A tool answers that a board was not found                                                                                    | The board does not exist, or you are not a member of it. Check the address of the board in the app.                                                                                                       |
+| `carry_over` reports a problem: "No field of the old board has the meaning of an action, so there is nothing to carry over." | The fields have no meanings. In the app, open **Field name…** on the action fields and set **Action**, the part and the number. Then try again.                                                           |
+| A field is refused: "The board has nothing with this id, name or meaning."                                                   | A name, or a meaning with its part and number, is not on the board. Check them in the canvas with **Show field names**.                                                                                   |
+| A wait of some seconds, named in the answer                                                                                  | Elysion limits the requests of a token (600 a minute). Wait for the number of seconds the answer names; the program does not repeat a request by itself.                                                  |
 
 If none of these fits, the output of the client's log for the server has the reason. Claude Desktop writes it to `~/Library/Logs/Claude/` (macOS)
 and `%APPDATA%\Claude\logs` (Windows).
