@@ -112,11 +112,13 @@ function doublesOf(keys: readonly (string | null)[]): Set<string | null> {
   return new Set(keys.filter((key) => key !== null && (seen.has(key) || !seen.add(key))));
 }
 
+// Split and trim: an expression with blanks before the slash takes quadratic time on a long run of them (#1419).
 const nameKey = (element: RawElement) =>
   nameOf(element)
-    ?.trim()
-    .toLowerCase()
-    .replaceAll(/\s*\/\s*/g, '/') ?? null;
+    ?.toLowerCase()
+    .split('/')
+    .map((part) => part.trim())
+    .join('/') ?? null;
 
 function meaningKey(element: RawElement): string | null {
   const meaning = meaningOf(element);

@@ -374,6 +374,32 @@ describe('names and meanings', () => {
       ['f', false, false],
     ]);
   });
+
+  it('are the same name without regard to case and blanks around a slash, not inside a part', () => {
+    const board = read(
+      field('a', 0, 0, { customData: { elysionSlot: 'Actions / Who' } }),
+      field('b', 500, 0, { customData: { elysionSlot: ' Actions /Who ' } }),
+      field('c', 0, 500, { customData: { elysionSlot: 'Next  steps / Who' } }),
+      field('d', 500, 500, { customData: { elysionSlot: 'next  steps/who' } }),
+      field('e', 0, 1000, { customData: { elysionSlot: 'Next steps/Who' } }),
+    );
+
+    expect(fieldsOf(board).map((found) => [found.id, found.doubleName])).toEqual([
+      ['a', true],
+      ['b', true],
+      ['c', true],
+      ['d', true],
+      ['e', false],
+    ]);
+  });
+
+  it('are compared in time that grows with their length', { timeout: 1000 }, () => {
+    const name = `a${' '.repeat(100_000)}b`;
+
+    const board = read(field('long', 0, 0, { customData: { elysionSlot: name } }));
+
+    expect(fieldsOf(board).map((found) => [found.name, found.doubleName])).toEqual([[name, false]]);
+  });
 });
 
 describe('missing and wrong values', () => {
