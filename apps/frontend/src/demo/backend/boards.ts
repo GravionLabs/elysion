@@ -1,21 +1,14 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
-import type { Member } from '../../app/share/members-api';
 import { copyFiles, removeFiles } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
 import { addFilledBoard, nameWithLabel, newBoard } from './new-board';
 import { DEMO_PERSON } from './person';
+import { forget } from './sharing';
 import { shown } from './shown-board';
 import { removeSnapshots } from './snapshot-files';
 import { withBoard } from './with-board';
-
-const OWNER: Member = {
-  userId: DEMO_PERSON.id,
-  displayName: DEMO_PERSON.name,
-  email: DEMO_PERSON.email ?? null,
-  role: 'Owner',
-};
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */
 function boardName(body: unknown): { name: string } | { refused: string } {
@@ -50,6 +43,7 @@ async function remove(call: RouteCall) {
   const answer = await withBoard(call, 'write', (board, data, files) => {
     data.boards.splice(data.boards.indexOf(board), 1);
     removeFiles(board.id, data, files);
+    forget(data, { scope: 'board', id: board.id });
     removeSnapshots(board.id, data, files);
     delete data.votings[board.id];
     return noContent();
@@ -152,11 +146,5 @@ export const boardRoutes: Route[] = [
     method: 'DELETE',
     path: '/api/boards/:id/favorite',
     answer: (call) => setFavorite(call, false),
-  },
-  {
-    // Nobody else is on a board yet (#1355).
-    method: 'GET',
-    path: '/api/boards/:id/members',
-    answer: (call) => withBoard(call, 'read', () => ok([OWNER])),
   },
 ];

@@ -5,16 +5,16 @@ using Elysion.BusinessBackend.Api.Entities;
 namespace Elysion.BusinessBackend.Api.Data;
 
 /// <summary>
-/// The templates every installation starts with. Their scenes are the embedded <c>Templates/*.excalidraw</c>
-/// files, made of the canvas's own sticky notes. Ids and dates are fixed so the seed is the same in every
-/// database and migration.
+/// The templates every installation has. Their scenes are the embedded <c>Templates/*.excalidraw</c> files, made of
+/// the canvas's own sticky notes, each read once. They are not in the database; ids and dates are fixed, so they are
+/// the same in every installation and after every restart.
 /// </summary>
 public static class BuiltInTemplates
 {
     /// <summary>The "Welcome to Elysion" template, the content of every person's sample board (#960).</summary>
     public static readonly Guid WelcomeId = Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04");
 
-    private static readonly DateTimeOffset SeededAt = new(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset CreatedAt = new(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
 
     private static readonly (string Id, string Resource, string Name, string Description)[] Definitions =
     [
@@ -28,11 +28,16 @@ public static class BuiltInTemplates
             "Short notes on sticky notes, voting, the timer and sharing."),
     ];
 
-    public static IReadOnlyList<Template> All() =>
+    /// <summary>All of them with their scenes, by name. The instances are shared: nobody changes them.</summary>
+    public static IReadOnlyList<Template> All { get; } =
     [
-        .. Definitions.Select(d =>
-            Template.Create(Guid.Parse(d.Id), d.Name, d.Description, ReadScene(d.Resource), true, SeededAt))
+        .. Definitions
+            .Select(d => Template.Create(Guid.Parse(d.Id), d.Name, d.Description, ReadScene(d.Resource), true, CreatedAt))
+            .OrderBy(t => t.Name, StringComparer.Ordinal)
     ];
+
+    /// <summary>The built-in template with this id, or null.</summary>
+    public static Template? Find(Guid id) => All.FirstOrDefault(t => t.Id == id);
 
     private static string ReadScene(string resource)
     {

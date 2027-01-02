@@ -4,6 +4,7 @@ import type { DemoData, DemoRoom } from '../store/demo-data';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, notFound, ok, refused } from './http';
 import { newId } from './new-id';
+import { forget } from './sharing';
 import { shown } from './shown-board';
 import { withBoard } from './with-board';
 
@@ -61,6 +62,7 @@ function remove({ params, store }: RouteCall) {
       if (board.roomId === room.id) board.roomId = null;
     }
     data.rooms.splice(data.rooms.indexOf(room), 1);
+    forget(data, { scope: 'room', id: room.id });
     return noContent();
   });
 }

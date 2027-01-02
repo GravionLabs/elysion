@@ -6,8 +6,8 @@ namespace Elysion.BusinessBackend.Api.Entities;
 
 /// <summary>
 /// A starting point for a board: a named scene stored as the text of an <c>.excalidraw</c> file. Built-in
-/// templates ship with the service (seeded by a migration from the embedded files in <c>Templates/</c>) and
-/// belong to nobody; a user template is private to the user who saved it.
+/// templates ship with the service (<see cref="Data.BuiltInTemplates"/>, from the embedded files in <c>Templates/</c>),
+/// are not stored and belong to nobody; a user template is a row, private to the user who saved it.
 /// </summary>
 public class Template
 {
@@ -24,7 +24,12 @@ public class Template
     /// <summary>The scene as an <c>.excalidraw</c> JSON document.</summary>
     public required string Scene { get; set; }
 
+    /// <summary>
+    /// False in every row that is read. Rows with true are the seed of releases before #1365: they stay for an instance of
+    /// such a release, and nothing here reads them.
+    /// </summary>
     public bool IsBuiltIn { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>Who saved the template; null for a built-in one. Deleting the user deletes their templates.</summary>

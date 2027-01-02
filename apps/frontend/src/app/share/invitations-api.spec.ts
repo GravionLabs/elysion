@@ -46,7 +46,18 @@ describe('InvitationsApi', () => {
     request.flush({ kind: 'board', id: 'b1', role: 'Viewer' });
   });
 
-  it('builds the address from the origin and the token', () => {
-    expect(inviteUrl('https://elysion.test', 'abc-_')).toBe('https://elysion.test/invite/abc-_');
+  /** What `Location.prepareExternalUrl` makes of a path, with routes in the path or in the hash. */
+  const router = (prefix: string) => ({ prepareExternalUrl: (path: string) => prefix + path });
+
+  it('builds `<origin>/invite/<token>` in the installed app', () => {
+    const address = inviteUrl(router(''), 'https://elysion.test/', 'abc-_');
+
+    expect(address).toBe('https://elysion.test/invite/abc-_');
+  });
+
+  it('keeps the sub-path and the hash of a copy of the app that has them', () => {
+    const address = inviteUrl(router('#'), 'https://pages.test/elysion/demo/en/', 'abc-_');
+
+    expect(address).toBe('https://pages.test/elysion/demo/en/#/invite/abc-_');
   });
 });

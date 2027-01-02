@@ -5,6 +5,7 @@ import type { DemoStore } from '../store/demo-store';
 export interface DemoRequest {
   method: string;
   path: string;
+  query?: URLSearchParams;
   body?: unknown;
 }
 
@@ -44,6 +45,7 @@ export interface DemoServices {
 export interface RouteCall extends DemoServices {
   /** The values of the `:name` parts of the route's path. */
   params: Record<string, string>;
+  query: URLSearchParams;
   body: unknown;
   now: Date;
 }
