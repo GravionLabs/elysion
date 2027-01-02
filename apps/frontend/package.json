@@ -10,6 +10,7 @@
     "build": "ng build",
     "prebuild:demo": "pnpm run prebuild",
     "build:demo": "ng build --configuration demo",
+    "postbuild:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/demo/write-index.ts",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "oxlint --deny-warnings src/ && eslint \"src/**/*.html\" && node --test lint-probe/probe.test.mjs",

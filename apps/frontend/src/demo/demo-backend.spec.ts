@@ -1,5 +1,6 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { firstVisit } from './backend/seed';
@@ -37,6 +38,22 @@ describe('demoBackend', () => {
 
     expect(created).toMatchObject({ name: 'Mine' });
     expect(await firstValueFrom(http.get('/api/boards'))).toHaveLength(5);
+  });
+
+  it('names the example boards in the language of the running copy', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([demoBackend])),
+        { provide: DEMO_STORE, useValue: store },
+        { provide: DEMO_DOCUMENTS, useClass: MemoryDocuments },
+        { provide: LOCALE_ID, useValue: 'de' },
+      ],
+    });
+
+    expect(await firstValueFrom(TestBed.inject(HttpClient).get('/api/boards'))).toContainEqual(
+      expect.objectContaining({ name: 'Retrospektive' }),
+    );
   });
 
   it('turns a refusal into the error the app knows from the BFF', async () => {

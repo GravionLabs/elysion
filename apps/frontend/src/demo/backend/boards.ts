@@ -1,10 +1,14 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
+import { localizeTemplateInfo } from '../../app/board/built-in-templates';
 import type { Member } from '../../app/share/members-api';
+import type { Language } from '../../app/shared/language';
+import type { DemoBoard } from '../store/demo-data';
 import { copyFiles, removeFiles, withPicture } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
 import { DEMO_PERSON } from './person';
+import { BUILT_IN_TEMPLATES } from './templates';
 import { withBoard } from './with-board';
 
 const OWNER: Member = {
@@ -33,8 +37,8 @@ function newId(): string {
 export function newBoard(
   name: string,
   now: Date,
-  more: Pick<BoardInfo, 'isFavorite' | 'starterTemplateId'> = {},
-): BoardInfo {
+  more: Pick<DemoBoard, 'isFavorite' | 'starterTemplateId' | 'exampleTemplateId'> = {},
+): DemoBoard {
   const id = newId();
   return {
     id,
@@ -50,6 +54,14 @@ export function newBoard(
     contentUpdatedAt: null,
     ...more,
   };
+}
+
+/** The board as the API answers with it: with its picture, and an example board with the name of its template in `language`. */
+function shown({ exampleTemplateId, ...board }: DemoBoard, language: Language): BoardInfo {
+  const template = BUILT_IN_TEMPLATES.find(({ id }) => id === exampleTemplateId);
+  return withPicture(
+    template ? { ...board, name: localizeTemplateInfo(template, language).name } : board,
+  );
 }
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */
@@ -75,7 +87,7 @@ function copyName(name: string): string {
  * that is not complete. What was copied for a board that is not made after all is removed again.
  */
 async function duplicate(call: RouteCall) {
-  const found = await withBoard(call, 'read', (board) => ok(board));
+  const found = await withBoard(call, 'read', (board) => ok(shown(board, call.language)));
   if (found.status !== 200) return found;
   const source = found.body as BoardInfo;
   // As it was before the document was copied: a template that is taken meanwhile is not in the document yet.
@@ -119,9 +131,13 @@ export const boardRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/boards',
-    answer: ({ store }) =>
+    answer: ({ store, language }) =>
       store.transaction('read', ({ boards }) =>
-        ok(boards.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(withPicture)),
+        ok(
+          boards
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .map((board) => shown(board, language)),
+        ),
       ),
   },
   {
@@ -146,7 +162,7 @@ export const boardRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/boards/:id',
-    answer: (call) => withBoard(call, 'read', (board) => ok(withPicture(board))),
+    answer: (call) => withBoard(call, 'read', (board) => ok(shown(board, call.language))),
   },
   {
     // The demo person owns every board. Without an answer the page of a board offers no renaming.
@@ -165,7 +181,8 @@ export const boardRoutes: Route[] = [
       if ('refused' in checked) return badRequest(checked.refused);
       return withBoard(call, 'write', (board) => {
         board.name = checked.name;
-        return ok(withPicture(board));
+        delete board.exampleTemplateId;
+        return ok(shown(board, call.language));
       });
     },
   },

@@ -94,7 +94,7 @@ finden dort nur **Exportieren** und **Verlauf** und haben keinen Knopf **Präsen
 [Farbschema](#hell-und-dunkel), die Sprache, deine Zugriffstoken und **Abmelden**.
 
 **Die Werkzeugleiste unten** hat Rückgängig und Wiederholen, die Hand (Ansicht verschieben), die Auswahl, Rechteck, Raute, Ellipse, Pfeil, Linie,
-Freihandzeichnen, Text, die **Haftnotiz**, das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
+Freihandzeichnen, Text, die **Haftnotiz**, den [**Stempel**](#stempel), das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
 die Agenda und die Seiten eines PDF anzulegen), den Radierer, die Zoom-Knöpfe (verkleinern, die Zoomstufe, vergrößern, das Board ins Fenster
 einpassen) und **Bild einfügen**. Ein Bild ist eine PNG-, JPEG-, GIF-, WebP- oder SVG-Datei bis 4 MB (ein Board fasst bis zu 200); wähle es, füge es
 ein oder ziehe es auf das Board. **Mehrere Dateien auf einmal** liegen nebeneinander an der Stelle, an der du sie fallen lässt (Einfügen legt sie in
@@ -120,6 +120,18 @@ Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit d
 um (**Rückgängig** nimmt das in einem Schritt zurück). Unter den Farben stehen die Schriftgrößen **S, M, L, XL**, die den Text aller ausgewählten
 Notizen ändern, **Duplizieren** (wie Strg+D oder Cmd+D) und **Löschen** (wie die Entf-Taste). **Weitere Optionen** (`⋯`) öffnet das Feld für
 diese Auswahl.
+
+### Stempel
+
+Ein Stempel ist ein kleines Symbol, mit dem du antwortest: ein Smiley, ein Daumen, ein Herz, ein Stern, ein Häkchen. Der Stempel-Knopf neben der
+Haftnotiz zeigt den aktuellen Stempel (anfangs 👍). Drücke ihn, und der Stempel folgt der Maus: **Jeder Klick und jedes Tippen auf das Board setzt
+einen**, bis du aufhörst. Der kleine Pfeil öffnet die 16 Stempel; wählst du einen, stempelst du damit weiter, und dieser Browser merkt ihn sich.
+
+Beim Stempeln kannst du die Ansicht weiterhin mit zwei Fingern, dem Mausrad oder der Leertaste verschieben und zoomen. Die **Eingabetaste** setzt einen
+Stempel in die Mitte dessen, was du siehst, es geht also auch ohne Maus. Mit einem weiteren Klick auf den Knopf, mit **Esc** oder einem anderen
+Werkzeug hörst du auf. Ein Stempel liegt obenauf und ist an nichts darunter gebunden: Mit dem Auswahlwerkzeug kannst du ihn verschieben, kopieren und
+löschen, und **Rückgängig** nimmt einen Stempel nach dem anderen zurück. Betrachter haben keinen Stempel-Knopf, und während einer Abstimmung kann
+niemand stempeln.
 
 ### Dinge verbinden
 

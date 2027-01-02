@@ -31,6 +31,7 @@ export interface DemoServices {
   scenes: (name: SceneName) => Promise<string>;
   /** The picture of a scene for a card, or `null` when there is nothing to draw. */
   drawScene: (scene: string) => Promise<Blob | null>;
+  /** The language of the running copy. */
   language: Language;
 }
 

@@ -8,10 +8,12 @@ import { SessionService } from '../app/auth/session.service';
 import { BOARD_WEB_SOCKET } from '../app/board/board-web-socket';
 import { CANVAS_ELEMENT_SRC } from '../app/board/canvas-element-loader';
 import { PAGE_LOCATION } from '../app/parts/part-loading';
+import { LanguageService } from '../app/shared/language';
 import { SHELL_PARTS } from '../app/shared/shell-parts';
 import { firstVisit } from './backend/seed';
 import { DemoApp } from './demo-app';
 import { DEMO_DOCUMENTS, DEMO_STORE, demoBackend } from './demo-backend';
+import { DemoLanguageService } from './demo-language';
 import { demoRoutes } from './demo-routes';
 import { DemoSession } from './demo-session';
 import { hashLocation } from './hash-location';
@@ -34,6 +36,7 @@ async function start(): Promise<void> {
       // The board server inside the page, which keeps the boards in this browser.
       { provide: BOARD_WEB_SOCKET, useValue: LocalBoardSocket },
       { provide: SessionService, useClass: DemoSession },
+      { provide: LanguageService, useClass: DemoLanguageService },
       {
         provide: SHELL_PARTS,
         useValue: { accessTokens: false, logout: false, webhooks: false },

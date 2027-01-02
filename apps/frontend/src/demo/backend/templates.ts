@@ -40,6 +40,9 @@ const SCENE_NAMES = new Map<TemplateInfo, SceneName>([
   [WELCOME, 'welcome'],
 ]);
 
+/** By name, as the business backend lists them. */
+export const BUILT_IN_TEMPLATES: readonly TemplateInfo[] = [...SCENE_NAMES.keys()];
+
 /** A template with its scene, in English as the business backend has it, or `null` when there is none with this id. */
 export async function templateContent(
   id: string,
@@ -55,8 +58,7 @@ export const templateRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/templates',
-    // By name, as the business backend lists them.
-    answer: () => ok([BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME]),
+    answer: () => ok(BUILT_IN_TEMPLATES),
   },
   {
     method: 'GET',
