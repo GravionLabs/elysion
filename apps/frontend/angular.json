@@ -31,6 +31,7 @@
             ],
             "styles": ["node_modules/@elysion/design-tokens/tokens.css", "src/styles.scss"],
             "polyfills": ["@angular/localize/init"],
+            "externalDependencies": ["./fonts/*"],
             "i18nMissingTranslation": "error"
           },
           "configurations": {
@@ -74,6 +75,31 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "browser": "src/demo/main.ts",
+              "tsConfig": "tsconfig.demo.json",
+              "baseHref": "./",
+              "outputPath": {
+                "base": "dist/demo",
+                "browser": ""
+              },
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": ["auth-config.json"]
+                }
+              ],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             }
           },
           "defaultConfiguration": "production"
@@ -86,6 +112,9 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+            },
+            "demo": {
+              "buildTarget": "frontend:build:demo,development"
             }
           },
           "defaultConfiguration": "development",

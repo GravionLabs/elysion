@@ -12,6 +12,17 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Demo without services
+
+```bash
+pnpm --filter @elysion/frontend start:demo
+```
+
+starts the app with a demo backend inside the page: no identity provider, no BFF, and the data stays in the browser
+([ADR 0041](../../docs/adr/0041-a-demo-of-the-whole-app-in-the-browser.md)). `build:demo` writes it to `dist/demo/`, which any
+static web server can serve from any path. `start:demo` shows the canvas of a board only after `build` or `build:demo` ran once,
+because these copy the canvas into `public/canvas`.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

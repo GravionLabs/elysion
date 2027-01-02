@@ -2,7 +2,7 @@
   "name": "Elysion",
   "short_name": "Elysion",
   "description": "A collaborative whiteboard you can self-host.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#14161c",
   "theme_color": "#6366f1",

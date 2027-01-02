@@ -3,7 +3,13 @@ import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { type Browser, type BrowserContextOptions, type Page, expect } from '@playwright/test';
+import {
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+  type Request,
+  expect,
+} from '@playwright/test';
 import { BASE_URL, COMPOSE_ENV } from './stack.js';
 
 export const USER_A = process.env.E2E_USER_A ?? 'dev1';
@@ -52,6 +58,39 @@ export async function canvasSynced(page: Page): Promise<void> {
   await nextFrames(page);
 }
 
+/**
+ * Opens the app signed out and waits for Keycloak's login page. Docker changes the network interfaces of the host when a spec
+ * starts a container again (`compose`), and Chromium then drops the requests under way with ERR_NETWORK_CHANGED, also those
+ * of the spec that follows: an app without its script never gets to the login page. Only for that error the page is opened
+ * again; anything else that keeps the login page away fails the test.
+ */
+async function openLoginPage(page: Page): Promise<void> {
+  const networkChanged = (text?: string) => !!text?.includes('ERR_NETWORK_CHANGED');
+  for (let left = 3; ; left -= 1) {
+    let onFailed: (request: Request) => void = () => undefined;
+    const dropped = new Promise<'dropped'>((resolve) => {
+      onFailed = (request) => {
+        if (networkChanged(request.failure()?.errorText)) resolve('dropped');
+      };
+      page.on('requestfailed', onFailed);
+    });
+    const opened = page
+      .goto('/')
+      .then(() => page.locator('#username').waitFor())
+      .then(() => 'opened' as const)
+      .catch((error: unknown) => {
+        if (networkChanged(String(error))) return 'dropped' as const;
+        throw error;
+      });
+    try {
+      if ((await Promise.race([opened, dropped])) === 'opened') return;
+    } finally {
+      page.off('requestfailed', onFailed);
+    }
+    if (left === 1) throw new Error('The network of the host kept changing: no login page');
+  }
+}
+
 /** Logs a demo user in through Keycloak (the password is the username) in a browser context of its own. */
 export async function login(
   browser: Browser,
@@ -62,7 +101,7 @@ export async function login(
   await context.addInitScript(markSyncedCanvases);
   const page = await context.newPage();
   failOnCspViolation(page);
-  await page.goto('/');
+  await openLoginPage(page);
   await page.fill('#username', user);
   await page.fill('#password', user);
   await page.click('#kc-login');
@@ -147,7 +186,7 @@ export async function loginThroughMicrosoft(
   await context.addInitScript(markSyncedCanvases);
   const page = await context.newPage();
   failOnCspViolation(page);
-  await page.goto('/');
+  await openLoginPage(page);
   await page.locator('#social-microsoft').click();
   await page.fill('#username', user);
   await page.fill('#password', user);

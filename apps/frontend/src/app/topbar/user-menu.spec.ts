@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Account } from '../auth/account';
 import { LanguageService } from '../shared/language';
+import { SHELL_PARTS } from '../shared/shell-parts';
 import { ThemeService } from '../theme/theme.service';
 import { UserMenu } from './user-menu';
 
@@ -180,6 +181,30 @@ describe('UserMenu', () => {
     entry.click();
     await fixture.whenStable();
     expect(menu()).toBeNull();
+  });
+
+  it.each([
+    { off: 'accessTokens', left: ['Log out'] },
+    { off: 'logout', left: ['Access tokens'] },
+  ])('leaves out what the shell parts switch off ($off)', async ({ off, left }) => {
+    TestBed.resetTestingModule().configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: SHELL_PARTS,
+          useValue: { accessTokens: true, logout: true, webhooks: true, [off]: false },
+        },
+      ],
+    });
+    const other = TestBed.createComponent(UserMenu);
+    other.componentRef.setInput('user', { id: 'u', name: 'ada', email: null, color: '#14b8a6' });
+    await other.whenStable();
+    const host = other.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('.user-button')!.click();
+    await other.whenStable();
+
+    const items = [...host.querySelectorAll('[role="menuitem"]')];
+    expect(items.map((item) => item.textContent?.trim())).toEqual(left);
   });
 
   describe('the way to the administration (ADR 0027)', () => {
