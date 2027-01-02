@@ -11,12 +11,12 @@ function dropFirstScript(browser: Browser, errorText: string) {
   const dropping = {
     newContext: async (...args: Parameters<Browser['newContext']>) => {
       const context = await browser.newContext(...args);
-      context.on('requestfailed', (request) => {
-        request.failure = () => ({ errorText });
-      });
       await context.route(/\/main-[^/]*\.js$/, async (route) => {
         seen.scripts += 1;
-        await (seen.scripts === 1 ? route.abort() : route.continue());
+        if (seen.scripts > 1) return route.continue();
+        // Only this request reports the network change: a new load aborts others, which `login` must not count.
+        route.request().failure = () => ({ errorText });
+        await route.abort();
       });
       return context;
     },
