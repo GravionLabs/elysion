@@ -586,6 +586,14 @@ An element's name as a field is `customData.elysionSlot`. `src/fields/field-name
 - **WHEN** **Remove name** is pressed **THEN** the key goes, the other keys stay, and `customData` is gone when none is left.
 - **WHEN** the right to edit is lost or the element is deleted while the dialog is open **THEN** saving and removing write nothing and the dialog says why.
 
+**Show field names** (#1380) is a check item under "View" in the canvas menu, also for a viewer: off at first, held by `CanvasApp` only, so neither stored nor shared. `fields/field-labels.ts` decides which labels are drawn, where and which are doubles, from elements, view and zoom; `fields/FieldLabels.tsx` draws them in a layer over the canvas, like the vote badges, that follows the `SceneStore`. The layer is no part of the scene, so no label is in an export, a preview picture or the minimap.
+
+- **WHEN** the switch is on **THEN** each named element in view has a label at its top-left corner (turned with the element) that follows element and view; a long name is cut, and the whole name is in the tooltip and the accessible name.
+- **WHEN** a name is on the board more than once, compared as the dialog compares, **THEN** its labels say so with a symbol and a word.
+- **WHEN** a label is clicked, or Enter is pressed on it, **THEN** the dialog opens for the element, also a locked one, which stays locked and in place; closing it gives the focus back to the label.
+- **WHEN** the board is `readonly` or a voting is open **THEN** a label is only text, and a click on it votes like a click on the board there.
+- **WHEN** the zoom is below 30 % or more than 200 labels would be in view **THEN** only labels that do not cover each other are drawn, those of larger elements first, at most 200.
+
 ## Small screens
 
 Excalidraw switches to a compact layout on its own, for a phone or a short landscape window, and offers no option to turn that off. There it renders a mobile toolbar of its own on top, a loose hand tool beside it and its menu in a bar along the bottom edge. For the canvas this means:

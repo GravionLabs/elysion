@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { fireEvent, waitFor, within } from '@testing-library/dom';
 import { act } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ELEMENT_TAG_NAME } from '../element';
 import type { ExportFormat, ExportOptions } from '../board-io';
 import { fakeVotingApi } from '../facilitation/fake-voting-api';
@@ -51,7 +51,16 @@ describe('a field name through the element (#1379)', () => {
   afterAll(async () => {
     await server.close();
   });
-  afterEach(() => document.body.replaceChildren());
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  /** jsdom lays nothing out: a canvas of this size, so that a label can be in view. */
+  const giveCanvasASize = () =>
+    vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 1000, 800));
 
   async function mount(board = `field-${crypto.randomUUID()}`) {
     const el = document.createElement(ELEMENT_TAG_NAME) as CanvasElement;
@@ -261,5 +270,73 @@ describe('a field name through the element (#1379)', () => {
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(within(el).getByRole('alert').textContent).toContain('deleted');
     expect(elements.get(element.id)!.customData).toBeUndefined();
+  });
+
+  const showNames = () =>
+    within(document.body).getByRole('menuitemcheckbox', { name: /field names/ });
+  const label = (el: HTMLElement) => el.querySelector<HTMLElement>('[data-field-label]');
+
+  it('shows the names only while switched on, opens a locked element and leaves it locked', async () => {
+    giveCanvasASize();
+    const canvas = await mount();
+    const { el, stored, openMenu, board } = canvas;
+    await act(async () => {
+      await el.insertFile(scene({ elysionSlot: 'Goal' }));
+    });
+    await waitFor(() => expect(stored()).toHaveLength(1));
+    const elements = server
+      .docOf(board)
+      .getMap<Stored & { locked: boolean; x: number }>('elements');
+    const [element] = [...elements.values()];
+    elements.set(element.id, { ...element, locked: true, version: element.version + 1 });
+    openMenu();
+    expect(showNames().getAttribute('aria-checked')).toBe('false');
+    expect(label(el)).toBeNull();
+
+    fireEvent.click(showNames());
+
+    await waitFor(() => expect(label(el)?.tagName).toBe('BUTTON'));
+    const svg = await (await el.exportBoard('svg'))!.text();
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('Goal');
+
+    fireEvent.click(label(el)!);
+    const input = within(el).getByRole<HTMLInputElement>('textbox', { name: 'Name' });
+    expect(input.value).toBe('Goal');
+    fireEvent.change(input, { target: { value: 'Aim' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(label(el)?.textContent).toBe('Aim'));
+    await waitFor(() => expect(customData(stored())).toEqual([{ elysionSlot: 'Aim' }]));
+    expect(elements.get(element.id)).toMatchObject({ locked: true, x: element.x });
+    expect(document.activeElement).toBe(label(el));
+
+    // Of this visit only: another canvas on the same board starts without.
+    el.remove();
+    const again = await mount(board);
+    await waitFor(() => expect(again.stored()).toHaveLength(1));
+    expect(label(again.el)).toBeNull();
+  });
+
+  it('shows a label as text to a viewer and during a voting, where a click on it votes', async () => {
+    giveCanvasASize();
+    const { el, openMenu } = await withRectangle({ elysionSlot: 'Goal' });
+    openMenu();
+    fireEvent.click(showNames());
+    await waitFor(() => expect(label(el)?.tagName).toBe('BUTTON'));
+
+    await act(() => el.startVoting({ name: 'Pick', votesPerPerson: 3 }));
+    await waitFor(() => expect(label(el)?.tagName).toBe('SPAN'));
+    const at = {
+      clientX: parseFloat(label(el)!.style.left) + 2,
+      clientY: parseFloat(label(el)!.style.top) + 2,
+      button: 0,
+    };
+    fireEvent.pointerDown(label(el)!, at);
+    fireEvent.pointerUp(label(el)!, at);
+    await waitFor(() => expect(el.querySelector('[data-vote-dot]')).toBeTruthy());
+
+    el.setAttribute('readonly', '');
+    await waitFor(() => expect(label(el)?.tagName).toBe('SPAN'));
   });
 });

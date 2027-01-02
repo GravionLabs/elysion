@@ -37,6 +37,7 @@ import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
 import { FieldDialog } from './fields/FieldDialog';
+import { FieldLabels } from './fields/FieldLabels';
 import { fieldTarget, nameTaken, readName, withName, withoutName } from './fields/field-name';
 import { loadPart } from './load-part';
 import { PdfImportBoundary } from './pdf-import/PdfImportBoundary';
@@ -673,6 +674,10 @@ export function CanvasApp({
   // The element the selection means for "Field name…" (#1379), and the one its dialog is open for.
   const [fieldSelection, setFieldSelection] = useState<string | null>(null);
   const [fieldDialog, setFieldDialog] = useState<{ id: string; name: string | null } | null>(null);
+  // "Show field names" (#1380): of this person and this visit, so not in the document and not stored.
+  const [showFieldNames, setShowFieldNames] = useState(false);
+  // The label that opened the dialog, which gets the focus back.
+  const fieldOpener = useRef<HTMLElement | null>(null);
   // The selection when it is sticky notes only (their bar replaces Excalidraw's panel), and whether the person asked for
   // the panel with "More options" for it; another selection starts with the bar again.
   const [noteSelection, setNoteSelection] = useState<string | null>(null);
@@ -1563,15 +1568,21 @@ export function CanvasApp({
     });
   };
 
-  const openFieldName = () => {
+  const openFieldName = (id: string | null, opener: HTMLElement | null = null) => {
     const elements = apiRef.current?.getSceneElements();
-    const element = elements?.find((candidate) => candidate.id === fieldSelection);
-    if (element) setFieldDialog({ id: element.id, name: readName(element) });
+    const element = elements?.find((candidate) => candidate.id === id);
+    if (!element) return;
+    fieldOpener.current = opener;
+    setFieldDialog({ id: element.id, name: readName(element) });
   };
 
   const closeFieldName = () => {
     setFieldDialog(null);
-    rootRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({ preventScroll: true });
+    const opener = fieldOpener.current;
+    const back = opener?.isConnected
+      ? opener
+      : rootRef.current?.querySelector<HTMLElement>('.excalidraw');
+    back?.focus({ preventScroll: true });
   };
 
   /** Writes the custom data of the dialog's element as one undo step; answers why it did not, or `null`. */
@@ -1625,6 +1636,13 @@ export function CanvasApp({
       disabled: readOnly,
       onSelect: () => changeGrid({ guides: !grid.guides }),
     },
+    {
+      type: 'check',
+      id: 'field-names',
+      label: t.menuShowFieldNames,
+      checked: showFieldNames,
+      onSelect: () => setShowFieldNames(!showFieldNames),
+    },
     // The grid belongs to the board: a viewer sees it and does not change it.
     { type: 'heading', label: readOnly ? t.menuGridSizeReadOnly : t.menuGridSize },
     ...GRID_SIZES.map((size) => ({
@@ -1650,7 +1668,7 @@ export function CanvasApp({
               : fieldSelection === null
                 ? t.fieldSelectOne
                 : undefined,
-            onSelect: openFieldName,
+            onSelect: () => openFieldName(fieldSelection),
           },
         ]),
     {
@@ -2184,6 +2202,14 @@ export function CanvasApp({
           {/* Our own trigger replaces Excalidraw's floating Library button; the top bar opens the library. */}
           <DefaultSidebar.Trigger style={{ display: 'none' }} aria-hidden="true" />
         </Excalidraw>
+        {/* Before the other layers, so that the minimap, the marks and the bars lie over a label. */}
+        {showFieldNames && (
+          <FieldLabels
+            store={sceneStoreRef.current}
+            editable={rights.edit}
+            onOpen={openFieldName}
+          />
+        )}
         <Minimap store={sceneStoreRef.current} onPan={panTo} />
         <FollowOverlay
           state={follow}
