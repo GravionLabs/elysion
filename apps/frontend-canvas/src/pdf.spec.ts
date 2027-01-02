@@ -377,6 +377,49 @@ describe('emoji', () => {
     expect(images(pdf)).toBeGreaterThan(0);
   });
 
+  /** Where the streams put a run of text, in points from the left. */
+  const textX = (pdf: string, words: string) => {
+    const before = pdf.slice(0, pdf.indexOf(`(${words}) Tj`));
+    return Number([...before.matchAll(/([\d.]+) [\d.]+ Td/g)].at(-1)?.[1]);
+  };
+  /** The picture of a title: `width 0 0 height x y cm`. */
+  const titlePicture = (pdf: string) => {
+    const found = pdf.match(/([\d.]+) 0\.? 0\.? [\d.]+ ([\d.]+) [\d.]+ cm\s+\/I\d+ Do/);
+    return { width: Number(found?.[1]), x: Number(found?.[2]) };
+  };
+  /** The picture in the board's SVG, which svg2pdf.js places with a matrix of its own: `size 0 0 size x y cm`. */
+  const boardPicture = (pdf: string) =>
+    Number(pdf.match(/20\. 0\. 0\. 20\. ([\d.]+) [\d.]+ cm/)?.[1]);
+
+  it('places the emoji and the words of a page title one after the other', async () => {
+    const pdf = await make([''], 'My long frame 🚀 name');
+    // "My long frame " is 7.04 em of Helvetica-Bold: at 14 pt, after a margin of 8 px (6 pt).
+    const before = 6 + 14 * 7.04;
+    const picture = titlePicture(pdf);
+
+    expect(picture.x).toBeCloseTo(before, 0);
+    expect(picture.width).toBeCloseTo(14, 1); // the picture of the stub is one font size wide
+    expect(textX(pdf, ' name')).toBeCloseTo(before + 14, 0);
+  });
+
+  it('measures a board text below a title in the font it is written in', async () => {
+    const svg = '<text x="0" y="20" font-size="20">a much longer line of words 🚀 end</text>';
+
+    const titled = await make([svg], 'Frame');
+    const plain = await make([svg]);
+
+    const fontOf = (pdf: string) =>
+      pdf.match(/\/(F\d+) [\d.]+ Tf(?:(?! Tj)[\s\S])*?\(a much longer line of words\) Tj/)?.[1];
+    expect(fontOf(plain)).toBeDefined();
+    expect(fontOf(titled)).toBe(fontOf(plain));
+    expect(boardPicture(titled)).toBeGreaterThan(0);
+    expect(boardPicture(titled)).toBeCloseTo(boardPicture(plain), 2);
+    // svg2pdf.js places the words after the emoji with a text matrix.
+    const endX = (pdf: string) => Number(pdf.match(/([\d.]+) [\d.]+ Tm\s+\(end\) Tj/)?.[1]);
+    expect(endX(titled)).toBeGreaterThan(boardPicture(titled));
+    expect(endX(titled)).toBeCloseTo(endX(plain), 2);
+  });
+
   it('leaves emoji out of the agenda page and the appendix', async () => {
     const appendix = {
       title: 'Comments',

@@ -211,6 +211,8 @@ export async function svgsToPdf(
       });
       writeTitle(document, title, margin, placed.page.width - 2 * margin, drawOnce);
     }
+    // svg2pdf writes the board's text in the weight set last (a title, the agenda); the emoji are placed for normal.
+    document.setFont('helvetica', 'normal');
     await svg2pdf(svg, document, {
       x: placed.content.x,
       y: placed.content.y,
@@ -230,13 +232,13 @@ function unitWidth(document: PdfDocument, text: string): number {
   return document.getStringUnitWidth(text, { doKerning: false });
 }
 
-/** The width of a text in the built-in Helvetica (normal or bold, as set last), in the unit of `fontSize`. */
+/** The width of a text in the board's font, the built-in Helvetica normal, in the unit of `fontSize`. */
 function widthInHelvetica(document: PdfDocument, text: string, fontSize: number): number {
   document.setFont('helvetica', 'normal');
   return unitWidth(document, text) * fontSize;
 }
 
-/** A page's title, 14 px bold. With emoji it is one line, made smaller when it is wider than the page. */
+/** A page's title, 14 pt bold. With emoji it is one line, made smaller when it is wider than the page. */
 function writeTitle(
   document: PdfDocument,
   title: string,
@@ -251,11 +253,13 @@ function writeTitle(
     document.text(title, margin, baseline, { maxWidth });
     return;
   }
+  // jsPDF takes a font size in points; places and lengths are in the document's pixels.
+  const emOf = (size: number) => size / POINTS_PER_PIXEL;
   const widthAt = (size: number) =>
     placeLine(title, 0, 'start', (piece) =>
       piece.emoji
-        ? (draw(piece.text, '#000000')?.advance ?? 0) * size
-        : unitWidth(document, piece.text) * size,
+        ? (draw(piece.text, '#000000')?.advance ?? 0) * emOf(size)
+        : unitWidth(document, piece.text) * emOf(size),
     );
   const end = widthAt(14).at(-1);
   const size = 14 * Math.min(1, maxWidth / ((end?.x ?? 0) + (end?.width ?? 0) || 1));
@@ -270,10 +274,10 @@ function writeTitle(
     document.addImage(
       picture.href,
       'PNG',
-      margin + piece.x - picture.left * size,
-      baseline - picture.ascent * size,
-      picture.width * size,
-      picture.height * size,
+      margin + piece.x - picture.left * emOf(size),
+      baseline - picture.ascent * emOf(size),
+      picture.width * emOf(size),
+      picture.height * emOf(size),
     );
   }
 }
