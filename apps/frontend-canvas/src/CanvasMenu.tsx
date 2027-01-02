@@ -10,6 +10,8 @@ export type CanvasMenuItem =
       label: string;
       /** Shown on the right, e.g. a shortcut. */
       hint?: string;
+      /** A line under the label that describes the item, e.g. why it is disabled. */
+      note?: string;
       /** Marks an item that destroys something. */
       danger?: boolean;
       onSelect: () => void;
@@ -206,6 +208,10 @@ export function CanvasMenu({ items, footer }: CanvasMenuProps) {
                   aria-checked={item.type === 'item' ? undefined : item.checked}
                   aria-disabled={disabled || undefined}
                   tabIndex={-1}
+                  aria-label={item.type === 'item' && item.note ? item.label : undefined}
+                  aria-describedby={
+                    item.type === 'item' && item.note ? `${menuId}-${item.id}-note` : undefined
+                  }
                   onClick={() => {
                     if (disabled) return;
                     if (item.type === 'item' && item.confirm) {
@@ -222,7 +228,14 @@ export function CanvasMenu({ items, footer }: CanvasMenuProps) {
                       {item.checked ? (item.type === 'radio' ? '●' : '✓') : ''}
                     </span>
                   )}
-                  <span className="elysion-menu__label">{item.label}</span>
+                  <span className="elysion-menu__label">
+                    {item.label}
+                    {item.type === 'item' && item.note && (
+                      <span id={`${menuId}-${item.id}-note`} className="elysion-menu__note">
+                        {item.note}
+                      </span>
+                    )}
+                  </span>
                   {item.type === 'item' && item.hint && (
                     <span className="elysion-menu__hint">{item.hint}</span>
                   )}
