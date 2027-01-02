@@ -93,6 +93,15 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
   });
 
+  it('runs the canvas, whose demo offers them, when a workshop template changes', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
+    );
+
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('frontend', 'frontend-canvas', 'site'));
+  });
+
   it('runs the frontend with .NET for a built-in template, which its demo shows', () => {
     const selection = of(
       'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',

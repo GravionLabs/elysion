@@ -23,6 +23,11 @@ body {
   box-shadow: var(--shadow-1);
 }
 
+/* An open panel reaches into the board: it lies above the canvas's toolbars. */
+#demo-header:has(.demo-panel) {
+  z-index: 1000;
+}
+
 #demo-board {
   flex: 1;
   min-height: 0;
@@ -141,6 +146,20 @@ body {
 .demo-panel li .demo-button {
   width: 100%;
   text-align: left;
+}
+
+.demo-samples {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-samples .demo-hint {
+  display: block;
+  font-size: var(--text-s);
 }
 
 .demo-time {
