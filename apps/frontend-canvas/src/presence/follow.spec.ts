@@ -47,7 +47,7 @@ function remoteTab(local: awarenessProtocol.Awareness, user: typeof ADA, viewpor
   };
 }
 
-function setup({ canWrite = true } = {}) {
+function setup({ canWrite = true, covered = 0 } = {}) {
   const doc = new Y.Doc();
   const awareness = new awarenessProtocol.Awareness(new Y.Doc());
   awareness.setLocalState({ user: ME });
@@ -63,6 +63,7 @@ function setup({ canWrite = true } = {}) {
     api: () => api,
     me: () => ME.id,
     canWrite: () => canWrite,
+    covered: () => covered,
     onChange: (state) => states.push(state),
   });
   const shown = () => {
@@ -381,6 +382,20 @@ describe('FollowController: bring everyone to me', () => {
 
     expect(shown()).toEqual(fit(view(300)));
     expect(controller.state).toEqual(NOT_FOLLOWING);
+  });
+
+  it('fits a summon into what an open panel leaves free, and a followed view into the whole window (#1423)', () => {
+    const { doc, awareness, controller, shown } = setup({ covered: 396 });
+    controller.synced();
+
+    summonEveryone(doc, 'ada', view(300), 5, 's1');
+
+    const free = { width: WINDOW.width - 396, height: WINDOW.height };
+    expect(shown()).toEqual(fitViewport(view(300), free));
+
+    remoteTab(awareness, ADA, view(900));
+    controller.follow('ada');
+    expect(shown()).toEqual(fit(view(900)));
   });
 
   it('does not act on a summon that was there when the board loaded, but on a later one', () => {
