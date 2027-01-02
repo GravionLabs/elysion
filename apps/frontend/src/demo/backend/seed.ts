@@ -14,6 +14,7 @@ export function firstVisit(now: Date): DemoData {
       newBoard(template.name, new Date(now.getTime() - index * MINUTE_MS), {
         isFavorite: template === WELCOME,
         starterTemplateId: template.id,
+        exampleTemplateId: template.id,
       }),
     ),
   };

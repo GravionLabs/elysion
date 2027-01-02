@@ -409,10 +409,11 @@ The app is available in English (the source language) and German ([#738](https:/
 
 ## The demo of the whole app (#1349)
 
-`apps/frontend/src/demo/` is a second entry of the app ([ADR 0041](../adr/0041-a-demo-of-the-whole-app-in-the-browser.md)): the same `App` and routes with other providers, for a static host without any service. The configuration `demo` in `angular.json` builds it; `start:demo` serves it and `build:demo` writes `dist/demo/`, one folder with relative addresses (`baseHref: "./"`, the fonts relative to the stylesheet, routes in the hash). The installed app is built from `src/main.ts` and contains none of it.
+`apps/frontend/src/demo/` is a second entry of the app ([ADR 0041](../adr/0041-a-demo-of-the-whole-app-in-the-browser.md)): the same `App` and routes with other providers, for a static host without any service. The configuration `demo` in `angular.json` builds it; `start:demo` serves it (English only) and `build:demo` writes `dist/demo/`, one folder with a copy per language (`en/`, `de/`) and relative addresses (`baseHref: "./"`, the fonts relative to the stylesheet, routes in the hash). The installed app is built from `src/main.ts` and contains none of it.
 
 - **Backend.** The interceptor `demoBackend` hands every `/api` call to `handle(request, store)` (`backend/handle.ts`), which looks it up in a route table with one file per area. So far there are the signed-in person, the boards (without moving to a room, members and content), an empty room list and the list of the built-in templates.
 - **Data.** `DemoStore` keeps one versioned record: `IndexedDbStore` (database `elysion-demo`) or, where the browser blocks storage, `MemoryStore`. An empty store starts with the first visit (`backend/seed.ts`).
+- **Language (#1352).** `write-index.ts` (`postbuild:demo`) writes `dist/demo/index.html`, which leads to `en/` or `de/` with the page after the hash: the language chosen before (`localStorage` `elysion.demo-language`), else German when it is the first language of the browser, else English; without JavaScript it shows a link to each. The demo provides `DemoLanguageService` for `LanguageService`: a switch in the user menu saves the choice and opens the other folder on the same page of the app, without the cookie. Where the storage is blocked, the choice lasts for the page. Both copies read the same data. An example board keeps the id of its template (`exampleTemplateId`), and the backend answers with that template's name in the language of the copy until the board is renamed; the content of a board is never translated. The functions that pick the language and the address are in `language.ts`.
 - **What the demo leaves out of the shell** comes from the token `SHELL_PARTS` (`shared/shell-parts.ts`: `accessTokens`, `logout`, `webhooks`), everything on by default.
 
 Behavior:
@@ -424,6 +425,8 @@ Behavior:
 - **WHEN** the stored data has another version **THEN** it is removed and the first visit comes back.
 - **WHEN** `#/settings/tokens`, `#/admin` or `#/deactivated` is opened **THEN** the board list shows; the user menu has no **Access tokens**, **Administration** or **Log out**.
 - **WHEN** the app makes an `/api` call the demo has no route for **THEN** it gets `501`, the console says `demo-backend: no route for <method> <path>` without the query, and nothing reaches the network.
+- **WHEN** the folder of the demo is opened with a browser whose first language is German and nothing was chosen **THEN** `de/` opens on the same page after the hash; **WHEN** English was chosen before **THEN** `en/` opens.
+- **WHEN** the visitor switches the language in the user menu **THEN** the other copy opens on the same page with the same boards, and an example board that was not renamed has its name in that language.
 - **WHEN** **Reset demo** in the bar is confirmed **THEN** the data and what the app remembered in the local storage (`elysion.*`) are removed and the page starts again with the first visit. A reset that was interrupted is completed on the next load (`elysion-demo.resetting`).
 - **WHEN** the window is narrow **THEN** the bar wraps. It is a row above the app, not a layer over it, so it covers no control.
 

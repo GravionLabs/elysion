@@ -72,6 +72,7 @@
               }
             },
             "development": {
+              "localize": false,
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
@@ -91,6 +92,7 @@
                   "ignore": ["auth-config.json"]
                 }
               ],
+              "localize": ["en", "de"],
               "outputHashing": "all",
               "optimization": {
                 "scripts": true,

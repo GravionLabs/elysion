@@ -1,3 +1,4 @@
+import type { Language } from '../../app/shared/language';
 import type { DemoStore } from '../store/demo-store';
 import { boardRoutes } from './boards';
 import type { DemoRequest, DemoResponse, Route } from './http';
@@ -30,10 +31,11 @@ export async function handle(
   { method, path, body }: DemoRequest,
   store: DemoStore,
   now = new Date(),
+  language: Language = 'en',
 ): Promise<DemoResponse> {
   for (const route of ROUTES) {
     const params = route.method === method ? match(route.path, path) : null;
-    if (params) return route.answer({ params, body, store, now });
+    if (params) return route.answer({ params, body, store, now, language });
   }
   console.error(`demo-backend: no route for ${method} ${path}`);
   return { status: 501, body: { message: 'Not part of the demo.' } };
