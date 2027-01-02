@@ -102,8 +102,9 @@ test('A4 in landscape, and the choices are still there after a reload', async ()
 });
 
 test('emoji are pictures in the PDF, each stored once, and the words stay text', async () => {
-  // The test before leaves the Export menu open.
-  await a.keyboard.press('Escape');
+  // The test before leaves the Board menu open, over the buttons of the import's question: a reload closes it.
+  await a.reload();
+  await expect(a.getByText('Connected', { exact: true })).toBeVisible();
   await a.locator('input[type="file"]').setInputFiles(EMOJI_FIXTURE);
   const confirm = a.getByRole('alertdialog', { name: 'Confirm import' });
   await confirm.getByRole('button', { name: 'Replace' }).click();

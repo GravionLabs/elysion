@@ -223,13 +223,17 @@ export async function exportBoard(
       return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
     }
     case 'pdf': {
+      // The PDF sets all text in Helvetica, so no font goes into the SVG. Embedding them also subsets them, which needs
+      // `eval`: the CSP of the app forbids it and the browser reports a violation.
+      const svgOf = (source: Parameters<typeof exportToSvg>[0]) =>
+        exportToSvg({ ...source, skipInliningFonts: true });
       const layout = { format: options.pageFormat, orientation: options.orientation };
       // A board with frames is a document: one page per frame, in the order of their names or their places, each with its
       // name as a title. A selection that holds frames makes pages of those; anything else is one page, as before.
       const frames = options.pdfPages === 'whole' ? [] : framesToExport(sceneForExport, selected);
       if (frames.length === 0) {
         return svgsToPdf(
-          [{ svg: await exportToSvg({ elements, appState: exportState, files }) }],
+          [{ svg: await svgOf({ elements, appState: exportState, files }) }],
           layout,
           options.comments ? appendix : null,
           options.agenda ? agenda.page : null,
@@ -239,7 +243,7 @@ export async function exportBoard(
       for (const [index, frame] of frames.entries()) {
         pages.push({
           title: frame.name?.trim() || `${index + 1}`,
-          svg: await exportToSvg({
+          svg: await svgOf({
             elements: sceneForExport,
             appState: exportState,
             files,
