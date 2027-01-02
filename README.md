@@ -145,6 +145,7 @@ apps/
 packages/
   shared-types/      cross-app TS types, compiled to plain JS/d.ts
   board-fields/      reads a board (an Excalidraw scene) as areas, fields, contents and actions
+  mcp-server/        a local MCP server over stdio that reads boards through the public API (ADR 0042)
   node-logging/      the JSON log line and request id of the Node services (pino-http options)
   design-tokens/     the colors, radii and shadows shared by the shell and the canvas
 infra/

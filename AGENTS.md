@@ -17,6 +17,7 @@ Before a commit, run the tests of what you changed; for C# also `pnpm lint:dotne
 - Pull requests of a PBI or Bug go into `release/next`, not `main` ([ADR 0030](docs/adr/0030-rolling-release-branch.md)).
 - Before 1.0 use no `!` and no `BREAKING CHANGE:` in a pull request title or a commit: it would release 1.0.0 (#973).
 - Before an architectural change, read `docs/adr/` and `docs/specs/`; add or update an ADR when you make one.
+- `packages/mcp-server` is the local MCP server ([spec](docs/specs/mcp-server.md)): only `elysion-client.ts` makes requests, nothing but MCP messages goes to stdout, and its tools delete nothing ([ADR 0042](docs/adr/0042-an-mcp-server-as-a-local-program.md)).
 - Write issues in US English; besides the level label an issue has exactly one `area:*` label.
 - A test, build, image or workflow job that newly reads a file outside its own app or package gets a rule in `scripts/check-changed-rules.mjs` and, where the lists of `.github/scripts/ci-changes.mjs` leave it out, there: otherwise a change of that file is merged untested.
 

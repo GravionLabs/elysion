@@ -30,6 +30,7 @@ export const SPECS: readonly SidebarItem[] = [
   { label: 'BFF', link: '/specs/bff' },
   { label: 'Business backend', link: '/specs/business-backend' },
   { label: 'Realtime', link: '/specs/realtime' },
+  { label: 'MCP server', link: '/specs/mcp-server' },
   { label: 'Gateway', link: '/specs/gateway' },
   { label: 'Identity', link: '/specs/identity' },
 ];
