@@ -1,21 +1,14 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
-import type { Member } from '../../app/share/members-api';
 import type { DemoBoard } from '../store/demo-data';
 import { copyFiles, removeFiles, withPicture } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
 import { newId } from './new-id';
 import { DEMO_PERSON } from './person';
+import { forget } from './sharing';
 import { shown } from './shown-board';
 import { withBoard } from './with-board';
-
-const OWNER: Member = {
-  userId: DEMO_PERSON.id,
-  displayName: DEMO_PERSON.name,
-  email: DEMO_PERSON.email ?? null,
-  role: 'Owner',
-};
 
 /** A new board of the demo person, in no room. */
 export function newBoard(
@@ -91,6 +84,7 @@ async function remove(call: RouteCall) {
   const answer = await withBoard(call, 'write', (board, data, files) => {
     data.boards.splice(data.boards.indexOf(board), 1);
     removeFiles(board.id, data, files);
+    forget(data, { scope: 'board', id: board.id });
     return noContent();
   });
   if (answer.status === 204) await call.documents.remove(id);
@@ -191,11 +185,5 @@ export const boardRoutes: Route[] = [
     method: 'DELETE',
     path: '/api/boards/:id/favorite',
     answer: (call) => setFavorite(call, false),
-  },
-  {
-    // Nobody else is on a board yet (#1355).
-    method: 'GET',
-    path: '/api/boards/:id/members',
-    answer: (call) => withBoard(call, 'read', () => ok([OWNER])),
   },
 ];

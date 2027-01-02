@@ -250,7 +250,6 @@ describe('the content of a board in the demo backend', () => {
     expect(await body(`/api/boards/${kanban}/members`)).toMatchObject([
       { displayName: 'Alex Example', role: 'Owner' },
     ]);
-    expect(await body('/api/users')).toEqual([]);
   });
 
   it.each([

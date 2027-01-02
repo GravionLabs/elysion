@@ -13,6 +13,10 @@ const seed = (): DemoData => ({
   images: {},
   rooms: [],
   templates: [],
+  members: [],
+  roomGroups: [],
+  invitations: [],
+  history: [],
 });
 const names = (store: DemoStore) =>
   store.transaction('read', (data) => data.boards.map(({ name }) => name));

@@ -1,12 +1,14 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import type { RoomInfo } from '../../app/board/room-api';
 import type { TemplateInfo } from '../../app/board/template-api';
+import type { InvitationRole } from '../../app/share/invitations-api';
+import type { MemberRole, MemberScope } from '../../app/share/members-api';
 
 /**
  * The version of the stored data. Raise it with every change of {@link DemoData}: data of another version is removed and the
  * visitor starts again with the first visit.
  */
-export const DEMO_DATA_VERSION = 4;
+export const DEMO_DATA_VERSION = 5;
 
 /** A board as the demo stores it. */
 export interface DemoBoard extends BoardInfo {
@@ -26,6 +28,45 @@ export interface DemoTemplate extends TemplateInfo {
   sceneLength: number;
 }
 
+/** The role of a made-up person on a board or in a room. The demo person is the owner of all and is not stored. */
+export interface DemoMember {
+  scope: MemberScope;
+  targetId: string;
+  userId: string;
+  role: MemberRole;
+}
+
+export interface DemoRoomGroup {
+  roomId: string;
+  groupId: string;
+  role: MemberRole;
+}
+
+/** An invitation link, with its token: nothing leaves this browser. */
+export interface DemoInvitation {
+  id: string;
+  scope: MemberScope;
+  targetId: string;
+  token: string;
+  role: InvitationRole;
+  createdAt: string;
+  expiresAt: string;
+  maxUses: number | null;
+  uses: number;
+  revokedAt: string | null;
+}
+
+/** One change of who has access to a board or a room. */
+export interface DemoHistoryEntry {
+  id: string;
+  at: string;
+  action: string;
+  scope: MemberScope;
+  targetId: string;
+  actorId: string;
+  details: Record<string, unknown>;
+}
+
 /** Everything the demo backend keeps, besides the bytes of files (`DemoStore.file`) and the documents of the boards. */
 export interface DemoData {
   version: number;
@@ -35,4 +76,9 @@ export interface DemoData {
   templates: DemoTemplate[];
   /** The ids of the images on a board, by the id of the board. */
   images: Record<string, string[]>;
+  members: DemoMember[];
+  roomGroups: DemoRoomGroup[];
+  invitations: DemoInvitation[];
+  /** In the order the changes were made. */
+  history: DemoHistoryEntry[];
 }
