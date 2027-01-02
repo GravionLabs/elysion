@@ -7,6 +7,7 @@ import { BASE_URL } from './tests/stack.js';
 const CROSS_BROWSER_SPECS = [
   'accessibility',
   'collaboration',
+  'dark-emoji',
   'drawing',
   'files',
   'image-drop',
