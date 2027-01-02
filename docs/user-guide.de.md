@@ -284,7 +284,7 @@ Alle anderen sehen unter dieser Adresse „Du bist kein Administrator“.
 
 ![Das Menü der Vorlagen](images/12-templates.png)
 
-**Vorlagen** (im Menü **Board**) fügt dem geöffneten Board eine Vorlage hinzu: _Brainstorming_ (ein Thema in der Mitte), _Kanban_ (zu erledigen, in
+**Vorlagen** (im Menü **Board**) legt eine Vorlage auf das geöffnete Board: _Brainstorming_ (ein Thema in der Mitte), _Kanban_ (zu erledigen, in
 Arbeit, fertig), _Retrospektive_ (gut gelaufen, zu verbessern, Maßnahmen), _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion funktioniert).
 
 Acht Workshop-Vorlagen bringen die Bereiche einer ganzen Sitzung mit, jeden in einem eigenen Rahmen:
@@ -298,8 +298,20 @@ Acht Workshop-Vorlagen bringen die Bereiche einer ganzen Sitzung mit, jeden in e
 - _Post-mortem_: was geschah, warum, und was wir ändern, ohne Schuldzuweisung, 60 Minuten.
 - _Architektur-Workshop_: Kontext, Qualitätsziele, Optionen und eine Entscheidung, 90 Minuten.
 
-Ein Board aus einer Workshop-Vorlage hat ihre Agenda, jeder Punkt ist mit seinem Rahmen verknüpft. Eine Vorlage, die zu
-einem bestehenden Board hinzugefügt wird, bringt keine Agenda mit.
+Auf einem leeren Board wird die Vorlage sofort hinzugefügt. Auf einem Board mit Inhalt wirst du zuerst gefragt, und bis zu
+deiner Antwort ändert sich nichts:
+
+- **Daneben hinzufügen** setzt die Vorlage rechts neben alles auf dem Board und bewegt deine Ansicht dorthin. Was auf dem
+  Board war und seine Agenda bleiben, wie sie sind.
+- **Board ersetzen** setzt die Vorlage an die Stelle des Inhalts, für alle auf dem Board, und ihre Agenda an die Stelle der
+  Agenda des Boards.
+- **Abbrechen** (oder Escape) ändert nichts.
+
+**Daneben hinzufügen** und **Board ersetzen** sind für die Elemente auf dem Board je ein Schritt Rückgängig; eine ersetzte
+Agenda bringt Rückgängig nicht zurück. Während einer offenen Abstimmung wird beides abgelehnt.
+
+Ein Board aus einer Workshop-Vorlage hat ihre Agenda, jeder Punkt ist mit seinem Rahmen verknüpft. Eine Vorlage, die neben
+dem Inhalt oder auf ein geöffnetes leeres Board gesetzt wird, bringt keine Agenda mit.
 
 **Board als Vorlage speichern…** und **Auswahl als Vorlage speichern…**
 behalten deine eigenen für später; sie erscheinen in diesem Menü und im Formular **Neues Board**. Betrachter sehen es nicht.

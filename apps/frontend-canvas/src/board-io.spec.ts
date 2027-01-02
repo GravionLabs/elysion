@@ -15,6 +15,7 @@ import {
   importFile,
   pdfOfScene,
   insertFile,
+  BESIDE_GAP,
   replaceScene,
 } from './board-io';
 import { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from './board-io';
@@ -570,6 +571,33 @@ describe('insertFile', () => {
     expect(Object.keys(call.appState.selectedElementIds).sort()).toEqual(
       added.map((e) => e.id).sort(),
     );
+  });
+
+  it('puts it beside the content, tops aligned, without an overlap, and moves the view there', async () => {
+    const content = [rect('a', -500, 40, 100), rect('b', 300, -20, 200)]; // right edge 500, top -20
+    const deleted = { ...rect('gone', 9000, -9000, 10), isDeleted: true };
+    const { api, updateScene, scrollToContent } = fakeApi([...content, deleted]);
+
+    await insertFile(api, file([rect('x', 0, 0, 40), rect('y', 60, 0, 40)]), { beside: true });
+
+    const scene = updateScene.mock.calls[0][0].elements as ExcalidrawElement[];
+    expect(scene.slice(0, 3)).toEqual([...content, deleted]); // what was there keeps its place
+    const added = scene.slice(3);
+    expect(Math.min(...added.map((e) => e.x))).toBe(500 + BESIDE_GAP);
+    expect(Math.min(...added.map((e) => e.y))).toBe(-20);
+    expect(scrollToContent).toHaveBeenCalledWith(added, { fitToViewport: true, animate: false });
+    expect(updateScene).toHaveBeenCalledOnce();
+    expect(updateScene.mock.calls[0][0].captureUpdate).toBe('IMMEDIATELY');
+  });
+
+  it('puts it around the view center when there is nothing to be beside any more', async () => {
+    const { api, updateScene, scrollToContent } = fakeApi([{ ...rect('gone'), isDeleted: true }]);
+
+    await insertFile(api, file([rect('x', 0, 0, 40)]), { beside: true });
+
+    const [, added] = updateScene.mock.calls[0][0].elements as ExcalidrawElement[];
+    expect([added.x, added.y]).toEqual([center.x - 20, center.y - 20]);
+    expect(scrollToContent).not.toHaveBeenCalled();
   });
 
   it('is one undo step: a single scene update that is recorded', async () => {

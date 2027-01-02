@@ -65,8 +65,13 @@ export interface FollowDeps {
   /** Whether this client may write the document (a viewer may not delete a stale presentation). */
   canWrite: () => boolean;
   onChange: (state: FollowState) => void;
-  /** The controller is about to show this view: it is not the person's own movement. */
-  onShow?: (view: ViewTransform) => void;
+  /**
+   * The controller is about to show this view: it is not the person's own movement. `covered` is the width on the right
+   * that the view was fitted beside.
+   */
+  onShow?: (view: ViewTransform, covered: number) => void;
+  /** The width on the right of the canvas that an open panel covers: a summon is fitted into what is left (#1423). */
+  covered?: () => number;
 }
 
 interface Client {
@@ -236,15 +241,15 @@ export class FollowController {
     if (this.#jump(target)) this.#appliedTarget = target;
   }
 
-  /** Shows `target` in this window; `false` when there is no canvas yet. */
-  #jump(target: Viewport): boolean {
+  /** Shows `target` in this window, beside `covered` pixels on its right; `false` when there is no canvas yet. */
+  #jump(target: Viewport, covered = 0): boolean {
     const api = this.#deps.api();
     if (!api) return false;
     const { width, height } = api.getAppState();
     if (!(width > 0 && height > 0)) return false;
-    const view = fitViewport(target, { width, height });
+    const view = fitViewport(target, { width: width - covered, height });
     this.#applied = { view, size: { width, height } };
-    this.#deps.onShow?.(view);
+    this.#deps.onShow?.(view, covered);
     api.updateScene({
       appState: {
         scrollX: view.scrollX,
@@ -262,7 +267,7 @@ export class FollowController {
     if (!summon || summon.id === this.#summonSeen) return;
     this.#summonSeen = summon.id;
     if (summon.userId === this.#deps.me()) return; // the facilitator stays where they are
-    this.#jump(summon.viewport);
+    this.#jump(summon.viewport, this.#deps.covered?.() ?? 0);
   };
 
   #dropStalePresentation(): void {
