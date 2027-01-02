@@ -753,6 +753,19 @@ What is built on it, in order: the collaborators on the canvas (#109) and their 
 
 `YjsWebsocketClient` reports a failure through `onError` once per outage (the socket could not be opened or broke, or the gateway closed it with 1011 because it could not load the board) and again only after the connection was up in between; the element sends it as `error` with a `message`. A plain drop is a `disconnected` status, not an error. `Board` sets its `status` to `error` for it and back to `ready` when the canvas reports `connected` again.
 
+### The free area beside a panel (#1423)
+
+The agenda, the comments and the history are cards over the right side of the canvas. While one is open, **the free area left of it counts as the view**. The covered width is measured from the panel's element (`coveredWidth` in `zoom.ts`: from its left edge to the right edge of the canvas).
+
+- **WHEN** a panel opens **THEN** the canvas moves left by half of the covered width, so what was in the middle is in the middle of the free area; the zoom stays. **WHEN** it closes **THEN** the canvas moves back by the same distance. **WHEN** one panel takes the place of another **THEN** the canvas moves only by half the difference of their widths.
+- **WHEN** **Zoom to fit** is used with an open panel **THEN** the whole board is fitted into the free area, with the same margin as without one.
+- **WHEN** the person goes to the place of a comment, opens an element by its link (`?element=`, which then does not load the page again) or the host calls `scrollToElement` **THEN** it comes to the middle of the free area; the zoom stays.
+- **WHEN** an agenda item is started, or a "Bring everyone to me" arrives **THEN** the frame is fitted into the free area of each person's own panel; what is sent to the others stays the frame itself.
+- **WHEN** less than 400 px would stay free (narrow windows, phones) **THEN** nothing moves and the whole canvas is the view.
+- **WHEN** the person follows somebody or is presented to **THEN** opening and closing a panel does not move their canvas and does not end the following.
+
+The movement changes only this person's scroll: no element changes, it is no undo step and nothing is written to the board. With "reduce motion" the shift of a panel happens without animation.
+
 ### Following and presenting (#848)
 
 `presence/follow.ts` (`FollowController`), `presence/viewport.ts` (the arithmetic), `presence/FollowOverlay.tsx` (the frame and the pill) and `facilitation/presenter.ts` (the document side).

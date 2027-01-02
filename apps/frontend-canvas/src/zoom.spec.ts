@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   MAX_ZOOM,
+  MIN_FREE_WIDTH,
   MIN_ZOOM,
   OPEN_VIEWPORT_FACTOR,
   clampZoom,
+  coveredWidth,
   fitOnOpen,
+  shiftedScrollX,
   zoomAbout,
   type View,
 } from './zoom';
@@ -80,5 +83,31 @@ describe('fitOnOpen', () => {
 
     expect(api.resetView).toHaveBeenCalledOnce();
     expect(api.scrollToContent).not.toHaveBeenCalled();
+  });
+});
+
+describe('coveredWidth', () => {
+  const canvas = { right: 1100, width: 1000 };
+
+  it('counts from the left edge of the panel to the right edge of the canvas', () => {
+    expect(coveredWidth(canvas, { left: 704, width: 380 })).toBe(396);
+  });
+
+  it('is nothing without a panel or with one that is not shown', () => {
+    expect(coveredWidth(canvas, null)).toBe(0);
+    expect(coveredWidth(canvas, { left: 0, width: 0 })).toBe(0);
+  });
+
+  it(`is nothing where less than ${MIN_FREE_WIDTH} px would stay free`, () => {
+    expect(coveredWidth(canvas, { left: 100 + MIN_FREE_WIDTH, width: 380 })).toBe(600);
+    expect(coveredWidth(canvas, { left: 99 + MIN_FREE_WIDTH, width: 380 })).toBe(0);
+  });
+});
+
+describe('shiftedScrollX', () => {
+  it('moves by half of the change on screen, whatever the zoom, and back again', () => {
+    expect(shiftedScrollX({ scrollX: 100, zoom: 1 }, 396)).toBe(-98);
+    expect(shiftedScrollX({ scrollX: 100, zoom: 2 }, 396)).toBe(1);
+    expect(shiftedScrollX({ scrollX: 1, zoom: 2 }, -396)).toBe(100);
   });
 });

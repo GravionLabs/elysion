@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   exportBoard,
   exportThumbnail,
@@ -50,7 +50,8 @@ import { loadPart } from './load-part';
 import { PdfImportBoundary } from './pdf-import/PdfImportBoundary';
 import { SceneStore } from './scene-store';
 import { scrollToCenter } from './minimap-geometry';
-import { ZOOM_STEP, fitOnOpen, zoomAbout } from './zoom';
+import { ZOOM_STEP, coveredWidth, fitOnOpen, zoomAbout } from './zoom';
+import { ViewGlide } from './view-glide';
 import { isAllowedLibraryUrl, libraryAdapter, parseAddLibrary } from './library-store';
 import { I18nProvider, excalidrawLangCode, createI18n, type Locale } from './i18n';
 import { Toolbar, type HistoryAction, type ToolbarTool, type ZoomAction } from './Toolbar';
@@ -184,6 +185,16 @@ const isTextEntry = (event: KeyboardEvent, api: ExcalidrawImperativeAPI | null):
   (event.target instanceof Element &&
     event.target.closest('input, textarea, select, [contenteditable="true"]') !== null) ||
   Boolean(api?.getAppState().editingTextElement);
+
+/** The element of this board that a link of Excalidraw's "Copy link to object" names, or `null` for any other link. */
+const linkedElementId = (link: string | null): string | null => {
+  if (!link) return null;
+  const here = new URL(window.location.href);
+  if (!URL.canParse(link, here)) return null;
+  const url = new URL(link, here);
+  if (url.origin !== here.origin || url.pathname !== here.pathname) return null;
+  return url.searchParams.get('element');
+};
 
 /** What the host can ask the canvas to do; the element exposes these as methods. */
 export interface CanvasControls {
@@ -646,6 +657,22 @@ export function CanvasApp({
   const [panel, setPanel] = useState<SidePanel | null>(null);
   const panelRef = useRef(panel);
   panelRef.current = panel;
+  // The width the view was last placed beside: what a panel that opens, closes or changes moves it by (#1423).
+  const placedBeside = useRef(0);
+  const glideRef = useRef(new ViewGlide());
+  /** The width on the right that the open panel covers, measured from its element; 0 when the whole canvas is the view. */
+  const coveredNow = () => {
+    const root = rootRef.current;
+    const open = panelRef.current && root?.querySelector(`.elysion-${panelRef.current}`);
+    return root && open
+      ? coveredWidth(root.getBoundingClientRect(), open.getBoundingClientRect())
+      : 0;
+  };
+  /** Says that the view is about to be set as a whole, beside `covered` pixels: a running shift ends. */
+  const placeBeside = (covered: number) => {
+    glideRef.current.cancel();
+    placedBeside.current = covered;
+  };
   const commentsOpen = panel === 'comments';
   const historyOpen = panel === 'history';
   const agendaOpen = panel === 'agenda';
@@ -950,6 +977,7 @@ export function CanvasApp({
           openFitted.current = true;
           userActionWatch.current?.viewTaken();
           const api = apiRef.current;
+          placeBeside(0);
           fitOnOpen({
             getSceneElements: () => api.getSceneElements(),
             scrollToContent: (target, options) =>
@@ -1046,7 +1074,11 @@ export function CanvasApp({
         setFollow(state);
         followCallback.current?.(state);
       },
-      onShow: (view) => userActionWatch.current?.viewTaken(view),
+      onShow: (view, covered) => {
+        placeBeside(covered);
+        userActionWatch.current?.viewTaken(view);
+      },
+      covered: coveredNow,
     });
     followRef.current = followController;
 
@@ -1212,6 +1244,43 @@ export function CanvasApp({
     setPendingAnchor(null);
     if (next) apiRef.current?.toggleSidebar({ name: LIBRARY_SIDEBAR, force: false });
   };
+  // The free area left of the panel counts as the view: what was in the middle stays in the middle of it. Not while
+  // following somebody, whose view it is. In a layout effect: the panel is there to be measured.
+  useLayoutEffect(() => {
+    const api = apiRef.current;
+    if (!api || followRef.current?.state.following) return;
+    const covered = coveredNow();
+    const delta = covered - placedBeside.current;
+    if (delta === 0) return;
+    placedBeside.current = covered;
+    const animate = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    userActionWatch.current?.viewTaken(null, animate ? VIEW_ANIMATION_MS : 0);
+    glideRef.current.move(api, delta, animate);
+  }, [panel]);
+  useEffect(() => {
+    const glide = glideRef.current;
+    return () => glide.cancel();
+  }, []);
+  /** Brings an element to the middle of the free area; the zoom stays. */
+  const showElement = (api: ExcalidrawImperativeAPI, target: ExcalidrawElement) => {
+    const covered = coveredNow();
+    placeBeside(covered);
+    userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
+    glideRef.current.hold();
+    if (covered === 0) {
+      api.scrollToContent(target, { fitToViewport: false, animate: true });
+      return;
+    }
+    // Excalidraw takes the offsets only when it fits: fitting between the zoom and the zoom only centers.
+    const zoom = api.getAppState().zoom.value;
+    api.scrollToContent(target, {
+      fitToContent: true,
+      minZoom: zoom,
+      maxZoom: zoom,
+      canvasOffsets: { right: covered },
+      animate: true,
+    });
+  };
   /** Opens the comments with the tool armed, or closes them. */
   const toggleComments = () => {
     if (commentsOpen) {
@@ -1310,7 +1379,9 @@ export function CanvasApp({
     if (!target) return;
     if (followRef.current?.state.following) followRef.current.stop();
     const { width, height, zoom } = api.getAppState();
-    const view = fitViewport(target, { width, height });
+    const covered = coveredNow();
+    const view = fitViewport(target, { width: width - covered, height });
+    placeBeside(covered);
     userActionWatch.current?.viewTaken(view);
     api.updateScene({
       appState: {
@@ -1353,13 +1424,15 @@ export function CanvasApp({
     const api = apiRef.current;
     if (!thread || !api) return;
     setActiveThread(threadId);
-    userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
     if ('elementId' in thread.anchor) {
       const id = thread.anchor.elementId;
       const target = api.getSceneElements().find((element) => element.id === id);
-      if (target) api.scrollToContent(target, { fitToViewport: false, animate: true });
+      if (target) showElement(api, target);
     } else {
-      panTo(thread.anchor);
+      const covered = coveredNow();
+      placeBeside(covered);
+      userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
+      panTo(thread.anchor, covered);
     }
   };
   // The filter turns off when it would hide the thread that was opened.
@@ -1386,11 +1459,11 @@ export function CanvasApp({
     if (!commentPeople.some((person) => person.name === name)) commentPeople.push({ id, name });
   }
 
-  const panTo = (center: { x: number; y: number }) => {
+  const panTo = (center: { x: number; y: number }, covered = 0) => {
     const snapshot = sceneStoreRef.current.get();
     if (!snapshot) return;
     apiRef.current?.updateScene({
-      appState: scrollToCenter(center, snapshot),
+      appState: scrollToCenter(center, { ...snapshot, width: snapshot.width - covered }),
       captureUpdate: CaptureUpdateAction.NEVER,
     });
   };
@@ -1422,11 +1495,15 @@ export function CanvasApp({
       const elements = api.getSceneElements();
       if (elements.length === 0) zoomTo(1);
       else {
+        const covered = coveredNow();
+        placeBeside(covered);
         userActionWatch.current?.viewAnimates();
+        glideRef.current.hold();
         api.scrollToContent(elements, {
           fitToViewport: true,
           viewportZoomFactor: 0.9,
           animate: true,
+          ...(covered > 0 && { canvasOffsets: { right: covered } }),
         });
       }
     }
@@ -1906,8 +1983,18 @@ export function CanvasApp({
           langCode={excalidrawLangCode(locale)}
           viewModeEnabled={!rights.edit}
           // In the view mode a click anywhere on an element with a link opens it: not the click that votes, nor one that stamps.
-          onLinkOpen={(_element, event) => {
-            if (rightsNow().locked || stamping.active) event.preventDefault();
+          onLinkOpen={(element, event) => {
+            if (rightsNow().locked || stamping.active) {
+              event.preventDefault();
+              return;
+            }
+            // Beside a panel, a link to an element of this board goes there in place of loading the page again (#1423).
+            const id = linkedElementId(element.link);
+            const api = apiRef.current;
+            const target = api?.getSceneElements().find((candidate) => candidate.id === id);
+            if (!api || !target || coveredNow() === 0) return;
+            event.preventDefault();
+            showElement(api, target);
           }}
           // Excalidraw's grid mode is snapping (its lines are switched off, the dots are ours): set by the setting, never by the user's keys.
           gridModeEnabled={grid.snap && !readOnly}
@@ -2098,8 +2185,7 @@ export function CanvasApp({
               scrollToElement: (elementId) => {
                 const target = api.getSceneElements().find((element) => element.id === elementId);
                 if (!target) return Promise.reject(new Error(tRef.current.errorNotOnBoard));
-                userActionWatch.current?.viewTaken(null, VIEW_ANIMATION_MS);
-                api.scrollToContent(target, { fitToViewport: false, animate: true });
+                showElement(api, target);
                 return Promise.resolve();
               },
             });
