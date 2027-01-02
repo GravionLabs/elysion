@@ -1,3 +1,4 @@
+import type { Language } from '../../app/shared/language';
 import type { DemoStore } from '../store/demo-store';
 
 /** A call of the API as the demo backend sees it: `path` is without the query. */
@@ -18,6 +19,8 @@ export interface RouteCall {
   body: unknown;
   store: DemoStore;
   now: Date;
+  /** The language of the running copy. */
+  language: Language;
 }
 
 /** One route: `path` is a pattern such as `/api/boards/:id/open`. */
