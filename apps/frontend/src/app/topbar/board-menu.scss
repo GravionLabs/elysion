@@ -109,6 +109,10 @@
     right: 0;
   }
 
+  .panel app-template-menu ::ng-deep .menu {
+    max-height: calc(100vh - 240px);
+  }
+
   // The list with its options is taller than a short window.
   .panel app-export-menu ::ng-deep .popup {
     max-height: calc(100vh - 240px);

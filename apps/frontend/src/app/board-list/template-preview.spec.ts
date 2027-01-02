@@ -22,7 +22,10 @@ describe('template previews (#953)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: CanvasElementLoader, useValue: { load: () => Promise.resolve() } },
+        {
+          provide: CanvasElementLoader,
+          useValue: { load: () => Promise.resolve() },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -65,6 +68,29 @@ describe('template previews (#953)', () => {
         .flush(null, { status: 500, statusText: 'Error' }),
     );
     expect(await failed).toBeNull();
+  });
+
+  it('fetches the scene only when its tile comes into view (#1366)', async () => {
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const fixture = TestBed.createComponent(TemplatePreview);
+    fixture.componentRef.setInput('templateId', 't3');
+    await fixture.whenStable();
+
+    http.expectNone('/api/templates/t3?language=en');
+
+    seen([{ isIntersecting: true }]);
+    await fixture.whenStable();
+    await answer('t3', '{"elements":[1]}');
   });
 
   it('shows the picture in an img without a text alternative once it is drawn', async () => {

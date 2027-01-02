@@ -22,6 +22,8 @@ const BUILT_IN = [
   { name: 'Kanban', elements: 14 },
   { name: 'Brainstorming', elements: 14 },
 ];
+/** A workshop template, which brings an agenda linked to its frames (#1366). */
+const WORKSHOP = 'Big retrospective';
 const BOARD = 'E2E templates';
 const OWN_TEMPLATE = 'E2E own template';
 
@@ -43,7 +45,8 @@ test.afterAll(async () => {
   if (a) {
     // The own template, if a test failed before it was deleted, and the boards.
     await openBoardList(a);
-    for (const name of [BOARD, ...BUILT_IN.map((t) => `${BOARD} ${t.name}`)]) {
+    const made = [...BUILT_IN.map((t) => t.name), WORKSHOP];
+    for (const name of [BOARD, ...made.map((template) => `${BOARD} ${template}`)]) {
       await deleteBoardsNamed(a, name);
     }
   }
@@ -57,6 +60,18 @@ for (const template of BUILT_IN) {
     await expect.poll(() => elementCount(a), { timeout: 20_000 }).toBe(template.elements);
   });
 }
+
+test('a board made from the Big retrospective template has its elements and its agenda', async () => {
+  await openBoardList(a);
+  await createBoard(a, `${BOARD} ${WORKSHOP}`, WORKSHOP);
+  await expect.poll(() => elementCount(a), { timeout: 30_000 }).toBe(794);
+
+  await a.getByRole('banner').getByRole('button', { name: 'Agenda', exact: true }).click();
+  const panel = a.getByRole('complementary', { name: 'Agenda' });
+  await expect(panel.getByRole('listitem')).toHaveCount(8);
+  await expect(panel.getByText('Frame: 1 Welcome')).toBeVisible();
+  await expect(panel.getByText('Frame: 8 ROTI: Was it worth it?')).toBeVisible();
+});
 
 test('a template is added to a board that exists', async () => {
   await openBoardList(a);

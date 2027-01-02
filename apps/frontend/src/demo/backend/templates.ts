@@ -72,8 +72,125 @@ export const WELCOME = builtIn(
   },
 );
 
-/** By name, as the business backend lists them; the order is the same in both languages. */
-const BUILT_IN_TEMPLATES: readonly BuiltIn[] = [BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME];
+const BIG_RETRO = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b05',
+  'big-retro',
+  {
+    name: 'Big retrospective',
+    description:
+      'Eight areas in 75 minutes: mood, past actions, collect, prioritize, causes, actions, feedback.',
+  },
+  {
+    name: 'Große Retrospektive',
+    description:
+      'Acht Bereiche in 75 Minuten: Stimmung, alte Maßnahmen, Sammeln, Gewichten, Ursachen, Konsequenzen, Feedback.',
+  },
+);
+const SAILBOAT_RETRO = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06',
+  'sailboat-retro',
+  {
+    name: 'Sailboat retrospective',
+    description: 'Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.',
+  },
+  {
+    name: 'Segelboot-Retrospektive',
+    description: 'Wind, Anker, Insel und Riffe: eine Retrospektive in Bildern, 60 Minuten.',
+  },
+);
+const BACKLOG_REFINEMENT = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b07',
+  'backlog-refinement',
+  {
+    name: 'Backlog refinement',
+    description: 'Understand, split and estimate stories until they are ready, 60 minutes.',
+  },
+  {
+    name: 'Backlog Refinement',
+    description: 'Storys verstehen, schneiden und schätzen, bis sie bereit sind, 60 Minuten.',
+  },
+);
+const SPRINT_PLANNING = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08',
+  'sprint-planning',
+  {
+    name: 'Sprint planning',
+    description: 'Goal, capacity, selection and plan for the next sprint, 90 minutes.',
+  },
+  {
+    name: 'Sprint Planning',
+    description: 'Ziel, Kapazität, Auswahl und Plan für den nächsten Sprint, 90 Minuten.',
+  },
+);
+const STORY_MAPPING = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09',
+  'story-mapping',
+  {
+    name: 'Story mapping',
+    description: "From the users' journey to the first release, 120 minutes.",
+  },
+  {
+    name: 'Story Mapping',
+    description: 'Vom Weg der Nutzer zum ersten Release, 120 Minuten.',
+  },
+);
+const PROJECT_KICKOFF = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0a',
+  'project-kickoff',
+  {
+    name: 'Project kickoff',
+    description: 'Goal, roles, risks and the first steps of a project, 90 minutes.',
+  },
+  {
+    name: 'Projekt-Kickoff',
+    description: 'Ziel, Rollen, Risiken und die ersten Schritte eines Projekts, 90 Minuten.',
+  },
+);
+const POSTMORTEM = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0b',
+  'postmortem',
+  {
+    name: 'Postmortem',
+    description: 'What happened, why, and what we change, without blame, 60 minutes.',
+  },
+  {
+    name: 'Post-mortem',
+    description: 'Was geschah, warum, und was wir ändern, ohne Schuldzuweisung, 60 Minuten.',
+  },
+);
+const ARCHITECTURE_WORKSHOP = builtIn(
+  '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0c',
+  'architecture-workshop',
+  {
+    name: 'Architecture workshop',
+    description: 'Context, quality goals, options and a decision, 90 minutes.',
+  },
+  {
+    name: 'Architektur-Workshop',
+    description: 'Kontext, Qualitätsziele, Optionen und eine Entscheidung, 90 Minuten.',
+  },
+);
+
+const BUILT_IN_TEMPLATES: readonly BuiltIn[] = [
+  BRAINSTORMING,
+  KANBAN,
+  RETROSPECTIVE,
+  WELCOME,
+  BIG_RETRO,
+  SAILBOAT_RETRO,
+  BACKLOG_REFINEMENT,
+  SPRINT_PLANNING,
+  STORY_MAPPING,
+  PROJECT_KICKOFF,
+  POSTMORTEM,
+  ARCHITECTURE_WORKSHOP,
+];
+
+/** In each language by name, compared as the business backend does (ordinal). */
+const listedIn = (language: Language): TemplateInfo[] =>
+  BUILT_IN_TEMPLATES.map((template) => template[language]).sort((a, b) =>
+    a.name < b.name ? -1 : 1,
+  );
 
 /** The built-in template with this id, or `undefined`. */
 export const builtInTemplate = (id: string | undefined): BuiltIn | undefined =>
@@ -87,7 +204,10 @@ export async function templateContent(
 ): Promise<TemplateContent | null> {
   const template = builtInTemplate(id);
   return template
-    ? { ...template[language], scene: await scenes(template.sceneName, language) }
+    ? {
+        ...template[language],
+        scene: await scenes(template.sceneName, language),
+      }
     : null;
 }
 
@@ -117,7 +237,10 @@ const info = ({ id, name, description, isBuiltIn, createdAt }: DemoTemplate): Te
 function isScene(scene: string): boolean {
   if (scene.length > MAX_SCENE_LENGTH) return false;
   try {
-    const parsed = JSON.parse(scene) as { type?: unknown; elements?: unknown } | null;
+    const parsed = JSON.parse(scene) as {
+      type?: unknown;
+      elements?: unknown;
+    } | null;
     return parsed?.type === 'excalidraw' && Array.isArray(parsed.elements);
   } catch {
     return false;
@@ -131,11 +254,15 @@ function newTemplate(
   const { name, description, scene } = (body ?? {}) as Record<string, unknown>;
   const trimmed = typeof name === 'string' ? name.trim() : '';
   if (trimmed.length < 1 || trimmed.length > MAX_NAME_LENGTH) {
-    return { refused: `The name must be between 1 and ${MAX_NAME_LENGTH} characters.` };
+    return {
+      refused: `The name must be between 1 and ${MAX_NAME_LENGTH} characters.`,
+    };
   }
   const text = description ?? '';
   if (typeof text !== 'string' || text.trim().length > MAX_DESCRIPTION_LENGTH) {
-    return { refused: `The description can have up to ${MAX_DESCRIPTION_LENGTH} characters.` };
+    return {
+      refused: `The description can have up to ${MAX_DESCRIPTION_LENGTH} characters.`,
+    };
   }
   if (typeof scene !== 'string' || !isScene(scene)) {
     return {
@@ -214,7 +341,7 @@ export const templateRoutes: Route[] = [
     answer: (call) =>
       call.store.transaction('read', ({ templates }) =>
         ok([
-          ...BUILT_IN_TEMPLATES.map((template) => template[languageOf(call)]),
+          ...listedIn(languageOf(call)),
           ...templates.sort((a, b) => a.name.localeCompare(b.name)).map(info),
         ]),
       ),

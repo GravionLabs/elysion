@@ -15,6 +15,22 @@ namespace Elysion.BusinessBackend.Tests;
 
 public class TemplatesApiTests
 {
+    internal static readonly string[] BuiltInNames =
+    [
+        "Architecture workshop",
+        "Backlog refinement",
+        "Big retrospective",
+        "Brainstorming",
+        "Kanban",
+        "Postmortem",
+        "Project kickoff",
+        "Retrospective",
+        "Sailboat retrospective",
+        "Sprint planning",
+        "Story mapping",
+        "Welcome to Elysion",
+    ];
+
     private ApiFactory _factory = null!;
     private HttpClient _client = null!;
 
@@ -44,6 +60,21 @@ public class TemplatesApiTests
         var createdAt = new DateTimeOffset(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
         // Boards refer to the ids, and the app of a release before #1361 translates by them: they never change.
         list.ShouldBe([
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0c"),
+                "Architecture workshop",
+                "Context, quality goals, options and a decision, 90 minutes.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b07"),
+                "Backlog refinement",
+                "Understand, split and estimate stories until they are ready, 60 minutes.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b05"),
+                "Big retrospective",
+                "Eight areas in 75 minutes: mood, past actions, collect, prioritize, causes, actions, feedback.",
+                true,
+                createdAt),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03"),
                 "Brainstorming",
                 "A topic in the middle with room for ideas around it.",
@@ -54,9 +85,34 @@ public class TemplatesApiTests
                 "To do, Doing and Done columns with a few task cards.",
                 true,
                 createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0b"),
+                "Postmortem",
+                "What happened, why, and what we change, without blame, 60 minutes.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0a"),
+                "Project kickoff",
+                "Goal, roles, risks and the first steps of a project, 90 minutes.",
+                true,
+                createdAt),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"),
                 "Retrospective",
                 "Three columns for what went well, what to improve and the actions that follow.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"),
+                "Sailboat retrospective",
+                "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08"),
+                "Sprint planning",
+                "Goal, capacity, selection and plan for the next sprint, 90 minutes.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09"),
+                "Story mapping",
+                "From the users' journey to the first release, 120 minutes.",
                 true,
                 createdAt),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04"),
@@ -74,16 +130,46 @@ public class TemplatesApiTests
 
         var german = (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates?language=de"))!;
 
-        german.Select(t => (t.Name, t.Description))
+        german.Select(t => (t.Id.ToString()[^2..], t.Name, t.Description))
             .ShouldBe([
-                ("Brainstorming", "Ein Thema in der Mitte mit Platz für Ideen drumherum."),
-                ("Kanban",
+                ("0c",
+                    "Architektur-Workshop",
+                    "Kontext, Qualitätsziele, Optionen und eine Entscheidung, 90 Minuten."),
+                ("07",
+                    "Backlog Refinement",
+                    "Storys verstehen, schneiden und schätzen, bis sie bereit sind, 60 Minuten."),
+                ("03",
+                    "Brainstorming",
+                    "Ein Thema in der Mitte mit Platz für Ideen drumherum."),
+                ("05",
+                    "Große Retrospektive",
+                    "Acht Bereiche in 75 Minuten: Stimmung, alte Maßnahmen, Sammeln, Gewichten, Ursachen, Konsequenzen, Feedback."),
+                ("02",
+                    "Kanban",
                     "Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten."),
-                ("Retrospektive",
+                ("0b",
+                    "Post-mortem",
+                    "Was geschah, warum, und was wir ändern, ohne Schuldzuweisung, 60 Minuten."),
+                ("0a",
+                    "Projekt-Kickoff",
+                    "Ziel, Rollen, Risiken und die ersten Schritte eines Projekts, 90 Minuten."),
+                ("01",
+                    "Retrospektive",
                     "Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus."),
-                ("Willkommen bei Elysion", "Kurze Notizen zu Haftnotizen, Abstimmung, Timer und Teilen."),
+                ("06",
+                    "Segelboot-Retrospektive",
+                    "Wind, Anker, Insel und Riffe: eine Retrospektive in Bildern, 60 Minuten."),
+                ("08",
+                    "Sprint Planning",
+                    "Ziel, Kapazität, Auswahl und Plan für den nächsten Sprint, 90 Minuten."),
+                ("09",
+                    "Story Mapping",
+                    "Vom Weg der Nutzer zum ersten Release, 120 Minuten."),
+                ("04",
+                    "Willkommen bei Elysion",
+                    "Kurze Notizen zu Haftnotizen, Abstimmung, Timer und Teilen."),
             ]);
-        german.Select(t => t.Id).ShouldBe(english.Select(t => t.Id));
+        german.Select(t => t.Id).ShouldBe(english.Select(t => t.Id), ignoreOrder: true);
     }
 
     [TestCase("01", "Went well|To improve|Actions|Add a note", "Lief gut|Zu verbessern|Maßnahmen|Notiz hinzufügen")]
@@ -125,7 +211,7 @@ public class TemplatesApiTests
     public async Task Another_language_is_answered_in_English(string query)
     {
         (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>($"/templates{query}"))!.Select(t => t.Name)
-            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
+            .ShouldBe(BuiltInNames);
         (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{BuiltInTemplates.WelcomeId}{query}"))!.Name
             .ShouldBe("Welcome to Elysion");
     }
@@ -155,7 +241,7 @@ public class TemplatesApiTests
         }
 
         (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
-            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
+            .ShouldBe(BuiltInNames);
         var welcome = await _client.GetFromJsonAsync<TemplateDto>($"/templates/{BuiltInTemplates.WelcomeId}");
         welcome!.Name.ShouldBe("Welcome to Elysion");
         welcome.Scene.ShouldNotBe(Scene);
@@ -185,9 +271,7 @@ public class TemplatesApiTests
         }
 
         (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
-            .ShouldBe([
-                "Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion", "Agenda", "Planning", "Workshop"
-            ]);
+            .ShouldBe([.. BuiltInNames, "Agenda", "Planning", "Workshop"]);
     }
 
     [Test]
@@ -242,7 +326,7 @@ public class TemplatesApiTests
         response.Headers.Location!.AbsolutePath.ShouldBe($"/templates/{saved.Id}");
         var list = (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!;
         list.Select(t => t.Name)
-            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion", "Planning"]); // built-in first
+            .ShouldBe([.. BuiltInNames, "Planning"]); // built-in first
         (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{saved.Id}"))!.Scene.ShouldBe(Scene);
     }
 
@@ -253,7 +337,7 @@ public class TemplatesApiTests
         using var other = _factory.CreateAuthenticatedClient("kc-sub-2");
 
         (await other.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
-            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
+            .ShouldBe(BuiltInNames);
         (await other.GetAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await other.DeleteAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.GetAsync($"/templates/{saved.Id}")).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -313,7 +397,7 @@ public class TemplatesApiTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).ShouldContain("\"scene\"");
-        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Count.ShouldBe(4);
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Count.ShouldBe(BuiltInNames.Length);
     }
 
     [Test]
@@ -346,13 +430,48 @@ public class TemplatesApiTests
             Template.Create(Guid.NewGuid(), "n", "", Scene, false, DateTimeOffset.UtcNow));
     }
 
+    [TestCase("05", "big-retro")]
+    [TestCase("06", "sailboat-retro")]
+    [TestCase("07", "backlog-refinement")]
+    [TestCase("08", "sprint-planning")]
+    [TestCase("09", "story-mapping")]
+    [TestCase("0a", "project-kickoff")]
+    [TestCase("0b", "postmortem")]
+    [TestCase("0c", "architecture-workshop")]
+    public async Task A_workshop_template_is_its_file_with_an_agenda_linked_to_its_frames(string id, string file)
+    {
+        foreach (var language in new[] { "en", "de" })
+        {
+            var template = await _client.GetFromJsonAsync<TemplateDto>(
+                $"/templates/0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b{id}?language={language}");
+
+            await using var resource = typeof(BuiltInTemplates).Assembly.GetManifestResourceStream(
+                typeof(BuiltInTemplates).Assembly.GetManifestResourceNames()
+                    .Single(n => n.EndsWith($".workshops.{language}.{file}.excalidraw", StringComparison.Ordinal)))!;
+            using var reader = new StreamReader(resource);
+            template!.Scene.ShouldBe(await reader.ReadToEndAsync());
+            using var document = JsonDocument.Parse(template.Scene);
+            var frames = document.RootElement.GetProperty("elements")
+                .EnumerateArray()
+                .Where(e => e.GetProperty("type").GetString() == "frame")
+                .Select(e => e.GetProperty("id").GetString())
+                .ToList();
+            var linked = document.RootElement.GetProperty("elysionAgenda")
+                .EnumerateArray()
+                .Select(i => i.GetProperty("frameId").GetString())
+                .ToList();
+            linked.ShouldNotBeEmpty();
+            linked.ShouldBeSubsetOf(frames);
+        }
+    }
+
     [TestCase("en")]
     [TestCase("de")]
     public void Every_built_in_scene_is_a_valid_excalidraw_file_with_elements(string language)
     {
         var all = BuiltInTemplates.In(language);
 
-        all.Count.ShouldBe(4);
+        all.Count.ShouldBe(12);
         foreach (var template in all)
         {
             using var document = JsonDocument.Parse(template.Scene);

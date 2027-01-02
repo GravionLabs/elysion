@@ -16,7 +16,7 @@ on:
       - 'apps/frontend/**'
       - 'apps/frontend-canvas/**'
       - 'packages/design-tokens/**'
-      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/*.excalidraw'
+      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/**/*.excalidraw'
       - '.github/workflows/pages.yml'
   pull_request:
     branches: [main, 'release/**']
@@ -27,7 +27,7 @@ on:
       - 'apps/frontend/**'
       - 'apps/frontend-canvas/**'
       - 'packages/design-tokens/**'
-      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/*.excalidraw'
+      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/**/*.excalidraw'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
