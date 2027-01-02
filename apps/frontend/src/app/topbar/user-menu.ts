@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { Account } from '../auth/account';
 import type { SessionUser } from '../auth/session.service';
 import { LANGUAGES, LanguageService } from '../shared/language';
+import { SHELL_PARTS } from '../shared/shell-parts';
 import { type ThemeChoice, ThemeService } from '../theme/theme.service';
 
 /** The signed-in user in the top bar: their name, and a menu to switch the theme and the language and to log out. */
@@ -34,6 +35,8 @@ export class UserMenu {
   ];
   /** Whether the person administers the instance: the menu then has a way to the administration (ADR 0027). */
   protected readonly isAdministrator = inject(Account).isAdministrator;
+
+  protected readonly parts = inject(SHELL_PARTS);
 
   readonly user = input.required<SessionUser>();
   readonly logoutRequested = output();

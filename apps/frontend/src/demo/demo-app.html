@@ -1,0 +1,48 @@
+<aside class="demo-bar" [attr.aria-label]="texts.label">
+  <p class="info">{{ texts.info }}</p>
+  <nav class="actions" [attr.aria-label]="texts.label">
+    <a class="link" [href]="docsUrl" target="_blank" rel="noopener">{{ texts.docs }}</a>
+    <a class="link" [href]="repositoryUrl" target="_blank" rel="noopener">{{ texts.repository }}</a>
+    <button
+      #resetButton
+      type="button"
+      class="button"
+      [attr.aria-expanded]="asking()"
+      [disabled]="resetting()"
+      (click)="ask()"
+    >
+      {{ texts.reset }}
+    </button>
+  </nav>
+  @if (asking()) {
+    <div
+      class="confirm"
+      role="alertdialog"
+      aria-describedby="demo-reset-question"
+      [attr.aria-label]="texts.resetLabel"
+      (keydown.escape)="cancel()"
+    >
+      <p id="demo-reset-question">{{ texts.resetQuestion }}</p>
+      @if (failed()) {
+        <p class="error" role="alert">{{ texts.resetFailed }}</p>
+      }
+      <div class="confirm-actions">
+        <button
+          #confirmButton
+          type="button"
+          class="button danger"
+          [disabled]="resetting()"
+          (click)="reset()"
+        >
+          {{ texts.reset }}
+        </button>
+        <button type="button" class="button" [disabled]="resetting()" (click)="cancel()">
+          {{ texts.cancel }}
+        </button>
+      </div>
+    </div>
+  }
+</aside>
+<div class="app">
+  <ng-container [ngComponentOutlet]="app" />
+</div>

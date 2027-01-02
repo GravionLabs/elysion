@@ -49,15 +49,17 @@
         </button>
       }
     </div>
-    <a
-      class="menu-item"
-      role="menuitem"
-      routerLink="/settings/tokens"
-      (click)="open.set(false)"
-      i18n="@@topbar.user.tokens"
-    >
-      Access tokens
-    </a>
+    @if (parts.accessTokens) {
+      <a
+        class="menu-item"
+        role="menuitem"
+        routerLink="/settings/tokens"
+        (click)="open.set(false)"
+        i18n="@@topbar.user.tokens"
+      >
+        Access tokens
+      </a>
+    }
     @if (isAdministrator()) {
       <a
         class="menu-item"
@@ -69,14 +71,16 @@
         Administration
       </a>
     }
-    <button
-      type="button"
-      class="menu-item"
-      role="menuitem"
-      (click)="logout()"
-      i18n="@@topbar.user.logout"
-    >
-      Log out
-    </button>
+    @if (parts.logout) {
+      <button
+        type="button"
+        class="menu-item"
+        role="menuitem"
+        (click)="logout()"
+        i18n="@@topbar.user.logout"
+      >
+        Log out
+      </button>
+    }
   </div>
 }

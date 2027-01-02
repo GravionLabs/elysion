@@ -407,6 +407,26 @@ The app is available in English (the source language) and German ([#738](https:/
 - **Adding a text:** mark it, run `i18n:extract`, add the German text to `messages.de.xlf`, run `pnpm --filter @elysion/frontend test`.
 - The user guide is in [English](../user-guide.md) and [German](../user-guide.de.md) with the same sections; `.github/scripts/user-guides.test.mjs` (`pnpm test:repo`) fails when the levels or the order of their headings differ.
 
+## The demo of the whole app (#1349)
+
+`apps/frontend/src/demo/` is a second entry of the app ([ADR 0041](../adr/0041-a-demo-of-the-whole-app-in-the-browser.md)): the same `App` and routes with other providers, for a static host without any service. The configuration `demo` in `angular.json` builds it; `start:demo` serves it and `build:demo` writes `dist/demo/`, one folder with relative addresses (`baseHref: "./"`, the fonts relative to the stylesheet, routes in the hash). The installed app is built from `src/main.ts` and contains none of it.
+
+- **Backend.** The interceptor `demoBackend` hands every `/api` call to `handle(request, store)` (`backend/handle.ts`), which looks it up in a route table with one file per area. So far there are the signed-in person, the boards (without moving to a room, members and content), an empty room list and the list of the built-in templates.
+- **Data.** `DemoStore` keeps one versioned record: `IndexedDbStore` (database `elysion-demo`) or, where the browser blocks storage, `MemoryStore`. An empty store starts with the first visit (`backend/seed.ts`).
+- **What the demo leaves out of the shell** comes from the token `SHELL_PARTS` (`shared/shell-parts.ts`: `accessTokens`, `logout`, `webhooks`), everything on by default.
+
+Behavior:
+
+- **WHEN** the demo is opened for the first time **THEN** a made-up person is signed in, without the login library and without a request for `/auth-config.json`, and the list shows four boards made from the built-in templates, "Welcome to Elysion" starred. `POST /api/boards/sample` answers `null`.
+- **WHEN** a board is created, renamed, duplicated, starred, opened or deleted **THEN** the change is there after a reload. Names follow the rule of the business backend (trimmed, 1 to 120 characters, else `400`).
+- **WHEN** two tabs change the data at the same time **THEN** no change is lost: each one is a read-write transaction of its own.
+- **WHEN** a change cannot be saved **THEN** the call fails (`500`) and the stored data is as before.
+- **WHEN** the stored data has another version **THEN** it is removed and the first visit comes back.
+- **WHEN** `#/settings/tokens`, `#/admin` or `#/deactivated` is opened **THEN** the board list shows; the user menu has no **Access tokens**, **Administration** or **Log out**.
+- **WHEN** the app makes an `/api` call the demo has no route for **THEN** it gets `501`, the console says `demo-backend: no route for <method> <path>` without the query, and nothing reaches the network.
+- **WHEN** **Reset demo** in the bar is confirmed **THEN** the data and what the app remembered in the local storage (`elysion.*`) are removed and the page starts again with the first visit. A reset that was interrupted is completed on the next load (`elysion-demo.resetting`).
+- **WHEN** the window is narrow **THEN** the bar wraps. It is a row above the app, not a layer over it, so it covers no control.
+
 ## Headers
 
 Every response of the frontend image (`apps/frontend/nginx.conf`) carries the headers `apps/frontend/security-headers.sh` writes at container start into `/etc/nginx/conf.d/security-headers.inc` (an `include` in the server and in each location that sets a header of its own, because a location's `add_header` drops the server's): `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`, `Vary: Accept-Language, Cookie`, `Strict-Transport-Security` only when `HSTS_MAX_AGE` is set (seconds; set it only when TLS is on), and the Content-Security-Policy. Traefik adds the plain headers and HSTS to the API's answers too (`security-headers` middleware, first in the chain so that a 401 or 429 carries them; [gateway](gateway.md)).
