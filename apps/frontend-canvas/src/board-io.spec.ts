@@ -1,4 +1,5 @@
-import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
+import { convertToExcalidrawElements, exportToSvg, serializeAsJSON } from '@excalidraw/excalidraw';
+import type * as Excalidraw from '@excalidraw/excalidraw';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,12 @@ import {
 import { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from './board-io';
 import { borderColor, createStickyNote, paperColor, STICKY_COLORS } from './sticky-note';
 import { storedToScene } from './sticky-dark';
+
+// The real module, with the SVG export watched.
+vi.mock('@excalidraw/excalidraw', async (importOriginal) => {
+  const actual = await importOriginal<typeof Excalidraw>();
+  return { ...actual, exportToSvg: vi.fn(actual.exportToSvg) };
+});
 
 // convertToExcalidrawElements ignores a given `id` and makes up its own, so ids are set afterwards.
 function rect(id: string, x = 0, y = 0, size = 10): ExcalidrawElement {
@@ -275,6 +282,16 @@ describe('exportBoard', () => {
       expect(pdf.width).toBeGreaterThan(0);
     });
 
+    it('makes its SVG without fonts, whose subsetting the CSP of the app forbids', async () => {
+      vi.mocked(exportToSvg).mockClear();
+
+      await exportBoard(fakeApi(scene).api, 'pdf');
+
+      expect(exportToSvg).toHaveBeenCalledWith(
+        expect.objectContaining({ skipInliningFonts: true }),
+      );
+    });
+
     it('puts the agenda first only when asked (#849)', async () => {
       const page = { title: 'Agenda', lines: [{ text: '1. Intro' }] };
       const without = await inspect(
@@ -310,6 +327,18 @@ describe('exportBoard', () => {
         ...frameWith('f1', 'Page 1', 0, 0),
         rect('loose', 900, 900),
       ];
+
+      it('makes the SVG of every frame without fonts', async () => {
+        vi.mocked(exportToSvg).mockClear();
+
+        await exportBoard(
+          fakeApi([...frameWith('f1', 'One', 0, 0), ...frameWith('f2', 'Two', 400, 0)]).api,
+          'pdf',
+        );
+
+        const withoutFonts = expect.objectContaining({ skipInliningFonts: true });
+        expect(vi.mocked(exportToSvg).mock.calls).toEqual([[withoutFonts], [withoutFonts]]);
+      });
 
       it('is one page per frame, in the order of their names, whatever the order in the scene', async () => {
         const pdf = await inspect((await exportBoard(fakeApi(framed).api, 'pdf'))!);

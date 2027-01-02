@@ -225,10 +225,20 @@ function waitFor(
   });
 }
 
-/** The text with what Helvetica's WinAnsi encoding cannot show replaced by `?`, so that drawing it does not throw. */
+/** Shown as a picture: Helvetica has none, so the title page leaves it out (#1371). */
+const EMOJI = /\p{Emoji_Presentation}|\p{Emoji}\uFE0F|\p{Regional_Indicator}/u;
+
+/**
+ * The text without its emoji, and with whatever else Helvetica's WinAnsi encoding cannot show replaced by `?`, so that drawing it
+ * does not throw.
+ */
 function winAnsi(text: string, font: { encodeText(text: string): unknown }): string {
   let result = '';
-  for (const char of text) {
+  const shown = [...new Intl.Segmenter().segment(text)]
+    .map(({ segment }) => segment)
+    .filter((segment) => !EMOJI.test(segment))
+    .join('');
+  for (const char of shown) {
     try {
       font.encodeText(char);
       result += char;
