@@ -307,6 +307,7 @@ export interface BoardElement {
   y: number;
   width: number;
   height: number;
+  locked?: boolean;
   backgroundColor: string;
   text?: string;
   fontSize?: number;

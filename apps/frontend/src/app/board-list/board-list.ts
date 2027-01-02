@@ -985,7 +985,11 @@ export class BoardList {
   }
 
   protected async startExportRoom(room: RoomInfo): Promise<void> {
-    const boards = this.visibleBoards().map((board) => ({ id: board.id, name: board.name }));
+    const boards = this.visibleBoards().map(({ id, name, starterTemplateId }) => ({
+      id,
+      name,
+      starterTemplateId,
+    }));
     const abort = new AbortController();
     this.#roomExportAbort = abort;
     this.roomExport.set({

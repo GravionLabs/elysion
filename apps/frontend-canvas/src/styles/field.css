@@ -61,3 +61,59 @@
   justify-content: flex-end;
   margin-top: 6px;
 }
+
+/*
+ * "Show field names" (fields/FieldLabels.tsx, #1380). Like the vote badges a layer that catches no pointer events except on
+ * the labels themselves, below Excalidraw's UI layer (z-index 4). A label starts at its element's top-left corner.
+ */
+.elysion-canvas .elysion-field-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 20 px high and at most 180 px wide: LABEL_HEIGHT and LABEL_MAX_WIDTH of field-labels.ts. */
+.elysion-canvas .elysion-field-label {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 20px;
+  margin: 0;
+  padding: 0 6px;
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-s);
+  white-space: nowrap;
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border-muted);
+  border-radius: var(--radius-s);
+  pointer-events: auto;
+}
+
+.elysion-canvas button.elysion-field-label {
+  cursor: pointer;
+}
+
+.elysion-canvas button.elysion-field-label:hover {
+  background: var(--c-surface-3);
+}
+
+.elysion-canvas button.elysion-field-label:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 1px;
+}
+
+.elysion-canvas .elysion-field-label__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.elysion-canvas .elysion-field-label__double {
+  flex: none;
+  font-weight: 700;
+}

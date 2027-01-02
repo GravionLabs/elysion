@@ -3,12 +3,14 @@ import { of } from 'rxjs';
 import { PDFDocument, PDFPage } from 'pdf-lib';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardApi } from '../board/board-api';
+import { BOARD_WEB_SOCKET } from '../board/board-web-socket';
 import { CanvasElementLoader } from '../board/canvas-element-loader';
 import { FilesApi } from '../board/files-api';
 import { ServerClock } from '../board/server-clock';
+import { TemplateApi } from '../board/template-api';
 import { PartLoading } from '../parts/part-loading';
 import { DEFAULT_EXPORT_SETTINGS } from '../topbar/export-settings';
-import { RoomPdfExporter, type RoomExportProgress } from './room-pdf-export';
+import { RoomPdfExporter, type RoomExportBoard, type RoomExportProgress } from './room-pdf-export';
 
 /** What a board does in the stand-in for `<elysion-canvas>`: whether it syncs, and the PDF it exports (pages), `null` for an empty board. */
 const behaviour = new Map<
@@ -17,6 +19,10 @@ const behaviour = new Map<
 >();
 const opened: string[] = [];
 const exportOptions: unknown[] = [];
+const drawnScenes: string[] = [];
+/** The `webSocketImpl` each canvas had when it was attached, which is when it connects. */
+const sockets: unknown[] = [];
+const OWN_SOCKET = { name: 'own' };
 
 async function pdfOf(pages: number): Promise<Blob> {
   const document = await PDFDocument.create();
@@ -28,7 +34,9 @@ class StubCanvas extends HTMLElement {
   tokenProvider?: () => Promise<string | null>;
   fileStore?: unknown;
   clockOffsetMs?: number;
+  webSocketImpl?: unknown;
   connectedCallback() {
+    sockets.push(this.webSocketImpl);
     opened.push(this.getAttribute('board-id') ?? '');
     if (behaviour.get(this.getAttribute('board-id') ?? '')?.sync) {
       queueMicrotask(() => this.dispatchEvent(new CustomEvent('synced')));
@@ -43,6 +51,10 @@ class StubCanvas extends HTMLElement {
     if (entry?.exportDelayMs)
       await new Promise((resolve) => setTimeout(resolve, entry.exportDelayMs));
     return entry?.pages == null ? null : pdfOf(entry.pages);
+  }
+  async exportScenePdf(scene: string): Promise<Blob | null> {
+    drawnScenes.push(scene);
+    return pdfOf(1);
   }
 }
 
@@ -63,10 +75,14 @@ describe('RoomPdfExporter', () => {
     behaviour.clear();
     opened.length = 0;
     exportOptions.length = 0;
+    drawnScenes.length = 0;
+    sockets.length = 0;
     TestBed.configureTestingModule({
       providers: [
         { provide: BoardApi, useValue: { realtimeToken: vi.fn() } },
+        { provide: BOARD_WEB_SOCKET, useValue: OWN_SOCKET },
         { provide: FilesApi, useValue: { storeFor: () => ({ put: vi.fn(), get: vi.fn() }) } },
+        { provide: TemplateApi, useValue: { get: (id: string) => of({ scene: `scene ${id}` }) } },
         { provide: CanvasElementLoader, useValue: { load: async () => undefined } },
       ],
     });
@@ -74,7 +90,7 @@ describe('RoomPdfExporter', () => {
   });
 
   const run = (
-    boards: { id: string; name: string }[],
+    boards: RoomExportBoard[],
     extra: Partial<Parameters<RoomPdfExporter['export']>[2]> = {},
   ) =>
     exporter.export(boards, DEFAULT_EXPORT_SETTINGS, {
@@ -84,6 +100,14 @@ describe('RoomPdfExporter', () => {
       timings: fast,
       ...extra,
     });
+
+  it('gives every canvas the provided WebSocket class before it connects', async () => {
+    behaviour.set('a', { sync: true, pages: 1 });
+
+    await run([{ id: 'a', name: 'Retro' }]);
+
+    expect(sockets).toEqual([OWN_SOCKET]);
+  });
 
   it('fails and reports the part when the canvas script cannot be loaded (#1241)', async () => {
     vi.spyOn(TestBed.inject(CanvasElementLoader), 'load').mockRejectedValueOnce(new Error('gone'));
@@ -127,6 +151,23 @@ describe('RoomPdfExporter', () => {
     const document = await PDFDocument.load(await pdf!.arrayBuffer());
     expect(document.getPageCount()).toBe(1 + 2 + 1 + 3);
     expect(opened).toEqual(['a', 'b']); // one after the other
+  });
+
+  it('draws the template of a board that still waits for it, and only when the board is empty', async () => {
+    behaviour.set('waiting', { sync: true, pages: null });
+    behaviour.set('drawn', { sync: true, pages: 2 });
+    behaviour.set('blank', { sync: true, pages: null });
+
+    const { pdf } = await run([
+      { id: 'waiting', name: 'Retro', starterTemplateId: 'retro' },
+      { id: 'drawn', name: 'Plan', starterTemplateId: 'kanban' },
+      { id: 'blank', name: 'Notes', starterTemplateId: null },
+    ]);
+
+    expect(drawnScenes).toEqual(['scene retro']);
+    const document = await PDFDocument.load(await pdf!.arrayBuffer());
+    // Title and template page, title and two pages, title only.
+    expect(document.getPageCount()).toBe(2 + 3 + 1);
   });
 
   it('does not append the comments of each board, even when the export menu asks for them (#733)', async () => {

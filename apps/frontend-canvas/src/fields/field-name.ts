@@ -73,19 +73,20 @@ export function withoutName(customData: CustomData): CustomData {
   return Object.keys(rest).length > 0 ? rest : undefined;
 }
 
-const comparable = (name: string): string =>
+/** What two names are compared by: case and spaces around `/` make no difference. */
+export const comparableName = (name: string): string =>
   name
     .trim()
     .toLowerCase()
     .replace(/\s*\/\s*/g, '/');
 
-/** Whether another element on the board has this name: case and spaces around `/` make no difference. */
+/** Whether another element on the board has this name, as `comparableName` compares. */
 export function nameTaken(elements: readonly SceneElement[], ownId: string, name: string): boolean {
-  const wanted = comparable(name);
+  const wanted = comparableName(name);
   if (wanted === '') return false;
   return elements.some((element) => {
     if (element.id === ownId || element.isDeleted) return false;
     const other = readName(element);
-    return other !== null && comparable(other) === wanted;
+    return other !== null && comparableName(other) === wanted;
   });
 }

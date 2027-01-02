@@ -13,6 +13,7 @@ import {
   fitInto,
   importCsvNotes,
   importFile,
+  pdfOfScene,
   insertFile,
   replaceScene,
 } from './board-io';
@@ -304,6 +305,12 @@ describe('exportBoard', () => {
       );
       expect(withAgenda.pages).toBe(2);
       expect(withAgenda.text).toContain('/Title (Agenda)');
+    });
+
+    it('is made of a scene without a board', async () => {
+      const pdf = await pdfOfScene(serializeAsJSON([rect('a')], {}, {}, 'local'));
+
+      expect(pdf?.type).toBe('application/pdf');
     });
 
     describe('of a board with frames (#726)', () => {

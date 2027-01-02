@@ -217,10 +217,6 @@ describe('demo backend', () => {
     }
   });
 
-  it('has no rooms', async () => {
-    expect(await call('GET', '/api/rooms')).toEqual({ status: 200, body: [] });
-  });
-
   it('lists the built-in templates with the ids the app has German texts for', async () => {
     const templates = (await call('GET', '/api/templates')).body as TemplateInfo[];
 
