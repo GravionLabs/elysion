@@ -16,4 +16,10 @@ export const personRoutes: Route[] = [
     path: '/api/auth/me',
     answer: () => ok({ id: DEMO_PERSON.id, email: DEMO_PERSON.email, isAdministrator: false }),
   },
+  {
+    // Nobody to share with yet (#1355).
+    method: 'GET',
+    path: '/api/users',
+    answer: () => ok([]),
+  },
 ];

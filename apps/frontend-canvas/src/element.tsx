@@ -56,6 +56,8 @@ class ElysionCanvasElement extends HTMLElement {
 
   #root: Root | null = null;
   #controls: CanvasControls | null = null;
+  /** Who waits for the canvas of this attached element to come up; `null` tells them that it was taken away. */
+  #waiting: ((controls: CanvasControls | null) => void)[] = [];
   #tokenProvider: TokenProvider | undefined;
   #webSocketImpl: typeof WebSocket | undefined;
   #fileStore: FileStore | undefined;
@@ -231,7 +233,19 @@ class ElysionCanvasElement extends HTMLElement {
   disconnectedCallback(): void {
     this.#root?.unmount();
     this.#root = null;
-    this.#controls = null;
+    this.#setControls(null);
+  }
+
+  #setControls(controls: CanvasControls | null): void {
+    this.#controls = controls;
+    this.#waiting.splice(0).forEach((resume) => resume(controls));
+  }
+
+  /** The controls as soon as the canvas is up, or `null` when the element is not in a page or leaves it before. */
+  #whenUp(): Promise<CanvasControls | null> {
+    return this.#controls || !this.#root
+      ? Promise.resolve(this.#controls)
+      : new Promise((resolve) => this.#waiting.push(resolve));
   }
 
   attributeChangedCallback(): void {
@@ -276,11 +290,14 @@ class ElysionCanvasElement extends HTMLElement {
     });
   }
 
-  /** Replaces the board with an .excalidraw file; rejects when the file is not one or the canvas is not up. */
-  importFile(file: Blob): Promise<number> {
-    return this.#controls
-      ? this.#controls.importFile(file)
-      : Promise.reject(new Error(this.#notReady()));
+  /**
+   * Replaces the board with an .excalidraw file; rejects when the file is not one or the element is not in a page. Waits for
+   * the canvas to come up: a host puts a template on a new board once it is `connected`, which may be earlier.
+   */
+  async importFile(file: Blob): Promise<number> {
+    const controls = await this.#whenUp();
+    if (!controls) throw new Error(this.#notReady());
+    return controls.importFile(file);
   }
 
   /**
@@ -407,7 +424,7 @@ class ElysionCanvasElement extends HTMLElement {
       <CanvasApp
         onStatusChange={(status) => this.#emit('status', { status })}
         onThemeChange={(theme) => this.#emit('themechange', { theme })}
-        onControls={(controls) => (this.#controls = controls)}
+        onControls={(controls) => this.#setControls(controls)}
         onLibraryChange={(open) => this.#emit('librarychange', { open })}
         onSelectionCount={(count, votable) => this.#emit('selectioncount', { count, votable })}
         onUserAction={(kind) => this.#emit('useraction', { kind })}
