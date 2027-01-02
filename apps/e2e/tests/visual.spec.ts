@@ -272,7 +272,8 @@ test('a board with a comment thread, an agenda and an ended voting, and one with
 
   await a.getByTestId('elysion-tool-comments').click();
   await expect(a.getByText('Click an element or a point')).toBeVisible();
-  await a.mouse.click(900, 200);
+  // The third column: the open panel has moved the canvas left by half of what it covers (#1423).
+  await a.mouse.click(720, 200);
   const comments = a.getByRole('complementary', { name: 'Comments' });
   await comments.getByPlaceholder(/^Write a comment/).fill('Is this the right order?');
   await comments.getByRole('button', { name: 'Comment', exact: true }).click();
