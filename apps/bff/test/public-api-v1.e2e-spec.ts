@@ -11,7 +11,7 @@ import { applyHttpLimits } from '../src/http-limits.js';
 import { PublicRateLimiter } from '../src/public-api/rate-limit.js';
 import { FakeBusinessBackend } from './fake-business-backend.js';
 import { expectContract } from './openapi-contract.js';
-import { bearer, testVerifier } from './test-auth.js';
+import { bearer, signToken, testVerifier } from './test-auth.js';
 
 /** A personal access token per set of scopes; the fake backend resolves each to Ada. */
 const READ = `elp_${'r'.repeat(43)}`;
@@ -575,6 +575,78 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
     });
   });
 
+  describe('templates', () => {
+    it('are listed and read with boards:read, in the language asked for', async () => {
+      const [builtIn] = upstream.templates;
+      upstream.templates.unshift({
+        id: randomUUID(),
+        name: 'A plan of mine',
+        description: '',
+        isBuiltIn: false,
+        createdAt: '2026-11-01T08:00:00Z',
+        scene:
+          '{"type":"excalidraw","elements":[{"id":"f","type":"frame"}],' +
+          '"elysionAgenda":[{"id":"i","title":"Collect","durationMin":5,"frameId":"f"}]}',
+      });
+      const [own] = upstream.templates;
+
+      const list = await call('get', '/public/v1/templates', READ).expect(200);
+      const german = await call('get', '/public/v1/templates?language=de', READ).expect(200);
+      const one = await call('get', `/public/v1/templates/${own.id}?language=de`, READ).expect(200);
+
+      const names = (response: { body: { items: Array<{ name: string }> } }) =>
+        response.body.items.map((template) => template.name);
+      expect(names(list)).toEqual(['Retrospective', 'A plan of mine']);
+      expect(names(german)).toEqual(['Retrospektive', 'A plan of mine']);
+      expect(list.body.items[0].id).toBe(builtIn.id);
+      expect(one.body).toMatchObject({
+        name: 'A plan of mine',
+        builtIn: false,
+        scene: { elements: [{ id: 'f' }], elysionAgenda: [{ title: 'Collect', frameId: 'f' }] },
+      });
+      expectContract('get', '/public/v1/templates', list);
+      expectContract('get', '/public/v1/templates/{id}', one);
+    });
+
+    it('answer another language (400) and a template the caller may not see (404) as problem details', async () => {
+      const id = upstream.templates[0].id;
+
+      const list = await call('get', '/public/v1/templates?language=fr', READ).expect(400);
+      const one = await call('get', `/public/v1/templates/${id}?language=fr`, READ).expect(400);
+      const foreign = await call('get', `/public/v1/templates/${randomUUID()}`, READ).expect(404);
+
+      expect(list.body.detail).toBe('language must be one of: en, de.');
+      expect(foreign.body).toEqual({ type: 'about:blank', title: 'Not Found', status: 404 });
+      expectContract('get', '/public/v1/templates', list);
+      expectContract('get', '/public/v1/templates/{id}', one);
+      expectContract('get', '/public/v1/templates/{id}', foreign);
+    });
+
+    it('are open to an integration, whose own token decides in the backend which it gets', async () => {
+      const token = await signToken({
+        subject: 'sa-ci',
+        email: '',
+        realmRoles: ['elysion-integration'],
+      });
+      upstream.credentials.set(token, {
+        status: 200,
+        body: {
+          userId: '33333333-3333-4333-8333-333333333333',
+          displayName: 'ci',
+          kind: 'integration',
+          tokenId: null,
+          scopes: ['boards:read'],
+        },
+      });
+
+      const { body } = await call('get', '/public/v1/templates', token).expect(200);
+
+      expect(body.items).toHaveLength(1);
+      expect(upstream.authorizations.at(-1)).toBe(`Bearer ${token}`);
+      await call('get', `/public/v1/templates/${body.items[0].id}`, token).expect(200);
+    });
+  });
+
   describe('snapshots', () => {
     const snapshot = (id: string, createdAt: string) => ({
       id,
@@ -717,6 +789,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       `/public/v1/boards/${id}/members`,
       `/public/v1/boards/${id}/snapshots`,
       `/public/v1/rooms`,
+      `/public/v1/templates`,
+      `/public/v1/templates/${upstream.templates[0].id}`,
     ];
 
     it('passes the token on to the backend, so a revoke the guard has not seen yet is refused at once (401)', async () => {
@@ -772,6 +846,8 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
         ['get', '/public/v1/rooms', WRITE, 'boards:read'],
         ['get', r, WRITE, 'boards:read'],
         ['get', `${r}/members`, WRITE, 'boards:read'],
+        ['get', '/public/v1/templates', WRITE, 'boards:read'],
+        ['get', `/public/v1/templates/${upstream.templates[0].id}`, WRITE, 'boards:read'],
         ['post', `${r}/members`, READ, 'members:write'],
         ['patch', `${r}/members/${USER_A}`, READ, 'members:write'],
         ['delete', `${r}/members/${USER_A}`, READ, 'members:write'],

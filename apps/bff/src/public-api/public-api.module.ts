@@ -10,6 +10,7 @@ import {
 import { PublicMeController } from './public-me.controller.js';
 import { PublicRoomsController } from './public-rooms.controller.js';
 import { PublicSnapshotsController } from './public-snapshots.controller.js';
+import { PublicTemplatesController } from './public-templates.controller.js';
 import {
   PublicBoardWebhooksController,
   PublicInstanceWebhooksController,
@@ -23,6 +24,7 @@ export const PUBLIC_API_CONTROLLERS = [
   PublicRoomsController,
   PublicRoomMembersController,
   PublicSnapshotsController,
+  PublicTemplatesController,
   PublicBoardWebhooksController,
   PublicInstanceWebhooksController,
 ];
