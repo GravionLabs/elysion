@@ -131,14 +131,16 @@ request could reach, which made the suite slow.
   and answer work together, and which check comes first. A new case of a rule gets a unit test, not a host test.
 - Other endpoints still hold their rules; they move the same way when somebody changes them.
 
-**What only a real Postgres could show.** No test runs on Postgres; the hosts use the EF in-memory provider, the repository and model
-tests SQLite. Not shown by either:
+**What only a real Postgres could show.** One test runs on Postgres (since #1365, `TemplateMigrationTests`, in a container through
+Testcontainers: that the migrations apply to an empty database and keep the built-in rows); the hosts use the EF in-memory provider,
+the repository and model tests SQLite. Not shown by either:
 
 - the **unique key for one open voting per board**: the partial index (`"Status" = 0`) under two starts that race, and that the loser
   gets the `409`;
 - the **lease of a webhook delivery**: that of two instances only one takes a row (`LeaseToken` as a concurrency token under real
   concurrent transactions);
-- the **migrations**: that they apply to an empty and to an existing database and give the schema the model expects;
+- the **migrations** beyond that one test: that they apply to an existing database with all its data and give the schema the model
+  expects;
 - the other concurrency rules under real parallel transactions (`Invitation.Uses` and `SignUps`, the version of a board document,
   `UnusedSince` of a file);
 - what depends on the SQL Postgres runs: ordering and precision of `DateTimeOffset` (microseconds), `text[]` columns, filtered

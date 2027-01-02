@@ -4,7 +4,10 @@ using System.Text.Json;
 
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
+using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Entities;
+
+using Microsoft.Extensions.DependencyInjection;
 
 using Shouldly;
 
@@ -38,8 +41,80 @@ public class TemplatesApiTests
         var body = await response.Content.ReadAsStringAsync();
         body.ShouldNotContain("\"scene\"");
         var list = JsonSerializer.Deserialize<List<TemplateSummaryDto>>(body, JsonSerializerOptions.Web)!;
-        list.Select(t => t.Name).ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
-        list.ShouldAllBe(t => t.IsBuiltIn);
+        var createdAt = new DateTimeOffset(2026, 10, 6, 0, 0, 0, TimeSpan.Zero);
+        // Boards refer to the ids, and the shell translates by them: they never change.
+        list.ShouldBe([
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03"),
+                "Brainstorming",
+                "A topic in the middle with room for ideas around it.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02"),
+                "Kanban",
+                "To do, Doing and Done columns with a few task cards.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"),
+                "Retrospective",
+                "Three columns for what went well, what to improve and the actions that follow.",
+                true,
+                createdAt),
+            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04"),
+                "Welcome to Elysion",
+                "Short notes on sticky notes, voting, the timer and sharing.",
+                true,
+                createdAt),
+        ]);
+    }
+
+    /// <summary>The rows that releases before #1365 seeded are still in the database after an update.</summary>
+    [Test]
+    public async Task Built_in_rows_left_in_the_database_are_ignored()
+    {
+        var unknownId = Guid.NewGuid();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ElysionDbContext>();
+            db.Templates.AddRange(
+                Template.Create(BuiltInTemplates.WelcomeId, "Old welcome", "", Scene, true, DateTimeOffset.UnixEpoch),
+                Template.Create(unknownId, "Dropped", "", Scene, true, DateTimeOffset.UnixEpoch));
+            await db.SaveChangesAsync();
+        }
+
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
+            .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion"]);
+        var welcome = await _client.GetFromJsonAsync<TemplateDto>($"/templates/{BuiltInTemplates.WelcomeId}");
+        welcome!.Name.ShouldBe("Welcome to Elysion");
+        welcome.Scene.ShouldNotBe(Scene);
+        (await _client.GetAsync($"/templates/{unknownId}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.DeleteAsync($"/templates/{BuiltInTemplates.WelcomeId}")).StatusCode
+            .ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Test]
+    public void A_built_in_id_is_never_stored_for_a_user()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var templates = scope.ServiceProvider.GetRequiredService<ITemplateRepository>();
+
+        Should.Throw<ArgumentException>(() => templates.Add(
+            Template.Create(BuiltInTemplates.WelcomeId, "Mine", "", Scene, false, DateTimeOffset.UnixEpoch, Guid.NewGuid())));
+        Should.Throw<ArgumentException>(() => templates.Add(
+            Template.Create(Guid.NewGuid(), "Nobody's", "", Scene, true, DateTimeOffset.UnixEpoch)));
+    }
+
+    [Test]
+    public async Task A_users_templates_follow_the_built_in_ones_by_name()
+    {
+        foreach (var name in new[] { "Planning", "Agenda", "Workshop" })
+        {
+            await SaveAsync(_client, name);
+        }
+
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
+            .ShouldBe([
+                "Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion", "Agenda", "Planning", "Workshop"
+            ]);
     }
 
     [Test]
@@ -50,7 +125,7 @@ public class TemplatesApiTests
         var template = await _client.GetFromJsonAsync<TemplateDto>($"/templates/{summary.Id}");
 
         template!.Name.ShouldBe(summary.Name);
-        template.Scene.ShouldNotBeNullOrWhiteSpace();
+        template.Scene.ShouldContain("\"excalidraw\"");
     }
 
     [Test]
@@ -199,9 +274,9 @@ public class TemplatesApiTests
     }
 
     [Test]
-    public void Every_seeded_scene_is_a_valid_excalidraw_file_with_elements()
+    public void Every_built_in_scene_is_a_valid_excalidraw_file_with_elements()
     {
-        var all = BuiltInTemplates.All();
+        var all = BuiltInTemplates.All;
 
         all.Count.ShouldBe(4);
         foreach (var template in all)
