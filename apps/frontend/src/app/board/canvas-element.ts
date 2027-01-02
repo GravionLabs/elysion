@@ -213,14 +213,22 @@ export type CanvasElement = HTMLElement & {
    * `mentionDirectory`. A property, as a function.
    */
   mentionSearch?: (query: string) => Promise<Array<{ id: string; name: string }>>;
-  /** Replaces the board with an .excalidraw file; resolves with the number of elements in it. */
-  importFile?(file: Blob): Promise<number>;
+  /** Whether the board has no element that is not deleted; `true` before the canvas is up. */
+  isEmpty?(): boolean;
+  /**
+   * Replaces the board with an .excalidraw file; resolves with the number of elements in it. A file's agenda becomes the
+   * board's; a file without one leaves it, unless `replaceAgenda` asks for the board to have none then.
+   */
+  importFile?(file: Blob, options?: { replaceAgenda?: boolean }): Promise<number>;
   /** Opens the PDF import (#725): a dialog with the pages, then a picture in a frame per chosen page; resolves with the number of pages put on the board (0: canceled). */
   importPdf?(file: Blob): Promise<number>;
   /** Puts one sticky note per row of a Miro / Mural / plain CSV on the board (#958); resolves with the number of notes. */
   importCsv?(file: Blob): Promise<number>;
-  /** Adds an .excalidraw file to the board around the view center, selected, as one undo step; resolves with the number of elements added. */
-  insertFile?(file: Blob): Promise<number>;
+  /**
+   * Adds an .excalidraw file to the board around the view center, selected, as one undo step; resolves with the number of
+   * elements added. With `beside` it goes to the right of everything on the board and the view moves there.
+   */
+  insertFile?(file: Blob, options?: { beside?: boolean }): Promise<number>;
   /**
    * The shared timer, for everybody on the board; each rejects on a read-only canvas and before the canvas is up. The
    * canvas keeps the state and announces it as the `timer` event; it does not draw the timer.

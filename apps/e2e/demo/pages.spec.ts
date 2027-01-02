@@ -126,6 +126,10 @@ test('every panel and dialog of a board, and the pages of a link', async ({ page
   await page.getByRole('button', { name: /^Templates/ }).click();
   await templates.getByRole('menuitem', { name: /^Demo template/ }).click();
   await expect(templates).toHaveCount(0);
+  // The board has content, so it asks where the template goes.
+  const question = page.getByRole('alertdialog', { name: 'Add a template' });
+  await question.getByRole('button', { name: 'Add beside' }).click();
+  await expect(question).toHaveCount(0);
   await boardMenu(page);
   await page.getByRole('button', { name: /^Templates/ }).click();
   await templates.getByRole('menuitem', { name: 'Delete the template Demo template' }).click();

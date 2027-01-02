@@ -88,6 +88,7 @@ test('a template is added to a board that exists', async () => {
   await templatesMenu(a)
     .getByRole('menuitem', { name: /^Brainstorming/ })
     .click();
+  await a.getByRole('alertdialog').getByRole('button', { name: 'Add beside' }).click();
   await expect.poll(() => elementCount(a)).toBe(28);
 });
 

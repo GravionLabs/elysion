@@ -6,6 +6,7 @@ import {
   importFile,
   importCsvNotes,
   insertFile,
+  type InsertOptions,
   type ExportFormat,
   type ExportOptions,
 } from './board-io';
@@ -185,6 +186,10 @@ const isTextEntry = (event: KeyboardEvent, api: ExcalidrawImperativeAPI | null):
     event.target.closest('input, textarea, select, [contenteditable="true"]') !== null) ||
   Boolean(api?.getAppState().editingTextElement);
 
+export interface ImportOptions {
+  replaceAgenda?: boolean;
+}
+
 /** What the host can ask the canvas to do; the element exposes these as methods. */
 export interface CanvasControls {
   /** The board as the picture of its card (#729): a 480 by 300 PNG in the light theme, or `null` when the board is empty. */
@@ -198,13 +203,18 @@ export interface CanvasControls {
   whenSettled(timeoutMs?: number): Promise<void>;
   /** The board (or the selection) as a file, or `null` when there is nothing to export. */
   exportBoard(format: ExportFormat, options?: ExportOptions): Promise<Blob | null>;
-  /** Replaces the board with the contents of an .excalidraw file; resolves with its element count. */
-  importFile(file: Blob): Promise<number>;
+  /** Whether the board has no element that is not deleted. */
+  isEmpty(): boolean;
+  /**
+   * Replaces the board with the contents of an .excalidraw file; resolves with its element count. A file's agenda becomes
+   * the board's; a file without one leaves it, unless `replaceAgenda` asks for the board to have none then.
+   */
+  importFile(file: Blob, options?: ImportOptions): Promise<number>;
   /** Opens the PDF import (#725): a dialog with the pages, then a picture in a frame per chosen page; resolves with the number of pages put on the board (0 when canceled). */
   importPdf(file: Blob): Promise<number>;
   importCsv(file: Blob): Promise<number>;
-  /** Adds the contents of an .excalidraw file next to what is on the board, around the view center; resolves with the count added. */
-  insertFile(file: Blob): Promise<number>;
+  /** Adds the contents of an .excalidraw file to the board, around the view center or beside its content; resolves with the count added. */
+  insertFile(file: Blob, options?: InsertOptions): Promise<number>;
   /**
    * The shared timer (ADR 0020), for everybody on the board; each rejects on a read-only canvas and before the canvas is
    * up. The canvas keeps the state and announces it (`onTimerChange`), it does not draw the timer.
@@ -1973,7 +1983,8 @@ export function CanvasApp({
                   },
                 ),
               exportThumbnail: () => exportThumbnail(api),
-              importFile: async (file) => {
+              isEmpty: () => api.getSceneElements().length === 0,
+              importFile: async (file, options) => {
                 const refusal = refusalNow();
                 if (refusal) throw new Error(refusal);
                 const count = await importFile(guarded(api), file).catch((error: unknown) => {
@@ -1983,7 +1994,7 @@ export function CanvasApp({
                 // A file that carries an agenda (a template, #849) brings it as a plan to start from; one without leaves it.
                 const plan = agendaFromFile(await file.text());
                 const doc = docRef.current;
-                if (plan && doc) changeAgenda(doc, () => plan);
+                if (doc && (plan || options?.replaceAgenda)) changeAgenda(doc, () => plan ?? []);
                 return count;
               },
               importPdf: (file) => startPdfRef.current(file),
@@ -2007,12 +2018,14 @@ export function CanvasApp({
                   );
                 }
               },
-              insertFile: async (file) => {
+              insertFile: async (file, options) => {
                 const refusal = refusalNow();
                 if (refusal) throw new Error(refusal);
-                const count = await insertFile(guarded(api), file).catch((error: unknown) => {
-                  throw localized(error, tRef.current);
-                });
+                const count = await insertFile(guarded(api), file, options).catch(
+                  (error: unknown) => {
+                    throw localized(error, tRef.current);
+                  },
+                );
                 userActionWatch.current?.sceneReplaced();
                 return count;
               },
