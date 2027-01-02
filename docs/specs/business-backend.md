@@ -47,7 +47,11 @@ Templates (`Template`: `Id`, `Name`, `Description`, `Scene`, `IsBuiltIn`, `Creat
 | `GET /templates`      | `200`, built-in templates first, then by name; each without its `scene` |
 | `GET /templates/{id}` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
 
-The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
+The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") come from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes) at run time: `BuiltInTemplates` reads each once and gives it a fixed id and date, so every installation has the same ones. `TemplateRepository` puts them in front of the user's own templates, the only ones it reads from the database, stores or removes. `DELETE` answers `403` for a built-in template and `404` for another user's. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec). Changing a built-in scene means changing its file, without a migration.
+
+Releases before #1365 seeded the built-in templates into the database. Their rows (`IsBuiltIn`) stay, so that an instance of such a release keeps working during an update and after a way back; they are ignored, and a later release can remove them.
+
+- **WHEN** the database still holds built-in rows **THEN** the list has each built-in template once, with the content of its file.
 
 ## Authentication
 
@@ -201,13 +205,14 @@ The model for the identity epic (#91); no endpoint uses it yet.
 
 ## Tests
 
-`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly); no infrastructure is needed. Where behavior is tested ([ADR 0015](../adr/0015-business-backend-repositories.md), amendment of 2026-12-28):
+`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly); no infrastructure is needed, except Docker for the test of the migrations, which is skipped without it (not in CI). Where behavior is tested ([ADR 0015](../adr/0015-business-backend-repositories.md), amendment of 2026-12-28):
 
 - **Rules**, by unit tests without a host: what may be asked for when an invitation link is made and the maximum of active links (`InvitationRules`, `Invitations/InvitationRulesTests`); who manages access tokens, what may be asked for and the maximum of active tokens (`AccessTokenRules`, `AccessTokens/AccessTokenRulesTests`); starting a voting and placing a vote: limits, defaults, votes per person, the elements it is limited to, a closed voting (`VotingRules`, `Voting/VotingRulesTests`); what follows an attempt to deliver a webhook (`WebhookAttemptRules`, `Webhooks/WebhookAttemptRulesTests`); what a file of a board must be to be stored (`BoardFileUploadRules`, `Files/BoardFileUploadRulesTests`).
 - **Flows**, by host tests that run the real pipeline through `WebApplicationFactory<Program>` with the EF in-memory provider: route, authorization, storage, the answer and which check comes first. For the three areas above a flow has a success and a refusal there, not every case of the rule. Rules of other endpoints are still tested through the host.
 - **Storage**, by repository and model tests on SQLite in memory, which is relational: the in-memory provider enforces no unique index or foreign key.
+- **Migrations**, by `TemplateMigrationTests` on PostgreSQL in a container (Testcontainers): what a migration does to rows that exist.
 
-Nothing runs on Postgres. Behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres; the ADR lists what only Postgres could show.
+Nothing else runs on Postgres. Behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres; the ADR lists what only Postgres could show.
 
 ## Open questions
 

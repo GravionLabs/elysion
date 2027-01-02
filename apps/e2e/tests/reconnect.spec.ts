@@ -187,18 +187,19 @@ test('both people change the same text during an outage and have the same text w
 
   await outage(
     async () => {
-      await expect(b.getByText('Connected', { exact: true })).toHaveCount(0, { timeout: 30_000 });
+      // After 10 seconds the bar says that the work is kept on the device. It pushes the canvas down: an edit that starts
+      // before it is there can measure the canvas in its old place and click beside the text.
+      for (const page of [a, b]) {
+        await expect(
+          page.getByText(/Working offline\. Your changes are saved on this device/),
+        ).toBeVisible({ timeout: 30_000 });
+      }
       await editText(a, 450, 485, 'Changed by A');
       await editText(b, 450, 485, 'Changed by B');
       expect(await texts(a)).toEqual(['Changed by A']);
       expect(await texts(b)).toEqual(['Changed by B']);
 
-      // After 10 seconds the bar says that the work is kept on the device, with what is waiting to be sent.
-      await expect(
-        a.getByText(/Working offline\. Your changes are saved on this device/),
-      ).toBeVisible({
-        timeout: 30_000,
-      });
+      // The bar also says what is waiting to be sent.
       await expect(a.getByText(/changes? waiting/)).toBeVisible();
       await expectAccessible(a, 'the offline bar');
     },
