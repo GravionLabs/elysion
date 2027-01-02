@@ -1,6 +1,6 @@
 # ADR 0037: What 1.0 promises to keep compatible
 
-- Status: Accepted (2026-12-29, by the product owner, as proposed); [ADR 0042](0042-an-mcp-server-as-a-local-program.md) (proposed) adds
+- Status: Accepted (2026-12-29, by the product owner, as proposed); [ADR 0042](0042-an-mcp-server-as-a-local-program.md) adds
   two keys of an element's `customData` to the promise of area 1
 - Date: 2026-12-27
 - Issues: #965 (Feature #943)
