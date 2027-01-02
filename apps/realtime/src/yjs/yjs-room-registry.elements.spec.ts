@@ -52,7 +52,7 @@ describe('YjsRoomRegistry writeElements (#961)', () => {
       { id: 'a', type: 'rectangle', x: 10 },
     ]);
 
-    expect(result).toEqual({ changed: 1, deleted: 0 });
+    expect(result).toEqual({ changed: 1, deleted: 0, stored: true });
     expect((stored(store, 'b').get('a') as { x: number }).x).toBe(10);
     await vi.advanceTimersByTimeAsync(OPTIONS.evictAfterMs + 1);
     expect(registry.stats().rooms).toBe(0);
@@ -69,6 +69,37 @@ describe('YjsRoomRegistry writeElements (#961)', () => {
     expect(sent.length).toBe(1);
     expect(room.doc.getMap('elements').has('a')).toBe(true);
     expect(store.documents.has('b')).toBe(true);
+  });
+
+  it('sends the elements and the agenda of one call as one update, and stores both', async () => {
+    const registry = new YjsRoomRegistry(presence, store, inertDocumentRelay(), OPTIONS);
+    const room = await registry.getOrLoad('b');
+    const { sent, socket } = fakeSocket();
+    room.clients.add(socket);
+
+    await registry.writeElements(
+      'b',
+      'merge',
+      [{ id: 'f', type: 'frame' }],
+      [{ id: 'i', title: 'Collect', durationMin: 5, frameId: 'f' }],
+    );
+
+    expect(sent.length).toBe(1);
+    const doc = new Y.Doc();
+    Y.applyUpdate(doc, store.documents.get('b')!.state);
+    expect(doc.getMap('elements').has('f')).toBe(true);
+    expect(doc.getMap('session').get('agenda')).toMatchObject({
+      items: [{ id: 'i', frameId: 'f', state: 'pending' }],
+    });
+  });
+
+  it('says that the board is not stored when the store fails', async () => {
+    const registry = new YjsRoomRegistry(presence, store, inertDocumentRelay(), OPTIONS);
+    vi.spyOn(store, 'save').mockRejectedValue(new Error('down'));
+
+    const result = await registry.writeElements('b', 'merge', [{ id: 'a', type: 'ellipse' }]);
+
+    expect(result).toEqual({ changed: 1, deleted: 0, stored: false });
   });
 
   it('changes nothing when the write is not valid', async () => {

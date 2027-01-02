@@ -1,11 +1,4 @@
-import {
-  BadGatewayException,
-  BadRequestException,
-  Controller,
-  Get,
-  Param,
-  Query,
-} from '@nestjs/common';
+import { BadGatewayException, Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AccessToken } from '../auth/access-token.decorator.js';
 import { PublicApi } from '../auth/public-api.js';
@@ -23,11 +16,9 @@ import {
   TemplatePage,
   type TemplateScene,
 } from './dto.js';
+import { LANGUAGES, languageOf } from './language.js';
 import { type Page, paginate } from './pagination.js';
 import { PublicRoute } from './public-route.js';
-
-const LANGUAGES = ['en', 'de'] as const;
-type Language = (typeof LANGUAGES)[number];
 
 const TEMPLATE_EXAMPLE = {
   id: EXAMPLE_IDS.TEMPLATE_ID,
@@ -109,15 +100,6 @@ const templatesOrder = {
   ],
   directions: ['asc', 'asc', 'asc'] as Array<'asc' | 'desc'>,
 };
-
-function languageOf(value: unknown): Language {
-  if (value === undefined) return 'en';
-  const language = LANGUAGES.find((known) => known === value);
-  if (language === undefined) {
-    throw new BadRequestException(`language must be one of: ${LANGUAGES.join(', ')}.`);
-  }
-  return language;
-}
 
 const LanguageQuery = () =>
   ApiQuery({

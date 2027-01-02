@@ -41,8 +41,8 @@ public class HttpRealtimeElementWriterTests
             TimeProvider.System,
             NullLogger<HttpRealtimeElementWriter>.Instance);
 
-    private static Task<RealtimeElementWriteResult> Write(HttpRealtimeElementWriter writer) =>
-        writer.WriteAsync(Board, ElementWriteMode.Merge, Elements, CancellationToken.None);
+    private static Task<RealtimeElementWriteResult> Write(HttpRealtimeElementWriter writer, JsonElement? agenda = null) =>
+        writer.WriteAsync(Board, ElementWriteMode.Merge, Elements, agenda, CancellationToken.None);
 
     private static Handler Answering(HttpStatusCode status, string json) =>
         new(_ => Task.FromResult(new HttpResponseMessage(status)
@@ -75,6 +75,24 @@ public class HttpRealtimeElementWriterTests
                 },
                 out _)
             .ShouldNotBeNull();
+    }
+
+    [Test]
+    public async Task Sends_an_agenda_only_when_there_is_one_and_says_when_the_board_is_not_stored()
+    {
+        var handler = Answering(HttpStatusCode.OK, """{"changed":2,"deleted":0,"stored":false}""");
+
+        await Write(Writer(handler));
+        var result = await Write(Writer(handler), JsonDocument.Parse("""[{"id":"i"}]""").RootElement);
+
+        result.Stored.ShouldBeFalse();
+        // `null` would be refused: the service takes a list or nothing.
+        JsonDocument.Parse(handler.Requests[0].Body).RootElement.TryGetProperty("agenda", out _).ShouldBeFalse();
+        JsonDocument.Parse(handler.Requests[1].Body)
+            .RootElement.GetProperty("agenda")[0]
+            .GetProperty("id")
+            .GetString()
+            .ShouldBe("i");
     }
 
     [Test]

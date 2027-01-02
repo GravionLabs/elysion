@@ -4,6 +4,9 @@ import { sameContent } from './restore.js';
 
 const ELEMENTS_KEY = 'elements';
 const FILES_KEY = 'files';
+/** Where the canvas keeps the agenda of a board: `{ items }` under `agenda` of the map `session`. */
+const SESSION_KEY = 'session';
+const AGENDA_KEY = 'agenda';
 
 /** The most live elements a board holds (ADR 0026), as in the canvas (`apps/frontend-canvas/src/yjs/excalidraw-binding.ts`). */
 export const MAX_ELEMENTS = 20_000;
@@ -371,9 +374,14 @@ export function planElementsWrite(
 
 /**
  * The Yjs update that sets `writes` on the board, made on a copy of the document: the caller can measure it against the
- * limits (ADR 0026) before the live document sees anything, and then apply it as one update.
+ * limits (ADR 0026) before the live document sees anything, and then apply it as one update. An `agenda` with items replaces
+ * the one of the board in the same transaction.
  */
-export function encodeWrites(doc: Y.Doc, writes: Map<string, Element>): Uint8Array {
+export function encodeWrites(
+  doc: Y.Doc,
+  writes: Map<string, Element>,
+  agenda: readonly object[] = [],
+): Uint8Array {
   const copy = new Y.Doc();
   try {
     Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
@@ -381,6 +389,7 @@ export function encodeWrites(doc: Y.Doc, writes: Map<string, Element>): Uint8Arr
     copy.transact(() => {
       const elements = copy.getMap<unknown>(ELEMENTS_KEY);
       for (const [id, element] of writes) elements.set(id, element);
+      if (agenda.length > 0) copy.getMap<unknown>(SESSION_KEY).set(AGENDA_KEY, { items: agenda });
     });
     return Y.encodeStateAsUpdate(copy, before);
   } finally {

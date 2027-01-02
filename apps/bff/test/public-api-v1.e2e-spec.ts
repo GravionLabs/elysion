@@ -168,6 +168,52 @@ describe('the public REST API v1 (e2e, ADR 0033, #852)', () => {
       expectContract('post', '/public/v1/boards', response);
     });
 
+    it('creates a board from a template in a room', async () => {
+      upstream.rooms.set(ROOM_ID, {
+        id: ROOM_ID,
+        name: 'Team',
+        createdAt: '2026-10-01T10:00:00Z',
+        role: 'Editor',
+      });
+      const from = { templateId: upstream.templates[0].id, language: 'de', roomId: ROOM_ID };
+
+      const response = await call('post', '/public/v1/boards', WRITE)
+        .send({ name: 'Retro', ...from })
+        .expect(201);
+
+      expect(response.body).toMatchObject({ name: 'Retro', roomId: ROOM_ID });
+      expect(upstream.lastCreateRequest).toEqual({ name: 'Retro', ...from });
+      expectContract('post', '/public/v1/boards', response);
+    });
+
+    it('answers what the backend refuses about a template or a room as problem details', async () => {
+      const templateId = upstream.templates[0].id;
+      upstream.rooms.set(ROOM_ID, {
+        id: ROOM_ID,
+        name: 'Team',
+        createdAt: '2026-10-01T10:00:00Z',
+        role: 'Viewer',
+      });
+      const create = (body: object) =>
+        call('post', '/public/v1/boards', WRITE).send({ name: 'Retro', ...body });
+
+      const answers = [
+        await create({ templateId: randomUUID() }).expect(404),
+        await create({ roomId: randomUUID() }).expect(404),
+        await create({ templateId, roomId: ROOM_ID }).expect(403),
+      ];
+      for (const status of [409, 422, 503]) {
+        upstream.createRefusal = { status, detail: `Reason ${status}` };
+        const answer = await create({ templateId }).expect(status);
+        expect(answer.body.detail).toBe(`Reason ${status}`);
+        answers.push(answer);
+      }
+
+      expect(answers[0].body.detail).toBe('The template does not exist.');
+      expect(upstream.boards.size).toBe(0);
+      for (const answer of answers) expectContract('post', '/public/v1/boards', answer);
+    });
+
     it('refuses to create without boards:write (403), and a body without a name (400)', async () => {
       const refused = await call('post', '/public/v1/boards', READ).send({ name: 'x' }).expect(403);
       const invalid = await call('post', '/public/v1/boards', WRITE)
