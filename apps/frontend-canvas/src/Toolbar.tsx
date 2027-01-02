@@ -4,6 +4,8 @@ import { colorName, useI18n } from './i18n';
 import { CanvasMenu, type CanvasMenuItem } from './CanvasMenu';
 import { STICKY_COLORS, borderColor, paperColor, type StickyColor } from './sticky-note';
 import { seenColor } from './sticky-dark';
+import { DEFAULT_STAMP, type Stamp } from './stamp';
+import { StampButton } from './stamping/StampButton';
 
 export type ToolbarTool = Extract<
   ToolType,
@@ -205,6 +207,12 @@ export interface ToolbarProps {
   onAddSticky?: (color: StickyColor) => void;
   /** The color the next note gets (the one used last): the button's icon shows it and one click makes such a note. */
   stickyColor?: StickyColor;
+  /** Starts stamping with a stamp, `null` ends it; the button is only shown when this is given. */
+  onStamp?: (stamp: Stamp | null) => void;
+  /** The current stamp (the one used last), which the button shows. */
+  stamp?: Stamp;
+  /** Stamping is on: the button is pressed. */
+  stamping?: boolean;
   /** The theme of the canvas: the sticky note colors are shown as they are seen in it. */
   theme?: 'light' | 'dark';
   /** Undo and redo; the buttons are only shown when this is given. */
@@ -225,7 +233,7 @@ export interface ToolbarProps {
   onHelp?: () => void;
   /** What the canvas menu at the end of the toolbar lists; without items there is no menu. */
   menuItems?: readonly CanvasMenuItem[];
-  /** A viewer: no tools, no undo and redo, no sticky notes; only the zoom is shown. */
+  /** A viewer: no tools, no undo and redo, no sticky notes, no stamps; only the zoom is shown. */
   readOnly?: boolean;
   /**
    * Why the board cannot be changed right now (an open voting, #1306): the tools, undo and redo stay in their place, disabled,
@@ -319,6 +327,9 @@ export function Toolbar({
   onSelect,
   onAddSticky,
   stickyColor = STICKY_COLORS[0],
+  onStamp,
+  stamp = DEFAULT_STAMP,
+  stamping = false,
   theme = 'light',
   onHistory,
   onConnect,
@@ -464,6 +475,14 @@ export function Toolbar({
                 </div>
               )}
             </div>
+          )}
+          {onStamp && group.some((d) => d.tool === 'text') && (
+            <StampButton
+              stamp={stamp}
+              stamping={stamping}
+              onStamp={onStamp}
+              lockedReason={lockedReason}
+            />
           )}
         </div>
       ))}
