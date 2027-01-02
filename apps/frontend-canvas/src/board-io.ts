@@ -383,11 +383,37 @@ export function cloneForInsertion(
   });
 }
 
+/** The space between the content of the board and what is added beside it. */
+export const BESIDE_GAP = 200;
+
+export interface InsertOptions {
+  /**
+   * To the right of everything on the board, top edges aligned, instead of around the middle of the view; the view moves
+   * there. On an empty board there is nothing to be beside, so it goes around the middle as without the option.
+   */
+  beside?: boolean;
+}
+
+/** Where the middle of `added` goes so that it starts {@link BESIDE_GAP} to the right of `existing`, at its top. */
+function centerBeside(
+  existing: readonly ExcalidrawElement[],
+  added: readonly ExcalidrawElement[],
+): { x: number; y: number } {
+  const [, top, right] = getCommonBounds(existing);
+  const [minX, minY, maxX, maxY] = getCommonBounds(added);
+  return { x: right + BESIDE_GAP + (maxX - minX) / 2, y: top + (maxY - minY) / 2 };
+}
+
 /**
- * Adds the contents of an .excalidraw file to the board, around the middle of what the user sees, and
- * selects them; what is on the board stays. One undo step. Resolves with the number of elements added.
+ * Adds the contents of an .excalidraw file to the board, around the middle of what the user sees (or beside the content,
+ * see {@link InsertOptions}), and selects them; what is on the board stays. One undo step. Resolves with the number of
+ * elements added.
  */
-export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Promise<number> {
+export async function insertFile(
+  api: ExcalidrawImperativeAPI,
+  file: Blob,
+  options: InsertOptions = {},
+): Promise<number> {
   let data;
   try {
     data = await loadFromBlob(file, null, null);
@@ -398,10 +424,12 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
   if (scene.length === 0) return 0;
 
   const { scrollX, scrollY, zoom, width, height } = api.getAppState();
-  const center = {
-    x: width / 2 / zoom.value - scrollX,
-    y: height / 2 / zoom.value - scrollY,
-  };
+  // Read after the file: the board as it is now, which others may have filled or emptied meanwhile.
+  const existing = options.beside ? api.getSceneElements() : [];
+  const center =
+    existing.length > 0
+      ? centerBeside(existing, scene)
+      : { x: width / 2 / zoom.value - scrollX, y: height / 2 / zoom.value - scrollY };
   const added = cloneForInsertion(scene, center);
 
   api.addFiles(Object.values(data.files ?? {}));
@@ -420,6 +448,9 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
     },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
+  if (existing.length > 0) {
+    api.scrollToContent(added, { fitToViewport: true, animate: false });
+  }
   return added.length;
 }
 

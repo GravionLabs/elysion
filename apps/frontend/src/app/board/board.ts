@@ -67,6 +67,12 @@ export interface TemplateDraft {
 const MAX_TEMPLATE_NAME_LENGTH = 120;
 const MAX_TEMPLATE_DESCRIPTION_LENGTH = 500;
 
+/** A template chosen on a board with content, waiting for the person to say what happens with it. */
+export interface PendingTemplate {
+  name: string;
+  scene: string;
+}
+
 export type CanvasStatus = 'loading' | 'ready' | 'error';
 
 const CANVAS_NOT_READY = $localize`:@@board.error.canvasNotReady:The canvas is not ready yet.`;
@@ -185,6 +191,16 @@ export class Board {
 
   /** A file chosen for import that waits for the user's confirmation. */
   readonly pendingImport = signal<File | null>(null);
+
+  /** A template that waits for the person's answer; another board starts without it. */
+  readonly pendingTemplate = linkedSignal<string, PendingTemplate | null>({
+    source: this.boardId,
+    computation: () => null,
+  });
+  /** Counts the choices of a template or a file, so that only the latest one asks or acts. */
+  #templateRequest = 0;
+  private readonly templateAddBeside =
+    viewChild<ElementRef<HTMLButtonElement>>('templateAddBeside');
 
   /** The Save as template form; `null` while it is closed. */
   readonly templateDraft = signal<TemplateDraft | null>(null);
@@ -406,6 +422,8 @@ export class Board {
     this.#parts
       .loadPart(() => this.#loader.load(this.#canvasElementSrc))
       .catch(() => this.status.set('error'));
+    // The question about a template takes the focus when it opens, so that the keyboard and a screen reader are on it.
+    effect(() => this.templateAddBeside()?.nativeElement.focus());
     // Another board in the same page starts without the previous one's new name.
     effect(() => {
       this.boardId();
@@ -896,6 +914,9 @@ export class Board {
       void this.importCsv(file);
       return;
     }
+    // One question at a time.
+    this.#templateRequest++;
+    this.pendingTemplate.set(null);
     this.pendingImport.set(file);
   }
 
@@ -967,29 +988,94 @@ export class Board {
     }
   }
 
-  /** The user chose a template in the top bar: it is added next to what is on the board, selected. */
-  async addTemplate(templateId: string): Promise<void> {
+  /**
+   * The user chose a template in the top bar. An empty board gets it at once; on a board with content the person is asked
+   * first (#1421). The template is loaded before that is decided, so nobody fills the board between the check and the insert.
+   */
+  async addTemplate({ id, name }: { id: string; name: string }): Promise<void> {
+    const request = ++this.#templateRequest;
+    const boardId = this.boardId();
     const canvas = this.canvas()?.nativeElement;
-    if (!canvas?.insertFile) {
+    if (!canvas?.insertFile || !canvas.isEmpty) {
       this.notice.set(CANVAS_NOT_READY);
       return;
     }
+    let scene: string;
     try {
-      const template = await firstValueFrom(this.#templates.get(templateId));
-      await canvas.insertFile(new Blob([template.scene], { type: 'application/json' }));
+      scene = (await firstValueFrom(this.#templates.get(id))).scene;
+    } catch (error) {
+      this.#templateFailed(error);
+      return;
+    }
+    if (request !== this.#templateRequest || boardId !== this.boardId()) return;
+    if (canvas.isEmpty()) {
+      await this.#putTemplate(scene, (blob) => canvas.insertFile?.(blob));
+      return;
+    }
+    this.pendingImport.set(null);
+    this.notice.set(null);
+    this.pendingTemplate.set({ name, scene });
+  }
+
+  /** "Add beside" or "Replace board" of the question. The canvas acts on the board as it is now. */
+  async answerTemplate(answer: 'beside' | 'replace'): Promise<void> {
+    const pending = this.pendingTemplate();
+    const canvas = this.canvas()?.nativeElement;
+    if (!pending) return;
+    this.#closeTemplateQuestion();
+    if (!canvas?.insertFile || !canvas.importFile) {
+      this.notice.set(CANVAS_NOT_READY);
+      return;
+    }
+    await this.#putTemplate(pending.scene, (blob) =>
+      answer === 'beside'
+        ? canvas.insertFile?.(blob, { beside: true })
+        : canvas.importFile?.(blob, { replaceAgenda: true }),
+    );
+  }
+
+  cancelTemplate(): void {
+    this.#closeTemplateQuestion();
+  }
+
+  /** Escape answers the question with Cancel; in the top bar it belongs to the menu or field that is open there. */
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onEscape(event: Event): void {
+    if (!this.pendingTemplate() || (event.target as Element).closest?.('app-top-bar')) return;
+    event.preventDefault();
+    this.cancelTemplate();
+  }
+
+  #closeTemplateQuestion(): void {
+    this.pendingTemplate.set(null);
+    this.canvas()?.nativeElement.focus();
+  }
+
+  async #putTemplate(
+    scene: string,
+    put: (blob: Blob) => Promise<number> | undefined,
+  ): Promise<void> {
+    try {
+      await put(new Blob([scene], { type: 'application/json' }));
       this.notice.set(null);
     } catch (error) {
-      this.notice.set(
-        error instanceof Error && error.message !== CANVAS_NOT_READY
-          ? error.message
-          : $localize`:@@board.error.templateAddFailed:The template could not be added.`,
-      );
+      this.#templateFailed(error);
     }
+  }
+
+  #templateFailed(error: unknown): void {
+    this.notice.set(
+      error instanceof Error
+        ? error.message
+        : $localize`:@@board.error.templateAddFailed:The template could not be added.`,
+    );
   }
 
   /** Opens the form to save the board, or the selection, as a template; the name starts as the board's. */
   startSaveTemplate(selectionOnly: boolean): void {
     this.notice.set(null);
+    this.#templateRequest++;
+    this.pendingTemplate.set(null);
     this.templateDraft.set({
       selectionOnly,
       name: selectionOnly
