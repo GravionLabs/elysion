@@ -10,6 +10,11 @@ const SITE = '@elysion/site';
 const READ_BY = [
   // `prebuild` of the frontend builds the canvas element and copies it into the app.
   { path: /^apps\/frontend-canvas\//, packages: [FRONTEND] },
+  // The demo of the canvas offers the workshop templates as samples, and its test reads them (#1368).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
+    packages: ['@elysion/frontend-canvas'],
+  },
   // The realtime service's and the BFF's tests read the stored board documents (#1226).
   {
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,

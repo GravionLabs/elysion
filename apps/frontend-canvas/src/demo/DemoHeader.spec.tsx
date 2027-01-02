@@ -3,6 +3,7 @@ import axe from 'axe-core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DemoCanvas } from './canvas';
 import { DemoHeader, DOCS_URL, formatTime, REPOSITORY_URL } from './DemoHeader';
+import { SAMPLES } from './samples';
 
 const done = () => vi.fn(() => Promise.resolve());
 
@@ -18,15 +19,15 @@ function fakeCanvas() {
     clearVotingResults: done(),
     scrollToElement: done(),
     exportBoard: vi.fn(() => Promise.resolve<Blob | null>(new Blob(['x']))),
-    exportThumbnail: vi.fn(() => Promise.resolve(null)),
+    exportThumbnail: vi.fn(() => Promise.resolve<Blob | null>(null)),
     importFile: vi.fn(() => Promise.resolve(1)),
   }) satisfies DemoCanvas;
 }
 
-function setup(theme: 'light' | 'dark' = 'light') {
+function setup(theme: 'light' | 'dark' = 'light', locale: 'en' | 'de' = 'en') {
   const canvas = fakeCanvas();
   const props = { onLocale: vi.fn(), onTheme: vi.fn(), onReset: vi.fn() };
-  const view = render(<DemoHeader canvas={canvas} locale="en" theme={theme} {...props} />);
+  const view = render(<DemoHeader canvas={canvas} locale={locale} theme={theme} {...props} />);
   const emit = (name: string, detail: unknown) =>
     act(() => void canvas.dispatchEvent(new CustomEvent(name, { detail })));
   return { canvas, emit, view, ...props };
@@ -46,6 +47,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('DemoHeader', () => {
@@ -135,6 +137,86 @@ describe('DemoHeader', () => {
     );
   });
 
+  it.each([
+    ['en', 'Samples', 'Big retrospective', '75 minutes · 8 areas'],
+    ['de', 'Beispiele', 'Große Retrospektive', '75 Minuten · 8 Bereiche'],
+  ] as const)('lists the samples in %s', (locale, open, name, size) => {
+    setup('light', locale);
+
+    click(open);
+
+    const list = screen.getByRole('group', { name: open });
+    expect(list.querySelectorAll('li')).toHaveLength(SAMPLES.length);
+    expect(screen.getByRole('button', { name: new RegExp(`^${name}`) }).textContent).toBe(
+      `${name}${size}`,
+    );
+  });
+
+  const scene = new Blob(['{}']);
+  const serve = (ok = true) => {
+    const fetched = vi.fn((_address: string) =>
+      Promise.resolve({ ok, blob: () => Promise.resolve(scene) }),
+    );
+    vi.stubGlobal('fetch', fetched);
+    return fetched;
+  };
+  const chooseBigRetro = () => {
+    click('Samples');
+    click(/^Big retrospective/);
+  };
+
+  it('puts a sample on an empty board without a question', async () => {
+    const fetched = serve();
+    const { canvas } = setup();
+    click('Samples');
+    expect(fetched).not.toHaveBeenCalled();
+
+    click(/^Big retrospective/);
+
+    await waitFor(() => expect(canvas.importFile).toHaveBeenCalledWith(scene));
+    expect(fetched.mock.calls[0]?.[0]).toContain('big-retro');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Samples' }));
+  });
+
+  it('asks before a sample replaces the board', async () => {
+    const fetched = serve();
+    const { canvas } = setup();
+    canvas.exportThumbnail.mockResolvedValue(new Blob(['x']));
+
+    chooseBigRetro();
+    await waitFor(() => expect(screen.getByRole('dialog').textContent).toMatch(/is removed/));
+    click('Cancel');
+    expect(fetched).not.toHaveBeenCalled();
+
+    chooseBigRetro();
+    await screen.findByRole('dialog');
+    click('Replace');
+    await waitFor(() => expect(canvas.importFile).toHaveBeenCalledTimes(1));
+  });
+
+  it('says that a sample could not be loaded and leaves the board', async () => {
+    serve(false);
+    const { canvas } = setup();
+
+    chooseBigRetro();
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('The sample could not be loaded.'),
+    );
+    expect(canvas.importFile).not.toHaveBeenCalled();
+  });
+
+  it('says why the canvas refused a sample, as while a voting is open', async () => {
+    serve();
+    const { canvas } = setup();
+    canvas.importFile.mockRejectedValueOnce(new Error('A voting is open'));
+
+    chooseBigRetro();
+
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('A voting is open'));
+  });
+
   it('asks before it resets the board', () => {
     const { onReset } = setup();
 
@@ -184,7 +266,7 @@ describe('DemoHeader', () => {
 
   it('has a name for every control', async () => {
     const { view } = setup();
-    for (const panel of ['Timer', 'Voting', 'Export']) {
+    for (const panel of ['Timer', 'Voting', 'Export', 'Samples']) {
       click(panel);
       const result = await axe.run(view.container, {
         rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
