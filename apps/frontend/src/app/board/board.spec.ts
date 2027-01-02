@@ -1,4 +1,4 @@
-import type { BoardVotingApi } from './canvas-element';
+import type { BoardVotingApi, CanvasElement } from './canvas-element';
 import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -16,6 +16,7 @@ import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-setti
 import { ThumbnailUploader } from './thumbnail-uploader';
 import { SampleBoard } from '../board-list/sample-board';
 import { Board } from './board';
+import { BOARD_WEB_SOCKET } from './board-web-socket';
 import { CanvasElementLoader } from './canvas-element-loader';
 import { PartLoading } from '../parts/part-loading';
 
@@ -48,6 +49,34 @@ describe('Board', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('the class the canvas connects with', () => {
+    const socketOf = (of: ComponentFixture<Board>) =>
+      (of.nativeElement.querySelector('elysion-canvas') as CanvasElement).webSocketImpl;
+
+    it('is none by default, so the canvas connects to the realtime service', () => {
+      expect(socketOf(fixture)).toBeUndefined();
+    });
+
+    it('is the one of the token', async () => {
+      class OtherSocket extends WebSocket {}
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: CanvasElementLoader, useValue: loader },
+          { provide: BOARD_WEB_SOCKET, useValue: OtherSocket },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideFakeSession(),
+        ],
+      });
+      fixture = TestBed.createComponent(Board);
+      await fixture.whenStable();
+
+      expect(socketOf(fixture)).toBe(OtherSocket);
+    });
   });
 
   it('loads the canvas element script once', () => {

@@ -1,7 +1,6 @@
-import type { Language } from '../../app/shared/language';
-import type { DemoStore } from '../store/demo-store';
+import { boardContentRoutes } from './board-content';
 import { boardRoutes } from './boards';
-import type { DemoRequest, DemoResponse, Route } from './http';
+import type { DemoRequest, DemoResponse, DemoServices, Route } from './http';
 import { personRoutes } from './person';
 import { roomRoutes } from './rooms';
 import { templateRoutes } from './templates';
@@ -9,6 +8,7 @@ import { templateRoutes } from './templates';
 const ROUTES: readonly Route[] = [
   ...personRoutes,
   ...boardRoutes,
+  ...boardContentRoutes,
   ...roomRoutes,
   ...templateRoutes,
 ];
@@ -26,16 +26,15 @@ function match(pattern: string, path: string): Record<string, string> | null {
   return params;
 }
 
-/** The demo backend: answers a call of the API from the store, and one it has no route for with 501. */
+/** The demo backend: answers a call of the API, and one it has no route for with 501. */
 export async function handle(
   { method, path, body }: DemoRequest,
-  store: DemoStore,
+  services: DemoServices,
   now = new Date(),
-  language: Language = 'en',
 ): Promise<DemoResponse> {
   for (const route of ROUTES) {
     const params = route.method === method ? match(route.path, path) : null;
-    if (params) return route.answer({ params, body, store, now, language });
+    if (params) return route.answer({ ...services, params, body, now });
   }
   console.error(`demo-backend: no route for ${method} ${path}`);
   return { status: 501, body: { message: 'Not part of the demo.' } };

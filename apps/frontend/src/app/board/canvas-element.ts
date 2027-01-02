@@ -179,6 +179,11 @@ export type CanvasElement = HTMLElement & {
    */
   tokenProvider?: () => Promise<string | null>;
   /**
+   * The class the canvas connects with instead of `WebSocket` (`BOARD_WEB_SOCKET`); `undefined` in the installed app. A
+   * property, read once when the canvas starts.
+   */
+  webSocketImpl?: typeof WebSocket;
+  /**
    * How far this device's clock is from the server's, in milliseconds (`ServerClock`): the canvas counts the shared timer
    * and the agenda on `Date.now() + clockOffsetMs`. A property, 0 by default.
    */

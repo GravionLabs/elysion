@@ -93,6 +93,9 @@ most once a minute per board, [webhooks.md](webhooks.md)).
   `versionNonce` and `updated` itself. An `image` must show a file the board already has (`fileId`): the API does not upload images.
   A malformed element, an unknown type, a link that runs a script or a bad `index` is `400`, with the element and the reason in
   `detail`; nothing is written then.
+- **Names of fields** (the parts of a workshop template) are in an element's `customData.elysionSlot`, a text of 1 to 120 characters
+  (the app's **Field name…**; anything that is not a text counts as no name). A `PATCH` replaces `customData` as a whole, so send
+  the other keys of it that the element should keep. `"customData": null` removes all of them.
 - **Limits** are those of a person in the browser: at most 20,000 elements on a board and a board of at most 8 MiB (`422`, nothing
   written), and the 1 MiB of every body (`413`).
 
