@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/server';
 import { type ElysionClient, ElysionError } from './elysion-client.js';
 import { addNotes } from './tools/add-notes.js';
@@ -19,6 +20,10 @@ const TOOLS: readonly Tool[] = [
   addNotes,
 ];
 const READ = 'boards:read';
+// Next to the folder of the program: in the workspace 0.0.0, in the file of a release its version (scripts/package.mjs).
+const { version } = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as { version: string };
 
 export interface Offer {
   tools: readonly Tool[];
@@ -52,8 +57,7 @@ export async function offerOf(
 
 export function createServer(client: ElysionClient, { tools, problem }: Offer): McpServer {
   const server = new McpServer(
-    // The version is the one of the package, which a release sets (#1391).
-    { name: 'elysion', title: 'Elysion', version: '0.0.0' },
+    { name: 'elysion', title: 'Elysion', version },
     {
       // Also without a tool, so that the list is empty and not an error.
       capabilities: { tools: {} },

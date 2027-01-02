@@ -134,6 +134,13 @@ jobs:
           prom/prometheus:v3.5.0 test rules alerts.test.yml
       - run: jq . infra/observability/dashboard.json > /dev/null
       - run: docker compose -f docker-compose.yml -f docker-compose.observability.yml config -q
+      # The MCP server as a release attaches it (#1391), started on the oldest Node it is for; `test:without-dotnet` above
+      # made and started it on the one of .nvmrc. Last, because the steps after it would run on this Node too.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - run: node node_modules/vitest/vitest.mjs run scripts/
+        working-directory: packages/mcp-server
 
   # The one job that runs the .NET tests (#1188).
   dotnet-coverage:
@@ -422,8 +429,26 @@ jobs:
           recreate-branch: release/next
       # The realm an operator imports into their Keycloak (ADR 0028): derived from the development realm, no users, no direct grant.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The steps below install packages: no token in .git/config. `gh` gets it by its environment.
+          persist-credentials: false
       - run: node scripts/build-realm.mjs realm-elysion.production.json
       - run: gh release upload "v$SEMVER" realm-elysion.production.json --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEMVER: ${{ needs.version.outputs.semver }}
+      # The MCP server as one file, started with `npx` (ADR 0042). Last, so that a failure leaves the images, the release and
+      # the realm as they are, and the job red. No `cache: pnpm`: a job that may write releases takes nothing from a cache.
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @elysion/mcp-server run package "$SEMVER"
+        env:
+          SEMVER: ${{ needs.version.outputs.semver }}
+      - run: gh release upload "v$SEMVER" "packages/mcp-server/release/elysion-mcp-$SEMVER.tgz" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           SEMVER: ${{ needs.version.outputs.semver }}

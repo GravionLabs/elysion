@@ -13,6 +13,16 @@ stdout and to Elysion over the [public API](../api.md), with the access token of
 
 It reads boards, makes new ones, fills their fields and adds notes. It runs on Node 22 and later, on macOS, Linux and Windows.
 
+## Distribution
+
+Each GitHub release has the program as `elysion-mcp-<version>.tgz`, which runs without a checkout:
+`npx -y <address of the file>`. It is an npm package `elysion-mcp` with one bundled file, the licenses and no dependency to
+install ([ADR 0042](../adr/0042-an-mcp-server-as-a-local-program.md), "Distribution"). The server tells its client the version
+of that release. `pnpm --filter @elysion/mcp-server run package <version>` makes the file in `packages/mcp-server/release/`.
+
+A dependency can carry code of other packages inside its own files. The license of each is in
+`packages/mcp-server/third-party-licenses/`, and packing fails for one that has none there.
+
 ## Settings
 
 Environment variables, which the MCP client passes on:
@@ -153,7 +163,9 @@ The program repeats no request by itself.
 ## Checks
 
 `pnpm --filter @elysion/mcp-server test` builds the program first, because one test starts it as a client does, against a small server on
-`localhost`. `apps/e2e/tests/mcp-server.spec.ts` starts it against the running stack and edits a filled field in the canvas. To try it by hand:
+`localhost`. The tests also make the file of a release and start it with `npx`; CI does that on Node 22 too.
+`apps/e2e/tests/mcp-server.spec.ts` starts the program against the running stack and edits a filled field in the canvas. To try the
+program by hand:
 
 ```sh
 ELYSION_URL=http://localhost ELYSION_TOKEN_FILE=~/elysion-token npx @modelcontextprotocol/inspector node packages/mcp-server/dist/main.js

@@ -37,7 +37,9 @@ run Elysion with its real services.
    documents link to its public address, which the site turns into the demo below its `base`. The link check leaves the demo out
    (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of `apps/frontend/`,
    `apps/frontend-canvas/`, `packages/design-tokens/` and the scenes of the built-in templates
-   (`apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/*.excalidraw`).
+   (`apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/**/*.excalidraw`, amended 2027-01-02, #1366: the
+   English scenes in `Templates/`, the German ones in `Templates/de/`, the workshop templates in `Templates/workshops/en/`
+   and `Templates/workshops/de/`).
 
 ## Consequences
 
