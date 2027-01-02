@@ -28,7 +28,19 @@ export interface BoardDocuments {
   remove(boardId: string): Promise<void>;
 }
 
-export type SceneName = 'brainstorming' | 'kanban' | 'retrospective' | 'welcome';
+export type SceneName =
+  | 'brainstorming'
+  | 'kanban'
+  | 'retrospective'
+  | 'welcome'
+  | 'big-retro'
+  | 'sailboat-retro'
+  | 'backlog-refinement'
+  | 'sprint-planning'
+  | 'story-mapping'
+  | 'project-kickoff'
+  | 'postmortem'
+  | 'architecture-workshop';
 
 /** What the routes work with. */
 export interface DemoServices {
@@ -60,9 +72,15 @@ export interface Route {
 export const ok = (body: unknown): DemoResponse => ({ status: 200, body });
 export const created = (body: unknown): DemoResponse => ({ status: 201, body });
 export const noContent = (): DemoResponse => ({ status: 204, body: null });
-export const badRequest = (message: string): DemoResponse => ({ status: 400, body: { message } });
+export const badRequest = (message: string): DemoResponse => ({
+  status: 400,
+  body: { message },
+});
 export const refused = (status: number, message: string): DemoResponse => ({
   status,
   body: { message },
 });
-export const notFound = (): DemoResponse => ({ status: 404, body: { message: 'Not Found' } });
+export const notFound = (): DemoResponse => ({
+  status: 404,
+  body: { message: 'Not Found' },
+});
