@@ -13,7 +13,7 @@ const BEFORE_RESTORE_ID = '0192f7a5-1d4e-7075-b193-6e8fa02b4c53';
 const WEBHOOK_ID = '0192f7a6-2e5f-7186-c2a4-7f9b1c3d5e64';
 const DELIVERY_ID = '0192f7a6-3f60-7297-d3b5-8a0c2d4e6f75';
 const EVENT_ID = '0192f7a6-4071-73a8-e4c6-9b1d3e5f7086';
-const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
+const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06';
 
 export const EXAMPLE_IDS = {
   BOARD_ID,
@@ -317,10 +317,10 @@ export class SnapshotWithScene extends Snapshot {
 export class PublicTemplate {
   @ApiProperty({ format: 'uuid', example: TEMPLATE_ID })
   id: string;
-  @ApiProperty({ example: 'Retrospective' })
+  @ApiProperty({ example: 'Sailboat retrospective' })
   name: string;
   @ApiProperty({
-    example: 'Three columns for what went well, what to improve and the actions that follow.',
+    example: 'Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.',
     description: 'Empty when it has none.',
   })
   description: string;

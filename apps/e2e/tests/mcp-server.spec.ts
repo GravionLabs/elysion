@@ -100,12 +100,12 @@ test('a board made from a template opens at the address of the result', async ()
   });
   const board = await use<{ id: string; url: string }>('create_board', {
     name: NAME,
-    templateId: templates.find(({ name }) => name === 'Retrospektive')!.id,
+    templateId: templates.find(({ name }) => name === 'Segelboot-Retrospektive')!.id,
     language: 'de',
   });
   expect(board.url).toBe(`${BASE_URL}/board/${board.id}`);
   await openBoard(a, board.url);
-  expect((await boardElements(a)).map(({ text }) => text)).toContain('Lief gut');
+  expect((await boardElements(a)).map(({ text }) => text)).toContain('An Bord gehen');
 });
 
 test('a filled field is edited and moved like every other text in a shape', async () => {

@@ -29,9 +29,6 @@ export interface BoardDocuments {
 }
 
 export type SceneName =
-  | 'brainstorming'
-  | 'kanban'
-  | 'retrospective'
   | 'welcome'
   | 'big-retro'
   | 'sailboat-retro'

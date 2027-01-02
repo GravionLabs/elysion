@@ -156,15 +156,15 @@ public class BoardCreationServiceTests
     [Test]
     public async Task A_built_in_template_comes_in_the_language()
     {
-        var id = BuiltInTemplates.In(null).Single(t => t.Name == "Retrospective").Id;
+        var id = BuiltInTemplates.WelcomeId;
 
         await CreateAsync(id, language: "de");
         await CreateAsync(id);
 
         using var german = JsonDocument.Parse(_writer.Asked[0].Elements);
         using var english = JsonDocument.Parse(_writer.Asked[1].Elements);
-        Texts(german).ShouldNotContain("Went well");
-        Texts(english).ShouldContain("Went well");
+        Texts(german).ShouldNotContain("Welcome to Elysion");
+        Texts(english).ShouldContain("Welcome to Elysion");
 
         static List<string?> Texts(JsonDocument elements) =>
             elements.RootElement.EnumerateArray()
@@ -181,6 +181,10 @@ public class BoardCreationServiceTests
 
         (await CreateAsync(Guid.CreateVersion7())).Status.ShouldBe(BoardCreationStatus.TemplateNotFound);
         (await CreateAsync(foreign.Id)).Status.ShouldBe(BoardCreationStatus.TemplateNotFound);
+        // A removed built-in template (#1422), although its row of a release before #1365 is still there.
+        var removed = Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01");
+        await AddAsync(Template.Create(removed, "Retrospective", "", foreign.Scene, true, Now));
+        (await CreateAsync(removed)).Status.ShouldBe(BoardCreationStatus.TemplateNotFound);
 
         await ShouldHaveLeftNothingAsync();
     }

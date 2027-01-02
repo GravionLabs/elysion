@@ -116,7 +116,7 @@ describe('the selection of check:changed', () => {
 
   it('runs the frontend and the realtime service with .NET for a built-in template, which they read', () => {
     const selection = of(
-      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/welcome.excalidraw',
     );
 
     assert.equal(selection.dotnet, true);

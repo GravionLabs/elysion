@@ -27,8 +27,8 @@ describe('demo backend: rooms', () => {
 
     expect(others).toEqual([]);
     expect(room).toMatchObject({ name: 'Team Phoenix', role: 'Owner' });
-    expect(await inRoom(room.id)).toEqual(['Retrospective', 'Kanban']);
-    expect(await inRoom(null)).toEqual(['Welcome to Elysion', 'Brainstorming']);
+    expect(await inRoom(room.id)).toEqual(['Sailboat retrospective', 'Sprint planning']);
+    expect(await inRoom(null)).toEqual(['Welcome to Elysion', 'Story mapping']);
   });
 
   it('creates a room with the trimmed name and lists the rooms by name', async () => {
@@ -93,27 +93,27 @@ describe('demo backend: rooms', () => {
   it('moves a board into a room, between rooms and out of it', async () => {
     const [first] = await rooms();
     const second = (await call('POST', '/api/rooms', { name: 'Other' })).body as RoomInfo;
-    const { id } = await named('Brainstorming');
+    const { id } = await named('Story mapping');
     const move = (roomId: string | null) => call('PUT', `/api/boards/${id}/room`, { roomId });
 
     expect(await move(first.id)).toMatchObject({ status: 200, body: { roomId: first.id } });
-    expect(await inRoom(first.id)).toContain('Brainstorming');
+    expect(await inRoom(first.id)).toContain('Story mapping');
     await move(second.id);
-    expect(await inRoom(second.id)).toEqual(['Brainstorming']);
-    expect(await inRoom(first.id)).not.toContain('Brainstorming');
+    expect(await inRoom(second.id)).toEqual(['Story mapping']);
+    expect(await inRoom(first.id)).not.toContain('Story mapping');
     await move(null);
-    expect(await inRoom(null)).toContain('Brainstorming');
+    expect(await inRoom(null)).toContain('Story mapping');
   });
 
   it('answers a move with the board as the list shows it', async () => {
-    const { id } = await named('Retrospective');
+    const { id } = await named('Sailboat retrospective');
 
     const { body } = await handle(
       { method: 'PUT', path: `/api/boards/${id}/room`, body: { roomId: null } },
       testServices(store, { language: 'de' }),
     );
 
-    expect(body).toMatchObject({ name: 'Retrospektive', hasThumbnail: true });
+    expect(body).toMatchObject({ name: 'Segelboot-Retrospektive', hasThumbnail: true });
     expect(body).not.toHaveProperty('exampleTemplateId');
   });
 

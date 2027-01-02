@@ -32,9 +32,9 @@ describe('demo backend', () => {
 
     expect(first.map((b) => [b.name, b.isFavorite, b.starterTemplateId])).toEqual([
       ['Welcome to Elysion', true, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04'],
-      ['Retrospective', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01'],
-      ['Kanban', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02'],
-      ['Brainstorming', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03'],
+      ['Sailboat retrospective', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06'],
+      ['Sprint planning', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08'],
+      ['Story mapping', false, '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09'],
     ]);
     expect(new Set(first.map((b) => b.id)).size).toBe(4);
     expect(first.every((b) => isStoredBoardId(b.id) && b.path === `/board/${b.id}`)).toBe(true);
@@ -44,19 +44,24 @@ describe('demo backend', () => {
     const inGerman = (method: string, path: string, body?: unknown) =>
       handle({ method, path, body }, testServices(store, { language: 'de' }), LATER);
     const germanBoards = async () => (await inGerman('GET', '/api/boards')).body as BoardInfo[];
-    const german = ['Willkommen bei Elysion', 'Retrospektive', 'Kanban', 'Brainstorming'];
+    const german = [
+      'Willkommen bei Elysion',
+      'Segelboot-Retrospektive',
+      'Sprint Planning',
+      'Story Mapping',
+    ];
 
     it('is in the language of the call, in the list and alone', async () => {
       const first = await germanBoards();
 
       expect(first.map((b) => b.name)).toEqual(german);
       expect((await inGerman('GET', `/api/boards/${first[1].id}`)).body).toEqual(first[1]);
-      expect((await boards()).map((b) => b.name)[1]).toBe('Retrospective');
+      expect((await boards()).map((b) => b.name)[1]).toBe('Sailboat retrospective');
       expect(first[1]).not.toHaveProperty('exampleTemplateId');
     });
 
     it('stays as the visitor renamed it, in both languages', async () => {
-      const { id } = await named('Retrospective');
+      const { id } = await named('Sailboat retrospective');
 
       await inGerman('PATCH', `/api/boards/${id}`, { name: 'Sprint 7' });
 
@@ -65,7 +70,7 @@ describe('demo backend', () => {
     });
 
     it('is kept by a refused rename', async () => {
-      const { id } = await named('Retrospective');
+      const { id } = await named('Sailboat retrospective');
 
       await call('PATCH', `/api/boards/${id}`, { name: ' ' });
 
@@ -73,11 +78,11 @@ describe('demo backend', () => {
     });
 
     it('goes into a copy as it is shown then', async () => {
-      const { id } = await named('Retrospective');
+      const { id } = await named('Sailboat retrospective');
 
       await inGerman('POST', `/api/boards/${id}/duplicate`);
 
-      expect((await boards()).map((b) => b.name)[0]).toBe('Retrospektive (copy)');
+      expect((await boards()).map((b) => b.name)[0]).toBe('Segelboot-Retrospektive (copy)');
     });
   });
 
@@ -102,7 +107,7 @@ describe('demo backend', () => {
   });
 
   it('renames a board and keeps the rest of it', async () => {
-    const before = await named('Kanban');
+    const before = await named('Sprint planning');
 
     const { status, body } = await call('PATCH', `/api/boards/${before.id}`, { name: ' Sprint ' });
 
@@ -164,7 +169,7 @@ describe('demo backend', () => {
   });
 
   it('makes the demo person the owner of every board', async () => {
-    const { id } = await named('Kanban');
+    const { id } = await named('Sprint planning');
 
     expect(await call('GET', `/api/boards/${id}/membership/me`)).toMatchObject({
       status: 200,
@@ -173,30 +178,30 @@ describe('demo backend', () => {
   });
 
   it('stars a board and takes the star away', async () => {
-    const { id } = await named('Kanban');
+    const { id } = await named('Sprint planning');
 
     expect((await call('PUT', `/api/boards/${id}/favorite`)).status).toBe(204);
-    expect((await named('Kanban')).isFavorite).toBe(true);
+    expect((await named('Sprint planning')).isFavorite).toBe(true);
     expect((await call('DELETE', `/api/boards/${id}/favorite`)).status).toBe(204);
-    expect((await named('Kanban')).isFavorite).toBe(false);
+    expect((await named('Sprint planning')).isFavorite).toBe(false);
   });
 
   it('remembers when a board was opened', async () => {
-    const { id } = await named('Kanban');
+    const { id } = await named('Sprint planning');
 
     expect((await call('POST', `/api/boards/${id}/open`)).status).toBe(204);
-    expect((await named('Kanban')).lastOpenedAt).toBe('2027-01-02T11:00:00.000Z');
+    expect((await named('Sprint planning')).lastOpenedAt).toBe('2027-01-02T11:00:00.000Z');
   });
 
   it('deletes only the board that was named', async () => {
-    const { id } = await named('Kanban');
+    const { id } = await named('Sprint planning');
 
     expect((await call('DELETE', `/api/boards/${id}`)).status).toBe(204);
     expect((await call('GET', `/api/boards/${id}`)).status).toBe(404);
     expect((await boards()).map((b) => b.name)).toEqual([
       'Welcome to Elysion',
-      'Retrospective',
-      'Brainstorming',
+      'Sailboat retrospective',
+      'Story mapping',
     ]);
   });
 

@@ -40,7 +40,9 @@ describe('versions in the demo backend', () => {
   beforeEach(async () => {
     store = new MemoryStore(() => firstVisit(NOW));
     documents = new MemoryDocuments();
-    board = ((await call('GET', '')).body as BoardInfo[]).find(({ name }) => name === 'Kanban')!.id;
+    board = ((await call('GET', '')).body as BoardInfo[]).find(
+      ({ name }) => name === 'Sprint planning',
+    )!.id;
     documents.contents.set(board, 'first');
   });
 
@@ -185,7 +187,7 @@ describe('versions in the demo backend', () => {
       const made = body as BoardInfo;
       expect(status).toBe(201);
       expect(made).toMatchObject({
-        name: 'Kanban (Kickoff)',
+        name: 'Sprint planning (Kickoff)',
         path: `/board/${made.id}`,
         starterTemplateId: null,
         hasThumbnail: false,
@@ -199,7 +201,7 @@ describe('versions in the demo backend', () => {
     it('calls it after the time of a version without a name', async () => {
       const { body } = await openAsNew((await save()).id);
 
-      expect((body as BoardInfo).name).toBe('Kanban (2027-01-02 11:00 UTC)');
+      expect((body as BoardInfo).name).toBe('Sprint planning (2027-01-02 11:00 UTC)');
     });
 
     it('cuts the name of the version at 60 characters and the one of the board to what is left of 120', async () => {

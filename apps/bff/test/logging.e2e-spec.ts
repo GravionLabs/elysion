@@ -86,7 +86,7 @@ describe('Logging (e2e, ADR 0025)', () => {
   });
 
   it('logs the route pattern, not the URL: an id in the path is not in the log', async () => {
-    const id = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
+    const id = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06';
     await get(`/api/boards/${id}`);
 
     expect(requestLine('/api/boards/:id')).toBeDefined();

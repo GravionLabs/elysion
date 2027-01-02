@@ -23,7 +23,7 @@ const files = readdirSync(DIRECTORY, { recursive: true, encoding: 'utf8' }).filt
 );
 
 it('finds the templates', () => {
-  expect(files).toContain('retrospective.excalidraw');
+  expect(files).toContain('welcome.excalidraw');
 });
 
 describe.each(files)('%s', (file) => {

@@ -4,7 +4,7 @@ import type { FileChange, StoredFile } from '../store/demo-store';
 import { boardFull, checkImage, checkPicture, isImageId, MAX_IMAGES_PER_BOARD } from './file-rules';
 import type { DemoResponse, Route, RouteCall } from './http';
 import { noContent, notFound, ok } from './http';
-import { templateContent } from './templates';
+import { builtInTemplate, templateContent } from './templates';
 import { withBoard } from './with-board';
 
 const imageKey = (boardId: string, fileId: string) => `images/${boardId}/${fileId}`;
@@ -52,11 +52,19 @@ export function removeFiles(boardId: string, data: DemoData, files: FileChange[]
   files.push({ kind: 'remove', key: pictureKey(boardId) });
 }
 
+/**
+ * The template the board still waits for, or `null`. A demo stored before a built-in template was removed (#1422) can name
+ * one that is gone: such a board is blank.
+ */
+const starterOf = ({ starterTemplateId }: BoardInfo): string | null =>
+  builtInTemplate(starterTemplateId ?? undefined)?.id ?? null;
+
 /** The board as the list shows it: one that still waits for its template has the picture of the template. */
 export function withPicture(board: BoardInfo): BoardInfo {
-  return board.starterTemplateId && !board.hasThumbnail
-    ? { ...board, hasThumbnail: true, thumbnailUpdatedAt: board.createdAt }
-    : board;
+  const starterTemplateId = starterOf(board);
+  return starterTemplateId && !board.hasThumbnail
+    ? { ...board, starterTemplateId, hasThumbnail: true, thumbnailUpdatedAt: board.createdAt }
+    : { ...board, starterTemplateId };
 }
 
 const asBlob = ({ type, bytes }: StoredFile) => new Blob([bytes], { type });
@@ -79,7 +87,7 @@ export const boardContentRoutes: Route[] = [
     path: '/api/boards/:id/starter-template',
     answer: (call) =>
       withBoard(call, 'write', (board) => {
-        const templateId = board.starterTemplateId;
+        const templateId = starterOf(board);
         if (!templateId) return noContent();
         board.starterTemplateId = null;
         return ok({ templateId });
@@ -131,8 +139,9 @@ export const boardContentRoutes: Route[] = [
     answer: async (call) => {
       const found = await withBoard(call, 'read', (board) => ok(board));
       if (found.status !== 200) return found;
-      const { id, hasThumbnail, starterTemplateId } = found.body as BoardInfo;
-      if (hasThumbnail) return fileAnswer(call, pictureKey(id));
+      const board = found.body as BoardInfo;
+      if (board.hasThumbnail) return fileAnswer(call, pictureKey(board.id));
+      const starterTemplateId = starterOf(board);
       return starterTemplateId ? templatePicture(call, starterTemplateId) : notFound();
     },
   },
