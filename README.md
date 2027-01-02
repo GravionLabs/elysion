@@ -13,7 +13,7 @@ An open-source alternative to [Mural](https://mural.co): a collaborative whitebo
 - **Realtime:** every change is merged by Yjs CRDTs over WebSockets (several realtime instances stay in step through Valkey); boards are persisted and survive a restart.
 - **Facilitation:** a **shared timer** with a countdown for everybody, and **dot voting** (votes per person, your own dots while it runs, a ranked result in a movable dialog when it ends, by the facilitator or when everybody has voted). The votes are kept on the server and are secret while the voting runs; viewers vote too, and a voting can be started as "named" to show who voted for what.
 - **Identity:** login through Keycloak; the BFF, the realtime service and the business backend each check the token, and a viewer's changes are refused by the server, not only hidden in the interface.
-- **Public API:** a versioned REST API for scripts and integrations at `/public/v1` with personal access tokens and scopes: boards, rooms, members, versions and the elements of a board as Excalidraw JSON, described by an OpenAPI 3.1 document ([docs/api.md](docs/api.md)).
+- **Public API:** a versioned REST API for scripts and integrations at `/public/v1` with personal access tokens and scopes: boards, rooms, members, versions and the elements of a board as Excalidraw JSON, described by an OpenAPI 3.1 document ([docs/api.md](docs/api.md)). A local MCP server lets an AI agent read boards and prepare a retro from the last one ([docs/mcp.md](docs/mcp.md)).
 - **Operations:** Traefik at the edge with CORS and rate limits, metrics and structured logs, a Helm chart ([ADR 0018](docs/adr/0018-kubernetes-packaging.md)).
 
 ## Try it

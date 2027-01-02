@@ -47,6 +47,7 @@ export function sidebarOf(docsDir: string) {
         { label: 'Self-hosting', link: '/self-hosting' },
         { label: 'Public API', link: '/api' },
         { label: 'Public API reference', link: '/api/reference' },
+        { label: 'MCP server (agents)', link: '/mcp' },
         { label: 'Webhooks', link: '/webhooks' },
         { label: 'Roadmap', link: '/roadmap' },
       ],

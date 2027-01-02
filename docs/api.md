@@ -6,6 +6,8 @@ body limit of 1 MiB. This page says how to get a token and make the first call, 
 parameters and an example of each answer, is in the [reference](api/reference.mdx), made from the OpenAPI 3.1 document
 [`openapi.v1.json`](api/openapi.v1.json) that the code generates.
 
+An AI agent that should work with your boards does not need to call the API itself: the [MCP server](mcp.md) does, with the same token.
+
 ## The first call
 
 1. In Elysion, open the menu under your name, **Access tokens**, and make a token with the scope **Read boards** (`boards:read`). Copy it:

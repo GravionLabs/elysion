@@ -423,7 +423,7 @@ Note that who wrote a message is a rule of the interface: it keeps people from d
 
 To use Elysion from a script, open the menu under your name, **Access tokens**: give the token a name and the scopes it needs, choose how long
 it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
-active tokens. What a token can do is in [the public API](./api.md).
+active tokens. What a token can do is in [the public API](./api.md). To let an AI agent work with your boards, see [the MCP server](./mcp.md).
 
 To be told when something happens on a board, its owner adds a **webhook** on the **Webhooks** tab of the **Share** window (a board has at
 most 10). See [webhooks](./webhooks.md).

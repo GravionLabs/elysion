@@ -50,6 +50,7 @@ pnpm demo        # then open http://localhost and log in as dev, dev1 or dev2 (t
 ## Where to read on
 
 - [User guide](./user-guide.md): boards and rooms, the canvas, sharing, versions, the agenda, the timer and the dot voting, with screenshots (also in [German](./user-guide.de.md)).
+- [MCP server](./mcp.md): let an AI agent read your boards, make one from a template and carry the actions of a retro over, with a token on your own computer.
 - [Self-hosting](./self-hosting.md): the published images, running the demo from them, and what a real deployment needs.
 - [Specifications](./specs/frontend.md): how each service behaves, as built.
 - [Decisions](./adr/0001-gateway-and-bff.md): why it is built this way (the ADRs).
