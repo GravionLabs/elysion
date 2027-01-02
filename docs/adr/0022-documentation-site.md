@@ -1,6 +1,6 @@
 # ADR 0022: The documentation site: Astro Starlight on GitHub Pages, with `docs/` as the only source
 
-- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress) and by #1334 (the site carries a demo of the canvas)
+- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress), by #1334 (the site carries a demo of the canvas) and by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (proposed: a demo of the whole app takes its place)
 - Date: 2026-10-07
 - Builds on: [ADR 0021](0021-versioning-and-releases.md), the documentation site of [ariadne](https://github.com/GravionLabs/ariadne)
 
@@ -13,6 +13,10 @@ so the site is documentation only; the demo is `pnpm demo`.
 
 Amended by #1334: the canvas alone can run as a static page, with a board server inside the browser (#1333). The site carries that demo of
 the canvas, without services; the full application still needs `pnpm demo`.
+
+Amended by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (#1348): the whole app can run as a static page too, with a demo backend
+inside the browser, so the statement above that a live demo of the application needs the services no longer holds. `pnpm demo` stays the way to
+run Elysion with its real services.
 
 ## Decision
 
@@ -32,6 +36,8 @@ the canvas, without services; the full application still needs `pnpm demo`.
    rooms, sharing, images or version history. The documents link to its public address, which the site turns into the demo below its `base`.
    The link check leaves the demo out (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of
    `apps/frontend-canvas/` and `packages/design-tokens/`.
+   [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) decides that the demo of the whole app replaces this one at the same address; until that is
+   published (#1351), this point describes what the site carries.
 
 ## Consequences
 
