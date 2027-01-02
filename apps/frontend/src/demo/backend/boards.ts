@@ -1,14 +1,12 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
-import { localizeTemplateInfo } from '../../app/board/built-in-templates';
 import type { Member } from '../../app/share/members-api';
-import type { Language } from '../../app/shared/language';
-import type { DemoBoard } from '../store/demo-data';
-import { copyFiles, removeFiles, withPicture } from './board-content';
+import { copyFiles, removeFiles } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
+import { addFilledBoard, nameWithLabel, newBoard, shown } from './new-board';
 import { DEMO_PERSON } from './person';
-import { BUILT_IN_TEMPLATES } from './templates';
+import { removeSnapshots } from './snapshot-files';
 import { withBoard } from './with-board';
 
 const OWNER: Member = {
@@ -17,52 +15,6 @@ const OWNER: Member = {
   email: DEMO_PERSON.email ?? null,
   role: 'Owner',
 };
-
-/** A random UUID. Not `crypto.randomUUID`: a page that is served over plain HTTP does not have it. */
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join('-');
-}
-
-/** A new board of the demo person, in no room. */
-export function newBoard(
-  name: string,
-  now: Date,
-  more: Pick<DemoBoard, 'isFavorite' | 'starterTemplateId' | 'exampleTemplateId'> = {},
-): DemoBoard {
-  const id = newId();
-  return {
-    id,
-    name,
-    createdAt: now.toISOString(),
-    roomId: null,
-    path: `/board/${id}`,
-    thumbnailUpdatedAt: null,
-    hasThumbnail: false,
-    lastOpenedAt: null,
-    isFavorite: false,
-    starterTemplateId: null,
-    contentUpdatedAt: null,
-    ...more,
-  };
-}
-
-/** The board as the API answers with it: with its picture, and an example board with the name of its template in `language`. */
-function shown({ exampleTemplateId, ...board }: DemoBoard, language: Language): BoardInfo {
-  const template = BUILT_IN_TEMPLATES.find(({ id }) => id === exampleTemplateId);
-  return withPicture(
-    template ? { ...board, name: localizeTemplateInfo(template, language).name } : board,
-  );
-}
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */
 function boardName(body: unknown): { name: string } | { refused: string } {
@@ -74,39 +26,21 @@ function boardName(body: unknown): { name: string } | { refused: string } {
     : { refused: `The name must be between 1 and ${MAX_BOARD_NAME_LENGTH} characters.` };
 }
 
-/** "<name> (copy)", with the name cut short when it would not fit (`CopyName` of the business backend). */
-function copyName(name: string): string {
-  const suffix = ' (copy)';
-  return name.length + suffix.length <= MAX_BOARD_NAME_LENGTH
-    ? name + suffix
-    : name.slice(0, MAX_BOARD_NAME_LENGTH - suffix.length).trimEnd() + suffix;
-}
-
-/**
- * Duplicates a board: its document first, then the board with its files in one transaction, so the list never shows a copy
- * that is not complete. What was copied for a board that is not made after all is removed again.
- */
+/** Duplicates a board with its content, images and picture; its votings and versions stay with it. */
 async function duplicate(call: RouteCall) {
   const found = await withBoard(call, 'read', (board) => ok(shown(board, call.language)));
   if (found.status !== 200) return found;
   const source = found.body as BoardInfo;
   // As it was before the document was copied: a template that is taken meanwhile is not in the document yet.
-  const copy = newBoard(copyName(source.name), call.now, {
+  const copy = newBoard(nameWithLabel(source.name, 'copy'), call.now, {
     starterTemplateId: source.starterTemplateId,
   });
-  let made = false;
-  try {
-    await call.documents.copy(source.id, copy.id);
-    const answer = await withBoard(call, 'write', (board, data, files) => {
-      copyFiles(board, copy, data, files, call.now);
-      data.boards.push(copy);
-      return created(withPicture(copy));
-    });
-    made = answer.status === 201;
-    return answer;
-  } finally {
-    if (!made) await call.documents.remove(copy.id);
-  }
+  return addFilledBoard(
+    call,
+    copy,
+    () => call.documents.copy(source.id, copy.id),
+    (board, data, files) => copyFiles(board, copy, data, files, call.now),
+  );
 }
 
 /** Deletes a board: first from the list, so that a tab that shows it finds no board when it loads again. */
@@ -115,6 +49,8 @@ async function remove(call: RouteCall) {
   const answer = await withBoard(call, 'write', (board, data, files) => {
     data.boards.splice(data.boards.indexOf(board), 1);
     removeFiles(board.id, data, files);
+    removeSnapshots(board.id, data, files);
+    delete data.votings[board.id];
     return noContent();
   });
   if (answer.status === 204) await call.documents.remove(id);

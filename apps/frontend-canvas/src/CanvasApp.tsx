@@ -218,6 +218,8 @@ export interface CanvasControls {
   endVoting(): Promise<void>;
   /** Removes the results: every closed voting, with its votes. An open voting stays. A no-op when there are none. */
   clearVotingResults(): Promise<void>;
+  /** Asks the `votingApi` for the voting again; for viewers too. Without a `votingApi` nothing happens. */
+  refreshVoting(): Promise<void>;
   /** Scrolls the view to an element (a result of the voting); rejects when it is not on the board. */
   scrollToElement(elementId: string): Promise<void>;
   /**
@@ -2003,6 +2005,7 @@ export function CanvasApp({
               endVoting: () => votingCommand((controller) => controller.end()),
               // All the results: every closed voting goes, so an older one does not show up after the last was cleared.
               clearVotingResults: () => votingCommand((controller) => controller.clear()),
+              refreshVoting: async () => votingControllerRef.current?.refresh(),
               follow: (personId) => {
                 const controller = followRef.current;
                 if (!controller) return Promise.reject(new Error(tRef.current.errorNotReady));

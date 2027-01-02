@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetIndexedDbProbe } from '../yjs/offline-work';
 import { YjsWebsocketClient } from '../yjs/YjsWebsocketClient';
 import { LOCAL_BOARD_RESET_EVENT, LocalBoardSocket } from './local-board-socket';
-import { copyLocalBoard, readLocalBoard, removeLocalBoard, writeLocalBoard } from './local-boards';
+import {
+  copyLocalBoard,
+  readLocalBoard,
+  removeLocalBoard,
+  restoreLocalBoard,
+  writeLocalBoard,
+} from './local-boards';
 
 const clients: YjsWebsocketClient[] = [];
 let boards = 0;
@@ -103,6 +109,36 @@ describe.each([
     await waitFor(() => expect(shown(open)).toEqual({ mine: 1, written: 2 }));
     leave();
     expect(shown(await join(boardId))).toEqual({ mine: 1, written: 2 });
+  });
+
+  it('restores a version in every open socket of the board, and can go back', async () => {
+    const boardId = nextBoard();
+    const tabs = [await join(boardId), await join(boardId)];
+    const draw = (id: string, version: number, x: number) =>
+      tabs[0].doc.getMap('elements').set(id, { x, version, isDeleted: false });
+    const expectEverywhere = async (elements: Record<string, unknown>) => {
+      for (const tab of tabs) {
+        await waitFor(() => expect(tab.doc.getMap('elements').toJSON()).toMatchObject(elements));
+      }
+    };
+    draw('a', 1, 10);
+    await waitFor(async () => expect(await readLocalBoard(boardId)).not.toBeNull());
+    const version = (await readLocalBoard(boardId))!;
+    draw('a', 2, 500);
+    draw('b', 1, 20);
+    await expectEverywhere({ a: { x: 500 }, b: { x: 20 } });
+    const before = (await readLocalBoard(boardId))!;
+
+    await restoreLocalBoard(boardId, version);
+    await expectEverywhere({ a: { x: 10 }, b: { isDeleted: true } });
+
+    await restoreLocalBoard(boardId, before);
+    await expectEverywhere({ a: { x: 500 }, b: { x: 20, isDeleted: false } });
+    leave();
+    expect((await join(boardId)).doc.getMap('elements').toJSON()).toMatchObject({
+      a: { x: 500 },
+      b: { isDeleted: false },
+    });
   });
 });
 

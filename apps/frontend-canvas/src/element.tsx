@@ -402,6 +402,11 @@ class ElysionCanvasElement extends HTMLElement {
     return this.#timer((controls) => controls.clearVotingResults());
   }
 
+  /** Asks the `votingApi` for the voting again, for a host without a realtime service that tells about changes; rejects before the canvas is up. */
+  refreshVoting(): Promise<void> {
+    return this.#timer((controls) => controls.refreshVoting());
+  }
+
   /** Scrolls the view to an element, for the results panel; rejects when the element is not on the board. */
   scrollToElement(elementId: string): Promise<void> {
     return this.#timer((controls) => controls.scrollToElement(elementId));

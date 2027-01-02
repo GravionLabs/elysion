@@ -3,13 +3,20 @@ import { provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
 import { LocalBoardSocket } from '@elysion/frontend-canvas/src/local/local-board-socket';
-import { copyLocalBoard, removeLocalBoard } from '@elysion/frontend-canvas/src/local/local-boards';
+import {
+  copyLocalBoard,
+  readLocalBoard,
+  removeLocalBoard,
+  restoreLocalBoard,
+  writeLocalBoard,
+} from '@elysion/frontend-canvas/src/local/local-boards';
 import { SessionService } from '../app/auth/session.service';
 import { BOARD_WEB_SOCKET } from '../app/board/board-web-socket';
 import { CANVAS_ELEMENT_SRC } from '../app/board/canvas-element-loader';
 import { PAGE_LOCATION } from '../app/parts/part-loading';
 import { LanguageService } from '../app/shared/language';
 import { SHELL_PARTS } from '../app/shared/shell-parts';
+import type { BoardDocuments } from './backend/http';
 import { firstVisit } from './backend/seed';
 import { DemoApp } from './demo-app';
 import { DEMO_DOCUMENTS, DEMO_STORE, demoBackend } from './demo-backend';
@@ -23,7 +30,13 @@ import { openDemoStore } from './store/open-store';
 /** Starts the app as a demo without any service (ADR 0041): the same app with other providers. */
 async function start(): Promise<void> {
   const store = await openDemoStore(() => firstVisit(new Date()));
-  const documents = { copy: copyLocalBoard, remove: removeLocalBoard };
+  const documents: BoardDocuments = {
+    read: readLocalBoard,
+    write: writeLocalBoard,
+    restore: restoreLocalBoard,
+    copy: copyLocalBoard,
+    remove: removeLocalBoard,
+  };
   await finishReset(store, documents, localStorageOrNull());
   await bootstrapApplication(DemoApp, {
     providers: [

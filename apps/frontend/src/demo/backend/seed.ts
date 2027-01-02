@@ -1,6 +1,6 @@
 import type { DemoData } from '../store/demo-data';
 import { DEMO_DATA_VERSION } from '../store/demo-data';
-import { newBoard } from './boards';
+import { newBoard } from './new-board';
 import { BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME } from './templates';
 
 const MINUTE_MS = 60_000;
@@ -10,6 +10,8 @@ export function firstVisit(now: Date): DemoData {
   return {
     version: DEMO_DATA_VERSION,
     images: {},
+    votings: {},
+    snapshots: {},
     boards: [WELCOME, RETROSPECTIVE, KANBAN, BRAINSTORMING].map((template, index) =>
       // A minute apart, because the list is ordered by the time a board was made.
       newBoard(template.name, new Date(now.getTime() - index * MINUTE_MS), {

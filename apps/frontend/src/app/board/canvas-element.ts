@@ -233,6 +233,8 @@ export type CanvasElement = HTMLElement & {
   startVoting?(options: { name?: string; votesPerPerson: number; named?: boolean }): Promise<void>;
   endVoting?(): Promise<void>;
   clearVotingResults?(): Promise<void>;
+  /** Asks the `votingApi` for the voting again, where no service tells about changes (the demo). Rejects before the canvas is up. */
+  refreshVoting?(): Promise<void>;
   /** Scrolls the view to an element (a result); rejects when it is not on the board. */
   scrollToElement?(elementId: string): Promise<void>;
   /**

@@ -4,7 +4,13 @@ import type { DemoData } from './store/demo-data';
 import { DEMO_DATA_VERSION } from './store/demo-data';
 import { MemoryStore } from './store/memory-store';
 
-const seed = (): DemoData => ({ version: DEMO_DATA_VERSION, boards: [], images: {} });
+const seed = (): DemoData => ({
+  version: DEMO_DATA_VERSION,
+  boards: [],
+  images: {},
+  votings: {},
+  snapshots: {},
+});
 const boardCount = (store: MemoryStore) => store.transaction('read', (data) => data.boards.length);
 const addBoard = (store: MemoryStore, id: string) =>
   store.transaction('write', (data) =>

@@ -11,6 +11,8 @@ const seed = (): DemoData => ({
   version: DEMO_DATA_VERSION,
   boards: [board('seeded')],
   images: {},
+  votings: {},
+  snapshots: {},
 });
 const names = (store: DemoStore) =>
   store.transaction('read', (data) => data.boards.map(({ name }) => name));

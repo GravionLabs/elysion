@@ -245,8 +245,6 @@ describe('the content of a board in the demo backend', () => {
   it('answers what a board page asks for and the demo does not have yet', async () => {
     const body = async (path: string) => (await call('GET', path)).body;
 
-    expect(await body(`/api/boards/${kanban}/voting`)).toBeNull();
-    expect(await body(`/api/boards/${kanban}/snapshots`)).toEqual([]);
     expect(await body(`/api/boards/${kanban}/members`)).toMatchObject([
       { displayName: 'Alex Example', role: 'Owner' },
     ]);
@@ -259,8 +257,6 @@ describe('the content of a board in the demo backend', () => {
     ['GET', `/files/${IMAGE}`],
     ['PUT', '/thumbnail'],
     ['GET', '/thumbnail'],
-    ['GET', '/voting'],
-    ['GET', '/snapshots'],
     ['GET', '/members'],
   ])('answers 404 to %s …%s of a board that does not exist', async (method, rest) => {
     const body = file(PNG, 'image/png');
