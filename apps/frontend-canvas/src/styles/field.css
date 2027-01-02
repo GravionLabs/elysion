@@ -36,7 +36,8 @@
   margin: 0;
 }
 
-.elysion-canvas .elysion-field-dialog input {
+.elysion-canvas .elysion-field-dialog input,
+.elysion-canvas .elysion-field-dialog select {
   padding: 6px 8px;
   color: var(--c-text);
   font: inherit;
@@ -45,7 +46,8 @@
   border-radius: var(--radius-m);
 }
 
-.elysion-canvas .elysion-field-dialog input:focus-visible {
+.elysion-canvas .elysion-field-dialog input:focus-visible,
+.elysion-canvas .elysion-field-dialog select:focus-visible {
   outline: 2px solid var(--c-focus);
   outline-offset: 1px;
 }
@@ -74,7 +76,7 @@
   pointer-events: none;
 }
 
-/* 20 px high and at most 180 px wide: LABEL_HEIGHT and LABEL_MAX_WIDTH of field-labels.ts. */
+/* 20 px high: LABEL_HEIGHT of field-labels.ts, which also gives each label its widest. */
 .elysion-canvas .elysion-field-label {
   position: absolute;
   display: flex;

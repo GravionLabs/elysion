@@ -575,9 +575,9 @@ An element's name as a field is `customData.elysionSlot`. `src/fields/field-name
 
 - **WHEN** exactly one rectangle, ellipse, diamond, frame or text is selected **THEN** the item is enabled; a shape and its own text count as one, and the shape gets the name. Otherwise it is disabled and its second line says what to select.
 - **WHEN** a voting is open **THEN** the item is disabled and its second line gives the reason.
-- **WHEN** the name is saved **THEN** it is trimmed and stored as typed, as one undo step, and the focus is back on the canvas. Less than 1 or more than 120 characters is refused with a message (on Enter and **Save** only: a message on blur would move the buttons under the pointer).
+- **WHEN** the name is saved **THEN** it is trimmed and stored as typed, as one undo step, and the focus is back on the canvas. More than 120 characters, or neither a name nor a meaning, is refused with a message (on Enter and **Save** only: a message on blur would move the buttons under the pointer).
 - **WHEN** another element has the same name, ignoring case and spaces around `/`, **THEN** the dialog says so and still saves.
-- **WHEN** **Remove name** is pressed **THEN** the key goes, the other keys stay, and `customData` is gone when none is left.
+- **WHEN** **Remove** is pressed **THEN** name and meaning go as one undo step, the other keys stay, and `customData` is gone when none is left.
 - **WHEN** the right to edit is lost or the element is deleted while the dialog is open **THEN** saving and removing write nothing and the dialog says why.
 
 **Show field names** (#1380) is a check item under "View" in the canvas menu, also for a viewer: off at first, held by `CanvasApp` only, so neither stored nor shared. `fields/field-labels.ts` decides which labels are drawn, where and which are doubles, from elements, view and zoom; `fields/FieldLabels.tsx` draws them in a layer over the canvas, like the vote badges, that follows the `SceneStore`. The layer is no part of the scene, so no label is in an export, a preview picture or the minimap.
@@ -587,6 +587,17 @@ An element's name as a field is `customData.elysionSlot`. `src/fields/field-name
 - **WHEN** a label is clicked, or Enter is pressed on it, **THEN** the dialog opens for the element, also a locked one, which stays locked and in place; closing it gives the focus back to the label.
 - **WHEN** the board is `readonly` or a voting is open **THEN** a label is only text, and a click on it votes like a click on the board there.
 - **WHEN** the zoom is below 30 % or more than 200 labels would be in view **THEN** only labels that do not cover each other are drawn, those of larger elements first, at most 200.
+
+## Meanings of fields (#1381)
+
+What a program can know about a field is `customData.elysionMeaning: { kind, part, number }`, the same in every language; `docs/api.md` lists the values, which are only ever added to (ADR 0037). `src/fields/field-meaning.ts` holds every rule about it (kinds and parts, reading, writing, doubles, the proposed number, the label text), values in and values out; nothing else in the canvas reads or writes the key. The dialog of the name has **Meaning** (None, Action, Past action) and, with one chosen, **Part** and **Number**.
+
+- **WHEN** a meaning is chosen **THEN** the parts are those of the kind, and until a number is typed the field shows the element's own for that part, or else the lowest one no other element has for it.
+- **WHEN** the number is not a whole number from 1 to 100 **THEN** saving is refused with a message.
+- **WHEN** it is saved **THEN** name and meaning are written as one undo step; a field can have either, both or none. The limits of a viewer, a voting and a deleted element are those of the name.
+- **WHEN** another element has the same kind, part and number **THEN** the dialog says so and still saves.
+- **WHEN** the stored value is unknown or broken **THEN** the dialog shows None and no label shows it, and the value stays until another meaning is saved.
+- **WHEN** **Show field names** is on **THEN** a field with a meaning has a label too ("Action 1: Who", followed by ` · ` and the name if there is one), at most 280 px wide; a meaning with the same kind, part and number more than once is marked like a double name.
 
 ## Small screens
 

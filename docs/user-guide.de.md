@@ -126,14 +126,24 @@ diese Auswahl.
 Ein Bereich oder Feld eines Boards, etwa die Teile einer Workshop-Vorlage, kann einen eigenen Namen haben. Wähle ein Rechteck, eine
 Ellipse, eine Raute, einen Rahmen oder einen Text aus (eine Form mit Text darin zählt als eines), öffne das Canvas-Menü (`⋯`) und wähle
 **Feldname …**. Gib den Namen ein (1 bis 120 Zeichen) und drücke die Eingabetaste oder **Speichern**; Esc oder **Abbrechen** lässt ihn,
-wie er war, und **Namen entfernen** nimmt ihn weg. **Rückgängig** nimmt eine Änderung zurück. Zwei Felder dürfen gleich heißen; der
+wie er war, und **Entfernen** nimmt ihn weg. **Rückgängig** nimmt eine Änderung zurück. Zwei Felder dürfen gleich heißen; der
 Dialog sagt es dir, Groß- und Kleinschreibung und Leerzeichen um `/` zählen dabei nicht. Der Name bleibt beim Element, auch in Kopien,
 Vorlagen und `.excalidraw`-Dateien. Betrachter haben den Eintrag nicht, und während einer offenen Abstimmung ist er gesperrt.
 
+Im selben Dialog kann ein Feld eine **Bedeutung** bekommen, damit ein Programm, das das Board liest, weiß, wofür es da ist, egal wie
+ein Team es nennt: **Keine**, **Maßnahme** oder **Frühere Maßnahme**. Ist eine gewählt, wähle auch den **Teil** (bei einer Maßnahme:
+**Was**, **Wer**, **Bis wann** oder **Erfolg**; bei einer früheren Maßnahme: **Was**, **Wer**, **Stand** oder **Wirkung**) und die
+**Nummer**, 1 bis 100: Felder mit derselben Nummer gehören zusammen, etwa das Was und das Wer einer Maßnahme. Der Dialog schlägt die
+niedrigste Nummer vor, die dieser Teil auf dem Board noch nicht hat, und sagt dir, wenn ein anderes Element dieselbe Bedeutung,
+denselben Teil und dieselbe Nummer hat; speichern kannst du trotzdem. Ein Feld kann einen Namen, eine Bedeutung, beides oder nichts
+haben. **Speichern** schreibt beides und **Entfernen** nimmt beides weg, jeweils als ein Schritt für **Rückgängig**. Eine Bedeutung
+bleibt wie ein Name beim Element, und für Betrachter und offene Abstimmungen gelten dieselben Grenzen.
+
 **Feldnamen anzeigen** im Canvas-Menü zeigt die Namen als kleine Etiketten an der linken oberen Ecke ihrer Elemente. Der Schalter ist
 anfangs aus und gilt nur für dich und diesen Besuch: Niemand sonst sieht es, und nach dem Neuladen ist er wieder aus. Ein langer Name wird
-gekürzt; halte die Maus über das Etikett, um ihn ganz zu lesen. Ein Name, der mehr als einmal auf dem Board steht, ist mit **⧉ doppelt**
-markiert. Ein Klick auf ein Etikett oder die Eingabetaste darauf öffnet den Dialog **Feldname**, auch für ein gesperrtes Element, etwa einen
+gekürzt; halte die Maus über das Etikett, um ihn ganz zu lesen. Auch ein Feld mit einer Bedeutung hat ein Etikett, das sie zeigt, etwa
+**Maßnahme 1: Wer**, gefolgt vom Namen, falls es einen gibt. Ein Name, oder eine Bedeutung mit Teil und Nummer, der mehr als einmal auf
+dem Board steht, ist mit **⧉ doppelt** markiert. Ein Klick auf ein Etikett oder die Eingabetaste darauf öffnet den Dialog **Feldname**, auch für ein gesperrtes Element, etwa einen
 Bereich einer Vorlage; es bleibt gesperrt und an seinem Platz. Betrachter, und während einer offenen Abstimmung alle, können die Etiketten
 nur lesen. Weit herausgezoomt (unter 30 %) oder bei sehr vielen Namen im Bild werden nur so viele Etiketten gezeigt, dass sie sich nicht
 verdecken. Die Etiketten sind nicht Teil von PNG-, SVG- oder PDF-Exporten, Board-Vorschauen und Minimap.

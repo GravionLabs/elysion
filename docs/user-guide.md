@@ -107,14 +107,23 @@ With only sticky notes selected, a small bar next to them has the eight colors i
 
 An area or a field of a board, such as the parts of a workshop template, can have a name of its own. Select one rectangle, ellipse,
 diamond, frame or text (a shape with text in it counts as one), open the canvas menu (`⋯`) and choose **Field name…**. Type the name
-(1 to 120 characters) and press Enter or **Save**; Escape or **Cancel** leaves it as it was, and **Remove name** takes it away.
+(1 to 120 characters) and press Enter or **Save**; Escape or **Cancel** leaves it as it was, and **Remove** takes it away.
 **Undo** takes a change back. Two fields may have the same name; the dialog tells you, and does not mind capitals or spaces around `/`.
 The name stays with the element: in copies, templates and `.excalidraw` files too. Viewers do not have the item, and during an open
 voting it is disabled.
 
+In the same dialog a field can get a **Meaning**, so that a program that reads the board knows what it is for, however a team words
+it: **None**, **Action** or **Past action**. With one chosen, also choose the **Part** (an action: **What**, **Who**, **By when** or
+**Success**; a past action: **What**, **Who**, **Status** or **Effect**) and the **Number**, 1 to 100: fields with the same number
+belong together, such as the What and the Who of one action. The dialog proposes the lowest number that this part does not have yet
+on the board, and tells you when another element has the same meaning, part and number; you can still save it. A field can have a
+name, a meaning, both or none. **Save** stores both and **Remove** takes both away, each as one step for **Undo**. A meaning stays
+with the element like a name does, and viewers and an open voting have the same limits.
+
 **Show field names** in the canvas menu shows the names as small labels at the top left corner of their elements. It is off at first and
 applies to you and this visit only: nobody else sees it, and a reload turns it off. A long name is cut; hold the mouse over the label to
-read all of it. A name that is on the board more than once is marked with **⧉ double**. A click on a label, or Enter on it, opens the
+read all of it. A field with a meaning has a label too, which shows it, as in **Action 1: Who**, followed by the name if there is
+one. A name, or a meaning with its part and number, that is on the board more than once is marked with **⧉ double**. A click on a label, or Enter on it, opens the
 **Field name** dialog, also for a locked element, such as an area of a template, which stays locked and in its place. Viewers, and
 everybody during an open voting, can only read the labels. Far zoomed out (below 30 %) or with very many names in view, only as many
 labels are shown as do not cover each other. Labels are not part of PNG, SVG or PDF exports, board previews or the minimap.

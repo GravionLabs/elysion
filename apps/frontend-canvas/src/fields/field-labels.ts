@@ -1,14 +1,17 @@
 /**
- * Which field names are drawn on the board, where, and which of them are doubles (#1380): from the elements, the view
- * and the zoom, no I/O. Lengths are screen pixels: the labels keep their size at every zoom.
+ * Which field labels are drawn on the board, where, and which of them are doubles (#1380, #1381): from the elements, the
+ * view and the zoom, no I/O. Lengths are screen pixels: the labels keep their size at every zoom.
  */
 
 import { toScreen, type View } from '../connection-points';
+import { meaningKey, meaningText, readMeaning, type MeaningWords } from './field-meaning';
 import { comparableName, readName } from './field-name';
 
 /** Keep these in step with `.elysion-field-label` in field.css. */
 export const LABEL_HEIGHT = 20;
 export const LABEL_MAX_WIDTH = 180;
+/** Wider with a meaning, so that "Frühere Maßnahme 100: Wirkung" and the mark of a double fit. */
+export const MEANING_LABEL_MAX_WIDTH = 280;
 const LABEL_PADDING = 14;
 /** A generous width of a character of the label's 12 px font. */
 const CHARACTER_WIDTH = 8;
@@ -38,11 +41,12 @@ export interface LabelView extends View {
 
 export interface FieldLabel {
   id: string;
-  name: string;
+  /** The meaning, the name, or both. */
+  text: string;
   /** The element's top-left corner on the screen, turned with the element. */
   x: number;
   y: number;
-  /** Whether the name is on the board more than once. */
+  /** Whether the name or the meaning is on the board more than once. */
   double: boolean;
   /** The widest the label is drawn: its estimated width when the labels are thinned, so that none covers another. */
   maxWidth: number;
@@ -59,10 +63,10 @@ function topLeftCorner(element: NamedElement) {
   };
 }
 
-const estimatedWidth = (name: string, double: boolean): number =>
+const estimatedWidth = (text: string, double: boolean, widest: number): number =>
   Math.min(
-    LABEL_MAX_WIDTH,
-    LABEL_PADDING + Array.from(name).length * CHARACTER_WIDTH + (double ? DOUBLE_WIDTH : 0),
+    widest,
+    LABEL_PADDING + Array.from(text).length * CHARACTER_WIDTH + (double ? DOUBLE_WIDTH : 0),
   );
 
 /** The labels that do not cover an earlier one of the list, at most `MAX_LABELS`. */
@@ -72,7 +76,7 @@ function apart(labels: readonly FieldLabel[]): Set<FieldLabel> {
   const cells = new Map<string, FieldLabel[]>();
   for (const label of labels) {
     if (chosen.size === MAX_LABELS) break;
-    const column = Math.floor(label.x / LABEL_MAX_WIDTH);
+    const column = Math.floor(label.x / MEANING_LABEL_MAX_WIDTH);
     const row = Math.floor(label.y / LABEL_HEIGHT);
     let covers = false;
     for (let c = column - 1; c <= column + 1 && !covers; c++) {
@@ -95,28 +99,41 @@ function apart(labels: readonly FieldLabel[]): Set<FieldLabel> {
   return chosen;
 }
 
-/** The labels of the named elements whose label is in view, in the order of the elements. */
-export function fieldLabels(elements: readonly NamedElement[], view: LabelView): FieldLabel[] {
-  const named: { element: NamedElement; name: string; compared: string }[] = [];
+/** The labels of the elements with a name or a meaning whose label is in view, in the order of the elements. */
+export function fieldLabels(
+  elements: readonly NamedElement[],
+  view: LabelView,
+  words: MeaningWords,
+): FieldLabel[] {
+  const fields: { element: NamedElement; text: string; keys: string[]; widest: number }[] = [];
   const uses = new Map<string, number>();
   for (const element of elements) {
-    const name = element.isDeleted ? null : readName(element);
-    if (name === null) continue;
-    const compared = comparableName(name);
-    uses.set(compared, (uses.get(compared) ?? 0) + 1);
-    named.push({ element, name, compared });
+    if (element.isDeleted) continue;
+    const name = readName(element);
+    const meaning = readMeaning(element);
+    if (name === null && meaning === null) continue;
+    // A name and a meaning are never the double of each other: each has its own key.
+    const keys = [
+      ...(name === null ? [] : [`name:${comparableName(name)}`]),
+      ...(meaning === null ? [] : [`meaning:${meaningKey(meaning)}`]),
+    ];
+    for (const key of keys) uses.set(key, (uses.get(key) ?? 0) + 1);
+    // The meaning first: a long name is what gets cut.
+    const text = [meaning && meaningText(meaning, words), name].filter(Boolean).join(' · ');
+    const widest = meaning ? MEANING_LABEL_MAX_WIDTH : LABEL_MAX_WIDTH;
+    fields.push({ element, text, keys, widest });
   }
-  const inView = named.flatMap(({ element, name, compared }) => {
+  const inView = fields.flatMap(({ element, text, keys, widest }) => {
     const at = toScreen(topLeftCorner(element), view);
-    const double = (uses.get(compared) ?? 0) > 1;
-    const maxWidth = estimatedWidth(name, double);
+    const double = keys.some((key) => (uses.get(key) ?? 0) > 1);
+    const maxWidth = estimatedWidth(text, double, widest);
     const visible =
       at.x < view.width && at.y < view.height && at.x + maxWidth > 0 && at.y + LABEL_HEIGHT > 0;
-    const label: FieldLabel = { id: element.id, name, x: at.x, y: at.y, double, maxWidth };
-    return visible ? [{ label, area: Math.abs(element.width * element.height) }] : [];
+    const label: FieldLabel = { id: element.id, text, x: at.x, y: at.y, double, maxWidth };
+    return visible ? [{ label, widest, area: Math.abs(element.width * element.height) }] : [];
   });
   if (view.zoom >= THIN_BELOW_ZOOM && inView.length <= MAX_LABELS) {
-    return inView.map(({ label }) => ({ ...label, maxWidth: LABEL_MAX_WIDTH }));
+    return inView.map(({ label, widest }) => ({ ...label, maxWidth: widest }));
   }
   // The larger areas first: they are the ones a person finds their way by.
   const chosen = apart([...inView].sort((a, b) => b.area - a.area).map(({ label }) => label));
