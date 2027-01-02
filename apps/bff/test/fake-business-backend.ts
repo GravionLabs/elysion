@@ -139,10 +139,10 @@ export class FakeBusinessBackend {
     scene: string;
   }> = [
     {
-      id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
-      name: 'Retrospective',
-      german: 'Retrospektive',
-      description: 'Three columns.',
+      id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06',
+      name: 'Sailboat retrospective',
+      german: 'Segelboot-Retrospektive',
+      description: 'Wind, anchor, island and reefs.',
       isBuiltIn: true,
       createdAt: '2026-10-06T00:00:00+00:00',
       group: 'retrospectives',

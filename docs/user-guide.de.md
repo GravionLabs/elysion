@@ -39,8 +39,8 @@ in dem es liegt, steht als kleines Etikett dabei.
 
 - Beim ersten Mal steht in der Liste ein Board **Willkommen bei Elysion** (sofern dein Betreiber das nicht abgeschaltet hat), das Haftnotizen, die
   Abstimmung und den Timer zeigt; lösche es wie jedes andere.
-- **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Brainstorming, Kanban,
-  Retrospektive, Willkommen bei Elysion, die [Workshop-Vorlagen](#vorlagen) und eigene).
+- **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Willkommen bei Elysion,
+  die [Workshop-Vorlagen](#vorlagen) und eigene).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
   ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name, zuletzt geöffnet oder zuletzt geändert; der Browser merkt sich deine Wahl.
 - **Zuletzt geöffnet** zeigt über der Liste die sechs Boards, die du zuletzt geöffnet hast, sobald die Liste mehr als 12 Boards hat (nicht in
@@ -284,8 +284,8 @@ Alle anderen sehen unter dieser Adresse „Du bist kein Administrator“.
 
 ![Das Menü der Vorlagen](images/12-templates.png)
 
-**Vorlagen** (im Menü **Board**) legt eine Vorlage auf das geöffnete Board: _Brainstorming_ (ein Thema in der Mitte), _Kanban_ (zu erledigen, in
-Arbeit, fertig), _Retrospektive_ (gut gelaufen, zu verbessern, Maßnahmen), _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion funktioniert).
+**Vorlagen** (im Menü **Board**) legt eine Vorlage auf das geöffnete Board: _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion
+funktioniert), eine Workshop-Vorlage oder eine eigene.
 
 Acht Workshop-Vorlagen bringen die Bereiche einer ganzen Sitzung mit, jeden in einem eigenen Rahmen:
 

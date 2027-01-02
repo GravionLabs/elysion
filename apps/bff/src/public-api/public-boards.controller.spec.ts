@@ -16,7 +16,7 @@ import { PublicBoardsController, boardEtag } from './public-boards.controller.js
 const TOKEN = `elp_${'a'.repeat(43)}`;
 const BOARD_ID = '0192f7a5-6c1d-7e2f-8a3b-4c5d6e7f8a9b';
 const ROOM_ID = '0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20';
-const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
+const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06';
 
 const board = (overrides: Partial<Board> = {}): Board => ({
   id: BOARD_ID,

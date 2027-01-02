@@ -10,7 +10,12 @@ import {
   openDemo,
 } from './helpers.js';
 
-const EXAMPLES = ['Welcome to Elysion', 'Retrospective', 'Kanban', 'Brainstorming'];
+const EXAMPLES = [
+  'Welcome to Elysion',
+  'Sailboat retrospective',
+  'Sprint planning',
+  'Story mapping',
+];
 
 test('the first visit shows the example boards and room, also after a reload', async ({ page }) => {
   await openDemo(page);
@@ -94,15 +99,15 @@ test('a board moved into a new room is in it after a reload', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Demo room' })).toBeVisible();
   await page.getByRole('link', { name: /^All boards \d+$/ }).click();
 
-  const card = boardCards(page, 'Brainstorming');
+  const card = boardCards(page, 'Story mapping');
   await card.hover();
-  await card.getByRole('button', { name: /Move .*Brainstorming/ }).click();
+  await card.getByRole('button', { name: /Move .*Story mapping/ }).click();
   await page.getByRole('menuitem', { name: 'Demo room' }).click();
   await expect(page.getByRole('link', { name: /^Demo room 1$/ })).toBeVisible();
 
   await page.reload();
   await page.getByRole('link', { name: /^Demo room 1$/ }).click();
-  await expect(boardCards(page, 'Brainstorming')).toHaveCount(1);
+  await expect(boardCards(page, 'Story mapping')).toHaveCount(1);
 });
 
 test('a voting goes from its start to the result', async ({ page }) => {

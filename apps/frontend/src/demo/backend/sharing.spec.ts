@@ -40,11 +40,13 @@ describe('demo backend: sharing', () => {
     store = new MemoryStore(() => firstVisit(START));
     now = at(1);
     [room] = await get<RoomInfo[]>('/api/rooms');
-    board = (await get<BoardInfo[]>('/api/boards')).find(({ name }) => name === 'Kanban')!;
+    board = (await get<BoardInfo[]>('/api/boards')).find(({ name }) => name === 'Sprint planning')!;
   });
 
   it('has members in the example room and on the retrospective board from the start', async () => {
-    const retro = (await get<BoardInfo[]>('/api/boards')).find((b) => b.name === 'Retrospective')!;
+    const retro = (await get<BoardInfo[]>('/api/boards')).find(
+      (b) => b.name === 'Sailboat retrospective',
+    )!;
 
     expect(await names(`/api/rooms/${room.id}`)).toEqual([
       'Alex Example Owner',

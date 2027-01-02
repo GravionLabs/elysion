@@ -6,21 +6,6 @@ import type { DemoServices } from './backend/http';
  */
 const SCENES = {
   en: {
-    brainstorming: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/brainstorming.excalidraw',
-        { with: { loader: 'text' } }
-      ),
-    kanban: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
-        { with: { loader: 'text' } }
-      ),
-    retrospective: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/retrospective.excalidraw',
-        { with: { loader: 'text' } }
-      ),
     welcome: () =>
       import(
         '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/welcome.excalidraw',
@@ -68,21 +53,6 @@ const SCENES = {
       ),
   },
   de: {
-    brainstorming: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/de/brainstorming.excalidraw',
-        { with: { loader: 'text' } }
-      ),
-    kanban: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/de/kanban.excalidraw',
-        { with: { loader: 'text' } }
-      ),
-    retrospective: () =>
-      import(
-        '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/de/retrospective.excalidraw',
-        { with: { loader: 'text' } }
-      ),
     welcome: () =>
       import(
         '../../../business-backend/src/Elysion.BusinessBackend.Api/Templates/de/welcome.excalidraw',

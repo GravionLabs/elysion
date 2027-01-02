@@ -19,12 +19,12 @@ const elements = (page: Page): Promise<Placed[]> =>
     return blob ? JSON.parse(await blob.text()).elements : [];
   });
 
-async function chooseKanban(page: Page) {
+async function chooseTemplate(page: Page) {
   await page.getByRole('button', { name: 'Board', exact: true }).click();
   await page.getByRole('button', { name: /^Templates/ }).click();
   await page
     .getByRole('menu', { name: 'Templates' })
-    .getByRole('menuitem', { name: /^Kanban/ })
+    .getByRole('menuitem', { name: /^Welcome to Elysion/ })
     .click();
 }
 
@@ -37,14 +37,14 @@ test('a board with a note: Escape changes nothing, add beside keeps the note', a
   const note = await elements(page);
   const question = page.getByRole('alertdialog', { name: 'Add a template' });
 
-  await chooseKanban(page);
+  await chooseTemplate(page);
   await expect(question.getByRole('button', { name: 'Add beside' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(question).toHaveCount(0);
   await expect(page.locator('elysion-canvas .excalidraw').first()).toBeFocused();
   expect(await elements(page)).toEqual(note);
 
-  await chooseKanban(page);
+  await chooseTemplate(page);
   await question.getByRole('button', { name: 'Add beside' }).click();
   await expect.poll(async () => (await elements(page)).length).toBeGreaterThan(2);
   const after = await elements(page);

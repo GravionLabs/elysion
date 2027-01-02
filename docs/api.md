@@ -94,7 +94,7 @@ With `templateId` the new board has the content of a template, see [A board from
 
 ```sh
 TEMPLATE=$(curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/templates \
-  | jq -r '.items[] | select(.name == "Retrospective") | .id')
+  | jq -r '.items[] | select(.name == "Sailboat retrospective") | .id')
 curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d "{\"name\":\"Sprint 42 retro\",\"templateId\":\"$TEMPLATE\",\"language\":\"de\"}" https://elysion.example.com/public/v1/boards
 # {"id":"…","name":"Sprint 42 retro","createdAt":"…","roomId":null}

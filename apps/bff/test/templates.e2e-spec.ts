@@ -39,7 +39,9 @@ describe('Templates (e2e, against a fake business backend)', () => {
   it('lists the catalog without scenes', async () => {
     const { body } = await api().get('/api/templates').expect(200);
 
-    expect(body).toEqual([expect.objectContaining({ name: 'Retrospective', isBuiltIn: true })]);
+    expect(body).toEqual([
+      expect.objectContaining({ name: 'Sailboat retrospective', isBuiltIn: true }),
+    ]);
     expect(body[0]).not.toHaveProperty('scene');
   });
 
@@ -58,10 +60,10 @@ describe('Templates (e2e, against a fake business backend)', () => {
   });
 
   it.each([
-    ['?language=de', 'Retrospektive'],
-    ['?language=en', 'Retrospective'],
-    ['?language=fr%26language%3Dde', 'Retrospective'],
-    ['?language=de&language=de', 'Retrospective'],
+    ['?language=de', 'Segelboot-Retrospektive'],
+    ['?language=en', 'Sailboat retrospective'],
+    ['?language=fr%26language%3Dde', 'Sailboat retrospective'],
+    ['?language=de&language=de', 'Sailboat retrospective'],
   ])('passes the language of %s to the backend', async (query, name) => {
     const list = (await api().get(`/api/templates${query}`).expect(200)).body;
     const one = await api().get(`/api/templates/${upstream.templates[0].id}${query}`).expect(200);

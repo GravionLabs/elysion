@@ -5,7 +5,7 @@ using Elysion.BusinessBackend.Api.Entities;
 namespace Elysion.BusinessBackend.Api.Data;
 
 /// <summary>
-/// The templates every installation has, once per language. Their scenes are embedded files, each read once: those in
+/// The templates every installation has, once per language. Their scenes are embedded files, each read once: the welcome board in
 /// <c>Templates/</c> (English) and <c>Templates/de/</c> (German), made of the canvas's own sticky notes, and the workshop
 /// templates in <c>Templates/workshops/en</c> and <c>.../de</c> (made by <c>scripts/workshop-templates</c>). They are not
 /// in the database; ids and dates are fixed, so they are the same in every installation, in every language and after every restart.
@@ -24,22 +24,6 @@ public static class BuiltInTemplates
 
     private static readonly Definition[] Definitions =
     [
-        new("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
-            "retrospective",
-            Retrospectives,
-            new("Retrospective", "Three columns for what went well, what to improve and the actions that follow."),
-            new("Retrospektive",
-                "Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus.")),
-        new("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02",
-            "kanban",
-            Basics,
-            new("Kanban", "To do, Doing and Done columns with a few task cards."),
-            new("Kanban", "Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten.")),
-        new("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03",
-            "brainstorming",
-            Basics,
-            new("Brainstorming", "A topic in the middle with room for ideas around it."),
-            new("Brainstorming", "Ein Thema in der Mitte mit Platz für Ideen drumherum.")),
         new("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04",
             "welcome",
             Basics,

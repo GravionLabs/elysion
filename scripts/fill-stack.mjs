@@ -255,7 +255,7 @@ async function verify() {
   if (!templates.some((t) => t.id === manifest.template.id && t.name === manifest.template.name)) {
     fail(`the template "${manifest.template.name}" is gone`);
   }
-  if (!templates.some((t) => t.name === 'Retrospective'))
+  if (!templates.some((t) => t.name === 'Welcome to Elysion'))
     fail('the built-in templates are missing');
   const template = await api('GET', `/templates/${manifest.template.id}`);
   const expected = JSON.parse(manifest.template.scene);

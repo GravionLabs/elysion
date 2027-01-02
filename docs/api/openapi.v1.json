@@ -334,7 +334,7 @@
                 "fromTemplate": {
                   "value": {
                     "name": "Sprint 42 retro",
-                    "templateId": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
+                    "templateId": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
                     "language": "en",
                     "roomId": "0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20"
                   }
@@ -5024,9 +5024,9 @@
                 "example": {
                   "items": [
                     {
-                      "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
-                      "name": "Retrospective",
-                      "description": "Three columns for what went well, what to improve and the actions that follow.",
+                      "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+                      "name": "Sailboat retrospective",
+                      "description": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
                       "builtIn": true,
                       "createdAt": "2026-10-06T00:00:00Z"
                     }
@@ -5150,7 +5150,7 @@
             "in": "path",
             "schema": {
               "format": "uuid",
-              "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
+              "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
               "type": "string"
             }
           },
@@ -5198,9 +5198,9 @@
                   "$ref": "#/components/schemas/PublicTemplateWithScene"
                 },
                 "example": {
-                  "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
-                  "name": "Retrospective",
-                  "description": "Three columns for what went well, what to improve and the actions that follow.",
+                  "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+                  "name": "Sailboat retrospective",
+                  "description": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
                   "builtIn": true,
                   "createdAt": "2026-10-06T00:00:00Z",
                   "scene": {
@@ -8616,7 +8616,7 @@
               "null"
             ],
             "format": "uuid",
-            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
             "description": "The template whose elements and agenda the board gets; none or `null`: an empty board."
           },
           "language": {
@@ -9109,15 +9109,15 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"
           },
           "name": {
             "type": "string",
-            "example": "Retrospective"
+            "example": "Sailboat retrospective"
           },
           "description": {
             "type": "string",
-            "example": "Three columns for what went well, what to improve and the actions that follow.",
+            "example": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
             "description": "Empty when it has none."
           },
           "builtIn": {
@@ -9273,15 +9273,15 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"
           },
           "name": {
             "type": "string",
-            "example": "Retrospective"
+            "example": "Sailboat retrospective"
           },
           "description": {
             "type": "string",
-            "example": "Three columns for what went well, what to improve and the actions that follow.",
+            "example": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
             "description": "Empty when it has none."
           },
           "builtIn": {

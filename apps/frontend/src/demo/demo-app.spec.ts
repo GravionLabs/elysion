@@ -73,9 +73,9 @@ describe('DemoApp', () => {
 
     expect(boardNames()).toEqual([
       'Welcome to Elysion',
-      'Retrospective',
-      'Kanban',
-      'Brainstorming',
+      'Sailboat retrospective',
+      'Sprint planning',
+      'Story mapping',
     ]);
     expect(el().querySelector('.user-name')?.textContent).toContain('Alex Example');
   });

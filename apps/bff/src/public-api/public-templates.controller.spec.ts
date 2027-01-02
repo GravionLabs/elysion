@@ -6,7 +6,7 @@ import {
 } from './public-templates.controller.js';
 
 const TOKEN = `elp_${'t'.repeat(43)}`;
-const ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
+const ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06';
 
 const summary = (id: string, name: string, isBuiltIn = false): TemplateSummary => ({
   id,
@@ -34,7 +34,7 @@ describe('PublicTemplatesController', () => {
           summary('o1', 'apple'),
           summary('b2', 'Retro', true),
           summary('o3', 'apple'),
-          summary('b1', 'Kanban', true),
+          summary('b1', 'Postmortem', true),
         ]),
     });
 
@@ -44,8 +44,8 @@ describe('PublicTemplatesController', () => {
     expect(first.items.map((template) => template.id)).toEqual(['b1', 'b2', 'o1']);
     expect(first.items[0]).toEqual({
       id: 'b1',
-      name: 'Kanban',
-      description: 'About Kanban',
+      name: 'Postmortem',
+      description: 'About Postmortem',
       builtIn: true,
       createdAt: '2026-10-06T00:00:00Z',
     });

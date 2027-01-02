@@ -22,8 +22,8 @@ import { PublicRoute } from './public-route.js';
 
 const TEMPLATE_EXAMPLE = {
   id: EXAMPLE_IDS.TEMPLATE_ID,
-  name: 'Retrospective',
-  description: 'Three columns for what went well, what to improve and the actions that follow.',
+  name: 'Sailboat retrospective',
+  description: 'Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.',
   builtIn: true,
   createdAt: '2026-10-06T00:00:00Z',
 };

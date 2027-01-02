@@ -3,7 +3,7 @@ import type { TemplateContent } from '../../app/board/template-api';
 import { MemoryStore } from '../store/memory-store';
 import { handle } from './handle';
 import { firstVisit } from './seed';
-import { KANBAN } from './templates';
+import { SPRINT_PLANNING } from './templates';
 import { MemoryDocuments, testServices } from './testing';
 
 const NOW = new Date('2027-01-02T11:00:00.000Z');
@@ -21,7 +21,7 @@ function file(start: string, type: string, size = start.length): Blob {
 describe('the content of a board in the demo backend', () => {
   let store: MemoryStore;
   let documents: MemoryDocuments;
-  let kanban: string;
+  let planning: string;
 
   const call = (method: string, path: string, body?: unknown, language: 'en' | 'de' = 'en') =>
     handle({ method, path, body }, testServices(store, { documents, language }), NOW);
@@ -36,19 +36,19 @@ describe('the content of a board in the demo backend', () => {
   beforeEach(async () => {
     store = new MemoryStore(() => firstVisit(new Date('2027-01-02T10:00:00.000Z')));
     documents = new MemoryDocuments();
-    kanban = (await boards()).find(({ name }) => name === 'Kanban')!.id;
+    planning = (await boards()).find(({ name }) => name === 'Sprint planning')!.id;
   });
 
   it('gives the starter template to one of two tabs, once', async () => {
-    const path = `/api/boards/${kanban}/starter-template`;
+    const path = `/api/boards/${planning}/starter-template`;
 
     const answers = await Promise.all([call('DELETE', path), call('DELETE', path)]);
 
     expect(answers).toEqual([
-      { status: 200, body: { templateId: KANBAN.id } },
+      { status: 200, body: { templateId: SPRINT_PLANNING.id } },
       { status: 204, body: null },
     ]);
-    expect((await board(kanban)).starterTemplateId).toBeNull();
+    expect((await board(planning)).starterTemplateId).toBeNull();
   });
 
   it('has the scene of every built-in template', async () => {
@@ -63,6 +63,33 @@ describe('the content of a board in the demo backend', () => {
     expect((await call('GET', `/api/templates/${UNKNOWN_ID}`)).status).toBe(404);
   });
 
+  it.each([
+    ['en', 'Retrospective'],
+    ['de', 'Retrospektive'],
+  ] as const)(
+    'opens a stored example board of a removed template blank, in "%s"',
+    async (language, name) => {
+      const removed = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01';
+      await store.transaction('write', (data) => {
+        const stored = data.boards.find((candidate) => candidate.id === planning)!;
+        Object.assign(stored, {
+          name: 'Retrospective',
+          starterTemplateId: removed,
+          exampleTemplateId: removed,
+        });
+      });
+
+      expect(
+        (await call('GET', `/api/boards/${planning}`, undefined, language)).body,
+      ).toMatchObject({ name, starterTemplateId: null, hasThumbnail: false });
+      expect((await picture(planning)).status).toBe(404);
+      expect(await call('DELETE', `/api/boards/${planning}/starter-template`)).toEqual({
+        status: 204,
+        body: null,
+      });
+    },
+  );
+
   describe('an image', () => {
     it.each([
       ['PNG', PNG, 'image/png'],
@@ -70,9 +97,9 @@ describe('the content of a board in the demo backend', () => {
       ['GIF', 'GIF89a', 'image/gif'],
       ['WebP', 'RIFF\n\0\0\0WEBP', 'image/webp'],
     ])('that is a %s is stored and comes back', async (_, start, type) => {
-      expect((await putImage(kanban, file(start, type))).status).toBe(204);
+      expect((await putImage(planning, file(start, type))).status).toBe(204);
 
-      const { status, body } = await image(kanban);
+      const { status, body } = await image(planning);
       expect(status).toBe(200);
       expect((body as Blob).type).toBe(type);
       expect(size(body)).toBe(start.length);
@@ -85,69 +112,69 @@ describe('the content of a board in the demo backend', () => {
       ['that is empty', file('', 'image/png'), 400],
       ['over 10 MiB', file(PNG, 'image/png', 10 * 1024 * 1024 + 1), 413],
     ])('%s is refused', async (_, body, status) => {
-      expect((await putImage(kanban, body)).status).toBe(status);
-      expect((await image(kanban)).status).toBe(404);
+      expect((await putImage(planning, body)).status).toBe(status);
+      expect((await image(planning)).status).toBe(404);
     });
 
     it('of exactly 10 MiB is stored', async () => {
       const body = file(PNG, 'image/png', 10 * 1024 * 1024);
 
-      expect((await putImage(kanban, body)).status).toBe(204);
+      expect((await putImage(planning, body)).status).toBe(204);
     });
 
     it.each(['short', 'x'.repeat(65), 'with.a.dot'])('with the id %s is refused', async (id) => {
-      expect((await putImage(kanban, undefined, id)).status).toBe(400);
-      expect((await image(kanban, id)).status).toBe(404);
+      expect((await putImage(planning, undefined, id)).status).toBe(400);
+      expect((await image(planning, id)).status).toBe(404);
     });
 
     it('never replaces the one that is there', async () => {
-      await putImage(kanban);
+      await putImage(planning);
 
-      expect((await putImage(kanban, file(PNG, 'image/png', 99))).status).toBe(204);
+      expect((await putImage(planning, file(PNG, 'image/png', 99))).status).toBe(204);
 
-      expect(size((await image(kanban)).body)).toBe(PNG.length);
+      expect(size((await image(planning)).body)).toBe(PNG.length);
     });
 
     it('is refused when the board has 200 already, unless it is one of them', async () => {
       await store.transaction('write', (data) => {
-        data.images[kanban] = Array.from({ length: 199 }, (_, i) => `stored-image-${i}`);
+        data.images[planning] = Array.from({ length: 199 }, (_, i) => `stored-image-${i}`);
       });
-      expect((await putImage(kanban)).status).toBe(204);
+      expect((await putImage(planning)).status).toBe(204);
 
-      expect((await putImage(kanban, undefined, 'one-too-many')).status).toBe(409);
-      expect((await putImage(kanban)).status).toBe(204);
+      expect((await putImage(planning, undefined, 'one-too-many')).status).toBe(409);
+      expect((await putImage(planning)).status).toBe(204);
     });
   });
 
   describe('the picture of the card', () => {
     it('is the one of its template, in the language of the app, until the board was opened', async () => {
-      expect(await board(kanban)).toMatchObject({ hasThumbnail: true });
+      expect(await board(planning)).toMatchObject({ hasThumbnail: true });
       const draw = async (language: 'en' | 'de') =>
         (
-          (await call('GET', `/api/boards/${kanban}/thumbnail`, undefined, language)).body as Blob
+          (await call('GET', `/api/boards/${planning}/thumbnail`, undefined, language)).body as Blob
         ).text();
 
-      expect(await draw('en')).toContain('"Doing"');
-      expect(await draw('de')).toContain('"In Arbeit"');
+      expect(await draw('en')).toContain('"Welcome"');
+      expect(await draw('de')).toContain('"Ankommen"');
 
-      await call('DELETE', `/api/boards/${kanban}/starter-template`);
-      expect(await board(kanban)).toMatchObject({ hasThumbnail: false });
-      expect((await picture(kanban)).status).toBe(404);
+      await call('DELETE', `/api/boards/${planning}/starter-template`);
+      expect(await board(planning)).toMatchObject({ hasThumbnail: false });
+      expect((await picture(planning)).status).toBe(404);
     });
 
     it('is the one that was stored when the board was left', async () => {
       const answer = await call(
         'PUT',
-        `/api/boards/${kanban}/thumbnail`,
+        `/api/boards/${planning}/thumbnail`,
         file(PNG, 'image/png', 50),
       );
 
       expect(answer.status).toBe(204);
-      expect(await board(kanban)).toMatchObject({
+      expect(await board(planning)).toMatchObject({
         hasThumbnail: true,
         thumbnailUpdatedAt: '2027-01-02T11:00:00.000Z',
       });
-      expect(size((await picture(kanban)).body)).toBe(50);
+      expect(size((await picture(planning)).body)).toBe(50);
     });
 
     it.each([
@@ -155,7 +182,7 @@ describe('the content of a board in the demo backend', () => {
       ['no PNG inside', file('GIF89a', 'image/png'), 400],
       ['over 512 KiB', file(PNG, 'image/png', 512 * 1024 + 1), 413],
     ])('is refused when it is %s', async (_, body, status) => {
-      expect((await call('PUT', `/api/boards/${kanban}/thumbnail`, body)).status).toBe(status);
+      expect((await call('PUT', `/api/boards/${planning}/thumbnail`, body)).status).toBe(status);
     });
 
     it('is missing for a new board', async () => {
@@ -168,15 +195,15 @@ describe('the content of a board in the demo backend', () => {
 
   describe('a duplicate', () => {
     const duplicate = async () =>
-      (await call('POST', `/api/boards/${kanban}/duplicate`)).body as BoardInfo;
+      (await call('POST', `/api/boards/${planning}/duplicate`)).body as BoardInfo;
 
     it('has the content, the images and the picture, and keeps them without its source', async () => {
-      documents.contents.set(kanban, 'drawn');
-      await putImage(kanban);
-      await call('PUT', `/api/boards/${kanban}/thumbnail`, file(PNG, 'image/png', 50));
+      documents.contents.set(planning, 'drawn');
+      await putImage(planning);
+      await call('PUT', `/api/boards/${planning}/thumbnail`, file(PNG, 'image/png', 50));
 
       const copy = await duplicate();
-      await call('DELETE', `/api/boards/${kanban}`);
+      await call('DELETE', `/api/boards/${planning}`);
 
       expect(documents.contents.get(copy.id)).toBe('drawn');
       expect(size((await image(copy.id)).body)).toBe(PNG.length);
@@ -197,7 +224,7 @@ describe('the content of a board in the demo backend', () => {
     });
 
     it('leaves nothing behind when it fails', async () => {
-      documents.contents.set(kanban, 'drawn');
+      documents.contents.set(planning, 'drawn');
       const copy = documents.copy.bind(documents);
       vi.spyOn(documents, 'copy').mockImplementation(async (from, to) => {
         await copy(from, to);
@@ -205,7 +232,7 @@ describe('the content of a board in the demo backend', () => {
         await call('DELETE', `/api/boards/${from}`);
       });
 
-      expect((await call('POST', `/api/boards/${kanban}/duplicate`)).status).toBe(404);
+      expect((await call('POST', `/api/boards/${planning}/duplicate`)).status).toBe(404);
 
       expect(documents.contents.size).toBe(0);
       expect(await boards()).toHaveLength(3);
@@ -213,15 +240,15 @@ describe('the content of a board in the demo backend', () => {
   });
 
   it('deletes the content, the images and the picture with the board', async () => {
-    documents.contents.set(kanban, 'drawn');
-    await putImage(kanban);
-    await call('PUT', `/api/boards/${kanban}/thumbnail`, file(PNG, 'image/png'));
+    documents.contents.set(planning, 'drawn');
+    await putImage(planning);
+    await call('PUT', `/api/boards/${planning}/thumbnail`, file(PNG, 'image/png'));
 
-    await call('DELETE', `/api/boards/${kanban}`);
+    await call('DELETE', `/api/boards/${planning}`);
 
     expect(documents.contents.size).toBe(0);
-    expect(await store.file(`images/${kanban}/${IMAGE}`)).toBeNull();
-    expect(await store.file(`pictures/${kanban}`)).toBeNull();
+    expect(await store.file(`images/${planning}/${IMAGE}`)).toBeNull();
+    expect(await store.file(`pictures/${planning}`)).toBeNull();
   });
 
   it('takes a board off the list before it cuts off who shows it', async () => {
@@ -230,13 +257,13 @@ describe('the content of a board in the demo backend', () => {
       status = (await call('GET', `/api/boards/${id}`)).status;
     });
 
-    await call('DELETE', `/api/boards/${kanban}`);
+    await call('DELETE', `/api/boards/${planning}`);
 
     expect(status).toBe(404);
   });
 
   it('gives a token with the time of now', async () => {
-    expect(await call('POST', '/api/realtime/token', { boardId: kanban })).toMatchObject({
+    expect(await call('POST', '/api/realtime/token', { boardId: planning })).toMatchObject({
       status: 200,
       body: { serverTime: NOW.getTime(), expiresAt: '2027-01-02T11:01:00.000Z' },
     });
@@ -245,7 +272,7 @@ describe('the content of a board in the demo backend', () => {
   it('answers what a board page asks for and the demo does not have yet', async () => {
     const body = async (path: string) => (await call('GET', path)).body;
 
-    expect(await body(`/api/boards/${kanban}/members`)).toMatchObject([
+    expect(await body(`/api/boards/${planning}/members`)).toMatchObject([
       { displayName: 'Alex Example', role: 'Owner' },
     ]);
   });

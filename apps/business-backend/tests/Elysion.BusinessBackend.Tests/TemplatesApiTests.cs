@@ -20,11 +20,8 @@ public class TemplatesApiTests
         "Architecture workshop",
         "Backlog refinement",
         "Big retrospective",
-        "Brainstorming",
-        "Kanban",
         "Postmortem",
         "Project kickoff",
-        "Retrospective",
         "Sailboat retrospective",
         "Sprint planning",
         "Story mapping",
@@ -78,18 +75,6 @@ public class TemplatesApiTests
                 true,
                 createdAt,
                 "retrospectives"),
-            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03"),
-                "Brainstorming",
-                "A topic in the middle with room for ideas around it.",
-                true,
-                createdAt,
-                "basics"),
-            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02"),
-                "Kanban",
-                "To do, Doing and Done columns with a few task cards.",
-                true,
-                createdAt,
-                "basics"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0b"),
                 "Postmortem",
                 "What happened, why, and what we change, without blame, 60 minutes.",
@@ -102,12 +87,6 @@ public class TemplatesApiTests
                 true,
                 createdAt,
                 "planning"),
-            new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"),
-                "Retrospective",
-                "Three columns for what went well, what to improve and the actions that follow.",
-                true,
-                createdAt,
-                "retrospectives"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"),
                 "Sailboat retrospective",
                 "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
@@ -150,24 +129,15 @@ public class TemplatesApiTests
                 ("07",
                     "Backlog Refinement",
                     "Storys verstehen, schneiden und schätzen, bis sie bereit sind, 60 Minuten."),
-                ("03",
-                    "Brainstorming",
-                    "Ein Thema in der Mitte mit Platz für Ideen drumherum."),
                 ("05",
                     "Große Retrospektive",
                     "Acht Bereiche in 75 Minuten: Stimmung, alte Maßnahmen, Sammeln, Gewichten, Ursachen, Konsequenzen, Feedback."),
-                ("02",
-                    "Kanban",
-                    "Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten."),
                 ("0b",
                     "Post-mortem",
                     "Was geschah, warum, und was wir ändern, ohne Schuldzuweisung, 60 Minuten."),
                 ("0a",
                     "Projekt-Kickoff",
                     "Ziel, Rollen, Risiken und die ersten Schritte eines Projekts, 90 Minuten."),
-                ("01",
-                    "Retrospektive",
-                    "Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus."),
                 ("06",
                     "Segelboot-Retrospektive",
                     "Wind, Anker, Insel und Riffe: eine Retrospektive in Bildern, 60 Minuten."),
@@ -184,9 +154,6 @@ public class TemplatesApiTests
         german.Select(t => t.Id).ShouldBe(english.Select(t => t.Id), ignoreOrder: true);
     }
 
-    [TestCase("01", "Went well|To improve|Actions|Add a note", "Lief gut|Zu verbessern|Maßnahmen|Notiz hinzufügen")]
-    [TestCase("02", "To do|Doing|Done|Task", "Zu erledigen|In Arbeit|Erledigt|Aufgabe")]
-    [TestCase("03", "Topic|Idea", "Thema|Idee")]
     [TestCase("04",
         "Welcome to Elysion|Add a note with\nSticky note in\nthe toolbar|Double-click a note\nto change its text|"
         + "Drag notes to\ngroup them|Voting in the top bar:\neveryone votes\non the notes|"
@@ -260,6 +227,26 @@ public class TemplatesApiTests
         (await _client.GetAsync($"/templates/{unknownId}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await _client.DeleteAsync($"/templates/{BuiltInTemplates.WelcomeId}")).StatusCode
             .ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    /// <summary>Retrospective, Kanban and Brainstorming (#1422): their rows of a release before #1365 can still be there.</summary>
+    [TestCase("01")]
+    [TestCase("02")]
+    [TestCase("03")]
+    public async Task A_removed_template_is_unknown_although_its_old_row_is_in_the_database(string suffix)
+    {
+        var id = Guid.Parse($"0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b{suffix}");
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ElysionDbContext>();
+            db.Templates.Add(Template.Create(id, "Old", "", Scene, true, DateTimeOffset.UnixEpoch));
+            await db.SaveChangesAsync();
+        }
+
+        (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Id).ShouldNotContain(id);
+        (await _client.GetAsync($"/templates/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.GetAsync($"/templates/{id}?language=de")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await _client.DeleteAsync($"/templates/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Test]
@@ -496,7 +483,7 @@ public class TemplatesApiTests
     {
         var all = BuiltInTemplates.In(language);
 
-        all.Count.ShouldBe(12);
+        all.Count.ShouldBe(9);
         foreach (var template in all)
         {
             using var document = JsonDocument.Parse(template.Scene);
