@@ -1,6 +1,6 @@
-import type { TemplateInfo } from '../../app/board/template-api';
-import type { Route } from './http';
-import { ok } from './http';
+import type { TemplateContent, TemplateInfo } from '../../app/board/template-api';
+import type { DemoServices, Route, SceneName } from './http';
+import { notFound, ok } from './http';
 
 const builtIn = (id: string, name: string, description: string): TemplateInfo => ({
   id,
@@ -32,11 +32,38 @@ export const WELCOME = builtIn(
   'Short notes on sticky notes, voting, the timer and sharing.',
 );
 
+/** The name of each template's file in `Templates/` of the business backend, which the demo build takes as it is. */
+const SCENE_NAMES = new Map<TemplateInfo, SceneName>([
+  [BRAINSTORMING, 'brainstorming'],
+  [KANBAN, 'kanban'],
+  [RETROSPECTIVE, 'retrospective'],
+  [WELCOME, 'welcome'],
+]);
+
+/** A template with its scene, in English as the business backend has it, or `null` when there is none with this id. */
+export async function templateContent(
+  id: string,
+  scenes: DemoServices['scenes'],
+): Promise<TemplateContent | null> {
+  for (const [template, name] of SCENE_NAMES) {
+    if (template.id === id) return { ...template, scene: await scenes(name) };
+  }
+  return null;
+}
+
 export const templateRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/templates',
     // By name, as the business backend lists them.
     answer: () => ok([BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME]),
+  },
+  {
+    method: 'GET',
+    path: '/api/templates/:id',
+    answer: async ({ params, scenes }) => {
+      const template = await templateContent(params['id'].toLowerCase(), scenes);
+      return template ? ok(template) : notFound();
+    },
   },
 ];

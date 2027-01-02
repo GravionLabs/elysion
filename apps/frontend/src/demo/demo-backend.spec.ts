@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { firstVisit } from './backend/seed';
-import { DEMO_STORE, demoBackend } from './demo-backend';
+import { MemoryDocuments } from './backend/testing';
+import { DEMO_DOCUMENTS, DEMO_STORE, demoBackend } from './demo-backend';
 import { MemoryStore } from './store/memory-store';
 
 describe('demoBackend', () => {
@@ -19,6 +20,7 @@ describe('demoBackend', () => {
         provideHttpClient(withInterceptors([demoBackend])),
         provideHttpClientTesting(),
         { provide: DEMO_STORE, useValue: store },
+        { provide: DEMO_DOCUMENTS, useClass: MemoryDocuments },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -45,10 +47,10 @@ describe('demoBackend', () => {
   });
 
   it('logs an unknown call without its query and keeps it from the network', async () => {
-    const call = http.get('/api/users?query=secret', { params: { more: 'secret' } });
+    const call = http.get('/api/groups?query=secret', { params: { more: 'secret' } });
 
     await expect(firstValueFrom(call)).rejects.toMatchObject({ status: 501 });
-    expect(error).toHaveBeenCalledExactlyOnceWith('demo-backend: no route for GET /api/users');
+    expect(error).toHaveBeenCalledExactlyOnceWith('demo-backend: no route for GET /api/groups');
   });
 
   it('answers with an error when the change cannot be saved', async () => {

@@ -3,6 +3,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // The sources of apps/frontend-canvas are compiled too, and tslib is no dependency there.
+    "importHelpers": false,
     "types": ["vitest/globals", "@angular/localize", "node"]
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]
