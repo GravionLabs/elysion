@@ -5,7 +5,7 @@ import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
 import { PartLoadError } from './load-part';
-import { thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
+import { pdfOfScene, thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
 import type { FileStore } from './yjs/files';
@@ -284,10 +284,23 @@ class ElysionCanvasElement extends HTMLElement {
   /** The board (or the selection) as a file, or `null` when there is nothing to export or the canvas is not up. */
   exportBoard(format: ExportFormat, options?: ExportOptions): Promise<Blob | null> {
     if (!this.#controls) return Promise.resolve(null);
-    return this.#controls.exportBoard(format, options).catch((error: unknown) => {
+    return this.#reportingParts(this.#controls.exportBoard(format, options));
+  }
+
+  /** Emits `partfailed` when an export failed because a part of the canvas could not be loaded. */
+  #reportingParts<T>(result: Promise<T>): Promise<T> {
+    return result.catch((error: unknown) => {
       if (error instanceof PartLoadError) this.#emit('partfailed', {});
       throw error;
     });
+  }
+
+  /**
+   * A scene (the text of an `.excalidraw` file) as a PDF, made the way `exportBoard('pdf')` makes the board's, without changing
+   * the board; `null` when it has nothing to draw. A room's export takes it for a board that still waits for its template.
+   */
+  exportScenePdf(scene: string, options?: ExportOptions): Promise<Blob | null> {
+    return this.#reportingParts(pdfOfScene(scene, options));
   }
 
   /**

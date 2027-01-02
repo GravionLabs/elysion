@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { BoardApi } from '../board/board-api';
 import { BOARD_WEB_SOCKET } from '../board/board-web-socket';
 import { ServerClock } from '../board/server-clock';
+import { TemplateApi } from '../board/template-api';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from '../board/canvas-element-loader';
 import type { CanvasElement } from '../board/canvas-element';
 import { FilesApi } from '../board/files-api';
@@ -14,6 +15,8 @@ import { type ExportSettings, toCanvasOptions } from '../topbar/export-settings'
 export interface RoomExportBoard {
   id: string;
   name: string;
+  /** Set while the board still waits for its template: the export then holds the template's content. */
+  starterTemplateId?: string | null;
 }
 
 export interface RoomExportProgress {
@@ -59,6 +62,7 @@ class CanvasPartFailed extends Error {}
 export class RoomPdfExporter {
   readonly #api = inject(BoardApi);
   readonly #files = inject(FilesApi);
+  readonly #templates = inject(TemplateApi);
   readonly #serverClock = inject(ServerClock);
   readonly #loader = inject(CanvasElementLoader);
   readonly #parts = inject(PartLoading);
@@ -184,10 +188,13 @@ export class RoomPdfExporter {
       await canvas.whenSettled?.(timings.imagesMs);
       if (!canvas.exportBoard) throw new Error('The canvas is not ready.');
       // The comments of every board are not appended to the room's document: the boards are its pages.
-      return await canvas.exportBoard('pdf', {
-        ...toCanvasOptions(settings, false),
-        comments: false,
-      });
+      const options = { ...toCanvasOptions(settings, false), comments: false };
+      const pdf = await canvas.exportBoard('pdf', options);
+      if (pdf !== null || !board.starterTemplateId) return pdf;
+      // Nobody has opened the board yet, so its template is not on it (#960). It is drawn from the template, not applied.
+      const { scene } = await firstValueFrom(this.#templates.get(board.starterTemplateId));
+      if (!canvas.exportScenePdf) throw new Error('The canvas is not ready.');
+      return await canvas.exportScenePdf(scene, options);
     } catch (error) {
       throw partFailed ? new CanvasPartFailed() : error;
     } finally {
