@@ -39,6 +39,7 @@ import type { BoardVotingApi, CanvasElement, UserActionKind } from './canvas-ele
 import { downloadBlob, exportFilename, type ExportFormat } from './download';
 import type { ExportRequest } from '../topbar/export-menu';
 import { loadSettings, toCanvasOptions } from '../topbar/export-settings';
+import { BOARD_WEB_SOCKET } from './board-web-socket';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from './canvas-element-loader';
 import { SaveStateBar, type SaveStateNotice } from './save-state-bar';
 import { SessionService } from '../auth/session.service';
@@ -551,6 +552,9 @@ export class Board {
       throw error;
     }
   };
+
+  /** Passed to <elysion-canvas> as `webSocketImpl`. */
+  protected readonly webSocketImpl = inject(BOARD_WEB_SOCKET);
 
   /** The images of this board are kept by the BFF (#702); the canvas uploads and loads through this. */
   protected readonly fileStore = this.#files.storeFor(() => this.boardId());

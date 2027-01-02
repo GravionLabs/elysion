@@ -392,6 +392,9 @@ importers:
       '@angular/compiler-cli':
         specifier: ^22.3.0
         version: 22.3.0(@angular/compiler@22.3.0)(typescript@6.0.3)
+      '@elysion/frontend-canvas':
+        specifier: workspace:*
+        version: link:../frontend-canvas
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11

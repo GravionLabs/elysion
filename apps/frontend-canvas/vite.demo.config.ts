@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { copyExcalidrawFonts, copyPdfjsResources } from './vite-plugin-copy-canvas-assets';
 import { excalidrawLocalAssets } from './vite-plugin-excalidraw-local-assets';
 import { excalidrawClientColor } from './vite-plugin-excalidraw-client-color';
+import { excalidrawEmojiColors } from './vite-plugin-excalidraw-emoji';
 import { excalidrawNoGridLines } from './vite-plugin-excalidraw-no-grid';
 
 const outDir = fileURLToPath(new URL('dist-demo', import.meta.url));
@@ -29,6 +30,7 @@ export default defineConfig({
     react(),
     excalidrawNoGridLines(),
     excalidrawClientColor(),
+    excalidrawEmojiColors(),
     excalidrawLocalAssets(),
     demoPageAsIndex(),
     copyExcalidrawFonts(outDir),

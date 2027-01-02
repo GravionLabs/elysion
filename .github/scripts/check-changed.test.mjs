@@ -93,6 +93,15 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
   });
 
+  it('runs the frontend with .NET for a built-in template, which its demo shows', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
+    );
+
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('frontend'));
+  });
+
   it('runs the readers of the stored board documents when one changes', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
