@@ -56,6 +56,14 @@ describe('demoBackend', () => {
     );
   });
 
+  it('passes the parameters of a call on', async () => {
+    const templates = http.get('/api/templates', { params: { language: 'de' } });
+
+    expect(await firstValueFrom(templates)).toContainEqual(
+      expect.objectContaining({ name: 'Retrospektive' }),
+    );
+  });
+
   it('turns a refusal into the error the app knows from the BFF', async () => {
     await expect(firstValueFrom(http.post('/api/boards', { name: '' }))).rejects.toMatchObject({
       status: 400,

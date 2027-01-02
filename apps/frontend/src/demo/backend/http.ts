@@ -1,10 +1,11 @@
 import type { Language } from '../../app/shared/language';
 import type { DemoStore } from '../store/demo-store';
 
-/** A call of the API as the demo backend sees it: `path` is without the query. */
+/** A call of the API as the demo backend sees it: `path` is without the query, which a call can leave out. */
 export interface DemoRequest {
   method: string;
   path: string;
+  query?: URLSearchParams;
   body?: unknown;
 }
 
@@ -33,8 +34,8 @@ export type SceneName = 'brainstorming' | 'kanban' | 'retrospective' | 'welcome'
 export interface DemoServices {
   store: DemoStore;
   documents: BoardDocuments;
-  /** The text of a built-in template's file in the business backend, by its name without the extension. */
-  scenes: (name: SceneName) => Promise<string>;
+  /** The text of a built-in template's file in the business backend, by its name without the extension and its language. */
+  scenes: (name: SceneName, language: Language) => Promise<string>;
   /** The picture of a scene for a card, or `null` when there is nothing to draw. */
   drawScene: (scene: string) => Promise<Blob | null>;
   /** The language of the running copy. */
@@ -44,6 +45,7 @@ export interface DemoServices {
 export interface RouteCall extends DemoServices {
   /** The values of the `:name` parts of the route's path. */
   params: Record<string, string>;
+  query: URLSearchParams;
   body: unknown;
   now: Date;
 }

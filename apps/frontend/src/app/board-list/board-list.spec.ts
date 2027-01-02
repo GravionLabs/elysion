@@ -389,7 +389,7 @@ describe('BoardList', () => {
       expect(headerButton()).not.toBeNull();
 
       await click('.create-first');
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
 
       expect(el().querySelector('form')).not.toBeNull();
@@ -400,7 +400,7 @@ describe('BoardList', () => {
       expect(el().querySelector('.page-title .new-board')).toBeNull();
 
       await click('.page-header button.new-board');
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
 
       expect(el().querySelector('form')).not.toBeNull();
@@ -418,7 +418,7 @@ describe('BoardList', () => {
     it('leaves a form that is already open as it is', async () => {
       await respondWith([board('b1', 'Retro')]);
       await click('.new-board');
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await type('Typed name');
 
       await click('.new-board');
@@ -507,7 +507,7 @@ describe('BoardList', () => {
     beforeEach(async () => {
       await respondWith([board('b1', 'Retro')]);
       await click('.new-board');
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
     });
 
@@ -774,7 +774,7 @@ describe('BoardList', () => {
 
     it('offers the templates when there are no boards, and a pick opens the dialog with it', async () => {
       await respondWith([]);
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
 
       const tiles = [...el().querySelectorAll('.empty-template .template-name')];
@@ -789,14 +789,14 @@ describe('BoardList', () => {
 
     it('offers the templates after the last board is deleted', async () => {
       await respondWith([board('b1', 'Retro')]);
-      http.expectNone('/api/templates');
+      http.expectNone('/api/templates?language=en');
 
       (el().querySelector('button[aria-label="Delete the board Retro"]') as HTMLElement).click();
       await fixture.whenStable();
       (el().querySelector('[role="alertdialog"] .danger') as HTMLElement).click();
       await fixture.whenStable();
       http.expectOne('/api/boards/b1').flush(null, { status: 204, statusText: 'No Content' });
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
 
       expect(el().querySelectorAll('.empty-template').length).toBe(2);
@@ -814,7 +814,9 @@ describe('BoardList', () => {
     it('still offers a blank board', async () => {
       await respondWith([board('b1', 'Retro')]);
       await click('.new-board');
-      http.expectOne('/api/templates').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      http
+        .expectOne('/api/templates?language=en')
+        .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await fixture.whenStable();
 
       const names = [...el().querySelectorAll('.template-option .template-name')];
@@ -1664,7 +1666,7 @@ describe('BoardList', () => {
         navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         await view('r1');
         await click('.page-header .new-board');
-        http.expectOne('/api/templates').flush(TEMPLATES);
+        http.expectOne('/api/templates?language=en').flush(TEMPLATES);
         await fixture.whenStable();
       });
 
@@ -1722,7 +1724,7 @@ describe('BoardList', () => {
       const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
       await view('none');
       await click('.page-header .new-board');
-      http.expectOne('/api/templates').flush(TEMPLATES);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
       await fixture.whenStable();
       expect(el().querySelector('.create-room')).toBeNull();
 
@@ -1926,11 +1928,11 @@ describe('BoardList in German', () => {
     await fixture.whenStable();
     (fixture.nativeElement.querySelector('.new-board') as HTMLElement).click();
     await fixture.whenStable();
-    http.expectOne('/api/templates').flush([
+    http.expectOne('/api/templates?language=de').flush([
       {
         id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
         name: 'Kanban',
-        description: 'To do, Doing and Done columns with a few task cards.',
+        description: 'Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“.',
         isBuiltIn: true,
         createdAt: '',
       },
@@ -1938,7 +1940,6 @@ describe('BoardList in German', () => {
     await fixture.whenStable();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Zu erledigen');
-    expect(text).not.toContain('task cards');
     http.match((r) => r.url.endsWith('/invitations')).forEach((r) => r.flush([]));
     http.match('/api/boards/sample').forEach((r) => r.flush(null, NO_CONTENT));
     http.verify();

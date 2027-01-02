@@ -32,13 +32,13 @@ function match(pattern: string, path: string): Record<string, string> | null {
 
 /** The demo backend: answers a call of the API, and one it has no route for with 501. */
 export async function handle(
-  { method, path, body }: DemoRequest,
+  { method, path, query = new URLSearchParams(), body }: DemoRequest,
   services: DemoServices,
   now = new Date(),
 ): Promise<DemoResponse> {
   for (const route of ROUTES) {
     const params = route.method === method ? match(route.path, path) : null;
-    if (params) return route.answer({ ...services, params, body, now });
+    if (params) return route.answer({ ...services, params, query, body, now });
   }
   console.error(`demo-backend: no route for ${method} ${path}`);
   return { status: 501, body: { message: 'Not part of the demo.' } };

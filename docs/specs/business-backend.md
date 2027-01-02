@@ -42,16 +42,21 @@ Board access is governed by roles, see "Board authorization" below: the list hol
 
 Templates (`Template`: `Id`, `Name`, `Description`, `Scene`, `IsBuiltIn`, `CreatedAt`) are starting points for boards. `Scene` is the text of an `.excalidraw` file. Minimal APIs in `Endpoints/TemplateEndpoints.cs`, any signed-in user may read:
 
-| Request               | Result                                                                  |
-| --------------------- | ----------------------------------------------------------------------- |
-| `GET /templates`      | `200`, built-in templates first, then by name; each without its `scene` |
-| `GET /templates/{id}` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
+| Request                         | Result                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `GET /templates?language=`      | `200`, built-in templates first, then by name; each without its `scene` |
+| `GET /templates/{id}?language=` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
 
-The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") come from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes) at run time: `BuiltInTemplates` reads each once and gives it a fixed id and date, so every installation has the same ones. `TemplateRepository` puts them in front of the user's own templates, the only ones it reads from the database, stores or removes. `DELETE` answers `403` for a built-in template and `404` for another user's. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec). Changing a built-in scene means changing its file, without a migration.
+The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") come from the embedded files in `Templates/` (English) and `Templates/de/` (German), made of the canvas's sticky notes, at run time: `BuiltInTemplates` reads each once and gives it a fixed id and date, so every installation has the same ones. `TemplateRepository` puts them in front of the user's own templates, the only ones it reads from the database, stores or removes. `DELETE` answers `403` for a built-in template and `404` for another user's. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec). Changing a built-in scene means changing its file in every language, without a migration.
 
 Releases before #1365 seeded the built-in templates into the database. Their rows (`IsBuiltIn`) stay, so that an instance of such a release keeps working during an update and after a way back; they are ignored, and a later release can remove them.
 
+**Language** (#1361): both reads take an optional `language`, `en` or `de`; `BuiltInTemplates.In` decides which scene, name and description it gets. The languages of a template are the same board: ids and types of the elements, their links, `customData` and the ids, minutes and frames of the agenda are equal, and only texts, sizes and positions may differ (`BuiltInTemplateLanguagesTests`).
+
 - **WHEN** the database still holds built-in rows **THEN** the list has each built-in template once, with the content of its file.
+- **WHEN** `language` is `de` **THEN** the built-in templates are German, with the same ids as in English.
+- **WHEN** `language` is missing or anything else **THEN** they are English.
+- **WHEN** the template is a user's own **THEN** the answer does not depend on `language`.
 
 ## Authentication
 
@@ -274,7 +279,7 @@ At start the service creates the bucket if it is missing and checks that it can 
 
 A new person gets one sample board, "Welcome to Elysion" ("Willkommen bei Elysion" with the German interface), with short notes on sticky notes, voting, the timer and sharing (#960). The board list asks for it every time the app starts (`POST /boards/sample`, `OnboardingEndpoints`); the backend makes it only the first time: the person's `User.OnboardedAt` is set by a conditional update (`WHERE "OnboardedAt" IS NULL`) in the same transaction as the board, and every later call answers `204`; of two calls that arrive together (two tabs at the first sign-in) only the one whose update changed the row makes a board. So a person who deletes the sample board does not get it again. With `SAMPLE_BOARD_ENABLED=false` the first call answers `204` and sets `OnboardedAt` as well (turning the setting on later does not give people who came meanwhile a board), as it does when the person owns as many boards as the quota allows; an integration never gets one. The migration `AddOnboarding` sets `OnboardedAt` for everybody who existed before it, so only people who sign in for the first time after it get the board. The board is an ordinary board the person owns (it can be renamed, shared and deleted; it raises `board.created`).
 
-The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The texts on the board are translated by the shell (frontend spec, "Built-in templates in the interface language").
+The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The shell asks for the template in its own language (frontend spec, "Built-in templates in the interface language").
 
 ## Quotas
 

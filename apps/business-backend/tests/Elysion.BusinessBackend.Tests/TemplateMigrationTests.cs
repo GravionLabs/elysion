@@ -56,7 +56,7 @@ public class TemplateMigrationTests
         db.Templates.Add(own);
         await db.SaveChangesAsync();
         var templates = new TemplateRepository(db);
-        (await templates.ListVisibleToAsync(user.Id, None)).Select(t => t.Name)
+        (await templates.ListVisibleToAsync(user.Id, null, None)).Select(t => t.Name)
             .ShouldBe(["Brainstorming", "Kanban", "Retrospective", "Welcome to Elysion", "Planning"]);
         (await templates.OwnedUsageAsync(user.Id, None)).ShouldBe((1, own.Scene.Length));
 

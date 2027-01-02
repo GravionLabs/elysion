@@ -1,60 +1,99 @@
 import type { TemplateContent, TemplateInfo } from '../../app/board/template-api';
+import type { Language } from '../../app/shared/language';
 import type { DemoTemplate } from '../store/demo-data';
 import type { DemoServices, Route, RouteCall, SceneName } from './http';
 import { badRequest, created, noContent, notFound, ok, refused } from './http';
 import { newId } from './new-id';
 
-const builtIn = (id: string, name: string, description: string): TemplateInfo => ({
-  id,
-  name,
-  description,
-  isBuiltIn: true,
-  createdAt: '2026-10-06T00:00:00+00:00',
-});
+/** A built-in template: what the API answers with in each language, and the name of its file in the business backend. */
+interface BuiltIn {
+  readonly id: string;
+  readonly sceneName: SceneName;
+  readonly en: TemplateInfo;
+  readonly de: TemplateInfo;
+}
+
+type Texts = Pick<TemplateInfo, 'name' | 'description'>;
+
+const builtIn = (id: string, sceneName: SceneName, en: Texts, de: Texts): BuiltIn => {
+  const same = { id, isBuiltIn: true, createdAt: '2026-10-06T00:00:00+00:00' };
+  return { id, sceneName, en: { ...same, ...en }, de: { ...same, ...de } };
+};
 
 /** The built-in templates of the business backend (`BuiltInTemplates.cs`), with the same ids and texts. */
 export const BRAINSTORMING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03',
-  'Brainstorming',
-  'A topic in the middle with room for ideas around it.',
+  'brainstorming',
+  {
+    name: 'Brainstorming',
+    description: 'A topic in the middle with room for ideas around it.',
+  },
+  {
+    name: 'Brainstorming',
+    description: 'Ein Thema in der Mitte mit Platz für Ideen drumherum.',
+  },
 );
 export const KANBAN = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
-  'Kanban',
-  'To do, Doing and Done columns with a few task cards.',
+  'kanban',
+  {
+    name: 'Kanban',
+    description: 'To do, Doing and Done columns with a few task cards.',
+  },
+  {
+    name: 'Kanban',
+    description:
+      'Die Spalten „Zu erledigen“, „In Arbeit“ und „Erledigt“ mit einigen Aufgabenkarten.',
+  },
 );
 export const RETROSPECTIVE = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
-  'Retrospective',
-  'Three columns for what went well, what to improve and the actions that follow.',
+  'retrospective',
+  {
+    name: 'Retrospective',
+    description: 'Three columns for what went well, what to improve and the actions that follow.',
+  },
+  {
+    name: 'Retrospektive',
+    description:
+      'Drei Spalten für das, was gut lief, was besser werden soll, und die Maßnahmen daraus.',
+  },
 );
 export const WELCOME = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04',
-  'Welcome to Elysion',
-  'Short notes on sticky notes, voting, the timer and sharing.',
+  'welcome',
+  {
+    name: 'Welcome to Elysion',
+    description: 'Short notes on sticky notes, voting, the timer and sharing.',
+  },
+  {
+    name: 'Willkommen bei Elysion',
+    description: 'Kurze Notizen zu Haftnotizen, Abstimmung, Timer und Teilen.',
+  },
 );
 
-/** The name of each template's file in `Templates/` of the business backend, which the demo build takes as it is. */
-const SCENE_NAMES = new Map<TemplateInfo, SceneName>([
-  [BRAINSTORMING, 'brainstorming'],
-  [KANBAN, 'kanban'],
-  [RETROSPECTIVE, 'retrospective'],
-  [WELCOME, 'welcome'],
-]);
+/** By name, as the business backend lists them; the order is the same in both languages. */
+const BUILT_IN_TEMPLATES: readonly BuiltIn[] = [BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME];
 
-/** By name, as the business backend lists them. */
-export const BUILT_IN_TEMPLATES: readonly TemplateInfo[] = [...SCENE_NAMES.keys()];
+/** The built-in template with this id, or `undefined`. */
+export const builtInTemplate = (id: string | undefined): BuiltIn | undefined =>
+  BUILT_IN_TEMPLATES.find((template) => template.id === id);
 
-/** A template with its scene, in English as the business backend has it, or `null` when there is none with this id. */
+/** A built-in template with its scene in `language`, or `null` when there is none with this id. */
 export async function templateContent(
   id: string,
+  language: Language,
   scenes: DemoServices['scenes'],
 ): Promise<TemplateContent | null> {
-  for (const [template, name] of SCENE_NAMES) {
-    if (template.id === id) return { ...template, scene: await scenes(name) };
-  }
-  return null;
+  const template = builtInTemplate(id);
+  return template
+    ? { ...template[language], scene: await scenes(template.sceneName, language) }
+    : null;
 }
+
+/** The language a call asks for; anything but German is English, as in the business backend. */
+const languageOf = ({ query }: RouteCall): Language =>
+  query.getAll('language').join() === 'de' ? 'de' : 'en';
 
 /** The limits of the business backend (`Template.cs` and the defaults of `QuotaOptions.cs`). */
 export const MAX_NAME_LENGTH = 120;
@@ -155,7 +194,7 @@ async function ownContent(id: string, store: RouteCall['store']): Promise<Templa
 
 function remove({ params, store }: RouteCall) {
   const id = params['id'].toLowerCase();
-  if (BUILT_IN_TEMPLATES.some((template) => template.id === id)) {
+  if (builtInTemplate(id)) {
     return refused(403, 'A built-in template cannot be deleted.');
   }
   return store.transaction('write', ({ templates }, files) => {
@@ -172,10 +211,10 @@ export const templateRoutes: Route[] = [
     // The built-in ones first, then the visitor's own by name, as the business backend lists them.
     method: 'GET',
     path: '/api/templates',
-    answer: ({ store }) =>
-      store.transaction('read', ({ templates }) =>
+    answer: (call) =>
+      call.store.transaction('read', ({ templates }) =>
         ok([
-          ...BUILT_IN_TEMPLATES,
+          ...BUILT_IN_TEMPLATES.map((template) => template[languageOf(call)]),
           ...templates.sort((a, b) => a.name.localeCompare(b.name)).map(info),
         ]),
       ),
@@ -184,9 +223,11 @@ export const templateRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/templates/:id',
-    answer: async ({ params, scenes, store }) => {
-      const id = params['id'].toLowerCase();
-      const template = (await templateContent(id, scenes)) ?? (await ownContent(id, store));
+    answer: async (call) => {
+      const id = call.params['id'].toLowerCase();
+      const template =
+        (await templateContent(id, languageOf(call), call.scenes)) ??
+        (await ownContent(id, call.store));
       return template ? ok(template) : notFound();
     },
   },

@@ -4,7 +4,7 @@ import { InjectionToken, inject } from '@angular/core';
 import { defer } from 'rxjs';
 import { LanguageService } from '../app/shared/language';
 import { handle } from './backend/handle';
-import type { BoardDocuments, DemoResponse, DemoServices } from './backend/http';
+import type { BoardDocuments, DemoRequest, DemoResponse, DemoServices } from './backend/http';
 import { CanvasPictures } from './canvas-pictures';
 import type { DemoStore } from './store/demo-store';
 import { loadScene } from './template-scenes';
@@ -25,9 +25,13 @@ export const demoBackend: HttpInterceptorFn = (request, next) => {
     drawScene: (scene) => pictures.draw(scene),
     language: inject(LanguageService).current,
   };
-  const path = request.url.split('?', 1)[0];
+  // The parameters of a call can be in its address and next to it.
+  const [path, query] = request.urlWithParams.split('?', 2);
   return defer(async () => {
-    const { status, body } = await answer(request.method, path, request.body, services);
+    const { status, body } = await answer(
+      { method: request.method, path, query: new URLSearchParams(query), body: request.body },
+      services,
+    );
     if (status >= 400) {
       throw new HttpErrorResponse({ status, error: body, url: request.url });
     }
@@ -35,16 +39,11 @@ export const demoBackend: HttpInterceptorFn = (request, next) => {
   });
 };
 
-async function answer(
-  method: string,
-  path: string,
-  body: unknown,
-  services: DemoServices,
-): Promise<DemoResponse> {
+async function answer(request: DemoRequest, services: DemoServices): Promise<DemoResponse> {
   try {
-    return await handle({ method, path, body }, services);
+    return await handle(request, services);
   } catch (error) {
-    console.error(`demo-backend: ${method} ${path} failed`, error);
+    console.error(`demo-backend: ${request.method} ${request.path} failed`, error);
     return { status: 500, body: null };
   }
 }

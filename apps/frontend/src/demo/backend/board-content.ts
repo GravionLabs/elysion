@@ -1,4 +1,3 @@
-import { localizeTemplate } from '../../app/board/built-in-templates';
 import type { BoardInfo } from '../../app/board/board-api';
 import type { DemoData } from '../store/demo-data';
 import type { FileChange, StoredFile } from '../store/demo-store';
@@ -68,9 +67,8 @@ async function fileAnswer({ store }: RouteCall, key: string): Promise<DemoRespon
 }
 
 async function templatePicture(call: RouteCall, templateId: string): Promise<DemoResponse> {
-  const template = await templateContent(templateId, call.scenes);
-  const picture =
-    template && (await call.drawScene(localizeTemplate(template, call.language).scene));
+  const template = await templateContent(templateId, call.language, call.scenes);
+  const picture = template && (await call.drawScene(template.scene));
   return picture ? ok(picture) : notFound();
 }
 
