@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Elysion.BusinessBackend.Api.Identity;
 using Elysion.BusinessBackend.Api.Voting;
@@ -25,11 +26,16 @@ public enum RealtimeElementWriteStatus
     Unavailable,
 }
 
+/// <param name="Stored">
+/// For a write: whether the board is stored. False when the change is live and its save is still tried again. True from an older
+/// realtime service, which does not say.
+/// </param>
 public sealed record RealtimeElementWriteResult(
     RealtimeElementWriteStatus Status,
     int Changed = 0,
     int Deleted = 0,
-    string? Detail = null);
+    string? Detail = null,
+    bool Stored = true);
 
 /// <summary>The two writes of the public API (#961).</summary>
 public static class ElementWriteMode
@@ -49,10 +55,15 @@ public interface IRealtimeElementWriter
 {
     /// <param name="mode"><see cref="ElementWriteMode.Replace"/> or <see cref="ElementWriteMode.Merge"/>.</param>
     /// <param name="elements">The JSON list of the elements, as the caller sent it.</param>
+    /// <param name="agenda">
+    /// The agenda of a template (#1386), a JSON list, written in the same update; null leaves the one of the board. An older
+    /// realtime service ignores it.
+    /// </param>
     Task<RealtimeElementWriteResult> WriteAsync(
         Guid boardId,
         string mode,
         JsonElement elements,
+        JsonElement? agenda,
         CancellationToken cancellationToken);
 }
 
@@ -72,12 +83,23 @@ public sealed partial class HttpRealtimeElementWriter(
     /// <summary>The service loads the board when nobody has it open, merges and stores it before it answers.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    /// <summary>The largest body the service reads (<c>MAX_BODY_BYTES</c> of its <c>internal-elements.controller.ts</c>).</summary>
+    public const int MaxBodyBytes = 2 * 1024 * 1024;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    /// <summary>The body of the call, for a caller who has to know its size before (<see cref="MaxBodyBytes"/>).</summary>
+    public static byte[] Body(string mode, JsonElement elements, JsonElement? agenda) =>
+        JsonSerializer.SerializeToUtf8Bytes(new { mode, elements, agenda }, Json);
 
     public async Task<RealtimeElementWriteResult> WriteAsync(
         Guid boardId,
         string mode,
         JsonElement elements,
+        JsonElement? agenda,
         CancellationToken cancellationToken)
     {
         var url = realtime.Value.Url.Trim();
@@ -92,9 +114,10 @@ public sealed partial class HttpRealtimeElementWriter(
             using var request = new HttpRequestMessage(HttpMethod.Post,
                 new Uri(new Uri(url), $"/internal/boards/{boardId}/elements"))
             {
-                Content = JsonContent.Create(new { mode, elements },
-                    new MediaTypeHeaderValue(MediaType),
-                    Json),
+                Content = new ByteArrayContent(Body(mode, elements, agenda))
+                {
+                    Headers = { ContentType = new MediaTypeHeaderValue(MediaType) },
+                },
             };
             request.Headers.Authorization = new("Bearer",
                 RealtimeServiceToken.Sign(internalApi.Value.Secret, time.GetUtcNow(), HttpVotingNotifier.Lifetime));
@@ -105,7 +128,10 @@ public sealed partial class HttpRealtimeElementWriter(
             {
                 case HttpStatusCode.OK:
                     var written = await response.Content.ReadFromJsonAsync<WrittenBody>(Json, timeout.Token);
-                    return new(RealtimeElementWriteStatus.Written, written?.Changed ?? 0, written?.Deleted ?? 0);
+                    return new(RealtimeElementWriteStatus.Written,
+                        written?.Changed ?? 0,
+                        written?.Deleted ?? 0,
+                        Stored: written?.Stored ?? true);
                 case HttpStatusCode.BadRequest:
                     return new(RealtimeElementWriteStatus.Invalid,
                         Detail: await MessageAsync(response, timeout.Token));
@@ -154,7 +180,7 @@ public sealed partial class HttpRealtimeElementWriter(
         }
     }
 
-    private sealed record WrittenBody(int Changed, int Deleted);
+    private sealed record WrittenBody(int Changed, int Deleted, bool? Stored);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Setting} is not set, so no elements can be written.")]
     private static partial void NotConfigured(ILogger logger, string setting);

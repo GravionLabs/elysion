@@ -38,7 +38,7 @@ public class BoardsApiTests
 
     private async Task<BoardDto> CreateAsync(string name)
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest(name));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest(name));
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!;
     }
@@ -46,7 +46,7 @@ public class BoardsApiTests
     [Test]
     public async Task Create_returns_201_with_location_and_the_board()
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Sprint planning"));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Sprint planning"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var board = (await response.Content.ReadFromJsonAsync<BoardDto>())!;
@@ -68,7 +68,7 @@ public class BoardsApiTests
     [TestCase("   ")]
     public async Task Create_rejects_a_missing_or_blank_name_with_problem_details(string? name)
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest(name));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest(name));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var problem = (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!;
@@ -82,7 +82,7 @@ public class BoardsApiTests
 
         (await CreateAsync(longest)).Name.ShouldBe(longest);
 
-        var tooLong = await _client.PostAsJsonAsync("/boards", new BoardNameRequest(longest + "x"));
+        var tooLong = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest(longest + "x"));
         tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
@@ -135,7 +135,7 @@ public class BoardsApiTests
                  })
         {
             time.GetUtcNow().Returns(at);
-            (await client.PostAsJsonAsync("/boards", new BoardNameRequest(name))).EnsureSuccessStatusCode();
+            (await client.PostAsJsonAsync("/boards", new CreateBoardRequest(name))).EnsureSuccessStatusCode();
         }
 
         var boards = (await client.GetFromJsonAsync<List<BoardDto>>("/boards"))!;
@@ -153,7 +153,7 @@ public class BoardsApiTests
         using var factory = new ApiFactory(time);
         using var client = factory.CreateAuthenticatedClient();
 
-        var response = await client.PostAsJsonAsync("/boards", new BoardNameRequest("Precise"));
+        var response = await client.PostAsJsonAsync("/boards", new CreateBoardRequest("Precise"));
         var created = (await response.Content.ReadFromJsonAsync<BoardDto>())!;
 
         (created.CreatedAt.Ticks % 10).ShouldBe(0);
@@ -166,7 +166,7 @@ public class BoardsApiTests
     {
         var created = await CreateAsync("Old name");
 
-        var response = await _client.PatchAsJsonAsync($"/boards/{created.Id}", new BoardNameRequest(" New name "));
+        var response = await _client.PatchAsJsonAsync($"/boards/{created.Id}", new CreateBoardRequest(" New name "));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var renamed = (await response.Content.ReadFromJsonAsync<BoardDto>())!;
@@ -179,7 +179,7 @@ public class BoardsApiTests
     {
         var created = await CreateAsync("Keep me");
 
-        var response = await _client.PatchAsJsonAsync($"/boards/{created.Id}", new BoardNameRequest(" "));
+        var response = await _client.PatchAsJsonAsync($"/boards/{created.Id}", new CreateBoardRequest(" "));
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await _client.GetFromJsonAsync<BoardDto>($"/boards/{created.Id}"))!.Name.ShouldBe("Keep me");
@@ -188,7 +188,7 @@ public class BoardsApiTests
     [Test]
     public async Task Rename_of_an_unknown_board_is_404()
     {
-        var response = await _client.PatchAsJsonAsync($"/boards/{Guid.NewGuid()}", new BoardNameRequest("x"));
+        var response = await _client.PatchAsJsonAsync($"/boards/{Guid.NewGuid()}", new CreateBoardRequest("x"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -257,7 +257,7 @@ public class BoardRenamePreconditionTests
         _database = new SqliteDatabase(concurrent: true);
         _factory = new ApiFactory { Sqlite = _database };
         _client = _factory.CreateAuthenticatedClient();
-        var created = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Retro"));
+        var created = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Retro"));
         _board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
         (await _client.PostAsJsonAsync($"/boards/{_board.Id}/webhooks",
                 new { url = "https://hooks.example.com/elysion", events = RenamedOnly }))
@@ -348,7 +348,7 @@ public class BoardDeleteRaceTests
         _database = new SqliteDatabase(concurrent: true);
         _factory = new ApiFactory { Sqlite = _database };
         _client = _factory.CreateAuthenticatedClient();
-        var created = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Retro"));
+        var created = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Retro"));
         _board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
         (await _client.PostAsJsonAsync($"/boards/{_board.Id}/webhooks",
                 new { url = "https://hooks.example.com/elysion", events = DeletedOnly }))

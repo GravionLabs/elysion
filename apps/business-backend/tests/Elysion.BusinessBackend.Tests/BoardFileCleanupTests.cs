@@ -47,7 +47,7 @@ public class BoardFileCleanupTests
 
     private async Task<Guid> CreateBoardAsync()
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Images"));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Images"));
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!.Id;
     }
 

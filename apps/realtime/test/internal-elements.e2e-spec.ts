@@ -65,7 +65,7 @@ describe('Writing elements (e2e)', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ changed: 1, deleted: 1 });
+    expect(await response.json()).toEqual({ changed: 1, deleted: 1, stored: true });
     await waitUntil(() => elementOf(ada, 'new')?.text === 'From a script');
     expect(elementOf(ada, 'new')).toMatchObject({ index: 'a1', version: 1 });
     expect(elementOf(ada, 'old')).toMatchObject({ isDeleted: true, version: 5 });
@@ -73,6 +73,39 @@ describe('Writing elements (e2e)', () => {
     Y.applyUpdate(saved, store.documents.get(boardId)!.state);
     expect(saved.getMap('elements').get('new')).toMatchObject({ text: 'From a script' });
     ada.close();
+    await app.close();
+  });
+
+  it('stores the elements and the agenda of one call, read back from the document', async () => {
+    const store = new InMemoryDocumentStore();
+    const boardId = randomUUID();
+    const { app, url } = await startInstance(store, slowSaves);
+
+    const response = await write(url, boardId, {
+      mode: 'replace',
+      elements: [{ id: 'f1', type: 'frame', customData: { elysionSlot: 'Collect' } }],
+      agenda: [{ id: 'i1', title: 'Collect', durationMin: 10, frameId: 'f1' }],
+    });
+
+    expect(response.status).toBe(200);
+    const saved = new Y.Doc();
+    Y.applyUpdate(saved, store.documents.get(boardId)!.state);
+    expect(saved.getMap('elements').get('f1')).toMatchObject({
+      customData: { elysionSlot: 'Collect' },
+    });
+    expect(saved.getMap('session').get('agenda')).toEqual({
+      items: [
+        {
+          id: 'i1',
+          title: 'Collect',
+          durationMin: 10,
+          frameId: 'f1',
+          state: 'pending',
+          spentMs: 0,
+          startedAt: null,
+        },
+      ],
+    });
     await app.close();
   });
 
@@ -89,7 +122,7 @@ describe('Writing elements (e2e)', () => {
     const response = await write(url, boardId, { mode: 'merge', elements });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ changed: 300, deleted: 0 });
+    expect(await response.json()).toEqual({ changed: 300, deleted: 0, stored: true });
     await app.close();
   });
 

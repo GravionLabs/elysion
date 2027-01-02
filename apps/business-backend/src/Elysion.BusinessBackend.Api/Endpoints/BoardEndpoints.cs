@@ -1,5 +1,6 @@
 using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
+using Elysion.BusinessBackend.Api.Boards;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
@@ -36,7 +37,7 @@ public static class BoardEndpoints
             .RequireAuthorization(BoardPolicies.Read);
         group.MapPost("", Create)
             .WithName("CreateBoard")
-            .Accepts<BoardNameRequest>("application/json")
+            .Accepts<CreateBoardRequest>("application/json")
             .RequireJsonContentType();
         group.MapPatch("/{id:guid}", Rename)
             .WithName("RenameBoard")
@@ -111,15 +112,15 @@ public static class BoardEndpoints
             : TypedResults.Ok(new MyMembershipDto(id, role.Value.ToString(), user.Id));
     }
 
+    /// <summary>
+    /// A new board of the caller: empty, or with the content of a template, in a room if wanted (#1386). Without
+    /// <c>templateId</c> the <c>language</c> has no effect.
+    /// </summary>
     private static async Task<Results<Created<BoardDto>, ValidationProblem, ProblemHttpResult>> Create(
-        BoardNameRequest? request,
+        CreateBoardRequest? request,
         HttpRequest http,
-        IBoardRepository boards,
+        BoardCreationService creation,
         IOptions<QuotaOptions> quotas,
-        IUnitOfWork unitOfWork,
-        ICurrentUser user,
-        IWebhookEvents webhooks,
-        TimeProvider time,
         CancellationToken cancellationToken)
     {
         if (!Board.TryNormalizeName(request?.Name, out var name))
@@ -127,21 +128,45 @@ public static class BoardEndpoints
             return InvalidName();
         }
 
-        if (await OverBoardQuotaAsync(boards, quotas.Value, user, cancellationToken))
+        if (request!.Language is not (null or "en" or "de"))
         {
-            return BoardQuotaReached(quotas.Value);
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["language"] = ["The language must be en or de."],
+            });
         }
 
-        var board = NewOwnedBoard(name, user, TruncateToMicroseconds(time.GetUtcNow()));
-        boards.Add(board);
-        await webhooks.RaiseAsync(WebhookEventTypes.BoardCreated,
-            board.Id,
-            new { name = board.Name },
+        var result = await creation.CreateAsync(name,
+            request.TemplateId,
+            request.Language,
+            request.RoomId,
             cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        // An absolute Location, as CreatedAtAction produced.
-        var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{board.Id}");
-        return TypedResults.Created(location, BoardDto.From(board));
+        switch (result.Status)
+        {
+            case BoardCreationStatus.Created:
+                var board = result.Board!;
+                // An absolute Location, as CreatedAtAction produced.
+                var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{board.Id}");
+                return TypedResults.Created(location, BoardDto.From(board));
+            case BoardCreationStatus.QuotaReached:
+                return BoardQuotaReached(quotas.Value);
+            case BoardCreationStatus.TemplateNotFound:
+                return Refused("The template does not exist.", StatusCodes.Status404NotFound);
+            case BoardCreationStatus.RoomNotFound:
+                return Refused("The room does not exist.", StatusCodes.Status404NotFound);
+            case BoardCreationStatus.RoomForbidden:
+                return Refused("Your role in this room does not allow putting boards in it.",
+                    StatusCodes.Status403Forbidden);
+            case BoardCreationStatus.TemplateUnusable:
+                return Refused(result.Detail!, StatusCodes.Status422UnprocessableEntity);
+            case BoardCreationStatus.Unavailable:
+            default:
+                return Refused("The board could not be made from the template. Try again in a moment.",
+                    StatusCodes.Status503ServiceUnavailable);
+        }
+
+        static ProblemHttpResult Refused(string detail, int status) =>
+            TypedResults.Problem(detail, statusCode: status);
     }
 
     private static async Task<Results<Ok<BoardDto>, NotFound, ValidationProblem, ProblemHttpResult>> Rename(
@@ -250,14 +275,14 @@ public static class BoardEndpoints
             return TypedResults.NotFound();
         }
 
-        if (await OverBoardQuotaAsync(boards, quotas.Value, user, cancellationToken))
+        if (await OwnedBoards.OverQuotaAsync(boards, quotas.Value, user, cancellationToken))
         {
             return BoardQuotaReached(quotas.Value);
         }
 
-        var now = TruncateToMicroseconds(time.GetUtcNow());
+        var now = OwnedBoards.TruncateToMicroseconds(time.GetUtcNow());
         // The copy is the caller's own board, whoever owns the source.
-        var copy = NewOwnedBoard(CopyName(source.Name), user, now);
+        var copy = OwnedBoards.New(CopyName(source.Name), user, now);
         if (source.ThumbnailUpdatedAt is not null)
         {
             // The copy looks like the source until somebody edits it: its card gets the same picture.
@@ -296,14 +321,6 @@ public static class BoardEndpoints
         await files.CopyPrefixAsync(FileTypes.Prefix(id), FileTypes.Prefix(copy.Id), CancellationToken.None);
         var location = UriHelper.BuildAbsolute(http.Scheme, http.Host, http.PathBase, $"/boards/{copy.Id}");
         return TypedResults.Created(location, BoardDto.From(copy));
-    }
-
-    /// <summary>A board owned by <paramref name="owner"/>, with the explicit Owner membership that sharing lists will show.</summary>
-    internal static Board NewOwnedBoard(string name, ICurrentUser owner, DateTimeOffset now)
-    {
-        var board = Board.Create(Guid.CreateVersion7(), name, now, owner.Id);
-        board.Memberships.Add(BoardMembership.Create(board.Id, owner.Id, BoardRole.Owner, now));
-        return board;
     }
 
     /// <summary>"&lt;name&gt; (copy)", with the name cut short when the suffix would not fit the limit.</summary>
@@ -357,21 +374,10 @@ public static class BoardEndpoints
         return TypedResults.NoContent();
     }
 
-    internal static async Task<bool> OverBoardQuotaAsync(IBoardRepository boards,
-        QuotaOptions limits,
-        ICurrentUser user,
-        CancellationToken cancellationToken) =>
-        await boards.CountOwnedAsync(user.Id, cancellationToken) >= limits.MaxBoards;
-
     internal static ProblemHttpResult BoardQuotaReached(QuotaOptions limits) =>
         TypedResults.Problem($"You own {limits.MaxBoards} boards, the most you may keep. Delete one to make another.",
             statusCode: StatusCodes.Status409Conflict,
             title: "Board quota reached");
-
-    // Postgres keeps microseconds; without this the response to the create would show more digits than
-    // every later read of the same board.
-    internal static DateTimeOffset TruncateToMicroseconds(DateTimeOffset value) =>
-        new(value.Ticks - value.Ticks % 10, value.Offset);
 
     private static ValidationProblem InvalidName() =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]>

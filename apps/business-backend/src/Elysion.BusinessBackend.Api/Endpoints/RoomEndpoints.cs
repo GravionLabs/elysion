@@ -180,7 +180,7 @@ public static class RoomEndpoints
                 return TypedResults.Problem("The room does not exist.", statusCode: StatusCodes.Status404NotFound);
             }
 
-            if (BoardPolicies.Rank(role.Value) < BoardPolicies.Rank(BoardRole.Editor))
+            if (!RoomPolicies.AllowsPuttingBoards(role.Value))
             {
                 return TypedResults.Problem("Your role in this room does not allow putting boards in it.",
                     statusCode: StatusCodes.Status403Forbidden);
