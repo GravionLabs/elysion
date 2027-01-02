@@ -4,11 +4,12 @@
   "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
-  "description": "Browser tests of the running stack (Playwright). Not part of `pnpm test`: they need the stack, see AGENTS.md.",
+  "description": "Browser tests of the running stack and of the built demo (Playwright). Not part of `pnpm test`, see AGENTS.md.",
   "scripts": {
     "lint": "oxlint --deny-warnings .",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test",
+    "test:demo": "playwright test -c playwright.demo.config.ts",
     "test:update": "playwright test -c playwright.update.config.ts",
     "test:visual:update": "playwright test visual.spec.ts --update-snapshots"
   },

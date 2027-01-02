@@ -8,5 +8,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["*.ts", "tests/**/*.ts", "update/**/*.ts"]
+  "include": ["*.ts", "tests/**/*.ts", "update/**/*.ts", "demo/**/*.ts"]
 }
