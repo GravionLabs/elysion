@@ -40,6 +40,7 @@ const TEMPLATES: TemplateInfo[] = [
     description: 'Three columns.',
     isBuiltIn: true,
     createdAt: '2026-10-06T00:00:00Z',
+    group: 'retrospectives',
   },
   {
     id: 't-kanban',
@@ -47,6 +48,7 @@ const TEMPLATES: TemplateInfo[] = [
     description: 'To do, Doing, Done.',
     isBuiltIn: true,
     createdAt: '2026-10-06T00:00:00Z',
+    group: 'basics',
   },
 ];
 
@@ -522,6 +524,36 @@ describe('BoardList', () => {
       expect(group.querySelectorAll('label.template-option input[type="radio"]')).toHaveLength(3);
     });
 
+    const headingOf = (element: Element) =>
+      el()
+        .querySelector(`#${element.closest('[role="group"]')?.getAttribute('aria-labelledby')}`)
+        ?.textContent?.trim();
+
+    it('puts the tiles into named groups of the one radio group, Blank first (#1367)', () => {
+      const group = el().querySelector('[role="radiogroup"]') as HTMLElement;
+
+      expect(radios().every((radio) => group.contains(radio) && radio.name === 'template')).toBe(
+        true,
+      );
+      expect(radios().map(headingOf)).toEqual(['Basics', 'Basics', 'Retrospectives']);
+      expect(optionNames()[0]).toBe('Blank');
+    });
+
+    it('chooses a template of another group with the keyboard', async () => {
+      // The arrow keys of a browser check the next radio of the name, across the groups, and report a change.
+      const retro = radios()[2];
+      retro.checked = true;
+      retro.dispatchEvent(new Event('change', { bubbles: true }));
+      await fixture.whenStable();
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+      await submit();
+      http.expectOne('/api/boards').flush(board('b9', 'Untitled board'));
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledWith('/board/b9', { state: { templateId: 't-retro' } });
+    });
+
     it('asks for a name in an inline field, preset to "Untitled board" and focused', () => {
       const input = el().querySelector('input:not([type="search"])') as HTMLInputElement;
 
@@ -601,7 +633,7 @@ describe('BoardList', () => {
     });
 
     it('offers Blank, selected, and the templates from the catalog with their descriptions', () => {
-      expect(optionNames()).toEqual(['Blank', 'Retrospective', 'Kanban']);
+      expect(optionNames()).toEqual(['Blank', 'Kanban', 'Retrospective']);
       expect(radios().map((radio) => radio.checked)).toEqual([true, false, false]);
       expect(text()).toContain('Three columns.');
     });
@@ -614,8 +646,8 @@ describe('BoardList', () => {
       expect(cards[0].querySelector('.template-picture.blank')).not.toBeNull();
       expect(cards[0].querySelector('img')).toBeNull();
       expect(cards.slice(1).map((c) => c.querySelector('img')?.getAttribute('src'))).toEqual([
-        'blob:preview-t-retro',
         'blob:preview-t-kanban',
+        'blob:preview-t-retro',
       ]);
       // The picture is decoration: the name and description are the card's text.
       expect(cards[1].querySelector('.template-picture')?.getAttribute('aria-hidden')).toBe('true');
@@ -634,7 +666,7 @@ describe('BoardList', () => {
     it('hands the chosen template to the new board page', async () => {
       const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-      radios()[2].click();
+      radios()[1].click();
       await fixture.whenStable();
       await submit();
       http.expectOne('/api/boards').flush(board('b9', 'Untitled board'));
@@ -778,13 +810,32 @@ describe('BoardList', () => {
       await fixture.whenStable();
 
       const tiles = [...el().querySelectorAll('.empty-template .template-name')];
-      expect(tiles.map((n) => n.textContent)).toEqual(['Retrospective', 'Kanban']);
+      expect(tiles.map((n) => n.textContent)).toEqual(['Kanban', 'Retrospective']);
 
       (el().querySelectorAll('.empty-template')[1] as HTMLElement).click();
       await fixture.whenStable();
 
       const radios = [...el().querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
       expect(radios.map((r) => r.checked)).toEqual([false, false, true]);
+    });
+
+    it('lists the templates of an empty overview in the same groups, without Blank (#1367)', async () => {
+      await respondWith([]);
+      http.expectOne('/api/templates?language=en').flush(TEMPLATES);
+      await fixture.whenStable();
+
+      const lists = [...el().querySelectorAll('.empty-templates')];
+      expect(
+        lists.map((list) => [
+          el()
+            .querySelector(`#${list.getAttribute('aria-labelledby')}`)
+            ?.textContent?.trim(),
+          [...list.querySelectorAll('.template-name')].map((n) => n.textContent),
+        ]),
+      ).toEqual([
+        ['Basics', ['Kanban']],
+        ['Retrospectives', ['Retrospective']],
+      ]);
     });
 
     it('offers the templates after the last board is deleted', async () => {
@@ -1690,7 +1741,7 @@ describe('BoardList', () => {
       });
 
       it('hands the template on as before', async () => {
-        (el().querySelectorAll('input[type="radio"]')[2] as HTMLInputElement).click();
+        (el().querySelectorAll('input[type="radio"]')[1] as HTMLInputElement).click();
         await fixture.whenStable();
         await submit();
         http.expectOne('/api/boards').flush(board('b9', 'Untitled board'));

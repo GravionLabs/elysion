@@ -135,6 +135,7 @@ export class FakeBusinessBackend {
     description: string;
     isBuiltIn: boolean;
     createdAt: string;
+    group: string | null;
     scene: string;
   }> = [
     {
@@ -144,6 +145,7 @@ export class FakeBusinessBackend {
       description: 'Three columns.',
       isBuiltIn: true,
       createdAt: '2026-10-06T00:00:00+00:00',
+      group: 'retrospectives',
       scene: '{"type":"excalidraw","version":2,"elements":[]}',
     },
   ];

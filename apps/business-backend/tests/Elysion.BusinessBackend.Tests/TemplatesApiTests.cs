@@ -64,62 +64,74 @@ public class TemplatesApiTests
                 "Architecture workshop",
                 "Context, quality goals, options and a decision, 90 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "planning"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b07"),
                 "Backlog refinement",
                 "Understand, split and estimate stories until they are ready, 60 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "planning"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b05"),
                 "Big retrospective",
                 "Eight areas in 75 minutes: mood, past actions, collect, prioritize, causes, actions, feedback.",
                 true,
-                createdAt),
+                createdAt,
+                "retrospectives"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03"),
                 "Brainstorming",
                 "A topic in the middle with room for ideas around it.",
                 true,
-                createdAt),
+                createdAt,
+                "basics"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02"),
                 "Kanban",
                 "To do, Doing and Done columns with a few task cards.",
                 true,
-                createdAt),
+                createdAt,
+                "basics"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0b"),
                 "Postmortem",
                 "What happened, why, and what we change, without blame, 60 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "retrospectives"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0a"),
                 "Project kickoff",
                 "Goal, roles, risks and the first steps of a project, 90 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "planning"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01"),
                 "Retrospective",
                 "Three columns for what went well, what to improve and the actions that follow.",
                 true,
-                createdAt),
+                createdAt,
+                "retrospectives"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"),
                 "Sailboat retrospective",
                 "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "retrospectives"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08"),
                 "Sprint planning",
                 "Goal, capacity, selection and plan for the next sprint, 90 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "planning"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09"),
                 "Story mapping",
                 "From the users' journey to the first release, 120 minutes.",
                 true,
-                createdAt),
+                createdAt,
+                "planning"),
             new TemplateSummaryDto(Guid.Parse("0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04"),
                 "Welcome to Elysion",
                 "Short notes on sticky notes, voting, the timer and sharing.",
                 true,
-                createdAt),
+                createdAt,
+                "basics"),
         ]);
     }
 
@@ -222,7 +234,7 @@ public class TemplatesApiTests
         var saved = await SaveAsync(_client, "Kanban");
 
         (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates?language=de"))!.Single(t => !t.IsBuiltIn)
-            .ShouldBe(new TemplateSummaryDto(saved.Id, saved.Name, saved.Description, false, saved.CreatedAt));
+            .ShouldBe(new TemplateSummaryDto(saved.Id, saved.Name, saved.Description, false, saved.CreatedAt, null));
         (await _client.GetFromJsonAsync<TemplateDto>($"/templates/{saved.Id}?language=de")).ShouldBe(saved);
     }
 
@@ -272,6 +284,19 @@ public class TemplatesApiTests
 
         (await _client.GetFromJsonAsync<List<TemplateSummaryDto>>("/templates"))!.Select(t => t.Name)
             .ShouldBe([.. BuiltInNames, "Agenda", "Planning", "Workshop"]);
+    }
+
+    [Test]
+    public async Task One_template_names_its_group_and_a_users_own_has_none()
+    {
+        var saved = await SaveAsync(_client, "Mine");
+
+        var welcome = await _client.GetFromJsonAsync<TemplateDto>($"/templates/{BuiltInTemplates.WelcomeId}");
+        var mine = await _client.GetFromJsonAsync<TemplateDto>($"/templates/{saved.Id}");
+
+        saved.Group.ShouldBeNull();
+        welcome!.Group.ShouldBe("basics");
+        mine!.Group.ShouldBeNull();
     }
 
     [Test]

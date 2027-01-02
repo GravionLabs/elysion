@@ -66,6 +66,11 @@ The built-in templates (Retrospective, Kanban, Brainstorming, Welcome to Elysion
 
 Releases before #1365 seeded the built-in templates into the database. Their rows (`IsBuiltIn`) stay, so that an instance of such a release keeps working during an update and after a way back; they are ignored, and a later release can remove them.
 
+**Group** (#1367): both reads, and the answer of `POST /templates`, have a field `group`: `basics`, `retrospectives` or `planning` for a built-in template, from the catalog (`BuiltInTemplates.GroupOf`), and `null` for a user's own. Basics: Brainstorming, Kanban, Welcome to Elysion; retrospectives: Retrospective, Big retrospective, Sailboat retrospective, Postmortem; planning: Backlog refinement, Sprint planning, Story mapping, Project kickoff, Architecture workshop. It is the same in every language and is not stored. The public API of the BFF does not hand it out.
+
+- **WHEN** a built-in template is read **THEN** `group` names its group.
+- **WHEN** a user's own template is read **THEN** `group` is `null`.
+
 **Language** (#1361): both reads take an optional `language`, `en` or `de`; `BuiltInTemplates.In` decides which scene, name and description it gets. The languages of a template are the same board: ids and types of the elements, their links, `customData` and the ids, minutes and frames of the agenda are equal, and only texts, sizes and positions may differ (`BuiltInTemplateLanguagesTests`).
 
 - **WHEN** a workshop template is read **THEN** its `scene` is its file in the language, and every item of its agenda names a frame of it.

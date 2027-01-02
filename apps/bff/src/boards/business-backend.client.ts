@@ -140,6 +140,8 @@ export interface TemplateSummary {
   description: string;
   isBuiltIn: boolean;
   createdAt: string;
+  /** The group of a built-in template (`basics`, `retrospectives`, `planning`), null for a user's own (#1367). */
+  group?: string | null;
 }
 
 /** One template with its scene, the text of an `.excalidraw` file. */

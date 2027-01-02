@@ -15,8 +15,14 @@ interface BuiltIn {
 
 type Texts = Pick<TemplateInfo, 'name' | 'description'>;
 
-const builtIn = (id: string, sceneName: SceneName, en: Texts, de: Texts): BuiltIn => {
-  const same = { id, isBuiltIn: true, createdAt: '2026-10-06T00:00:00+00:00' };
+const builtIn = (
+  id: string,
+  sceneName: SceneName,
+  group: 'basics' | 'retrospectives' | 'planning',
+  en: Texts,
+  de: Texts,
+): BuiltIn => {
+  const same = { id, isBuiltIn: true, createdAt: '2026-10-06T00:00:00+00:00', group };
   return { id, sceneName, en: { ...same, ...en }, de: { ...same, ...de } };
 };
 
@@ -24,6 +30,7 @@ const builtIn = (id: string, sceneName: SceneName, en: Texts, de: Texts): BuiltI
 export const BRAINSTORMING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03',
   'brainstorming',
+  'basics',
   {
     name: 'Brainstorming',
     description: 'A topic in the middle with room for ideas around it.',
@@ -36,6 +43,7 @@ export const BRAINSTORMING = builtIn(
 export const KANBAN = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b02',
   'kanban',
+  'basics',
   {
     name: 'Kanban',
     description: 'To do, Doing and Done columns with a few task cards.',
@@ -49,6 +57,7 @@ export const KANBAN = builtIn(
 export const RETROSPECTIVE = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
   'retrospective',
+  'retrospectives',
   {
     name: 'Retrospective',
     description: 'Three columns for what went well, what to improve and the actions that follow.',
@@ -62,6 +71,7 @@ export const RETROSPECTIVE = builtIn(
 export const WELCOME = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b04',
   'welcome',
+  'basics',
   {
     name: 'Welcome to Elysion',
     description: 'Short notes on sticky notes, voting, the timer and sharing.',
@@ -75,6 +85,7 @@ export const WELCOME = builtIn(
 const BIG_RETRO = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b05',
   'big-retro',
+  'retrospectives',
   {
     name: 'Big retrospective',
     description:
@@ -89,6 +100,7 @@ const BIG_RETRO = builtIn(
 const SAILBOAT_RETRO = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06',
   'sailboat-retro',
+  'retrospectives',
   {
     name: 'Sailboat retrospective',
     description: 'Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.',
@@ -101,6 +113,7 @@ const SAILBOAT_RETRO = builtIn(
 const BACKLOG_REFINEMENT = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b07',
   'backlog-refinement',
+  'planning',
   {
     name: 'Backlog refinement',
     description: 'Understand, split and estimate stories until they are ready, 60 minutes.',
@@ -113,6 +126,7 @@ const BACKLOG_REFINEMENT = builtIn(
 const SPRINT_PLANNING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b08',
   'sprint-planning',
+  'planning',
   {
     name: 'Sprint planning',
     description: 'Goal, capacity, selection and plan for the next sprint, 90 minutes.',
@@ -125,6 +139,7 @@ const SPRINT_PLANNING = builtIn(
 const STORY_MAPPING = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b09',
   'story-mapping',
+  'planning',
   {
     name: 'Story mapping',
     description: "From the users' journey to the first release, 120 minutes.",
@@ -137,6 +152,7 @@ const STORY_MAPPING = builtIn(
 const PROJECT_KICKOFF = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0a',
   'project-kickoff',
+  'planning',
   {
     name: 'Project kickoff',
     description: 'Goal, roles, risks and the first steps of a project, 90 minutes.',
@@ -149,6 +165,7 @@ const PROJECT_KICKOFF = builtIn(
 const POSTMORTEM = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0b',
   'postmortem',
+  'retrospectives',
   {
     name: 'Postmortem',
     description: 'What happened, why, and what we change, without blame, 60 minutes.',
@@ -161,6 +178,7 @@ const POSTMORTEM = builtIn(
 const ARCHITECTURE_WORKSHOP = builtIn(
   '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b0c',
   'architecture-workshop',
+  'planning',
   {
     name: 'Architecture workshop',
     description: 'Context, quality goals, options and a decision, 90 minutes.',
@@ -231,6 +249,7 @@ const info = ({ id, name, description, isBuiltIn, createdAt }: DemoTemplate): Te
   description,
   isBuiltIn,
   createdAt,
+  group: null,
 });
 
 /** Whether the text is an `.excalidraw` file: an object of type `excalidraw` with an `elements` array. */

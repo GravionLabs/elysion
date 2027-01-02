@@ -433,44 +433,64 @@
                 Cancel
               </button>
             </div>
-            <fieldset class="templates" [disabled]="createState() === 'saving'">
-              <legend i18n="@@boards.create.template">Start from</legend>
-              <div
-                class="template-tiles"
-                role="radiogroup"
-                aria-label="Start from"
-                i18n-aria-label="@@boards.create.template"
-              >
-                <label class="template-option">
-                  <input
-                    type="radio"
-                    name="template"
-                    [checked]="selectedTemplateId() === null"
-                    (change)="selectTemplate(null)"
-                  />
-                  <span class="template-picture blank" aria-hidden="true"></span>
-                  <span class="template-name" i18n="@@boards.create.blank.name">Blank</span>
-                  <span class="template-description" i18n="@@boards.create.blank.description"
-                    >An empty board.</span
-                  >
-                </label>
-                @for (template of templates(); track template.id) {
-                  <label class="template-option">
-                    <input
-                      type="radio"
-                      name="template"
-                      [checked]="selectedTemplateId() === template.id"
-                      (change)="selectTemplate(template.id)"
-                    />
-                    <span class="template-picture" aria-hidden="true">
-                      <app-template-preview [templateId]="template.id" />
-                    </span>
-                    <span class="template-name">{{ template.name }}</span>
-                    <span class="template-description">{{ template.description }}</span>
-                  </label>
-                }
-              </div>
-            </fieldset>
+            <div class="template-scroll">
+              <fieldset class="templates" [disabled]="createState() === 'saving'">
+                <legend i18n="@@boards.create.template">Start from</legend>
+                <div
+                  role="radiogroup"
+                  aria-label="Start from"
+                  i18n-aria-label="@@boards.create.template"
+                >
+                  @for (group of dialogGroups(); track group.key) {
+                    <div
+                      class="template-group"
+                      role="group"
+                      [attr.aria-labelledby]="'create-group-' + group.key"
+                    >
+                      <h3 class="template-group-title" [id]="'create-group-' + group.key">
+                        {{ group.title }}
+                      </h3>
+                      <div class="template-tiles">
+                        @if (group.key === 'basics') {
+                          <label class="template-option">
+                            <input
+                              type="radio"
+                              name="template"
+                              [checked]="selectedTemplateId() === null"
+                              (change)="selectTemplate(null)"
+                            />
+                            <span class="template-picture blank" aria-hidden="true"></span>
+                            <span class="template-name" i18n="@@boards.create.blank.name"
+                              >Blank</span
+                            >
+                            <span
+                              class="template-description"
+                              i18n="@@boards.create.blank.description"
+                              >An empty board.</span
+                            >
+                          </label>
+                        }
+                        @for (template of group.templates; track template.id) {
+                          <label class="template-option">
+                            <input
+                              type="radio"
+                              name="template"
+                              [checked]="selectedTemplateId() === template.id"
+                              (change)="selectTemplate(template.id)"
+                            />
+                            <span class="template-picture" aria-hidden="true">
+                              <app-template-preview [templateId]="template.id" />
+                            </span>
+                            <span class="template-name">{{ template.name }}</span>
+                            <span class="template-description">{{ template.description }}</span>
+                          </label>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </fieldset>
+            </div>
             @if (createError(); as message) {
               <p id="board-name-error" class="field-error" role="alert">{{ message }}</p>
             }
@@ -523,21 +543,26 @@
                 <h3 class="empty-templates-title" i18n="@@boards.empty.templates">
                   Or start from a template
                 </h3>
-                <ul class="empty-templates">
-                  @for (template of templates(); track template.id) {
-                    <li>
-                      <button
-                        type="button"
-                        class="empty-template"
-                        [disabled]="createState() !== 'closed'"
-                        (click)="openCreate(template.id)"
-                      >
-                        <span class="template-name">{{ template.name }}</span>
-                        <span class="template-description">{{ template.description }}</span>
-                      </button>
-                    </li>
-                  }
-                </ul>
+                @for (group of templateGroups(); track group.key) {
+                  <h4 class="empty-group-title" [id]="'empty-group-' + group.key">
+                    {{ group.title }}
+                  </h4>
+                  <ul class="empty-templates" [attr.aria-labelledby]="'empty-group-' + group.key">
+                    @for (template of group.templates; track template.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="empty-template"
+                          [disabled]="createState() !== 'closed'"
+                          (click)="openCreate(template.id)"
+                        >
+                          <span class="template-name">{{ template.name }}</span>
+                          <span class="template-description">{{ template.description }}</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
               }
             </div>
           } @else if (visibleBoards().length === 0) {

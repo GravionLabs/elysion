@@ -34,46 +34,58 @@
         </button>
       }
       @default {
-        @for (template of templates(); track template.id) {
-          <div class="menu-row">
-            @if (confirmingId() === template.id) {
-              <button
-                type="button"
-                class="menu-item danger"
-                role="menuitem"
-                i18n="@@topbar.templates.confirm-delete"
-                (click)="confirmDelete(template)"
-              >
-                Delete “{{ template.name }}”?
-              </button>
-              <button
-                type="button"
-                class="menu-icon"
-                aria-label="Keep the template"
-                i18n-aria-label="@@topbar.templates.keep"
-                (click)="confirmingId.set(null)"
-              >
-                ✕
-              </button>
-            } @else {
-              <button type="button" class="menu-item" role="menuitem" (click)="choose(template)">
-                {{ template.name }}
-                <small>{{ template.description }}</small>
-              </button>
-              @if (!template.isBuiltIn) {
-                <button
-                  type="button"
-                  class="menu-icon"
-                  [attr.aria-label]="deleteLabel(template.name)"
-                  title="Delete this template"
-                  i18n-title="@@topbar.templates.delete-title"
-                  (click)="askDelete(template)"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12h10l1-12M9 7V4h6v3" />
-                  </svg>
-                </button>
-              }
+        @for (group of groups(); track group.key) {
+          <div role="group" [attr.aria-labelledby]="'menu-group-' + group.key">
+            <div class="menu-heading" [id]="'menu-group-' + group.key">{{ group.title }}</div>
+            @for (template of group.templates; track template.id) {
+              <div class="menu-row">
+                @if (confirmingId() === template.id) {
+                  <button
+                    type="button"
+                    class="menu-item danger"
+                    role="menuitem"
+                    i18n="@@topbar.templates.confirm-delete"
+                    (click)="confirmDelete(template)"
+                  >
+                    Delete “{{ template.name }}”?
+                  </button>
+                  <button
+                    type="button"
+                    class="menu-icon"
+                    role="menuitem"
+                    aria-label="Keep the template"
+                    i18n-aria-label="@@topbar.templates.keep"
+                    (click)="confirmingId.set(null)"
+                  >
+                    ✕
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="menu-item"
+                    role="menuitem"
+                    (click)="choose(template)"
+                  >
+                    {{ template.name }}
+                    <small>{{ template.description }}</small>
+                  </button>
+                  @if (!template.isBuiltIn) {
+                    <button
+                      type="button"
+                      class="menu-icon"
+                      role="menuitem"
+                      [attr.aria-label]="deleteLabel(template.name)"
+                      title="Delete this template"
+                      i18n-title="@@topbar.templates.delete-title"
+                      (click)="askDelete(template)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12h10l1-12M9 7V4h6v3" />
+                      </svg>
+                    </button>
+                  }
+                }
+              </div>
             }
           </div>
         }
