@@ -469,7 +469,7 @@ Wer eine Nachricht geschrieben hat, ist eine Regel der Oberfläche: Sie verhinde
 
 Um Elysion aus einem Skript zu benutzen, öffne im Menü unter deinem Namen **Zugriffstokens**: Gib dem Token einen Namen und die Bereiche, die es
 braucht, wähle, wie lange es gilt (7, 30 oder 90 Tage oder ein Jahr), und kopiere es, wenn es erstellt ist, denn es wird nur einmal gezeigt.
-**Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch).
+**Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch). Um einen KI-Agenten mit deinen Boards arbeiten zu lassen, siehe [den MCP-Server](./mcp.md) (englisch).
 
 Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer auf dem Reiter **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
 (ein Board hat höchstens 10). Siehe [webhooks](./webhooks.md) (englisch).
