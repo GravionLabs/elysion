@@ -30,6 +30,8 @@ const READ_BY = [
     path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
     packages: ['@elysion/board-fields'],
   },
+  // The packed MCP server has the licenses of the repository, and its test looks for them (#1391).
+  { path: /^LICENSE-(APACHE|MIT)$/, packages: ['@elysion/mcp-server'] },
   // apps/frontend/proxy.conf.mjs and apps/e2e/tests/stack.ts import the dev stack's settings.
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },
   // The site shows the docs in place and copies the icon; the BFF's tests compare the committed OpenAPI document.
