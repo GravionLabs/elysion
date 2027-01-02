@@ -1,3 +1,4 @@
+import type { Location } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Observable } from 'rxjs';
@@ -87,7 +88,14 @@ export class InvitationsApi {
   }
 }
 
-/** The address a person opens to use the link. */
-export function inviteUrl(origin: string, token: string): string {
-  return `${origin}/invite/${encodeURIComponent(token)}`;
+/**
+ * The address a person opens to use the link. The router says how its path looks in the address bar (`/invite/…`, or
+ * `#/invite/…` with routes in the hash), and `base` is where the app lies (`document.baseURI`).
+ */
+export function inviteUrl(
+  location: Pick<Location, 'prepareExternalUrl'>,
+  base: string,
+  token: string,
+): string {
+  return new URL(location.prepareExternalUrl(`/invite/${encodeURIComponent(token)}`), base).href;
 }

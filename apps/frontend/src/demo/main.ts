@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideBrowserGlobalErrorListeners } from '@angular/core';
+import { inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
 import { LocalBoardSocket } from '@elysion/frontend-canvas/src/local/local-board-socket';
@@ -25,6 +25,7 @@ import { demoRoutes } from './demo-routes';
 import { DemoSession } from './demo-session';
 import { hashLocation } from './hash-location';
 import { finishReset, localStorageOrNull } from './reset';
+import { demoShellParts } from './shell-parts';
 import { openDemoStore } from './store/open-store';
 
 /** Starts the app as a demo without any service (ADR 0041): the same app with other providers. */
@@ -52,7 +53,7 @@ async function start(): Promise<void> {
       { provide: LanguageService, useClass: DemoLanguageService },
       {
         provide: SHELL_PARTS,
-        useValue: { accessTokens: false, logout: false, webhooks: false },
+        useFactory: () => demoShellParts(inject(LanguageService).current),
       },
       { provide: PAGE_LOCATION, useFactory: () => hashLocation(window.location) },
       // Relative to the page: the demo can lie below any path.

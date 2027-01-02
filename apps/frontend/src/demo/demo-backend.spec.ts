@@ -72,10 +72,10 @@ describe('demoBackend', () => {
   });
 
   it('logs an unknown call without its query and keeps it from the network', async () => {
-    const call = http.get('/api/groups?query=secret', { params: { more: 'secret' } });
+    const call = http.get('/api/tokens?query=secret', { params: { more: 'secret' } });
 
     await expect(firstValueFrom(call)).rejects.toMatchObject({ status: 501 });
-    expect(error).toHaveBeenCalledExactlyOnceWith('demo-backend: no route for GET /api/groups');
+    expect(error).toHaveBeenCalledExactlyOnceWith('demo-backend: no route for GET /api/tokens');
   });
 
   it('answers with an error when the change cannot be saved', async () => {
