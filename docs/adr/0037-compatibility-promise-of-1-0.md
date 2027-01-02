@@ -1,6 +1,7 @@
 # ADR 0037: What 1.0 promises to keep compatible
 
-- Status: Accepted (2026-12-29, by the product owner, as proposed)
+- Status: Accepted (2026-12-29, by the product owner, as proposed); [ADR 0042](0042-an-mcp-server-as-a-local-program.md) (proposed) adds
+  two keys of an element's `customData` to the promise of area 1
 - Date: 2026-12-27
 - Issues: #965 (Feature #943)
 - Builds on: [ADR 0033](0033-public-api-tokens-and-webhooks.md) (versions of the public API), [ADR 0026](0026-board-document-compaction-and-limits.md) (generations of the board document), [ADR 0021](0021-versioning-and-releases.md) (version numbers), [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch), [ADR 0017](0017-internal-api-authentication.md) (internal calls), [ADR 0018](0018-kubernetes-packaging.md) (the Helm chart)
