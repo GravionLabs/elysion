@@ -36,6 +36,7 @@ jobs:
       dotnet: ${{ steps.filter.outputs.dotnet }}
       images: ${{ steps.filter.outputs.images }}
       workflows: ${{ steps.filter.outputs.workflows }}
+      demo: ${{ steps.filter.outputs.demo }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: filter
@@ -195,6 +196,32 @@ jobs:
             apps/bff/coverage
             apps/realtime/coverage
 
+  # The built demo of the whole app in a browser, from a static server: no container, no stack (ADR 0041, apps/e2e/demo/).
+  demo:
+    name: Browser tests of the demo
+    needs: changes
+    if: needs.changes.outputs.demo != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @elysion/frontend build:demo
+      - run: pnpm --filter @elysion/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @elysion/e2e test:demo
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: demo-traces
+          path: |
+            apps/e2e/test-results
+            apps/e2e/playwright-report
+
   # --- Security scanning (docs/security.md) ---
   # The four images, built as a pull request would publish them and scanned by Trivy: any CRITICAL vulnerability with a fix
   # fails the check (allowlist: .trivyignore, one reason per entry); the HIGH ones are listed in the log. Runs next to the
@@ -269,7 +296,7 @@ jobs:
   # `needs` (.github/scripts/ci-aggregate.test.mjs); `changes` too, because its failure leaves the others only skipped.
   ci:
     name: CI
-    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit]
+    needs: [changes, checks, verify, dotnet-coverage, e2e, demo, scan, audit]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -299,7 +326,7 @@ jobs:
   version:
     name: Version
     # A skipped job skips this one, so a release needs every check to have run and passed.
-    needs: [changes, checks, verify, dotnet-coverage, e2e, scan, audit, browsers]
+    needs: [changes, checks, verify, dotnet-coverage, e2e, demo, scan, audit, browsers]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
