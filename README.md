@@ -18,7 +18,7 @@ An open-source alternative to [Mural](https://mural.co): a collaborative whitebo
 
 ## Try it
 
-**[Live demo](https://gravionlabs.github.io/elysion/demo/):** the whiteboard alone, in your browser, with nothing to install; the board stays in this browser. It does not contain login, the board overview, rooms, sharing, images or version history. The full application needs the stack below.
+**[Live demo](https://gravionlabs.github.io/elysion/demo/):** the whole app in your browser, with nothing to install and no account: boards and rooms, templates, drawing with images, dot voting and the timer, versions and sharing with made-up people, in English and German. Its data stays in this browser. Administration, the audit log, webhooks, access tokens and working with other people are left out. For those you need the stack below.
 
 With Docker, in one command and with nothing else installed (the images are built from this checkout):
 

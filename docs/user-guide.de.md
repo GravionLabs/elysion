@@ -5,7 +5,7 @@ früheren Versionen zurückgehen und einen Workshop mit Agenda, Timer und Punkte
 [self-hosting](./self-hosting.md) (englisch), die Demo im [README](../README.md#demo). Die Bildschirmfotos stammen aus der Demo mit zwei
 Personen, `guest` und `dev`, die an einem Retrospektive-Board arbeiten; sie zeigen die englische Oberfläche.
 
-Um das Whiteboard ohne Installation auszuprobieren, öffne die [Live-Demo](https://gravionlabs.github.io/elysion/demo/). Das Board bleibt in deinem Browser; Anmeldung, Board-Übersicht, Räume, Teilen, Bilder und Versionsverlauf, die dieses Handbuch auch beschreibt, enthält die Demo nicht.
+Um Elysion ohne Installation auszuprobieren, öffne die [Live-Demo](https://gravionlabs.github.io/elysion/demo/). Sie enthält Boards und Räume, Vorlagen, Zeichnen mit Bildern, Punkte-Abstimmung und Timer, Versionen und das Teilen mit erfundenen Personen, auf Englisch und Deutsch; angemeldet bist du als erfundene Person. Ihre Daten bleiben in deinem Browser. Verwaltung, Audit-Log, Webhooks, Zugriffstokens und die Zusammenarbeit mit anderen Menschen fehlen.
 
 ## Anmelden
 

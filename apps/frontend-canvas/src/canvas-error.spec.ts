@@ -61,7 +61,6 @@ const UNSEEN: Record<string, string> = {
   'The board could not be stored.': 'the stored boards: the demo backend logs it and answers 500',
   'The board could not be opened.': 'the stored boards: the demo backend logs it and answers 500',
   'Missing #root element': 'the development page',
-  'Missing #demo-header or #demo-board': 'the demo page: only a broken `demo.html` lacks them',
 };
 
 /** Test helpers: the fakes of the two servers. */

@@ -22,7 +22,7 @@ const named = (...short) => short.map((name) => `@elysion/${name}`).toSorted();
 const packagesOf = (selection) => selection.packages.toSorted();
 
 describe('the selection of check:changed', () => {
-  it('#1025, two style sheets of the frontend: the frontend, without .NET', () => {
+  it('#1025, two style sheets of the frontend: the frontend and the site, without .NET', () => {
     const selection = of(
       'apps/frontend/src/app/board-list/board-list.scss',
       'apps/frontend/src/app/invite/invite.scss',
@@ -30,7 +30,7 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, false);
-    assert.deepEqual(packagesOf(selection), named('frontend'));
+    assert.deepEqual(packagesOf(selection), named('frontend', 'site'));
   });
 
   it('#1034, AGENTS.md files and docs: only the site, which shows the docs', () => {
@@ -90,7 +90,10 @@ describe('the selection of check:changed', () => {
     );
     assert.deepEqual(packagesOf(of('docs/api/openapi.v1.json')), named('bff', 'site'));
     assert.deepEqual(packagesOf(of('apps/frontend/public/icon.svg')), named('frontend', 'site'));
-    assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
+    assert.deepEqual(
+      packagesOf(of('scripts/dev-stack-config.mjs')),
+      named('e2e', 'frontend', 'site'),
+    );
   });
 
   it('runs the readers of the workshop templates, and .NET, when one changes', () => {
@@ -100,11 +103,8 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
-    // The tests of board-fields and the demo of the canvas read them.
-    assert.deepEqual(
-      packagesOf(selection),
-      named('board-fields', 'frontend', 'frontend-canvas', 'site'),
-    );
+    // The tests of board-fields and the demo of the app read them.
+    assert.deepEqual(packagesOf(selection), named('board-fields', 'frontend', 'site'));
   });
 
   it('runs the frontend with .NET for a built-in template, which its demo shows', () => {
@@ -113,7 +113,11 @@ describe('the selection of check:changed', () => {
     );
 
     assert.equal(selection.dotnet, true);
-    assert.deepEqual(packagesOf(selection), named('frontend'));
+    assert.deepEqual(packagesOf(selection), named('frontend', 'site'));
+  });
+
+  it('runs the site, which builds the demo of the app, when the app changes', () => {
+    assert.deepEqual(packagesOf(of('apps/frontend/src/demo/main.ts')), named('frontend', 'site'));
   });
 
   it('runs the readers of the stored board documents when one changes', () => {
@@ -168,7 +172,10 @@ describe('the selection of check:changed', () => {
 
     assert.deepEqual(
       leftOut.map(({ name }) => name).toSorted(),
-      [...all.filter((name) => name !== '@elysion/frontend'), '.NET'].toSorted(),
+      [
+        ...all.filter((name) => !['@elysion/frontend', '@elysion/site'].includes(name)),
+        '.NET',
+      ].toSorted(),
     );
     assert.ok(leftOut.every(({ reason }) => reason.startsWith('nothing changed in ')));
   });

@@ -651,9 +651,9 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0
     devDependencies:
-      '@elysion/frontend-canvas':
+      '@elysion/frontend':
         specifier: workspace:*
-        version: link:../frontend-canvas
+        version: link:../frontend
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11

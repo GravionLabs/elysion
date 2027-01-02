@@ -24,6 +24,7 @@ import { DemoLanguageService } from './demo-language';
 import { demoRoutes } from './demo-routes';
 import { DemoSession } from './demo-session';
 import { hashLocation } from './hash-location';
+import { removeOldDemoData } from './old-demo';
 import { finishReset, localStorageOrNull } from './reset';
 import { demoShellParts } from './shell-parts';
 import { openDemoStore } from './store/open-store';
@@ -39,6 +40,8 @@ async function start(): Promise<void> {
     remove: removeLocalBoard,
   };
   await finishReset(store, documents, localStorageOrNull());
+  // Not awaited: nothing of the app reads it, and a tab that still shows the old demo would hold the start up.
+  void removeOldDemoData(localStorageOrNull(), removeLocalBoard);
   await bootstrapApplication(DemoApp, {
     providers: [
       provideBrowserGlobalErrorListeners(),

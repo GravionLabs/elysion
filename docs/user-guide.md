@@ -4,7 +4,7 @@ How to use Elysion (in German: [Benutzerhandbuch](./user-guide.de.md)): boards a
 To run Elysion first see [self-hosting](./self-hosting.md) or the demo in the [README](../README.md#demo). The screenshots are from the demo
 stack with two people, `guest` and `dev`, working on a retrospective board.
 
-To try the whiteboard without installing anything, open the [live demo](https://gravionlabs.github.io/elysion/demo/). The board stays in your browser; the demo does not contain login, the board overview, rooms, sharing, images or version history, which this guide also describes.
+To try Elysion without installing anything, open the [live demo](https://gravionlabs.github.io/elysion/demo/). It has boards and rooms, templates, drawing with images, dot voting and the timer, versions and sharing with made-up people, in English and German, and you are signed in as a made-up person. Its data stays in your browser. Administration, the audit log, webhooks, access tokens and working with other people are left out.
 
 ## Log in
 

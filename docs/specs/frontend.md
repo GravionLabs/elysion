@@ -450,6 +450,8 @@ Behavior:
 - **WHEN** the folder of the demo is opened with a browser whose first language is German and nothing was chosen **THEN** `de/` opens on the same page after the hash; **WHEN** English was chosen before **THEN** `en/` opens.
 - **WHEN** the visitor switches the language in the user menu **THEN** the other copy opens on the same page with the same boards, and an example board that was not renamed has its name in that language.
 - **WHEN** **Reset demo** in the bar is confirmed **THEN** the data, the images and pictures, what the app remembered in the local storage (`elysion.*`) and then the content of all boards are removed, and the page starts again with the first visit. Another tab that shows a board loads again. A reset that was interrupted is completed on the next load (`elysion-demo.resetting` has the boards that are left and whether the data is gone already).
+- **WHEN** the demo is opened in a browser that used the demo of the canvas alone, which was at this address before, **THEN** what that one left is removed: the keys `elysion-demo:*` of the local storage and the local board `demo` (`old-demo.ts`).
+- **WHEN** the site is built **THEN** `<base>/demo/` has this demo in both languages (`apps/site/scripts/prepare.mjs`).
 - **WHEN** the window is narrow **THEN** the bar wraps. It is a row above the app, not a layer over it, so it covers no control.
 
 ## Headers
@@ -702,19 +704,6 @@ Connectors between two points in the same direction (U-turns) and connectors to 
 - **Between tabs.** The sockets of one board id on one origin pass document and awareness updates to each other over a `BroadcastChannel` of the same name; a new one asks the others for what it lacks and who is there. A socket that closes, or whose page goes away (`pagehide`), removes its client from the others' awareness.
 - **Reset.** `LocalBoardSocket.reset(boardId)` removes the stored board of that id. An open socket of the board, in any tab, stops storing and sharing and dispatches `elysion-local-board-reset` on `window` (`{ boardId }`): its canvas still shows the old content, so the host loads it again.
 - **Tests.** `local/local-board-socket.spec.tsx` (through `YjsWebsocketClient`, and `CanvasApp` on it), `local/local-boards.spec.ts`, `local/restore-board.spec.ts`, `element.spec.tsx` (the property).
-
-### The static demo
-
-`build:demo` in `apps/frontend-canvas` (#1333) writes `dist-demo/`: one page with `<elysion-canvas>` on the local board server, images off, which any static web server serves from any sub-folder and which loads nothing from another origin. Its header offers timer, dot voting, export (PNG, SVG, PDF, `.excalidraw`), import, the samples, light or dark, English or German and "Reset board", through the element's public methods and events. The `votingApi` of the demo keeps one person's votings in the browser with the rules of the server (ADR 0029).
-
-- WHEN the page is opened for the first time THEN the board shows an example; WHEN it is opened again THEN it shows the visitor's own changes, also an emptied board.
-- WHEN **Samples** (German: **Beispiele**) is opened THEN it lists the eight workshop templates of the backend with their names in the chosen language, their minutes and their number of areas (`demo/samples.ts`); the scene files are copied into `dist-demo` from `Templates/workshops/` and loaded only after a choice.
-- WHEN a sample is chosen THEN that scene, in the language of the header at that moment, takes the place of the board, the whole board is in view where a zoom of 10 %, Excalidraw's lowest, is enough (the samples need a canvas about 1390 px wide) and is otherwise centered at 10 % with its outer parts out of view, and the agenda has its items, linked to the frames; a later change of the language leaves the board. On a board with content a dialog asks first (**Replace**, **Cancel**).
-- WHEN the file cannot be loaded, or a voting is open, THEN the header says so and the board stays.
-- WHEN "Reset board" is confirmed THEN the board and the votings are removed and the example comes back, in every open tab.
-- WHEN the page is opened and its notice was not closed in this browser before THEN a modal dialog says that this is a demo of limited scope and links to the documentation; WHEN it was closed, by its button or Escape, THEN it does not open again, also after "Reset board".
-- WHEN the browser refuses `localStorage` THEN the page works and the notice can be closed; it opens again on the next visit.
-- WHEN a second tab has the page open THEN it shows the changes and the cursor of the first, and the header says so.
 
 ### Presence in the client (awareness)
 

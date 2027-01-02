@@ -31,14 +31,13 @@ run Elysion with its real services.
 6. **The one page with a component** is `docs/api/reference.mdx`: it imports `OpenApiReference.astro`, which renders the OpenAPI document at build time. It is MDX because Markdown cannot import a component; GitHub shows its source.
 7. **Published on GitHub Pages** at `https://gravionlabs.github.io/elysion/` by `.github/workflows/pages.yml`, which calls the shared `pages.yml` of GravionLabs/ci (amended 2026-12-15, #1031): pull requests that touch the site or `docs/` build it; only a push to `main` deploys (a manual run only builds), and only while
    the repository variable `DEPLOY_PAGES` is `true`, with Pages set to the source "GitHub Actions" (settings that belong to the repository's owner).
-8. **The live demo** is below `<base>/demo/` (added by #1334): `scripts/prepare.mjs` builds the static demo of `apps/frontend-canvas`
-   and copies it to `public/demo`; `@elysion/frontend-canvas` is a workspace dev dependency of the site. It has no login, board overview,
-   rooms, sharing, images or version history. The documents link to its public address, which the site turns into the demo below its `base`.
-   The link check leaves the demo out (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of
-   `apps/frontend-canvas/`, `packages/design-tokens/` and, since the demo carries the workshop templates as samples (#1368),
-   `apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/`.
-   [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) decides that the demo of the whole app replaces this one at the same address; until that is
-   published (#1351), this point describes what the site carries.
+8. **The live demo** is below `<base>/demo/` (added by #1334): `scripts/prepare.mjs` builds the demo of the whole app
+   ([ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md), #1351; before it, the demo of the canvas alone) with `build:demo`
+   of `apps/frontend` and copies it to `public/demo`; `@elysion/frontend` is a workspace dev dependency of the site. The
+   documents link to its public address, which the site turns into the demo below its `base`. The link check leaves the demo out
+   (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of `apps/frontend/`,
+   `apps/frontend-canvas/`, `packages/design-tokens/` and the scenes of the built-in templates
+   (`apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/*.excalidraw`).
 
 ## Consequences
 
