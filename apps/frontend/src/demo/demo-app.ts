@@ -3,6 +3,7 @@ import type { ElementRef } from '@angular/core';
 import { Component, InjectionToken, effect, inject, signal, viewChild } from '@angular/core';
 import { LOCAL_BOARD_RESET_EVENT } from '@elysion/frontend-canvas/src/local/local-board-socket';
 import { App } from '../app/app';
+import type { CanvasElement } from '../app/board/canvas-element';
 import { LanguageService } from '../app/shared/language';
 import { DEMO_DOCUMENTS, DEMO_STORE } from './demo-backend';
 import { localStorageOrNull, resetDemo } from './reset';
@@ -23,7 +24,10 @@ export const LOAD_AGAIN = new InjectionToken<() => void>('LOAD_AGAIN', {
 
 /** The demo: the app below a bar that says what this is and brings back the first visit. */
 @Component({
-  host: { [`(window:${LOCAL_BOARD_RESET_EVENT})`]: 'boardRemoved()' },
+  host: {
+    [`(window:${LOCAL_BOARD_RESET_EVENT})`]: 'boardRemoved()',
+    '(window:focus)': 'refreshVoting()',
+  },
   imports: [NgComponentOutlet],
   // The element of index.html. The app's own root has the same name, so the template cannot name it and uses an outlet.
   selector: 'app-root',
@@ -57,6 +61,13 @@ export class DemoApp {
   protected boardRemoved(): void {
     // The reset of this tab opens the board list itself when it is through.
     if (!this.resetting()) this.#loadAgain();
+  }
+
+  /** No service tells this tab what another one did with the voting, so the board asks when the visitor comes to it. */
+  protected refreshVoting(): void {
+    const canvas = document.querySelector<CanvasElement>('elysion-canvas');
+    // A canvas that is not up yet asks by itself when it is.
+    canvas?.refreshVoting?.().catch(() => undefined);
   }
 
   protected ask(): void {

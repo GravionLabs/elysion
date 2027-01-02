@@ -3,12 +3,16 @@ import { boardRoutes } from './boards';
 import type { DemoRequest, DemoResponse, DemoServices, Route } from './http';
 import { personRoutes } from './person';
 import { roomRoutes } from './rooms';
+import { snapshotRoutes } from './snapshots';
 import { templateRoutes } from './templates';
+import { votingRoutes } from './voting';
 
 const ROUTES: readonly Route[] = [
   ...personRoutes,
   ...boardRoutes,
   ...boardContentRoutes,
+  ...votingRoutes,
+  ...snapshotRoutes,
   ...roomRoutes,
   ...templateRoutes,
 ];

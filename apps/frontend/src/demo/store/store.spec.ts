@@ -11,6 +11,8 @@ const seed = (): DemoData => ({
   version: DEMO_DATA_VERSION,
   boards: [board('seeded')],
   images: {},
+  votings: {},
+  snapshots: {},
   rooms: [],
   templates: [],
 });
