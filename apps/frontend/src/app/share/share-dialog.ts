@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import type { Observable } from 'rxjs';
 import { keepFocusInside } from '../shared/focus-trap';
+import { SHELL_PARTS } from '../shared/shell-parts';
 import { describeError } from './error-message';
 import { ShareHistory } from './history';
 import { InviteLinks } from './invite-links';
@@ -52,6 +53,7 @@ type ShareTab = 'access' | 'history' | 'webhooks';
 export class ShareDialog {
   readonly #api = inject(MembersApi);
   readonly #users = inject(UsersApi);
+  protected readonly parts = inject(SHELL_PARTS);
 
   /** The id of the board, or of the room when `scope` is `room`. */
   readonly boardId = input.required<string>();
@@ -64,8 +66,11 @@ export class ShareDialog {
   /** Where the board's webhooks are (#853): its owners manage them in this dialog. */
   protected readonly webhooksBase = computed(() => boardWebhooksBase(this.boardId()));
 
+  /** A room has no webhooks, and neither has a copy of the app without them (`SHELL_PARTS`). */
   protected readonly tabs = computed<ShareTab[]>(() =>
-    this.scope() === 'room' ? ['access', 'history'] : ['access', 'history', 'webhooks'],
+    this.scope() === 'room' || !this.parts.webhooks
+      ? ['access', 'history']
+      : ['access', 'history', 'webhooks'],
   );
   protected readonly tab = signal<ShareTab>('access');
   /** The tabs that were opened at least once: their content is made then and kept, with what was typed in it. */

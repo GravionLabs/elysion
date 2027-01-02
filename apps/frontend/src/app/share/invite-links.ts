@@ -1,4 +1,4 @@
-import { formatDate } from '@angular/common';
+import { Location, formatDate } from '@angular/common';
 import { Component, LOCALE_ID, effect, inject, input, signal, untracked } from '@angular/core';
 import { describeError } from './share-dialog';
 import { type Invitation, type InvitationRole, InvitationsApi, inviteUrl } from './invitations-api';
@@ -20,6 +20,7 @@ export const EXPIRY_CHOICES = [1, 24, 168, 720] as const;
 export class InviteLinks {
   readonly #api = inject(InvitationsApi);
   readonly #locale = inject(LOCALE_ID);
+  readonly #location = inject(Location);
 
   /** The id of the board, or of the room when `scope` is `room`. */
   readonly boardId = input.required<string>();
@@ -99,7 +100,7 @@ export class InviteLinks {
       .subscribe({
         next: ({ token, ...link }) => {
           this.busy.set(false);
-          this.created.set({ url: inviteUrl(location.origin, token), link });
+          this.created.set({ url: inviteUrl(this.#location, document.baseURI, token), link });
           this.links.update((links) => [link, ...links]);
         },
         error: (error: unknown) => {

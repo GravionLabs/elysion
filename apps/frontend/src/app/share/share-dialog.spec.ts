@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SHELL_PARTS } from '../shared/shell-parts';
 import { ShareDialog, describeError } from './share-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -420,6 +421,17 @@ describe('ShareDialog tabs', () => {
 
     expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Access', 'History']);
     expect(el().querySelector('app-webhooks')).toBeNull();
+  });
+
+  it('has no Webhooks and says what the copy of the app gives as a note, without that part', async () => {
+    TestBed.overrideProvider(SHELL_PARTS, {
+      useValue: { accessTokens: false, logout: false, webhooks: false, shareNotice: 'Nobody.' },
+    });
+    await create();
+
+    expect(tabs().map((t) => t.textContent?.trim())).toEqual(['Access', 'History']);
+    expect(el().querySelector('#share-panel-webhooks')).toBeNull();
+    expect(el().querySelector('#share-panel-access')?.textContent).toContain('Nobody.');
   });
 
   it('moves with the arrow keys, Home and End, with the focus and one tab stop', async () => {

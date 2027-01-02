@@ -64,6 +64,10 @@
       aria-labelledby="share-tab-access"
       [hidden]="tab() !== 'access'"
     >
+      @if (parts.shareNotice; as notice) {
+        <p class="hint">{{ notice }}</p>
+      }
+
       <form class="invite" (submit)="$event.preventDefault(); add()">
         <app-typeahead
           label="Person"
@@ -190,7 +194,7 @@
       }
     </div>
 
-    @if (scope() === 'board') {
+    @if (tabs().includes('webhooks')) {
       <div
         id="share-panel-webhooks"
         class="panel"

@@ -8,6 +8,8 @@ export interface ShellParts {
   logout: boolean;
   /** The webhooks of a board or a room. */
   webhooks: boolean;
+  /** A note in the Share dialog about what sharing does not do in this copy; its text comes with it, already translated. */
+  shareNotice?: string;
 }
 
 /** Which parts the shell shows: all of them, unless the entry of the app provides something else. */
