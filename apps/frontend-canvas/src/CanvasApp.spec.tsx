@@ -562,6 +562,46 @@ describe('CanvasApp', () => {
     expect(container.querySelector('.elysion-canvas--sticky-bar')).toBeNull();
   });
 
+  it('says whether the board is empty, and replaces it with its agenda in one step of Undo (#1421)', async () => {
+    const onControls = vi.fn();
+    render(<CanvasApp boardId="test-board" onControls={onControls} />);
+    await screen.findByTestId('toolbar-rectangle');
+    const controls = onControls.mock.calls[0][0];
+    const scene = async () => {
+      const blob = (await controls.exportBoard('excalidraw')) as Blob;
+      return JSON.parse(await blob.text()) as {
+        elements: { id: string }[];
+        elysionAgenda?: { id: string }[];
+      };
+    };
+    expect(controls.isEmpty()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    expect(controls.isEmpty()).toBe(false);
+    const template = await scene();
+    const item = { id: 'i1', title: 'Intro', durationMin: 5, frameId: null };
+    const agenda = new Blob([JSON.stringify({ ...template, elysionAgenda: [item] })]);
+    const plain = new Blob([
+      JSON.stringify({
+        ...template,
+        elements: template.elements.map((e) => ({ ...e, id: `new-${e.id}` })),
+      }),
+    ]);
+
+    await act(() => controls.importFile(agenda, { replaceAgenda: true }));
+    expect((await scene()).elysionAgenda).toMatchObject([{ id: 'i1' }]);
+    // A file without an agenda leaves it for an import, and removes it when the board is replaced by a template.
+    await act(() => controls.importFile(plain));
+    expect((await scene()).elysionAgenda).toHaveLength(1);
+    await act(() => controls.importFile(plain, { replaceAgenda: true }));
+    expect((await scene()).elysionAgenda).toBeUndefined();
+
+    const before = (await scene()).elements.map((e) => e.id);
+    await act(() => controls.importFile(new Blob([JSON.stringify(template)])));
+    expect((await scene()).elements.map((e) => e.id)).not.toEqual(before);
+    fireEvent.click(screen.getByTestId('elysion-undo'));
+    await waitFor(async () => expect((await scene()).elements.map((e) => e.id)).toEqual(before));
+  });
+
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {
     const onControls = vi.fn();
     render(<CanvasApp boardId="test-board" onControls={onControls} />);

@@ -37,7 +37,7 @@
     (logoutRequested)="logout()"
     (shareRequested)="openShare()"
     (importChosen)="chooseImport($event)"
-    (templateChosen)="addTemplate($event.id)"
+    (templateChosen)="addTemplate($event)"
     (saveTemplateRequested)="startSaveTemplate($event.selectionOnly)"
     (timerStart)="timerCommand((c) => c.startTimer?.($event))"
     (timerPause)="timerCommand((c) => c.pauseTimer?.())"
@@ -82,7 +82,45 @@
       </button>
     </div>
   }
-  @if (pendingImport(); as file) {
+  @if (pendingTemplate(); as template) {
+    <div
+      class="board-banner confirm"
+      role="alertdialog"
+      aria-label="Add a template"
+      i18n-aria-label="@@board.template.questionLabel"
+      aria-describedby="template-question"
+    >
+      <span id="template-question" i18n="@@board.template.questionText"
+        >This board is not empty. Add “{{ template.name }}” beside its content, or replace the
+        board? Replacing it replaces the content and the agenda of the board.</span
+      >
+      <button
+        #templateAddBeside
+        type="button"
+        class="banner-button primary"
+        (click)="answerTemplate('beside')"
+        i18n="@@board.template.addBeside"
+      >
+        Add beside
+      </button>
+      <button
+        type="button"
+        class="banner-button"
+        (click)="answerTemplate('replace')"
+        i18n="@@board.template.replaceBoard"
+      >
+        Replace board
+      </button>
+      <button
+        type="button"
+        class="banner-button"
+        (click)="cancelTemplate()"
+        i18n="@@board.template.cancelQuestion"
+      >
+        Cancel
+      </button>
+    </div>
+  } @else if (pendingImport(); as file) {
     <div
       class="board-banner confirm"
       role="alertdialog"

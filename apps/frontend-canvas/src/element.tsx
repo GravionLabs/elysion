@@ -1,11 +1,17 @@
 import { type Root, createRoot } from 'react-dom/client';
-import { CanvasApp, type CanvasControls } from './CanvasApp';
+import { CanvasApp, type CanvasControls, type ImportOptions } from './CanvasApp';
 import type { ControlName } from './control-rect';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
 import { PartLoadError } from './load-part';
-import { pdfOfScene, thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
+import {
+  pdfOfScene,
+  thumbnailOfScene,
+  type ExportFormat,
+  type ExportOptions,
+  type InsertOptions,
+} from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
 import type { FileStore } from './yjs/files';
@@ -307,10 +313,22 @@ class ElysionCanvasElement extends HTMLElement {
    * Replaces the board with an .excalidraw file; rejects when the file is not one or the element is not in a page. Waits for
    * the canvas to come up: a host puts a template on a new board once it is `connected`, which may be earlier.
    */
-  async importFile(file: Blob): Promise<number> {
+  async importFile(file: Blob, options?: ImportOptions): Promise<number> {
     const controls = await this.#whenUp();
     if (!controls) throw new Error(this.#notReady());
-    return controls.importFile(file);
+    return controls.importFile(file, options);
+  }
+
+  /** Whether the board has no element that is not deleted; `true` before the canvas is up. */
+  isEmpty(): boolean {
+    return this.#controls?.isEmpty() ?? true;
+  }
+
+  /** Puts the keyboard focus on the board, which is inside the element. */
+  override focus(options?: FocusOptions): void {
+    const board = this.querySelector<HTMLElement>('.excalidraw');
+    if (board) board.focus(options);
+    else super.focus(options);
   }
 
   /**
@@ -335,10 +353,10 @@ class ElysionCanvasElement extends HTMLElement {
       : Promise.reject(new Error(this.#notReady()));
   }
 
-  /** Adds an .excalidraw file to the board with fresh ids, at the middle of the view, and selects it; one undo step. Resolves with the number of elements added. */
-  insertFile(file: Blob): Promise<number> {
+  /** Adds an .excalidraw file to the board with fresh ids, at the middle of the view or beside the content, and selects it; one undo step. Resolves with the number of elements added. */
+  insertFile(file: Blob, options?: InsertOptions): Promise<number> {
     return this.#controls
-      ? this.#controls.insertFile(file)
+      ? this.#controls.insertFile(file, options)
       : Promise.reject(new Error(this.#notReady()));
   }
 

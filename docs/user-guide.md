@@ -248,7 +248,7 @@ Everybody else who types the address sees "You are not an administrator".
 
 ![The templates menu](images/12-templates.png)
 
-**Templates** (in the **Board** menu) adds a template to the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
+**Templates** (in the **Board** menu) puts a template on the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
 _Retrospective_ (went well, to improve, actions), _Welcome to Elysion_ (short notes on how Elysion works).
 
 Eight workshop templates bring the areas of a whole session, each in a frame of its own:
@@ -262,8 +262,20 @@ Eight workshop templates bring the areas of a whole session, each in a frame of 
 - _Postmortem_: what happened, why, and what we change, without blame, 60 minutes.
 - _Architecture workshop_: context, quality goals, options and a decision, 90 minutes.
 
-A board made from a workshop template has its agenda, each item linked to its frame. A template added to a board that exists
-brings no agenda.
+On an empty board the template is added at once. On a board with content you are asked first, and nothing changes until you
+answer:
+
+- **Add beside** puts the template to the right of everything on the board and moves your view there. What was on the board
+  and its agenda stay as they are.
+- **Replace board** puts the template in the place of the content, for everyone on the board, and its agenda in the place of
+  the board's agenda.
+- **Cancel** (or Escape) changes nothing.
+
+**Add beside** and **Replace board** are each one step of Undo for the elements on the board; Undo does not bring a replaced
+agenda back. During an open voting both are refused.
+
+A board made from a workshop template has its agenda, each item linked to its frame. A template added beside the content, or to
+an empty board you have open, brings no agenda.
 
 **Save board as template…** and **Save selection as template…** keep your own for later; they
 show in this menu and in the **New board** form. Viewers do not see it.
