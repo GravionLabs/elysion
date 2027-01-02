@@ -597,7 +597,7 @@ What a program can know about a field is `customData.elysionMeaning: { kind, par
 - **WHEN** it is saved **THEN** name and meaning are written as one undo step; a field can have either, both or none. The limits of a viewer, a voting and a deleted element are those of the name.
 - **WHEN** another element has the same kind, part and number **THEN** the dialog says so and still saves.
 - **WHEN** the stored value is unknown or broken **THEN** the dialog shows None and no label shows it, and the value stays until another meaning is saved.
-- **WHEN** **Show field names** is on **THEN** a field with a meaning has a label too ("Action 1: Who", followed by ` · ` and the name if there is one), at most 280 px wide; a meaning with the same kind, part and number more than once is marked like a double name.
+- **WHEN** **Show field names** is on **THEN** a field with a meaning has a label too ("Action 1: Who", followed by a space, a middle dot, a space and the name if there is one), at most 280 px wide; a meaning with the same kind, part and number more than once is marked like a double name.
 
 ## Small screens
 

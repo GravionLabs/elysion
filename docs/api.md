@@ -99,15 +99,16 @@ most once a minute per board, [webhooks.md](webhooks.md)).
 - **Meanings of fields** say what a field is for, the same in every language, in an element's `customData.elysionMeaning`
   (the app's **Meaning** in **Field name…**): `{ "kind": …, "part": …, "number": … }`. All values:
 
-  | `kind` | `part` |
-  | --- | --- |
-  | `action` | `what`, `who`, `by-when`, `success` |
-  | `past-action` | `what`, `who`, `status`, `effect` |
+  | `kind`        | `part`                              |
+  | ------------- | ----------------------------------- |
+  | `action`      | `what`, `who`, `by-when`, `success` |
+  | `past-action` | `what`, `who`, `status`, `effect`   |
 
   `number` is a whole number from 1 to 100; fields with the same kind and number belong together. Several elements may have the
   same kind, part and number. An element can have a name, a meaning, both or none. Anything else counts as no meaning; the app
   keeps it until somebody saves another meaning. Later versions may add kinds and parts, so skip what you do not know; the
   ones here are not renamed.
+
 - **Limits** are those of a person in the browser: at most 20,000 elements on a board and a board of at most 8 MiB (`422`, nothing
   written), and the 1 MiB of every body (`413`).
 
