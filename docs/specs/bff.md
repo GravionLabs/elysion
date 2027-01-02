@@ -146,10 +146,10 @@ which sets the scope the guard checks (`@RequireScope`, see "Authentication") an
 personal access tokens and integration tokens there only.
 
 - **Routes** (`PublicMeController`, `PublicBoardsController`, `PublicBoardMembersController`, `PublicRoomsController`,
-  `PublicRoomMembersController`, `PublicSnapshotsController`, and the webhooks of "Webhooks" below): `GET /me` (no scope); boards `GET`, `POST /boards`, `GET`, `PATCH`,
+  `PublicRoomMembersController`, `PublicSnapshotsController`, `PublicTemplatesController`, and the webhooks of "Webhooks" below): `GET /me` (no scope); boards `GET`, `POST /boards`, `GET`, `PATCH`,
   `DELETE /boards/:id`, `POST /boards/:id/duplicate`, `GET /boards/:id/elements`, `GET /boards/:id/files/:fileId`; rooms `GET /rooms`,
   `GET /rooms/:id`; members `GET`, `POST /boards/:id/members`, `PATCH`, `DELETE /boards/:id/members/:userId`, the same under
-  `/rooms/:id/members`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`,
+  `/rooms/:id/members`; templates `GET /templates`, `GET /templates/:id`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`,
   `POST /boards/:id/snapshots/:snapshotId/restore` (#962: the backend's restore of the History panel, owners only, with the 35-second
   wait of an element write). Scopes: `boards:read` to read, `boards:write` for boards, `members:write` for members, `snapshots:write`
   to save and restore a version. Snapshot rename, delete and copy are not in v1 (browser only).
@@ -167,12 +167,18 @@ personal access tokens and integration tokens there only.
   Excalidraw scene (`type: "excalidraw"`, `version: 2`, `source: "elysion"`, `appState: {}`). A version (`GET .../snapshots/:id`)
   is decoded the same way from the backend's snapshot document route and answered with its fields and `scene`. A file id that is
   not `[A-Za-z0-9_-]{1,128}` is `404` without a call.
+- **Templates** (`public-templates.controller.ts`, #1385): the backend's catalog (the built-in ones and the caller's own; the backend
+  alone decides which) as `{ id, name, description, builtIn, createdAt }`; one template also has `scene`, the stored file as an object
+  with only `type`, `version`, `source`, `elements` (without deleted ones), `appState`, `files` (images inline, as stored) and, when
+  it has an agenda, `elysionAgenda` (`{ id, title, durationMin, frameId }`; an item that is not one is left out). `language` is `en`
+  (the default) or `de` and goes to the backend; anything else, also given twice, is `400` without a call.
 - **Rename** (`PATCH /boards/:id`): `ETag` is the first 27 characters of the base64url SHA-256 of `[id, name, roomId]`, answered by
   `GET`, `POST`, `PATCH` and duplicate. `If-Match` is required (`428` without), `*` or a list that names the current `ETag`; the BFF
   reads the board, compares (`412` for an old one), then renames. Unless `If-Match` has `*`, the rename carries the name and room that matched as
   `expected`, and the business backend checks them in the transaction of the write: a board renamed or moved between the two calls is `412` too.
 - **Pagination** (`pagination.ts`): `?limit=` (1 to 200, default 50) and `?cursor=`. The backend answers the whole list; the BFF
-  orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id) and the cursor is
+  orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id; templates built-in first, then by
+  name without regard to case, then id) and the cursor is
   the base64url JSON of the last item's key, so the next page starts after it. A bad `limit` or a cursor that is not one is `400`.
 - **Errors** (`problem-details.ts`): `ProblemDetailsFilter` is a global filter that answers every exception of a request under
   `/public/` as `application/problem+json` `{ type: "about:blank", title, status, detail?, code? }` (the guard's `401` and `403`,

@@ -43,6 +43,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 | Rooms     | `GET /rooms`, `GET /rooms/{id}`                                                                                                                                                                             | `boards:read`                                                |
 | Members   | `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}`; the same under `/rooms/{id}/members`                                                                                   | `boards:read` to list, `members:write` to change             |
 | Snapshots | `GET /boards/{id}/snapshots`, `POST /boards/{id}/snapshots`, `GET /boards/{id}/snapshots/{snapshotId}`, `POST /boards/{id}/snapshots/{snapshotId}/restore`                                                  | `boards:read` to read, `snapshots:write` to save and restore |
+| Templates | `GET /templates`, `GET /templates/{id}` (`?language=` for both)                                                                                                                                             | `boards:read`                                                |
 | Webhooks  | `GET`, `POST /boards/{id}/webhooks`, `GET`, `PATCH`, `DELETE /boards/{id}/webhooks/{webhookId}`, `.../test`, `.../deliveries`, `.../redeliver`; the same under `/webhooks` for every board (administrators) | `webhooks:write`                                             |
 
 - **The same rights as in the browser.** A token acts as its person (or integration) and never sees more: a board you are no member of is
@@ -53,6 +54,12 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Snapshots** (the versions of a board) can be listed, saved, read as JSON (the version and its scene, like the elements) and restored,
   see [Restoring a version](#restoring-a-version). **Renaming and deleting a version, and opening one as a new board, are not in v1**:
   they are in the browser only.
+- **Templates** are the built-in ones and your own: a list without scenes, built-in ones first, then by name; `GET /templates/{id}`
+  also has `scene`, an Excalidraw scene with its images inline (`files.<id>.dataURL`, so an answer can have several megabytes) and,
+  when it has an agenda, `elysionAgenda`: `[{ "id", "title", "durationMin", "frameId" }]`, `frameId` the frame of the scene the item
+  is about or `null`. `?language=en` (the default) or `de` is the language of the built-in ones and changes no other; another value
+  is `400`. Another person's template is `404`. An integration has the built-in ones and its own. **Saving and deleting a template
+  are not in v1.**
 - **Webhooks** tell your service when a board changes instead of it asking: an owner registers a URL for a board's events, an
   administrator for every board's. The events, the payloads, the retries and how to check the `Elysion-Signature` are in
   [webhooks.md](webhooks.md).
@@ -159,7 +166,7 @@ the browser. A scope only narrows that.
 
 | Scope             | Allows                                                                   |
 | ----------------- | ------------------------------------------------------------------------ |
-| `boards:read`     | Reading boards, rooms, members and versions                              |
+| `boards:read`     | Reading boards, rooms, members, versions and templates                   |
 | `boards:write`    | Creating, renaming, duplicating, deleting boards, writing their elements |
 | `members:write`   | Adding, changing and removing members                                    |
 | `snapshots:write` | Saving and restoring versions of boards                                  |
