@@ -55,6 +55,30 @@ export async function exportThumbnail(api: ExcalidrawImperativeAPI): Promise<Blo
  * without live elements or a text that is not one. The scene's elements are in their stored colors, which is what `thumbnailOf` wants.
  */
 export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
+  const parsed = parseScene(scene);
+  return parsed ? thumbnailOf(parsed.elements, {}, parsed.files) : null;
+}
+
+/**
+ * A scene (a template's) as the PDF its board would be, without a board: nothing is written anywhere. `null` for a scene
+ * without live elements or a text that is not one.
+ */
+export async function pdfOfScene(scene: string, options: ExportOptions = {}): Promise<Blob | null> {
+  const parsed = parseScene(scene);
+  if (!parsed) return null;
+  // All that `exportBoard` reads from a canvas.
+  const api = {
+    getAppState: () => ({ selectedElementIds: {} }),
+    getSceneElements: () => parsed.elements,
+    getFiles: () => parsed.files,
+  } as unknown as ExcalidrawImperativeAPI;
+  return exportBoard(api, 'pdf', options);
+}
+
+/** The live elements and the files of the text of an `.excalidraw` file, or `null` for a text that is not one. */
+function parseScene(
+  scene: string,
+): { elements: NonDeletedExcalidrawElement[]; files: BinaryFiles } | null {
   let parsed: { elements?: unknown; files?: unknown };
   try {
     parsed = JSON.parse(scene) as { elements?: unknown; files?: unknown };
@@ -62,10 +86,10 @@ export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
     return null;
   }
   if (!Array.isArray(parsed.elements)) return null;
-  const live = (parsed.elements as ExcalidrawElement[]).filter(
+  const elements = (parsed.elements as ExcalidrawElement[]).filter(
     (element) => !element.isDeleted,
   ) as NonDeletedExcalidrawElement[];
-  return thumbnailOf(live, {}, (parsed.files ?? {}) as BinaryFiles);
+  return { elements, files: (parsed.files ?? {}) as BinaryFiles };
 }
 
 /**
@@ -223,13 +247,17 @@ export async function exportBoard(
       return new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
     }
     case 'pdf': {
+      // The PDF sets all text in Helvetica, so no font goes into the SVG. Embedding them also subsets them, which needs
+      // `eval`: the CSP of the app forbids it and the browser reports a violation.
+      const svgOf = (source: Parameters<typeof exportToSvg>[0]) =>
+        exportToSvg({ ...source, skipInliningFonts: true });
       const layout = { format: options.pageFormat, orientation: options.orientation };
       // A board with frames is a document: one page per frame, in the order of their names or their places, each with its
       // name as a title. A selection that holds frames makes pages of those; anything else is one page, as before.
       const frames = options.pdfPages === 'whole' ? [] : framesToExport(sceneForExport, selected);
       if (frames.length === 0) {
         return svgsToPdf(
-          [{ svg: await exportToSvg({ elements, appState: exportState, files }) }],
+          [{ svg: await svgOf({ elements, appState: exportState, files }) }],
           layout,
           options.comments ? appendix : null,
           options.agenda ? agenda.page : null,
@@ -239,7 +267,7 @@ export async function exportBoard(
       for (const [index, frame] of frames.entries()) {
         pages.push({
           title: frame.name?.trim() || `${index + 1}`,
-          svg: await exportToSvg({
+          svg: await svgOf({
             elements: sceneForExport,
             appState: exportState,
             files,
@@ -355,11 +383,37 @@ export function cloneForInsertion(
   });
 }
 
+/** The space between the content of the board and what is added beside it. */
+export const BESIDE_GAP = 200;
+
+export interface InsertOptions {
+  /**
+   * To the right of everything on the board, top edges aligned, instead of around the middle of the view; the view moves
+   * there. On an empty board there is nothing to be beside, so it goes around the middle as without the option.
+   */
+  beside?: boolean;
+}
+
+/** Where the middle of `added` goes so that it starts {@link BESIDE_GAP} to the right of `existing`, at its top. */
+function centerBeside(
+  existing: readonly ExcalidrawElement[],
+  added: readonly ExcalidrawElement[],
+): { x: number; y: number } {
+  const [, top, right] = getCommonBounds(existing);
+  const [minX, minY, maxX, maxY] = getCommonBounds(added);
+  return { x: right + BESIDE_GAP + (maxX - minX) / 2, y: top + (maxY - minY) / 2 };
+}
+
 /**
- * Adds the contents of an .excalidraw file to the board, around the middle of what the user sees, and
- * selects them; what is on the board stays. One undo step. Resolves with the number of elements added.
+ * Adds the contents of an .excalidraw file to the board, around the middle of what the user sees (or beside the content,
+ * see {@link InsertOptions}), and selects them; what is on the board stays. One undo step. Resolves with the number of
+ * elements added.
  */
-export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Promise<number> {
+export async function insertFile(
+  api: ExcalidrawImperativeAPI,
+  file: Blob,
+  options: InsertOptions = {},
+): Promise<number> {
   let data;
   try {
     data = await loadFromBlob(file, null, null);
@@ -370,10 +424,12 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
   if (scene.length === 0) return 0;
 
   const { scrollX, scrollY, zoom, width, height } = api.getAppState();
-  const center = {
-    x: width / 2 / zoom.value - scrollX,
-    y: height / 2 / zoom.value - scrollY,
-  };
+  // Read after the file: the board as it is now, which others may have filled or emptied meanwhile.
+  const existing = options.beside ? api.getSceneElements() : [];
+  const center =
+    existing.length > 0
+      ? centerBeside(existing, scene)
+      : { x: width / 2 / zoom.value - scrollX, y: height / 2 / zoom.value - scrollY };
   const added = cloneForInsertion(scene, center);
 
   api.addFiles(Object.values(data.files ?? {}));
@@ -392,6 +448,9 @@ export async function insertFile(api: ExcalidrawImperativeAPI, file: Blob): Prom
     },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
+  if (existing.length > 0) {
+    api.scrollToContent(added, { fitToViewport: true, animate: false });
+  }
   return added.length;
 }
 

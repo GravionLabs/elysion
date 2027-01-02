@@ -1,0 +1,100 @@
+// The bar is a row above the app, not a layer over it, so it covers nothing of it at any width.
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.app {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.demo-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 4px 14px;
+  color: var(--c-text);
+  background: var(--c-surface-3);
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-m);
+
+  p {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-left: auto;
+}
+
+.link {
+  color: inherit;
+  border-radius: var(--radius-s);
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+}
+
+.confirm {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.error {
+  color: var(--c-danger);
+}
+
+.button {
+  height: 28px;
+  padding: 0 12px;
+  color: var(--c-text);
+  background: var(--c-surface-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--c-surface-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &.danger {
+    color: var(--c-on-primary);
+    background: var(--c-danger);
+    border-color: var(--c-danger);
+
+    &:hover:not(:disabled) {
+      background: var(--c-danger);
+      filter: brightness(1.1);
+    }
+  }
+}

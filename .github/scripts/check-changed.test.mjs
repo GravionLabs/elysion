@@ -22,7 +22,7 @@ const named = (...short) => short.map((name) => `@elysion/${name}`).toSorted();
 const packagesOf = (selection) => selection.packages.toSorted();
 
 describe('the selection of check:changed', () => {
-  it('#1025, two style sheets of the frontend: the frontend, without .NET', () => {
+  it('#1025, two style sheets of the frontend: the frontend, its readers, without .NET', () => {
     const selection = of(
       'apps/frontend/src/app/board-list/board-list.scss',
       'apps/frontend/src/app/invite/invite.scss',
@@ -30,7 +30,7 @@ describe('the selection of check:changed', () => {
 
     assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, false);
-    assert.deepEqual(packagesOf(selection), named('frontend'));
+    assert.deepEqual(packagesOf(selection), named('e2e', 'frontend', 'site'));
   });
 
   it('#1034, AGENTS.md files and docs: only the site, which shows the docs', () => {
@@ -66,7 +66,7 @@ describe('the selection of check:changed', () => {
   for (const [library, users] of [
     ['shared-types', named('shared-types', 'bff', 'realtime')],
     ['node-logging', named('node-logging', 'bff', 'realtime')],
-    ['design-tokens', named('design-tokens', 'frontend', 'frontend-canvas', 'site')],
+    ['design-tokens', named('design-tokens', 'e2e', 'frontend', 'frontend-canvas', 'site')],
   ]) {
     it(`checks the users of packages/${library}, after it built the libraries`, () => {
       const selection = of(`packages/${library}/src/index.ts`);
@@ -86,17 +86,54 @@ describe('the selection of check:changed', () => {
   it('knows what is read from outside a package without a declared dependency', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/main.tsx')),
-      named('frontend', 'frontend-canvas', 'site'),
+      named('e2e', 'frontend', 'frontend-canvas', 'site'),
     );
     assert.deepEqual(packagesOf(of('docs/api/openapi.v1.json')), named('bff', 'site'));
-    assert.deepEqual(packagesOf(of('apps/frontend/public/icon.svg')), named('frontend', 'site'));
-    assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
+    assert.deepEqual(
+      packagesOf(of('apps/frontend/public/icon.svg')),
+      named('e2e', 'frontend', 'site'),
+    );
+    assert.deepEqual(
+      packagesOf(of('scripts/dev-stack-config.mjs')),
+      named('e2e', 'frontend', 'site'),
+    );
+  });
+
+  it('runs the readers of the workshop templates, and .NET, when one changes', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
+    );
+
+    assert.equal(selection.everything, undefined);
+    assert.equal(selection.dotnet, true);
+    // The tests of board-fields, which the MCP server and so the browser tests use, and of the realtime service and the
+    // demo of the app read them.
+    assert.deepEqual(
+      packagesOf(selection),
+      named('board-fields', 'e2e', 'frontend', 'mcp-server', 'realtime', 'site'),
+    );
+  });
+
+  it('runs the frontend and the realtime service with .NET for a built-in template, which they read', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/welcome.excalidraw',
+    );
+
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('e2e', 'frontend', 'realtime', 'site'));
+  });
+
+  it('runs the site, which builds the demo of the app, when the app changes', () => {
+    assert.deepEqual(
+      packagesOf(of('apps/frontend/src/demo/main.ts')),
+      named('e2e', 'frontend', 'site'),
+    );
   });
 
   it('runs the readers of the stored board documents when one changes', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
-      named('bff', 'frontend', 'frontend-canvas', 'realtime', 'site'),
+      named('bff', 'e2e', 'frontend', 'frontend-canvas', 'realtime', 'site'),
     );
   });
 
@@ -145,7 +182,12 @@ describe('the selection of check:changed', () => {
 
     assert.deepEqual(
       leftOut.map(({ name }) => name).toSorted(),
-      [...all.filter((name) => name !== '@elysion/frontend'), '.NET'].toSorted(),
+      [
+        ...all.filter(
+          (name) => !['@elysion/e2e', '@elysion/frontend', '@elysion/site'].includes(name),
+        ),
+        '.NET',
+      ].toSorted(),
     );
     assert.ok(leftOut.every(({ reason }) => reason.startsWith('nothing changed in ')));
   });

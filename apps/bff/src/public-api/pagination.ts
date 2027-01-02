@@ -10,6 +10,9 @@ export interface Page<T> {
   next: string | null;
 }
 
+/** Longer than any cursor handed out: a key can hold a template's name, 120 characters that JSON may escape to 720. */
+const MAX_CURSOR_LENGTH = 2048;
+
 /** The sort key of an item: compared component by component, each in its own direction. */
 export type SortKey = Array<string | number>;
 
@@ -64,7 +67,9 @@ export function encodeCursor(key: SortKey): string {
 /** A cursor this API handed out, or `400`: a cursor is never made by the caller. */
 export function decodeCursor(value: unknown): SortKey {
   const invalid = () => new BadRequestException('cursor is not a cursor of this list.');
-  if (typeof value !== 'string' || value.length === 0 || value.length > 512) throw invalid();
+  if (typeof value !== 'string' || value.length === 0 || value.length > MAX_CURSOR_LENGTH) {
+    throw invalid();
+  }
   let key: unknown;
   try {
     key = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));

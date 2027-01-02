@@ -37,7 +37,7 @@ public class BoardFilesApiTests
 
     private async Task<BoardDto> CreateBoardAsync()
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest("Images"));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest("Images"));
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!;
     }
 

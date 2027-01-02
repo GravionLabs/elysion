@@ -51,35 +51,66 @@ describe('TemplateMenu', () => {
   };
 
   it('asks for the catalog only when it is opened, and lists the templates with their descriptions', async () => {
-    http.expectNone('/api/templates');
+    http.expectNone('/api/templates?language=en');
 
     await open();
     expect(el().textContent).toContain('Loading templates');
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
 
     expect(items().map((item) => item.textContent)).toEqual([
-      expect.stringContaining('Retrospective'),
       expect.stringContaining('Kanban'),
+      expect.stringContaining('Retrospective'),
     ]);
     expect(el().textContent).toContain('Three columns.');
   });
 
   it('reports the chosen template and closes', async () => {
     await open();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
 
-    items()[1].click();
+    items()[0].click();
     await fixture.whenStable();
 
     expect(chosen).toEqual([TEMPLATES[1]]);
     expect(el().querySelector('[role="menu"]')).toBeNull();
   });
 
+  it('lists the templates in groups with headings, each reached and chosen by keyboard', async () => {
+    const grouped: TemplateInfo[] = [
+      { ...TEMPLATES[0], group: 'retrospectives' },
+      { ...TEMPLATES[1], group: 'basics' },
+      { ...TEMPLATES[0], id: 't3', name: 'Mine', isBuiltIn: false, group: null },
+    ];
+    await open();
+    http.expectOne('/api/templates?language=en').flush(grouped);
+    await fixture.whenStable();
+
+    const groups = [...el().querySelectorAll('[role="menu"] [role="group"]')];
+    expect(
+      groups.map((group) => [
+        el()
+          .querySelector(`#${group.getAttribute('aria-labelledby')}`)
+          ?.textContent?.trim(),
+        group.querySelector('.menu-item')?.firstChild?.textContent?.trim(),
+      ]),
+    ).toEqual([
+      ['Basics', 'Kanban'],
+      ['Retrospectives', 'Retrospective'],
+      ['My templates', 'Mine'],
+    ]);
+    // Real buttons in the order of the page: Tab reaches them, Enter or Space clicks them.
+    expect(items().every((item) => item.tagName === 'BUTTON' && item.tabIndex === 0)).toBe(true);
+    items()[1].focus();
+    expect(document.activeElement).toBe(items()[1]);
+    items()[1].click();
+    expect(chosen).toEqual([grouped[0]]);
+  });
+
   it('asks again every time it is opened, showing the old list meanwhile', async () => {
     await open();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
 
     await open(); // close
@@ -87,7 +118,7 @@ describe('TemplateMenu', () => {
 
     expect(items()).toHaveLength(2);
     http
-      .expectOne('/api/templates')
+      .expectOne('/api/templates?language=en')
       .flush([...TEMPLATES, { ...TEMPLATES[0], id: 't3', name: 'Mine', isBuiltIn: false }]);
     await fixture.whenStable();
     expect(items()).toHaveLength(3);
@@ -97,7 +128,7 @@ describe('TemplateMenu', () => {
     const saves: { selectionOnly: boolean }[] = [];
     fixture.componentInstance.saveRequested.subscribe((request) => saves.push(request));
     await open();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
     expect(button('Save selection').disabled).toBe(true);
 
@@ -108,7 +139,7 @@ describe('TemplateMenu', () => {
 
     fixture.componentRef.setInput('hasSelection', true);
     await open();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
     button('Save selection').click();
     expect(saves.at(-1)).toEqual({ selectionOnly: true });
@@ -119,7 +150,7 @@ describe('TemplateMenu', () => {
 
     beforeEach(async () => {
       await open();
-      http.expectOne('/api/templates').flush([...TEMPLATES, MINE]);
+      http.expectOne('/api/templates?language=en').flush([...TEMPLATES, MINE]);
       await fixture.whenStable();
     });
 
@@ -172,13 +203,15 @@ describe('TemplateMenu', () => {
 
   it('says so when the catalog cannot be loaded, and tries again on request', async () => {
     await open();
-    http.expectOne('/api/templates').flush(null, { status: 502, statusText: 'Bad Gateway' });
+    http
+      .expectOne('/api/templates?language=en')
+      .flush(null, { status: 502, statusText: 'Bad Gateway' });
     await fixture.whenStable();
     expect(el().querySelector('[role="alert"]')?.textContent).toContain('could not be loaded');
 
     button('Try again').click();
     await fixture.whenStable();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
 
     expect(items()).toHaveLength(2);
@@ -186,7 +219,7 @@ describe('TemplateMenu', () => {
 
   it('closes on Escape', async () => {
     await open();
-    http.expectOne('/api/templates').flush(TEMPLATES);
+    http.expectOne('/api/templates?language=en').flush(TEMPLATES);
 
     el().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
@@ -208,17 +241,16 @@ describe('TemplateMenu', () => {
     fixture = TestBed.createComponent(TemplateMenu);
     await fixture.whenStable();
     await open();
-    http.expectOne('/api/templates').flush([
+    http.expectOne('/api/templates?language=de').flush([
       {
         id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b03',
         name: 'Brainstorming',
-        description: 'A topic in the middle with room for ideas around it.',
+        description: 'Ein Thema in der Mitte mit Platz für Ideen drumherum.',
         isBuiltIn: true,
         createdAt: '',
       },
     ]);
     await fixture.whenStable();
     expect(el().textContent).toContain('Ein Thema in der Mitte mit Platz für Ideen drumherum.');
-    expect(el().textContent).not.toContain('A topic in the middle');
   });
 });

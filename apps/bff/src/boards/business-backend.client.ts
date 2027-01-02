@@ -140,6 +140,8 @@ export interface TemplateSummary {
   description: string;
   isBuiltIn: boolean;
   createdAt: string;
+  /** The group of a built-in template (`basics`, `retrospectives`, `planning`), null for a user's own (#1367). */
+  group?: string | null;
 }
 
 /** One template with its scene, the text of an `.excalidraw` file. */
@@ -183,7 +185,7 @@ const TIMEOUT_MS = 5000;
 const FILE_TIMEOUT_MS = 60_000;
 
 /**
- * A write of elements (#961) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
+ * A write of elements (#961), a board from a template (#1386) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
  * backend gives it 30 seconds. A shorter wait here would answer 504 for a change that still happens, and a script would repeat it.
  */
 const LIVE_BOARD_TIMEOUT_MS = 35_000;
@@ -248,8 +250,22 @@ export class BusinessBackendClient {
     return this.request<Board>(token, 'GET', backendPath`/boards/${id}`);
   }
 
-  createBoard(token: string, name: string): Promise<Board> {
-    return this.request<Board>(token, 'POST', '/boards', { name });
+  /**
+   * Makes a board. With `templateId` the backend waits for the realtime service to write its content (#1386); `language` is that
+   * of a built-in template.
+   */
+  createBoard(
+    token: string,
+    name: string,
+    options: { templateId?: string; language?: string; roomId?: string } = {},
+  ): Promise<Board> {
+    return this.request<Board>(
+      token,
+      'POST',
+      '/boards',
+      { name, ...options },
+      options.templateId === undefined ? undefined : LIVE_BOARD_TIMEOUT_MS,
+    );
   }
 
   /**
@@ -498,12 +514,14 @@ export class BusinessBackendClient {
     await this.request<void>(token, 'DELETE', backendPath`/rooms/${roomId}/groups/${groupId}`);
   }
 
-  listTemplates(token: string): Promise<TemplateSummary[]> {
-    return this.request<TemplateSummary[]>(token, 'GET', '/templates');
+  /** `language` is the one of the built-in templates; the backend answers in English without it. */
+  listTemplates(token: string, language?: string): Promise<TemplateSummary[]> {
+    return this.request<TemplateSummary[]>(token, 'GET', `/templates${languageQuery(language)}`);
   }
 
-  getTemplate(token: string, id: string): Promise<Template> {
-    return this.request<Template>(token, 'GET', backendPath`/templates/${id}`);
+  getTemplate(token: string, id: string, language?: string): Promise<Template> {
+    const path = backendPath`/templates/${id}` + languageQuery(language);
+    return this.request<Template>(token, 'GET', path);
   }
 
   createTemplate(
@@ -1260,6 +1278,9 @@ function webhookPath(boardId: string | null, id?: string): string {
   const base = boardId === null ? '/admin/webhooks' : backendPath`/boards/${boardId}/webhooks`;
   return id === undefined ? base : base + backendPath`/${id}`;
 }
+
+const languageQuery = (language?: string): string =>
+  language === undefined ? '' : `?language=${encodeURIComponent(language)}`;
 
 /** `?query=..&page=..&pageSize=..` from the three allowed values, encoded; empty when none is given. */
 function adminQuery(list: AdminList): string {

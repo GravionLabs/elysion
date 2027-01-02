@@ -1,4 +1,4 @@
-import type { BoardVotingApi } from './canvas-element';
+import type { BoardVotingApi, CanvasElement } from './canvas-element';
 import { DOCUMENT, Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -16,6 +16,7 @@ import { DEFAULT_EXPORT_SETTINGS, toCanvasOptions } from '../topbar/export-setti
 import { ThumbnailUploader } from './thumbnail-uploader';
 import { SampleBoard } from '../board-list/sample-board';
 import { Board } from './board';
+import { BOARD_WEB_SOCKET } from './board-web-socket';
 import { CanvasElementLoader } from './canvas-element-loader';
 import { PartLoading } from '../parts/part-loading';
 
@@ -48,6 +49,34 @@ describe('Board', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('the class the canvas connects with', () => {
+    const socketOf = (of: ComponentFixture<Board>) =>
+      (of.nativeElement.querySelector('elysion-canvas') as CanvasElement).webSocketImpl;
+
+    it('is none by default, so the canvas connects to the realtime service', () => {
+      expect(socketOf(fixture)).toBeUndefined();
+    });
+
+    it('is the one of the token', async () => {
+      class OtherSocket extends WebSocket {}
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: CanvasElementLoader, useValue: loader },
+          { provide: BOARD_WEB_SOCKET, useValue: OtherSocket },
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideFakeSession(),
+        ],
+      });
+      fixture = TestBed.createComponent(Board);
+      await fixture.whenStable();
+
+      expect(socketOf(fixture)).toBe(OtherSocket);
+    });
   });
 
   it('loads the canvas element script once', () => {
@@ -2035,7 +2064,7 @@ describe('Board', () => {
       const canvas = await openNewBoard();
 
       await connect(canvas);
-      http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+      http.expectOne('/api/templates/t1?language=en').flush({ id: 't1', scene: SCENE });
       await fixture.whenStable();
 
       expect(importFile).toHaveBeenCalledOnce();
@@ -2045,7 +2074,7 @@ describe('Board', () => {
       // A reconnect does not apply it again, and a reload finds no marker in the history any more.
       canvas.dispatchEvent(new CustomEvent('status', { detail: { status: 'disconnected' } }));
       await connect(canvas);
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).toHaveBeenCalledOnce();
       expect(
         (TestBed.inject(Location).getState() as Record<string, unknown>)['templateId'],
@@ -2055,7 +2084,7 @@ describe('Board', () => {
     it('waits for the connection', async () => {
       await openNewBoard();
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).not.toHaveBeenCalled();
     });
 
@@ -2064,7 +2093,7 @@ describe('Board', () => {
 
       await connect(canvas);
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(importFile).not.toHaveBeenCalled();
     });
 
@@ -2081,7 +2110,7 @@ describe('Board', () => {
         request.flush({ templateId: 't1' });
         await fixture.whenStable();
         fixture.detectChanges();
-        http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+        http.expectOne('/api/templates/t1?language=en').flush({ id: 't1', scene: SCENE });
         await fixture.whenStable();
 
         expect(importFile).toHaveBeenCalledOnce();
@@ -2098,7 +2127,7 @@ describe('Board', () => {
         http.expectOne(take).flush(null, { status: 204, statusText: 'No Content' });
         await fixture.whenStable();
 
-        http.expectNone('/api/templates/t1');
+        http.expectNone('/api/templates/t1?language=en');
         expect(importFile).not.toHaveBeenCalled();
       });
 
@@ -2326,7 +2355,9 @@ describe('Board', () => {
       const canvas = await openNewBoard();
 
       await connect(canvas);
-      http.expectOne('/api/templates/t1').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      http
+        .expectOne('/api/templates/t1?language=en')
+        .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await fixture.whenStable();
       fixture.detectChanges();
 
@@ -2339,30 +2370,170 @@ describe('Board', () => {
     const SCENE = '{"type":"excalidraw","version":2,"elements":[]}';
     const canvas = () => fixture.nativeElement.querySelector('elysion-canvas') as HTMLElement;
 
-    it('inserts the scene through the canvas, next to what is there', async () => {
-      const insertFile = vi.fn().mockResolvedValue(6);
-      (canvas() as unknown as { insertFile: unknown }).insertFile = insertFile;
+    const kanban = { id: 't1', name: 'Kanban' };
+    let insertFile: ReturnType<typeof vi.fn>;
+    let importFile: ReturnType<typeof vi.fn>;
+    let isEmpty: ReturnType<typeof vi.fn>;
+    let focus: ReturnType<typeof vi.fn>;
 
-      const done = component.addTemplate('t1');
-      http.expectOne('/api/templates/t1').flush({ id: 't1', scene: SCENE });
+    const stub = () => {
+      insertFile = vi.fn().mockResolvedValue(6);
+      importFile = vi.fn().mockResolvedValue(6);
+      isEmpty = vi.fn().mockReturnValue(false);
+      focus = vi.fn();
+      Object.assign(canvas(), { insertFile, importFile, isEmpty, focus });
+    };
+    const settle = async () => {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const choose = async (template = kanban) => {
+      const done = component.addTemplate(template);
+      http
+        .expectOne(`/api/templates/${template.id}?language=en`)
+        .flush({ id: template.id, scene: SCENE });
       await done;
+      await settle();
+    };
+    const dialog = () =>
+      fixture.nativeElement.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    const button = (name: string) =>
+      [...dialog()!.querySelectorAll('button')].find((b) => b.textContent?.trim() === name)!;
+    const text = async (call: unknown[]) => (call[0] as Blob).text();
 
+    it('adds the template to an empty board without a question', async () => {
+      stub();
+      isEmpty.mockReturnValue(true);
+
+      await choose();
+
+      expect(dialog()).toBeNull();
       expect(insertFile).toHaveBeenCalledOnce();
-      expect(await (insertFile.mock.calls[0][0] as Blob).text()).toBe(SCENE);
+      expect(insertFile.mock.calls[0]).toHaveLength(1);
+      expect(await text(insertFile.mock.calls[0])).toBe(SCENE);
+    });
+
+    it('asks on a board with content, naming the template, and changes nothing before the answer', async () => {
+      stub();
+
+      await choose();
+
+      expect(dialog()!.getAttribute('aria-label')).toBe('Add a template');
+      expect(dialog()!.textContent).toContain('“Kanban”');
+      expect(dialog()!.textContent).toContain('replaces the content and the agenda of the board');
+      expect([...dialog()!.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+        'Add beside',
+        'Replace board',
+        'Cancel',
+      ]);
+      expect(document.activeElement).toBe(button('Add beside'));
+      expect(insertFile).not.toHaveBeenCalled();
+      expect(importFile).not.toHaveBeenCalled();
+    });
+
+    it('adds beside the content on "Add beside"', async () => {
+      stub();
+      await choose();
+
+      button('Add beside').click();
+      await settle();
+
+      expect(insertFile).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), { beside: true });
+      expect(await text(insertFile.mock.calls[0])).toBe(SCENE);
+      expect(importFile).not.toHaveBeenCalled();
+      expect(focus).toHaveBeenCalled();
+      expect(dialog()).toBeNull();
+    });
+
+    it('replaces the board and its agenda on "Replace board"', async () => {
+      stub();
+      await choose();
+
+      button('Replace board').click();
+      await settle();
+
+      expect(importFile).toHaveBeenCalledExactlyOnceWith(expect.any(Blob), {
+        replaceAgenda: true,
+      });
+      expect(await text(importFile.mock.calls[0])).toBe(SCENE);
+      expect(insertFile).not.toHaveBeenCalled();
+      expect(dialog()).toBeNull();
+    });
+
+    for (const [how, cancel] of [
+      ['Cancel', () => button('Cancel').click()],
+      [
+        'Escape',
+        () =>
+          button('Add beside').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+          ),
+      ],
+    ] as const) {
+      it(`changes nothing on ${how} and gives the focus back to the board`, async () => {
+        stub();
+        await choose();
+
+        cancel();
+        await settle();
+
+        expect(dialog()).toBeNull();
+        expect(insertFile).not.toHaveBeenCalled();
+        expect(importFile).not.toHaveBeenCalled();
+        expect(focus).toHaveBeenCalledOnce();
+      });
+    }
+
+    it('shows why an answer was refused, as during an open voting', async () => {
+      stub();
+      const refusal = 'The voting “Next” is open. The board can be changed again when it ends.';
+      insertFile.mockRejectedValue(new Error(refusal));
+      importFile.mockRejectedValue(new Error(refusal));
+
+      for (const answer of ['beside', 'replace'] as const) {
+        await choose();
+        await component.answerTemplate(answer);
+        expect(component.notice()).toBe(refusal);
+      }
+    });
+
+    it('asks only one question at a time: the latest of a template and a file', async () => {
+      stub();
+      await choose();
+
+      component.chooseImport(new File(['{}'], 'plan.excalidraw'));
+      await settle();
+      expect(component.pendingTemplate()).toBeNull();
+
+      await choose();
+      expect(component.pendingImport()).toBeNull();
+      expect(fixture.nativeElement.querySelectorAll('[role="alertdialog"]')).toHaveLength(1);
+    });
+
+    it('drops the question when another board is shown', async () => {
+      stub();
+      await choose();
+
+      fixture.componentRef.setInput('boardId', 'another');
+
+      expect(component.pendingTemplate()).toBeNull();
     });
 
     it('says so when the canvas is not ready, without asking for the template', async () => {
-      await component.addTemplate('t1');
+      await component.addTemplate(kanban);
 
-      http.expectNone('/api/templates/t1');
+      http.expectNone('/api/templates/t1?language=en');
       expect(component.notice()).toBe('The canvas is not ready yet.');
     });
 
     it('says so when the template cannot be fetched', async () => {
-      (canvas() as unknown as { insertFile: unknown }).insertFile = vi.fn();
+      stub();
 
-      const done = component.addTemplate('t1');
-      http.expectOne('/api/templates/t1').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      const done = component.addTemplate(kanban);
+      http
+        .expectOne('/api/templates/t1?language=en')
+        .flush(null, { status: 502, statusText: 'Bad Gateway' });
       await done;
 
       expect(component.notice()).toBe('The template could not be added.');

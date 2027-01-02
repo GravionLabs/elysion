@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Templates\*.excalidraw" />
+    <EmbeddedResource Include="Templates\*.excalidraw;Templates\de\*.excalidraw;Templates\workshops\**\*.excalidraw" />
   </ItemGroup>
 
   <ItemGroup>

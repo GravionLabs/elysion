@@ -22,7 +22,10 @@ describe('template previews (#953)', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: CanvasElementLoader, useValue: { load: () => Promise.resolve() } },
+        {
+          provide: CanvasElementLoader,
+          useValue: { load: () => Promise.resolve() },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -34,7 +37,7 @@ describe('template previews (#953)', () => {
   });
 
   const answer = async (id: string, scene: string) => {
-    await vi.waitFor(() => http.expectOne(`/api/templates/${id}`).flush({ id, scene }));
+    await vi.waitFor(() => http.expectOne(`/api/templates/${id}?language=en`).flush({ id, scene }));
   };
 
   it('draws the scene of a template with the canvas and keeps the picture', async () => {
@@ -47,7 +50,7 @@ describe('template previews (#953)', () => {
     expect(previewScene).toHaveBeenCalledWith('{"elements":[1]}');
     // Asked again, it is the same picture and no new request.
     expect(await previews.urlOf('t1')).toBe('blob:1');
-    http.expectNone('/api/templates/t1');
+    http.expectNone('/api/templates/t1?language=en');
   });
 
   it('has no picture for an empty scene or a failed request, and tries again next time', async () => {
@@ -60,9 +63,34 @@ describe('template previews (#953)', () => {
 
     const failed = previews.urlOf('t1');
     await vi.waitFor(() =>
-      http.expectOne('/api/templates/t1').flush(null, { status: 500, statusText: 'Error' }),
+      http
+        .expectOne('/api/templates/t1?language=en')
+        .flush(null, { status: 500, statusText: 'Error' }),
     );
     expect(await failed).toBeNull();
+  });
+
+  it('fetches the scene only when its tile comes into view (#1366)', async () => {
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const fixture = TestBed.createComponent(TemplatePreview);
+    fixture.componentRef.setInput('templateId', 't3');
+    await fixture.whenStable();
+
+    http.expectNone('/api/templates/t3?language=en');
+
+    seen([{ isIntersecting: true }]);
+    await fixture.whenStable();
+    await answer('t3', '{"elements":[1]}');
   });
 
   it('shows the picture in an img without a text alternative once it is drawn', async () => {

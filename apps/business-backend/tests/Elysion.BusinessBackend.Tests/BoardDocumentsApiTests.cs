@@ -184,7 +184,7 @@ public class BoardDocumentsApiTests
     {
         // The board API needs a signed-in user; the document API does not (the realtime service has no token).
         using var signedIn = _factory.CreateAuthenticatedClient();
-        var created = await signedIn.PostAsJsonAsync("/boards", new BoardNameRequest("Workshop"));
+        var created = await signedIn.PostAsJsonAsync("/boards", new CreateBoardRequest("Workshop"));
         var board = (await created.Content.ReadFromJsonAsync<BoardDto>())!;
         await PutAsync(board.Id.ToString(), [1, 2, 3], ifNoneMatchAny: true);
         await PutAsync("default", [9], ifNoneMatchAny: true);

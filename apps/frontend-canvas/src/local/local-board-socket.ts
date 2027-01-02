@@ -16,8 +16,11 @@ import * as Y from 'yjs';
 import { indexedDbAvailable } from '../yjs/offline-work.js';
 import { MESSAGE_AWARENESS, MESSAGE_SYNC } from '../yjs/protocol.js';
 
-/** The database and the channel of a board are both named this, followed by the board id. */
-const LOCAL_BOARD_PREFIX = 'elysion-local-board:';
+/** The name of both the database and the channel of a board. */
+export const localBoardName = (boardId: string): string => `elysion-local-board:${boardId}`;
+
+/** The boards of this page by id, where IndexedDB is not available: what its sockets hold, also while they are open. */
+export const pageBoards = new Map<string, Uint8Array>();
 
 /**
  * Dispatched on `window`, with `{ boardId }` as the detail, when the board of an open socket was reset: the canvas that
@@ -26,7 +29,7 @@ const LOCAL_BOARD_PREFIX = 'elysion-local-board:';
 export const LOCAL_BOARD_RESET_EVENT = 'elysion-local-board-reset';
 
 /** What the sockets of one board tell each other. */
-type PeerMessage =
+export type PeerMessage =
   | { type: 'hello'; stateVector: Uint8Array }
   | { type: 'update'; update: Uint8Array }
   | { type: 'awareness'; update: Uint8Array }
@@ -44,12 +47,15 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
 
   /** Removes the stored board of one board id. Sockets that show it are cut off ({@link LOCAL_BOARD_RESET_EVENT}). */
   static async reset(boardId: string): Promise<void> {
-    const name = `${LOCAL_BOARD_PREFIX}${boardId}`;
+    const name = localBoardName(boardId);
     const channel = new BroadcastChannel(name);
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a BroadcastChannel has no target origin
     channel.postMessage({ type: 'reset' } satisfies PeerMessage);
     channel.close();
-    if (!(await indexedDbAvailable())) return;
+    if (!(await indexedDbAvailable())) {
+      pageBoards.delete(boardId);
+      return;
+    }
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase(name);
       // A blocked deletion goes through once the sockets told above have closed the database.
@@ -76,6 +82,8 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
   readonly #own = new Set<number>();
   readonly #channel: BroadcastChannel;
   #persistence: IndexeddbPersistence | null = null;
+  /** Whether {@link pageBoards} keeps the board, because IndexedDB is not available. */
+  #inPage = false;
   /** After a reset: what this socket holds is no longer the board, so nothing is stored, shared or taken over. */
   #detached = false;
 
@@ -85,7 +93,7 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
     this.#boardId = new URL(this.url).searchParams.get('board') ?? 'default';
     // The server has no presence of its own.
     this.#awareness.setLocalState(null);
-    this.#channel = new BroadcastChannel(`${LOCAL_BOARD_PREFIX}${this.#boardId}`);
+    this.#channel = new BroadcastChannel(localBoardName(this.#boardId));
     this.#channel.onmessage = (event: MessageEvent<PeerMessage>) => this.#fromPeer(event.data);
     this.#doc.on('update', this.#handleUpdate);
     window.addEventListener('pagehide', this.#leave);
@@ -128,13 +136,16 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
 
   /** Loads the stored board, then does what the service does on a new connection. */
   async #open(): Promise<void> {
-    // Where IndexedDB is not available (blocked storage) the board lasts as long as the page.
-    if ((await indexedDbAvailable()) && !this.#released) {
-      this.#persistence = new IndexeddbPersistence(
-        `${LOCAL_BOARD_PREFIX}${this.#boardId}`,
-        this.#doc,
-      );
+    const storable = await indexedDbAvailable();
+    if (this.#released) return;
+    if (storable) {
+      this.#persistence = new IndexeddbPersistence(localBoardName(this.#boardId), this.#doc);
       await this.#persistence.whenSynced;
+    } else {
+      // Blocked storage: the board lasts as long as the page.
+      this.#inPage = true;
+      const kept = pageBoards.get(this.#boardId);
+      if (kept) Y.applyUpdate(this.#doc, kept);
     }
     if (this.#released) return;
     this.readyState = LocalBoardSocket.OPEN;
@@ -206,6 +217,7 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
 
   /** What the client wrote goes to the other sockets, what came from them goes to the client. */
   readonly #handleUpdate = (update: Uint8Array, origin: unknown): void => {
+    if (this.#inPage) pageBoards.set(this.#boardId, Y.encodeStateAsUpdate(this.#doc));
     if (origin === this) {
       this.#post({ type: 'update', update });
     } else if (origin === this.#channel) {

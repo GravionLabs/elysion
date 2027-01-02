@@ -1,3 +1,4 @@
+import { convertToExcalidrawElements } from '@excalidraw/excalidraw';
 import { fireEvent, waitFor, within } from '@testing-library/dom';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ELEMENT_TAG_NAME } from './element';
@@ -20,6 +21,15 @@ describe('elysion-canvas custom element', () => {
     expect(
       await element.previewScene(JSON.stringify({ elements: [{ isDeleted: true }] })),
     ).toBeNull();
+  });
+
+  it('makes no PDF of an empty or unreadable scene', async () => {
+    const element = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+      exportScenePdf(scene: string): Promise<Blob | null>;
+    };
+
+    expect(await element.exportScenePdf('not json')).toBeNull();
+    expect(await element.exportScenePdf(JSON.stringify({ elements: [] }))).toBeNull();
   });
 
   it('registers itself and renders when attached to the DOM', async () => {
@@ -351,6 +361,29 @@ describe('elysion-canvas custom element', () => {
     document.body.removeChild(el);
   });
 
+  it('imports a file it was given before the canvas was up, unless it is taken away first (#1350)', async () => {
+    const mount = () => {
+      const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+        importFile(file: Blob): Promise<number>;
+      };
+      el.setAttribute('board-id', `early-${crypto.randomUUID()}`);
+      document.body.appendChild(el);
+      return el;
+    };
+    const elements = convertToExcalidrawElements([{ type: 'rectangle', x: 0, y: 0 }]);
+    const file = new Blob([JSON.stringify({ type: 'excalidraw', elements })]);
+    const stays = mount();
+    const goes = mount();
+
+    const imported = stays.importFile(file);
+    const abandoned = goes.importFile(file);
+    goes.remove();
+
+    await expect(abandoned).rejects.toThrow('not ready');
+    await expect(imported).resolves.toBe(1);
+    stays.remove();
+  });
+
   it('has export and import methods that are safe before the canvas is up', async () => {
     const el = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
       exportBoard(format: string): Promise<Blob | null>;
@@ -504,6 +537,7 @@ describe('elysion-canvas custom element', () => {
       }): Promise<void>;
       endVoting(): Promise<void>;
       clearVotingResults(): Promise<void>;
+      refreshVoting(): Promise<void>;
       scrollToElement(id: string): Promise<void>;
     };
     const mount = async (attributes: Record<string, string> = {}, withApi = true) => {
@@ -566,6 +600,17 @@ describe('elysion-canvas custom element', () => {
       await el.startVoting({ name: 'Third', votesPerPerson: 1 });
       await el.clearVotingResults();
       expect(sessions.at(-1)!.session).toMatchObject({ name: 'Third', status: 'open' }); // an open one stays
+      document.body.removeChild(el);
+    });
+
+    it('shows a voting that was started elsewhere once it is asked to look again', async () => {
+      const { el, sessions } = await mount({ readonly: '' });
+      await waitFor(() => el.refreshVoting());
+      await el.votingApi!.start({ name: 'Elsewhere', votesPerPerson: 2 });
+
+      await el.refreshVoting();
+
+      expect(sessions.at(-1)!.session).toMatchObject({ name: 'Elsewhere', status: 'open' });
       document.body.removeChild(el);
     });
 

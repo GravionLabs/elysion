@@ -72,3 +72,27 @@ export function fitOnOpen(api: FitApi): void {
     animate: false,
   });
 }
+
+/** With less of the canvas left free beside a panel, the whole canvas stays the view (narrow windows, phones; #1423). */
+export const MIN_FREE_WIDTH = 400;
+
+/**
+ * How much of the canvas, from its right edge, a panel makes unusable: everything from the panel's left edge on, from the
+ * rectangles of both. 0 without a panel, and where less than `MIN_FREE_WIDTH` would stay free.
+ */
+export function coveredWidth(
+  canvas: { right: number; width: number },
+  panel: { left: number; width: number } | null,
+): number {
+  if (!panel || panel.width <= 0) return 0;
+  const covered = canvas.right - panel.left;
+  return covered > 0 && canvas.width - covered >= MIN_FREE_WIDTH ? covered : 0;
+}
+
+/**
+ * The scroll that moves what is on screen with the middle of the free area, when the covered width changes by `delta`
+ * screen pixels (negative when a panel closes): half of it, to the left, at the same zoom.
+ */
+export function shiftedScrollX(view: { scrollX: number; zoom: number }, delta: number): number {
+  return view.scrollX - delta / 2 / view.zoom;
+}

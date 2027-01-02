@@ -41,7 +41,7 @@ describe('fill-stack verify', () => {
     '/api/boards': manifest.boards,
     '/api/realtime/token': { token: 'x' },
     '/api/boards/b1/voting': manifest.voting,
-    '/api/templates': [manifest.template, { id: 't2', name: 'Retrospective' }],
+    '/api/templates': [manifest.template, { id: 't2', name: 'Welcome to Elysion' }],
     '/api/templates/t1': manifest.template,
   };
 

@@ -4,7 +4,7 @@ How to use Elysion (in German: [Benutzerhandbuch](./user-guide.de.md)): boards a
 To run Elysion first see [self-hosting](./self-hosting.md) or the demo in the [README](../README.md#demo). The screenshots are from the demo
 stack with two people, `guest` and `dev`, working on a retrospective board.
 
-To try the whiteboard without installing anything, open the [live demo](https://gravionlabs.github.io/elysion/demo/). The board stays in your browser; the demo does not contain login, the board overview, rooms, sharing, images or version history, which this guide also describes.
+To try Elysion without installing anything, open the [live demo](https://gravionlabs.github.io/elysion/demo/). It has boards and rooms, templates, drawing with images, dot voting and the timer, versions and sharing with made-up people, in English and German, and you are signed in as a made-up person. Its data stays in your browser. Administration, the audit log, webhooks, access tokens and working with other people are left out.
 
 ## Log in
 
@@ -34,7 +34,7 @@ The start page lists **your boards**: the ones you made and the ones shared with
 its content was last changed (or it was made, if it was never saved); the room it is in is shown as a small label.
 
 - The first time, the list has a board **Welcome to Elysion** (unless your operator switched that off), made for you to show sticky notes, voting and the timer; delete it like any other.
-- **New board** opens a form with the name and **Start from**: a blank board or a template (Brainstorming, Kanban, Retrospective, Welcome to Elysion, and your own,
+- **New board** opens a form with the name and **Start from**: a blank board or a template (Welcome to Elysion, the [workshop templates](#templates), and your own,
   see [Templates](#templates)).
 - **Search** (press `/` to jump to it) keeps the boards whose name contains what you type; the search is in the address, so a reload keeps it.
   **Sort by** orders the list by newest, name, last opened or last changed, and the browser remembers your choice.
@@ -83,12 +83,12 @@ there, and has no **Present** button. The account menu, on every page, holds the
 and **Log out**.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
-drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
+drawing, text, the **sticky note**, the [**stamp**](#stamps), the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
 (a board holds up to 200); choose it, paste it or drop it on the board. **Several files dropped together** are laid out in a row at the drop point (a paste
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
 images but cannot add any. A file that is too large, of another type or one too many is refused with a message that names it and does not stay on the board.
-The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
+The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are, for editors, [**Field name…**](#names-of-fields), then **Help** and, again for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
 the part you see; click or drag in it to move there.
 
 ### Sticky notes
@@ -102,6 +102,42 @@ drag the handles to resize, and the property panel on the left appears when some
 With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
 (**Undo** takes it back in one step). Below the colors are the text sizes **S, M, L, XL**, which size the text of all selected notes,
 **Duplicate** (like Ctrl+D or Cmd+D) and **Delete** (like the Delete key). **More options** (`⋯`) opens the panel for this selection.
+
+### Names of fields
+
+An area or a field of a board, such as the parts of a workshop template, can have a name of its own. Select one rectangle, ellipse,
+diamond, frame or text (a shape with text in it counts as one), open the canvas menu (`⋯`) and choose **Field name…**. Type the name
+(1 to 120 characters) and press Enter or **Save**; Escape or **Cancel** leaves it as it was, and **Remove** takes it away.
+**Undo** takes a change back. Two fields may have the same name; the dialog tells you, and does not mind capitals or spaces around `/`.
+The name stays with the element: in copies, templates and `.excalidraw` files too. Viewers do not have the item, and during an open
+voting it is disabled.
+
+In the same dialog a field can get a **Meaning**, so that a program that reads the board knows what it is for, however a team words
+it: **None**, **Action** or **Past action**. With one chosen, also choose the **Part** (an action: **What**, **Who**, **By when** or
+**Success**; a past action: **What**, **Who**, **Status** or **Effect**) and the **Number**, 1 to 100: fields with the same number
+belong together, such as the What and the Who of one action. The dialog proposes the lowest number that this part does not have yet
+on the board, and tells you when another element has the same meaning, part and number; you can still save it. A field can have a
+name, a meaning, both or none. **Save** stores both and **Remove** takes both away, each as one step for **Undo**. A meaning stays
+with the element like a name does, and viewers and an open voting have the same limits.
+
+**Show field names** in the canvas menu shows the names as small labels at the top left corner of their elements. It is off at first and
+applies to you and this visit only: nobody else sees it, and a reload turns it off. A long name is cut; hold the mouse over the label to
+read all of it. A field with a meaning has a label too, which shows it, as in **Action 1: Who**, followed by the name if there is
+one. A name, or a meaning with its part and number, that is on the board more than once is marked with **⧉ double**. A click on a label, or Enter on it, opens the
+**Field name** dialog, also for a locked element, such as an area of a template, which stays locked and in its place. Viewers, and
+everybody during an open voting, can only read the labels. Far zoomed out (below 30 %) or with very many names in view, only as many
+labels are shown as do not cover each other. Labels are not part of PNG, SVG or PDF exports, board previews or the minimap.
+
+### Stamps
+
+A stamp is a small icon to answer with: a smiley, a thumb, a heart, a star, a check mark. The stamp button, next to the sticky note, shows the
+current stamp (👍 at first). Press it and the stamp follows the mouse: **each click or tap on the board puts one there**, until you stop. The
+small arrow opens the 16 stamps; choosing one starts stamping with it, and this browser remembers it.
+
+While stamping you can still move and zoom the view with two fingers, the wheel or the space key. **Enter** puts a stamp in the middle of what you
+see, so it works without a mouse too. Press the button again, press **Esc** or pick another tool to stop. A stamp lies on top of what is there and is not attached
+to it: with the selection tool you can move, copy and delete it, and **Undo** takes back one stamp at a time. Viewers have no stamp button, and
+while a voting is open nobody can stamp.
 
 ### Connecting things
 
@@ -212,8 +248,36 @@ Everybody else who types the address sees "You are not an administrator".
 
 ![The templates menu](images/12-templates.png)
 
-**Templates** (in the **Board** menu) adds a template to the board you have open: _Brainstorming_ (a topic in the middle), _Kanban_ (To do, Doing, Done),
-_Retrospective_ (went well, to improve, actions), _Welcome to Elysion_ (short notes on how Elysion works). **Save board as template…** and **Save selection as template…** keep your own for later; they
+**Templates** (in the **Board** menu) puts a template on the board you have open: _Welcome to Elysion_ (short notes on how Elysion works), a workshop
+template or one of your own.
+
+Eight workshop templates bring the areas of a whole session, each in a frame of its own:
+
+- _Big retrospective_: eight areas in 75 minutes (mood, past actions, collect, prioritize, causes, actions, feedback).
+- _Sailboat retrospective_: wind, anchor, island and reefs, a retrospective in pictures, 60 minutes.
+- _Backlog refinement_: understand, split and estimate stories until they are ready, 60 minutes.
+- _Sprint planning_: goal, capacity, selection and plan for the next sprint, 90 minutes.
+- _Story mapping_: from the users' journey to the first release, 120 minutes.
+- _Project kickoff_: goal, roles, risks and the first steps of a project, 90 minutes.
+- _Postmortem_: what happened, why, and what we change, without blame, 60 minutes.
+- _Architecture workshop_: context, quality goals, options and a decision, 90 minutes.
+
+On an empty board the template is added at once. On a board with content you are asked first, and nothing changes until you
+answer:
+
+- **Add beside** puts the template to the right of everything on the board and moves your view there. What was on the board
+  and its agenda stay as they are.
+- **Replace board** puts the template in the place of the content, for everyone on the board, and its agenda in the place of
+  the board's agenda.
+- **Cancel** (or Escape) changes nothing.
+
+**Add beside** and **Replace board** are each one step of Undo for the elements on the board; Undo does not bring a replaced
+agenda back. During an open voting both are refused.
+
+A board made from a workshop template has its agenda, each item linked to its frame. A template added beside the content, or to
+an empty board you have open, brings no agenda.
+
+**Save board as template…** and **Save selection as template…** keep your own for later; they
 show in this menu and in the **New board** form. Viewers do not see it.
 
 ## Export and import
@@ -359,7 +423,7 @@ Note that who wrote a message is a rule of the interface: it keeps people from d
 
 To use Elysion from a script, open the menu under your name, **Access tokens**: give the token a name and the scopes it needs, choose how long
 it works (7, 30 or 90 days, or a year), and copy it when it is made, because it is shown only once. **Revoke** ends it. A person has at most 50
-active tokens. What a token can do is in [the public API](./api.md).
+active tokens. What a token can do is in [the public API](./api.md). To let an AI agent work with your boards, see [the MCP server](./mcp.md).
 
 To be told when something happens on a board, its owner adds a **webhook** on the **Webhooks** tab of the **Share** window (a board has at
 most 10). See [webhooks](./webhooks.md).

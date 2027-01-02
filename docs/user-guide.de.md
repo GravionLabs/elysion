@@ -5,7 +5,7 @@ früheren Versionen zurückgehen und einen Workshop mit Agenda, Timer und Punkte
 [self-hosting](./self-hosting.md) (englisch), die Demo im [README](../README.md#demo). Die Bildschirmfotos stammen aus der Demo mit zwei
 Personen, `guest` und `dev`, die an einem Retrospektive-Board arbeiten; sie zeigen die englische Oberfläche.
 
-Um das Whiteboard ohne Installation auszuprobieren, öffne die [Live-Demo](https://gravionlabs.github.io/elysion/demo/). Das Board bleibt in deinem Browser; Anmeldung, Board-Übersicht, Räume, Teilen, Bilder und Versionsverlauf, die dieses Handbuch auch beschreibt, enthält die Demo nicht.
+Um Elysion ohne Installation auszuprobieren, öffne die [Live-Demo](https://gravionlabs.github.io/elysion/demo/). Sie enthält Boards und Räume, Vorlagen, Zeichnen mit Bildern, Punkte-Abstimmung und Timer, Versionen und das Teilen mit erfundenen Personen, auf Englisch und Deutsch; angemeldet bist du als erfundene Person. Ihre Daten bleiben in deinem Browser. Verwaltung, Audit-Log, Webhooks, Zugriffstokens und die Zusammenarbeit mit anderen Menschen fehlen.
 
 ## Anmelden
 
@@ -39,8 +39,8 @@ in dem es liegt, steht als kleines Etikett dabei.
 
 - Beim ersten Mal steht in der Liste ein Board **Willkommen bei Elysion** (sofern dein Betreiber das nicht abgeschaltet hat), das Haftnotizen, die
   Abstimmung und den Timer zeigt; lösche es wie jedes andere.
-- **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Brainstorming, Kanban,
-  Retrospektive, Willkommen bei Elysion und eigene, siehe [Vorlagen](#vorlagen)).
+- **Neues Board** öffnet ein Formular mit dem Namen und **Starten mit**: ein leeres Board oder eine Vorlage (Willkommen bei Elysion,
+  die [Workshop-Vorlagen](#vorlagen) und eigene).
 - Die **Suche** (mit `/` springst du hinein) zeigt die Boards, deren Name enthält, was du tippst; die Suche steht in der Adresse und überlebt
   ein Neuladen. **Sortieren nach** ordnet die Liste nach neuesten, Name, zuletzt geöffnet oder zuletzt geändert; der Browser merkt sich deine Wahl.
 - **Zuletzt geöffnet** zeigt über der Liste die sechs Boards, die du zuletzt geöffnet hast, sobald die Liste mehr als 12 Boards hat (nicht in
@@ -94,7 +94,7 @@ finden dort nur **Exportieren** und **Verlauf** und haben keinen Knopf **Präsen
 [Farbschema](#hell-und-dunkel), die Sprache, deine Zugriffstoken und **Abmelden**.
 
 **Die Werkzeugleiste unten** hat Rückgängig und Wiederholen, die Hand (Ansicht verschieben), die Auswahl, Rechteck, Raute, Ellipse, Pfeil, Linie,
-Freihandzeichnen, Text, die **Haftnotiz**, das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
+Freihandzeichnen, Text, die **Haftnotiz**, den [**Stempel**](#stempel), das Werkzeug **Rahmen** (oder Taste **F**; ziehe ein Rechteck um einen Teil des Boards, um einen Rahmen für
 die Agenda und die Seiten eines PDF anzulegen), den Radierer, die Zoom-Knöpfe (verkleinern, die Zoomstufe, vergrößern, das Board ins Fenster
 einpassen) und **Bild einfügen**. Ein Bild ist eine PNG-, JPEG-, GIF-, WebP- oder SVG-Datei bis 4 MB (ein Board fasst bis zu 200); wähle es, füge es
 ein oder ziehe es auf das Board. **Mehrere Dateien auf einmal** liegen nebeneinander an der Stelle, an der du sie fallen lässt (Einfügen legt sie in
@@ -120,6 +120,45 @@ Sind nur Haftnotizen ausgewählt, steht statt des Felds eine kleine Leiste mit d
 um (**Rückgängig** nimmt das in einem Schritt zurück). Unter den Farben stehen die Schriftgrößen **S, M, L, XL**, die den Text aller ausgewählten
 Notizen ändern, **Duplizieren** (wie Strg+D oder Cmd+D) und **Löschen** (wie die Entf-Taste). **Weitere Optionen** (`⋯`) öffnet das Feld für
 diese Auswahl.
+
+### Namen von Feldern
+
+Ein Bereich oder Feld eines Boards, etwa die Teile einer Workshop-Vorlage, kann einen eigenen Namen haben. Wähle ein Rechteck, eine
+Ellipse, eine Raute, einen Rahmen oder einen Text aus (eine Form mit Text darin zählt als eines), öffne das Canvas-Menü (`⋯`) und wähle
+**Feldname …**. Gib den Namen ein (1 bis 120 Zeichen) und drücke die Eingabetaste oder **Speichern**; Esc oder **Abbrechen** lässt ihn,
+wie er war, und **Entfernen** nimmt ihn weg. **Rückgängig** nimmt eine Änderung zurück. Zwei Felder dürfen gleich heißen; der
+Dialog sagt es dir, Groß- und Kleinschreibung und Leerzeichen um `/` zählen dabei nicht. Der Name bleibt beim Element, auch in Kopien,
+Vorlagen und `.excalidraw`-Dateien. Betrachter haben den Eintrag nicht, und während einer offenen Abstimmung ist er gesperrt.
+
+Im selben Dialog kann ein Feld eine **Bedeutung** bekommen, damit ein Programm, das das Board liest, weiß, wofür es da ist, egal wie
+ein Team es nennt: **Keine**, **Maßnahme** oder **Frühere Maßnahme**. Ist eine gewählt, wähle auch den **Teil** (bei einer Maßnahme:
+**Was**, **Wer**, **Bis wann** oder **Erfolg**; bei einer früheren Maßnahme: **Was**, **Wer**, **Stand** oder **Wirkung**) und die
+**Nummer**, 1 bis 100: Felder mit derselben Nummer gehören zusammen, etwa das Was und das Wer einer Maßnahme. Der Dialog schlägt die
+niedrigste Nummer vor, die dieser Teil auf dem Board noch nicht hat, und sagt dir, wenn ein anderes Element dieselbe Bedeutung,
+denselben Teil und dieselbe Nummer hat; speichern kannst du trotzdem. Ein Feld kann einen Namen, eine Bedeutung, beides oder nichts
+haben. **Speichern** schreibt beides und **Entfernen** nimmt beides weg, jeweils als ein Schritt für **Rückgängig**. Eine Bedeutung
+bleibt wie ein Name beim Element, und für Betrachter und offene Abstimmungen gelten dieselben Grenzen.
+
+**Feldnamen anzeigen** im Canvas-Menü zeigt die Namen als kleine Etiketten an der linken oberen Ecke ihrer Elemente. Der Schalter ist
+anfangs aus und gilt nur für dich und diesen Besuch: Niemand sonst sieht es, und nach dem Neuladen ist er wieder aus. Ein langer Name wird
+gekürzt; halte die Maus über das Etikett, um ihn ganz zu lesen. Auch ein Feld mit einer Bedeutung hat ein Etikett, das sie zeigt, etwa
+**Maßnahme 1: Wer**, gefolgt vom Namen, falls es einen gibt. Ein Name, oder eine Bedeutung mit Teil und Nummer, der mehr als einmal auf
+dem Board steht, ist mit **⧉ doppelt** markiert. Ein Klick auf ein Etikett oder die Eingabetaste darauf öffnet den Dialog **Feldname**, auch für ein gesperrtes Element, etwa einen
+Bereich einer Vorlage; es bleibt gesperrt und an seinem Platz. Betrachter, und während einer offenen Abstimmung alle, können die Etiketten
+nur lesen. Weit herausgezoomt (unter 30 %) oder bei sehr vielen Namen im Bild werden nur so viele Etiketten gezeigt, dass sie sich nicht
+verdecken. Die Etiketten sind nicht Teil von PNG-, SVG- oder PDF-Exporten, Board-Vorschauen und Minimap.
+
+### Stempel
+
+Ein Stempel ist ein kleines Symbol, mit dem du antwortest: ein Smiley, ein Daumen, ein Herz, ein Stern, ein Häkchen. Der Stempel-Knopf neben der
+Haftnotiz zeigt den aktuellen Stempel (anfangs 👍). Drücke ihn, und der Stempel folgt der Maus: **Jeder Klick und jedes Tippen auf das Board setzt
+einen**, bis du aufhörst. Der kleine Pfeil öffnet die 16 Stempel; wählst du einen, stempelst du damit weiter, und dieser Browser merkt ihn sich.
+
+Beim Stempeln kannst du die Ansicht weiterhin mit zwei Fingern, dem Mausrad oder der Leertaste verschieben und zoomen. Die **Eingabetaste** setzt einen
+Stempel in die Mitte dessen, was du siehst, es geht also auch ohne Maus. Mit einem weiteren Klick auf den Knopf, mit **Esc** oder einem anderen
+Werkzeug hörst du auf. Ein Stempel liegt obenauf und ist an nichts darunter gebunden: Mit dem Auswahlwerkzeug kannst du ihn verschieben, kopieren und
+löschen, und **Rückgängig** nimmt einen Stempel nach dem anderen zurück. Betrachter haben keinen Stempel-Knopf, und während einer Abstimmung kann
+niemand stempeln.
 
 ### Dinge verbinden
 
@@ -245,8 +284,36 @@ Alle anderen sehen unter dieser Adresse „Du bist kein Administrator“.
 
 ![Das Menü der Vorlagen](images/12-templates.png)
 
-**Vorlagen** (im Menü **Board**) fügt dem geöffneten Board eine Vorlage hinzu: _Brainstorming_ (ein Thema in der Mitte), _Kanban_ (zu erledigen, in
-Arbeit, fertig), _Retrospektive_ (gut gelaufen, zu verbessern, Maßnahmen), _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion funktioniert). **Board als Vorlage speichern…** und **Auswahl als Vorlage speichern…**
+**Vorlagen** (im Menü **Board**) legt eine Vorlage auf das geöffnete Board: _Willkommen bei Elysion_ (kurze Notizen dazu, wie Elysion
+funktioniert), eine Workshop-Vorlage oder eine eigene.
+
+Acht Workshop-Vorlagen bringen die Bereiche einer ganzen Sitzung mit, jeden in einem eigenen Rahmen:
+
+- _Große Retrospektive_: acht Bereiche in 75 Minuten (Stimmung, alte Maßnahmen, Sammeln, Gewichten, Ursachen, Konsequenzen, Feedback).
+- _Segelboot-Retrospektive_: Wind, Anker, Insel und Riffe, eine Retrospektive in Bildern, 60 Minuten.
+- _Backlog Refinement_: Storys verstehen, schneiden und schätzen, bis sie bereit sind, 60 Minuten.
+- _Sprint Planning_: Ziel, Kapazität, Auswahl und Plan für den nächsten Sprint, 90 Minuten.
+- _Story Mapping_: vom Weg der Nutzer zum ersten Release, 120 Minuten.
+- _Projekt-Kickoff_: Ziel, Rollen, Risiken und die ersten Schritte eines Projekts, 90 Minuten.
+- _Post-mortem_: was geschah, warum, und was wir ändern, ohne Schuldzuweisung, 60 Minuten.
+- _Architektur-Workshop_: Kontext, Qualitätsziele, Optionen und eine Entscheidung, 90 Minuten.
+
+Auf einem leeren Board wird die Vorlage sofort hinzugefügt. Auf einem Board mit Inhalt wirst du zuerst gefragt, und bis zu
+deiner Antwort ändert sich nichts:
+
+- **Daneben hinzufügen** setzt die Vorlage rechts neben alles auf dem Board und bewegt deine Ansicht dorthin. Was auf dem
+  Board war und seine Agenda bleiben, wie sie sind.
+- **Board ersetzen** setzt die Vorlage an die Stelle des Inhalts, für alle auf dem Board, und ihre Agenda an die Stelle der
+  Agenda des Boards.
+- **Abbrechen** (oder Escape) ändert nichts.
+
+**Daneben hinzufügen** und **Board ersetzen** sind für die Elemente auf dem Board je ein Schritt Rückgängig; eine ersetzte
+Agenda bringt Rückgängig nicht zurück. Während einer offenen Abstimmung wird beides abgelehnt.
+
+Ein Board aus einer Workshop-Vorlage hat ihre Agenda, jeder Punkt ist mit seinem Rahmen verknüpft. Eine Vorlage, die neben
+dem Inhalt oder auf ein geöffnetes leeres Board gesetzt wird, bringt keine Agenda mit.
+
+**Board als Vorlage speichern…** und **Auswahl als Vorlage speichern…**
 behalten deine eigenen für später; sie erscheinen in diesem Menü und im Formular **Neues Board**. Betrachter sehen es nicht.
 
 ## Exportieren und importieren
@@ -402,7 +469,7 @@ Wer eine Nachricht geschrieben hat, ist eine Regel der Oberfläche: Sie verhinde
 
 Um Elysion aus einem Skript zu benutzen, öffne im Menü unter deinem Namen **Zugriffstokens**: Gib dem Token einen Namen und die Bereiche, die es
 braucht, wähle, wie lange es gilt (7, 30 oder 90 Tage oder ein Jahr), und kopiere es, wenn es erstellt ist, denn es wird nur einmal gezeigt.
-**Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch).
+**Widerrufen** beendet es. Eine Person hat höchstens 50 aktive Tokens. Was ein Token kann, steht in der [öffentlichen API](./api.md) (englisch). Um einen KI-Agenten mit deinen Boards arbeiten zu lassen, siehe [den MCP-Server](./mcp.md) (englisch).
 
 Um zu erfahren, wenn auf einem Board etwas passiert, fügt sein Eigentümer auf dem Reiter **Webhooks** des Fensters **Teilen** einen **Webhook** hinzu
 (ein Board hat höchstens 10). Siehe [webhooks](./webhooks.md) (englisch).

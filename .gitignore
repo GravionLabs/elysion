@@ -2,7 +2,6 @@
 node_modules/
 dist/
 dist-element/
-dist-demo/
 apps/frontend/public/canvas/
 .pnpm-store/
 *.log
@@ -40,6 +39,9 @@ apps/*/.vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# The packed MCP server (packages/mcp-server/scripts/package.mjs)
+packages/mcp-server/release/
 
 # Test coverage
 coverage/

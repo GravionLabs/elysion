@@ -36,7 +36,7 @@ features:
 
 ## Try it
 
-The [live demo](https://gravionlabs.github.io/elysion/demo/) is the whiteboard alone, in your browser, with nothing to install: the board stays in this browser. It does not contain login, the board overview, rooms, sharing, images or version history.
+The [live demo](https://gravionlabs.github.io/elysion/demo/) is the whole app in your browser, with nothing to install and no account: boards and rooms, templates, drawing with images, dot voting and the timer, versions and sharing with made-up people, in English and German. Its data stays in this browser. Administration, the audit log, webhooks, access tokens and working with other people are left out.
 
 For the whole application:
 
@@ -50,6 +50,7 @@ pnpm demo        # then open http://localhost and log in as dev, dev1 or dev2 (t
 ## Where to read on
 
 - [User guide](./user-guide.md): boards and rooms, the canvas, sharing, versions, the agenda, the timer and the dot voting, with screenshots (also in [German](./user-guide.de.md)).
+- [MCP server](./mcp.md): let an AI agent read your boards, make one from a template and carry the actions of a retro over, with a token on your own computer.
 - [Self-hosting](./self-hosting.md): the published images, running the demo from them, and what a real deployment needs.
 - [Specifications](./specs/frontend.md): how each service behaves, as built.
 - [Decisions](./adr/0001-gateway-and-bff.md): why it is built this way (the ADRs).

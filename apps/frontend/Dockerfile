@@ -1,4 +1,6 @@
-FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
+# The build runs on the platform of the runner: its output is static files, the same for every platform, and
+# under emulation it can hang.
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 
 FROM base AS build
 # Node 25 and later ship without corepack; it is installed for the build only and reads pnpm from `packageManager`.

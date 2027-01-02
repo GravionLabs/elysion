@@ -38,12 +38,12 @@ Under `/api`, the prefix the gateway routes to the BFF. Backed by the business b
 | `GET /api/boards/:id/files/:fileId`                                                                   | `200` with the image, streamed from the backend, or `404`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `GET /api/rooms`, `POST /api/rooms`, `PATCH /api/rooms/:id`, `DELETE /api/rooms/:id`                  | rooms, see Rooms below                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-| `GET /api/templates` | `200`, the template catalog without scenes |
-| `GET /api/templates/:id` | `200` with the template and its `scene` (the text of an `.excalidraw` file), or `404` |
+| `GET /api/templates?language=` | `200`, the template catalog without scenes, each with the backend's `group` (#1367). `language` (optional, `en` or `de`, #1361) goes to the backend, which picks the built-in templates in it and answers in English without it; given twice it counts as missing |
+| `GET /api/templates/:id?language=` | `200` with the template and its `scene` (the text of an `.excalidraw` file), or `404` |
 
 A board is `{ id, name, createdAt, path }`: the backend's fields plus `path`, the frontend route that opens it (`/board/:id`). `GET /api/boards` and `GET /api/boards/:id` also carry `contentUpdatedAt`, the time of the last save of the content or `null` (#1282); the public API does not.
 
-Errors: an id that is not a UUID is a `404` without a call to the backend; a body without a string `name` is a `400`; a name the backend rejects (blank, over 120 characters) stays a `400` with the backend's message; an unknown board stays `404`; an unreachable or failing backend is a `502` (`The business backend is not reachable.`), while `/health` stays up. A call that ran out of time is a `504` (`The business backend did not answer in time, so the outcome is not known.`, #1079): the backend may still finish the work. A call of JSON has 5 seconds; a duplicate or "open as new board" and deleting a board (the backend copies or deletes the board's files) have 60 seconds, "Save version" (the backend first waits for the realtime service to save) 15 seconds, a restore and a write of elements 35 seconds, a file 60 seconds. A connection that hangs for a whole call of 5 seconds is a `504` too.
+Errors: an id that is not a UUID is a `404` without a call to the backend; a body without a string `name` is a `400`; a name the backend rejects (blank, over 120 characters) stays a `400` with the backend's message; an unknown board stays `404`; an unreachable or failing backend is a `502` (`The business backend is not reachable.`), while `/health` stays up. A call that ran out of time is a `504` (`The business backend did not answer in time, so the outcome is not known.`, #1079): the backend may still finish the work. A call of JSON has 5 seconds; a duplicate or "open as new board" and deleting a board (the backend copies or deletes the board's files) have 60 seconds, "Save version" (the backend first waits for the realtime service to save) 15 seconds, a restore, a write of elements and a board from a template 35 seconds, a file 60 seconds. A connection that hangs for a whole call of 5 seconds is a `504` too.
 
 **Board files** (#702): `src/boards/files.controller.ts` pipes the request body to the business backend and the answer back, so a file is never held in memory (`test/files.e2e-spec.ts` shows the backend receiving bytes while the client is still sending). `Content-Type` and `Content-Length` are required (`400`, `411`); a body that announces more than 64 MiB is a `413` without a call; the type, size and count limits are the backend's, whose `413`, `415` and `409` stay as they are. Of the backend's answer only the content type, length, cache and ETag headers and the `nosniff` and CSP headers are passed on.
 
@@ -146,10 +146,10 @@ which sets the scope the guard checks (`@RequireScope`, see "Authentication") an
 personal access tokens and integration tokens there only.
 
 - **Routes** (`PublicMeController`, `PublicBoardsController`, `PublicBoardMembersController`, `PublicRoomsController`,
-  `PublicRoomMembersController`, `PublicSnapshotsController`, and the webhooks of "Webhooks" below): `GET /me` (no scope); boards `GET`, `POST /boards`, `GET`, `PATCH`,
+  `PublicRoomMembersController`, `PublicSnapshotsController`, `PublicTemplatesController`, and the webhooks of "Webhooks" below): `GET /me` (no scope); boards `GET`, `POST /boards`, `GET`, `PATCH`,
   `DELETE /boards/:id`, `POST /boards/:id/duplicate`, `GET /boards/:id/elements`, `GET /boards/:id/files/:fileId`; rooms `GET /rooms`,
   `GET /rooms/:id`; members `GET`, `POST /boards/:id/members`, `PATCH`, `DELETE /boards/:id/members/:userId`, the same under
-  `/rooms/:id/members`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`,
+  `/rooms/:id/members`; templates `GET /templates`, `GET /templates/:id`; snapshots `GET`, `POST /boards/:id/snapshots`, `GET /boards/:id/snapshots/:snapshotId`,
   `POST /boards/:id/snapshots/:snapshotId/restore` (#962: the backend's restore of the History panel, owners only, with the 35-second
   wait of an element write). Scopes: `boards:read` to read, `boards:write` for boards, `members:write` for members, `snapshots:write`
   to save and restore a version. Snapshot rename, delete and copy are not in v1 (browser only).
@@ -167,12 +167,22 @@ personal access tokens and integration tokens there only.
   Excalidraw scene (`type: "excalidraw"`, `version: 2`, `source: "elysion"`, `appState: {}`). A version (`GET .../snapshots/:id`)
   is decoded the same way from the backend's snapshot document route and answered with its fields and `scene`. A file id that is
   not `[A-Za-z0-9_-]{1,128}` is `404` without a call.
+- **Templates** (`public-templates.controller.ts`, #1385): the backend's catalog (the built-in ones and the caller's own; the backend
+  alone decides which) as `{ id, name, description, builtIn, createdAt }`; one template also has `scene`, the stored file as an object
+  with only `type`, `version`, `source`, `elements` (without deleted ones), `appState`, `files` (images inline, as stored) and, when
+  it has an agenda, `elysionAgenda` (`{ id, title, durationMin, frameId }`; an item that is not one is left out). `language` is `en`
+  (the default) or `de` and goes to the backend; anything else, also given twice, is `400` without a call.
+- **Create** (`POST /boards`, #1386): `{ name, templateId?, language?, roomId? }`. The BFF checks the shape (an id that is no UUID and a
+  `language` other than `en` and `de` are `400` without a call; `null` for an id is none) and passes the fields on; the backend decides
+  about the template, the room and the quota and has the content written (its `403`, `404`, `409`, `422` and `503` are passed on). With a
+  `templateId` the call has the 35 seconds of a write of elements. The scene does not pass the BFF.
 - **Rename** (`PATCH /boards/:id`): `ETag` is the first 27 characters of the base64url SHA-256 of `[id, name, roomId]`, answered by
   `GET`, `POST`, `PATCH` and duplicate. `If-Match` is required (`428` without), `*` or a list that names the current `ETag`; the BFF
   reads the board, compares (`412` for an old one), then renames. Unless `If-Match` has `*`, the rename carries the name and room that matched as
   `expected`, and the business backend checks them in the transaction of the write: a board renamed or moved between the two calls is `412` too.
 - **Pagination** (`pagination.ts`): `?limit=` (1 to 200, default 50) and `?cursor=`. The backend answers the whole list; the BFF
-  orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id) and the cursor is
+  orders it by a unique key (boards, rooms and versions newest first by `createdAt`, then id; members by user id; templates built-in first, then by
+  name without regard to case, then id) and the cursor is
   the base64url JSON of the last item's key, so the next page starts after it. A bad `limit` or a cursor that is not one is `400`.
 - **Errors** (`problem-details.ts`): `ProblemDetailsFilter` is a global filter that answers every exception of a request under
   `/public/` as `application/problem+json` `{ type: "about:blank", title, status, detail?, code? }` (the guard's `401` and `403`,

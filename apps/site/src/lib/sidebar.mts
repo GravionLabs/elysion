@@ -30,6 +30,7 @@ export const SPECS: readonly SidebarItem[] = [
   { label: 'BFF', link: '/specs/bff' },
   { label: 'Business backend', link: '/specs/business-backend' },
   { label: 'Realtime', link: '/specs/realtime' },
+  { label: 'MCP server', link: '/specs/mcp-server' },
   { label: 'Gateway', link: '/specs/gateway' },
   { label: 'Identity', link: '/specs/identity' },
 ];
@@ -46,6 +47,7 @@ export function sidebarOf(docsDir: string) {
         { label: 'Self-hosting', link: '/self-hosting' },
         { label: 'Public API', link: '/api' },
         { label: 'Public API reference', link: '/api/reference' },
+        { label: 'MCP server (agents)', link: '/mcp' },
         { label: 'Webhooks', link: '/webhooks' },
         { label: 'Roadmap', link: '/roadmap' },
       ],

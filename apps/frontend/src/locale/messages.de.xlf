@@ -2459,6 +2459,30 @@
         <target>Erstellen</target>
       </segment>
     </unit>
+    <unit id="templates.group.basics">
+      <segment>
+        <source>Basics</source>
+        <target>Grundlagen</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.retrospectives">
+      <segment>
+        <source>Retrospectives</source>
+        <target>Retrospektiven</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.planning">
+      <segment>
+        <source>Planning and workshops</source>
+        <target>Planung und Workshops</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.own">
+      <segment>
+        <source>My templates</source>
+        <target>Meine Vorlagen</target>
+      </segment>
+    </unit>
     <unit id="boards.create.template">
       <notes>
         <note category="location">src/app/board-list/board-list.html:409,411</note>
@@ -3201,6 +3225,51 @@
       <segment>
         <source>Try again</source>
         <target>Erneut versuchen</target>
+      </segment>
+    </unit>
+    <unit id="board.template.questionLabel">
+      <notes>
+        <note category="location">src/app/board/board.html:89,90</note>
+      </notes>
+      <segment>
+        <source>Add a template</source>
+        <target>Vorlage hinzufügen</target>
+      </segment>
+    </unit>
+    <unit id="board.template.questionText">
+      <notes>
+        <note category="location">src/app/board/board.html:94,96</note>
+      </notes>
+      <segment>
+        <source>This board is not empty. Add “<ph id="0" equiv="INTERPOLATION" disp="{{ template.name }}"/>” beside its content, or replace the board? Replacing it replaces the content and the agenda of the board.</source>
+        <target>Dieses Board ist nicht leer. „<ph id="0" equiv="INTERPOLATION" disp="{{ template.name }}"/>“ neben dem Inhalt hinzufügen oder das Board ersetzen? Beim Ersetzen werden der Inhalt und die Agenda des Boards ersetzt.</target>
+      </segment>
+    </unit>
+    <unit id="board.template.addBeside">
+      <notes>
+        <note category="location">src/app/board/board.html:104,107</note>
+      </notes>
+      <segment>
+        <source> Add beside </source>
+        <target> Daneben hinzufügen </target>
+      </segment>
+    </unit>
+    <unit id="board.template.replaceBoard">
+      <notes>
+        <note category="location">src/app/board/board.html:112,115</note>
+      </notes>
+      <segment>
+        <source> Replace board </source>
+        <target> Board ersetzen </target>
+      </segment>
+    </unit>
+    <unit id="board.template.cancelQuestion">
+      <notes>
+        <note category="location">src/app/board/board.html:120,123</note>
+      </notes>
+      <segment>
+        <source> Cancel </source>
+        <target> Abbrechen </target>
       </segment>
     </unit>
     <unit id="board.import.confirmLabel">

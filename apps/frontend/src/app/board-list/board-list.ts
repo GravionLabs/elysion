@@ -27,6 +27,7 @@ import type { BoardInfo } from '../board/board-api';
 import { BoardApi, MAX_BOARD_NAME_LENGTH, NEW_BOARD_STATE_KEY } from '../board/board-api';
 import type { TemplateInfo } from '../board/template-api';
 import { TEMPLATE_STATE_KEY, TemplateApi } from '../board/template-api';
+import { groupTemplates } from '../board/template-groups';
 import type { RoomInfo } from '../board/room-api';
 import {
   MAX_ROOM_NAME_LENGTH,
@@ -193,6 +194,12 @@ export class BoardList {
 
   /** The catalog for the New board form; empty until it loaded and when it failed (then only Blank is offered). */
   protected readonly templates = signal<TemplateInfo[]>([]);
+  /** For the empty overview. */
+  protected readonly templateGroups = computed(() => groupTemplates(this.templates()));
+  /** For the New board dialog, whose Blank tile is the first of Basics. */
+  protected readonly dialogGroups = computed(() =>
+    groupTemplates(this.templates(), { keepBasics: true }),
+  );
 
   /** The template chosen in the New board form; `null` is a blank board. */
   protected readonly selectedTemplateId = signal<string | null>(null);
@@ -985,7 +992,11 @@ export class BoardList {
   }
 
   protected async startExportRoom(room: RoomInfo): Promise<void> {
-    const boards = this.visibleBoards().map((board) => ({ id: board.id, name: board.name }));
+    const boards = this.visibleBoards().map(({ id, name, starterTemplateId }) => ({
+      id,
+      name,
+      starterTemplateId,
+    }));
     const abort = new AbortController();
     this.#roomExportAbort = abort;
     this.roomExport.set({

@@ -6,6 +6,8 @@ body limit of 1 MiB. This page says how to get a token and make the first call, 
 parameters and an example of each answer, is in the [reference](api/reference.mdx), made from the OpenAPI 3.1 document
 [`openapi.v1.json`](api/openapi.v1.json) that the code generates.
 
+An AI agent that should work with your boards does not need to call the API itself: the [MCP server](mcp.md) does, with the same token.
+
 ## The first call
 
 1. In Elysion, open the menu under your name, **Access tokens**, and make a token with the scope **Read boards** (`boards:read`). Copy it:
@@ -33,6 +35,8 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 # {"type":"excalidraw","version":2,"source":"elysion","elements":[],"appState":{},"files":{}}
 ```
 
+With `templateId` the new board has the content of a template, see [A board from a template](#a-board-from-a-template).
+
 ## What v1 has
 
 | Resource  | Routes (under `/public/v1`)                                                                                                                                                                                 | Scope                                                        |
@@ -43,6 +47,7 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 | Rooms     | `GET /rooms`, `GET /rooms/{id}`                                                                                                                                                                             | `boards:read`                                                |
 | Members   | `GET`, `POST /boards/{id}/members`, `PATCH`, `DELETE /boards/{id}/members/{userId}`; the same under `/rooms/{id}/members`                                                                                   | `boards:read` to list, `members:write` to change             |
 | Snapshots | `GET /boards/{id}/snapshots`, `POST /boards/{id}/snapshots`, `GET /boards/{id}/snapshots/{snapshotId}`, `POST /boards/{id}/snapshots/{snapshotId}/restore`                                                  | `boards:read` to read, `snapshots:write` to save and restore |
+| Templates | `GET /templates`, `GET /templates/{id}` (`?language=` for both)                                                                                                                                             | `boards:read`                                                |
 | Webhooks  | `GET`, `POST /boards/{id}/webhooks`, `GET`, `PATCH`, `DELETE /boards/{id}/webhooks/{webhookId}`, `.../test`, `.../deliveries`, `.../redeliver`; the same under `/webhooks` for every board (administrators) | `webhooks:write`                                             |
 
 - **The same rights as in the browser.** A token acts as its person (or integration) and never sees more: a board you are no member of is
@@ -53,6 +58,12 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
 - **Snapshots** (the versions of a board) can be listed, saved, read as JSON (the version and its scene, like the elements) and restored,
   see [Restoring a version](#restoring-a-version). **Renaming and deleting a version, and opening one as a new board, are not in v1**:
   they are in the browser only.
+- **Templates** are the built-in ones and your own: a list without scenes, built-in ones first, then by name; `GET /templates/{id}`
+  also has `scene`, an Excalidraw scene with its images inline (`files.<id>.dataURL`, so an answer can have several megabytes) and,
+  when it has an agenda, `elysionAgenda`: `[{ "id", "title", "durationMin", "frameId" }]`, `frameId` the frame of the scene the item
+  is about or `null`. `?language=en` (the default) or `de` is the language of the built-in ones and changes no other; another value
+  is `400`. Another person's template is `404`. An integration has the built-in ones and its own. **Saving and deleting a template
+  are not in v1.**
 - **Webhooks** tell your service when a board changes instead of it asking: an owner registers a URL for a board's events, an
   administrator for every board's. The events, the payloads, the retries and how to check the `Elysion-Signature` are in
   [webhooks.md](webhooks.md).
@@ -72,6 +83,32 @@ curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/
   new values ([ADR 0037](adr/0037-compatibility-promise-of-1-0.md)). A check proves it: every pull request compares
   [`openapi.v1.json`](api/openapi.v1.json) with the one of the last stable release and fails on a change that is not additive, naming the
   route and the field (`scripts/api-contract.mjs`). A break made on purpose, such as a security fix, is let through with a written reason.
+
+## A board from a template
+
+`POST /public/v1/boards` (scope `boards:write`) makes an empty board from a `name`. Three more fields are optional:
+
+| Field        | Meaning                                                                                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `templateId` | A template of `GET /templates`: the board gets its elements, with the same ids and `customData`, and its agenda, with every item pending and linked to its frame |
+| `language`   | `en` (the default) or `de`: the language of a built-in template; it changes no other                                                                             |
+| `roomId`     | The room the board is made in. You need to be an editor or owner of the room, as in the browser                                                                  |
+
+```sh
+TEMPLATE=$(curl -s -H "Authorization: Bearer $TOKEN" https://elysion.example.com/public/v1/templates \
+  | jq -r '.items[] | select(.name == "Sailboat retrospective") | .id')
+curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"name\":\"Sprint 42 retro\",\"templateId\":\"$TEMPLATE\",\"language\":\"de\"}" https://elysion.example.com/public/v1/boards
+# {"id":"…","name":"Sprint 42 retro","createdAt":"…","roomId":null}
+```
+
+The content is stored before the answer: a `GET` of the elements right after it has them. Otherwise no board is made:
+
+- `404`: no such template or room, or one you may not see. `403`: your role in the room is too low.
+- `409`: you own as many boards as one person may; this also holds without a template.
+- `422`: the template cannot become a board through the API. It has images or an element type that the API does not write
+  ([Writing elements](#writing-elements)), or is too large (over 2 MiB, or over a limit of a board). `detail` has the reason.
+- `503`: the content could not be written. Try again in a moment.
 
 ## Writing elements
 
@@ -93,6 +130,22 @@ most once a minute per board, [webhooks.md](webhooks.md)).
   `versionNonce` and `updated` itself. An `image` must show a file the board already has (`fileId`): the API does not upload images.
   A malformed element, an unknown type, a link that runs a script or a bad `index` is `400`, with the element and the reason in
   `detail`; nothing is written then.
+- **Names of fields** (the parts of a workshop template) are in an element's `customData.elysionSlot`, a text of 1 to 120 characters
+  (the app's **Field name…**; anything that is not a text counts as no name). A `PATCH` replaces `customData` as a whole, so send
+  the other keys of it that the element should keep. `"customData": null` removes all of them.
+- **Meanings of fields** say what a field is for, the same in every language, in an element's `customData.elysionMeaning`
+  (the app's **Meaning** in **Field name…**): `{ "kind": …, "part": …, "number": … }`. All values:
+
+  | `kind`        | `part`                              |
+  | ------------- | ----------------------------------- |
+  | `action`      | `what`, `who`, `by-when`, `success` |
+  | `past-action` | `what`, `who`, `status`, `effect`   |
+
+  `number` is a whole number from 1 to 100; fields with the same kind and number belong together. Several elements may have the
+  same kind, part and number. An element can have a name, a meaning, both or none. Anything else counts as no meaning; the app
+  keeps it until somebody saves another meaning. Later versions may add kinds and parts, so skip what you do not know; the
+  ones here are not renamed.
+
 - **Limits** are those of a person in the browser: at most 20,000 elements on a board and a board of at most 8 MiB (`422`, nothing
   written), and the 1 MiB of every body (`413`).
 
@@ -143,7 +196,7 @@ the browser. A scope only narrows that.
 
 | Scope             | Allows                                                                   |
 | ----------------- | ------------------------------------------------------------------------ |
-| `boards:read`     | Reading boards, rooms, members and versions                              |
+| `boards:read`     | Reading boards, rooms, members, versions and templates                   |
 | `boards:write`    | Creating, renaming, duplicating, deleting boards, writing their elements |
 | `members:write`   | Adding, changing and removing members                                    |
 | `snapshots:write` | Saving and restoring versions of boards                                  |

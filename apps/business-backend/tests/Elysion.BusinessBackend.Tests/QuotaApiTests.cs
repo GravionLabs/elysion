@@ -105,13 +105,13 @@ public class QuotaApiTests
     public async Task A_person_may_own_the_number_of_boards_the_quota_allows_and_a_copy_counts()
     {
         using var client = ClientFor("quota-boards");
-        (await client.PostAsJsonAsync("/boards", new BoardNameRequest("one"))).StatusCode.ShouldBe(HttpStatusCode
+        (await client.PostAsJsonAsync("/boards", new CreateBoardRequest("one"))).StatusCode.ShouldBe(HttpStatusCode
             .Created);
-        var second = await client.PostAsJsonAsync("/boards", new BoardNameRequest("two"));
+        var second = await client.PostAsJsonAsync("/boards", new CreateBoardRequest("two"));
         second.StatusCode.ShouldBe(HttpStatusCode.Created);
         var board = await second.Content.ReadFromJsonAsync<BoardDto>();
 
-        var third = await client.PostAsJsonAsync("/boards", new BoardNameRequest("three"));
+        var third = await client.PostAsJsonAsync("/boards", new CreateBoardRequest("three"));
         var copy = await client.PostAsync($"/boards/{board!.Id}/duplicate", null);
 
         third.StatusCode.ShouldBe(HttpStatusCode.Conflict);

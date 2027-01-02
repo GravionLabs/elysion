@@ -216,6 +216,9 @@ describe('classify', () => {
     ]) {
       assert.equal(browser(['apps/e2e/tests/io.spec.ts', `apps/e2e/${file}`]), 'all', file);
     }
+    for (const file of ['mcp-server/src/main.ts', 'board-fields/src/plan-fill.ts']) {
+      assert.equal(browser([`packages/${file}`]), 'tests/mcp-server.spec.ts', file);
+    }
     assert.equal(browser(['apps/e2e/AGENTS.md']), '');
     assert.equal(browser(['apps/e2e/tests/gone.spec.ts'], { exists: () => false }), '');
   });
@@ -233,6 +236,41 @@ describe('classify', () => {
       assert.deepEqual(jobsFor(['README.md'], { event }), ALL, event);
       assert.deepEqual(stackFor(['README.md'], { event }), WHOLE_STACK, event);
     }
+  });
+
+  it('runs the browser tests of the demo for what the demo is built of, and for these tests', () => {
+    for (const file of [
+      'apps/frontend/src/demo/main.ts',
+      'apps/frontend-canvas/src/CanvasApp.tsx',
+      'packages/design-tokens/src/tokens.css',
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/welcome.excalidraw',
+      'pnpm-lock.yaml',
+      'apps/e2e/demo/boards.spec.ts',
+      'apps/e2e/playwright.demo.config.ts',
+      'apps/e2e/package.json',
+      'apps/e2e/tests/png.ts',
+      '.github/workflows/ci.yml',
+    ]) {
+      assert.equal(classify([file]).demo, true, file);
+    }
+    for (const file of [
+      'apps/frontend/AGENTS.md',
+      'apps/bff/src/main.ts',
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Program.cs',
+      'apps/e2e/tests/io.spec.ts',
+    ]) {
+      assert.equal(classify([file]).demo, false, file);
+    }
+    assert.equal(classify(['README.md'], { base: 'main' }).demo, true);
+    assert.equal(classify([]).demo, true);
+  });
+
+  it('counts no test of the demo as a browser test of the stack', () => {
+    const { browser } = classify(
+      ['apps/e2e/demo/fixtures.ts', 'apps/e2e/playwright.demo.config.ts'],
+      { exists: () => true },
+    );
+    assert.equal(browser, '');
   });
 
   it('names the changed workflows for actionlint', () => {
@@ -271,12 +309,12 @@ describe('ci.yml', () => {
   };
   const all =
     'code=true\ndotnet=true\nimages=["frontend","bff","realtime","business-backend"]\nworkflows=all\n' +
-    'stack=true\nkind=true\nbrowser=\n';
+    'stack=true\nkind=true\nbrowser=\ndemo=true\n';
 
   it('classifies the listed files', () => {
     assert.equal(
       step('echo README.md'),
-      'code=false\ndotnet=false\nimages=[]\nworkflows=\nstack=false\nkind=false\nbrowser=\n',
+      'code=false\ndotnet=false\nimages=[]\nworkflows=\nstack=false\nkind=false\nbrowser=\ndemo=false\n',
     );
   });
 
@@ -297,6 +335,7 @@ describe('ci.yml', () => {
       verify: "code != 'false'",
       e2e: "code != 'false'",
       'dotnet-coverage': "dotnet != 'false'",
+      demo: "demo != 'false'",
       scan: "images != '[]'",
     };
     for (const [id, condition] of Object.entries(conditions)) {

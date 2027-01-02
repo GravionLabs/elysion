@@ -41,8 +41,8 @@ const BOARD_WORKSHOP = 'E2E visual workshop';
 const BOARD_HISTORY = 'E2E visual history';
 /** Longer than the narrowest results dialog, which grows for it, and not longer than the 60 characters a label keeps. */
 const NOTE_TEXT = 'Pairing made the release smooth, and the review was quick';
-/** The first note of the Retrospective template in a 1280x800 window (`collaboration.spec.ts`). */
-const FIRST_NOTE = { x: 360, y: 345 };
+/** A note of the Welcome to Elysion template in a 1280x800 window (`collaboration.spec.ts`). */
+const FIRST_NOTE = { x: 510, y: 370 };
 const THEMES = ['light', 'dark'] as const;
 
 let a: Page;
@@ -261,7 +261,7 @@ test('a board with a comment thread, an agenda and an ended voting, and one with
     .getByRole('link', { name: new RegExp(ROOM) })
     .click();
   await expect(a.getByRole('button', { name: 'Delete room' })).toBeVisible();
-  workshopUrl = await createBoard(a, BOARD_WORKSHOP, 'Retrospective');
+  workshopUrl = await createBoard(a, BOARD_WORKSHOP, 'Welcome to Elysion');
   // The template is applied by this browser.
   await expect.poll(() => elementCount(a)).toBeGreaterThan(0);
   await openBoard(a, workshopUrl);
@@ -272,7 +272,8 @@ test('a board with a comment thread, an agenda and an ended voting, and one with
 
   await a.getByTestId('elysion-tool-comments').click();
   await expect(a.getByText('Click an element or a point')).toBeVisible();
-  await a.mouse.click(900, 200);
+  // The second note: the open panel has moved the canvas left by half of what it covers (#1423).
+  await a.mouse.click(590, 370);
   const comments = a.getByRole('complementary', { name: 'Comments' });
   await comments.getByPlaceholder(/^Write a comment/).fill('Is this the right order?');
   await comments.getByRole('button', { name: 'Comment', exact: true }).click();

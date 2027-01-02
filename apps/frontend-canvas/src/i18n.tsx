@@ -1,4 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { MeaningWords } from './fields/field-meaning';
+import type { StampName } from './stamp';
 
 /** The languages of the canvas. English is the source, every other language must translate all of it. */
 export const LOCALES = ['en', 'de'] as const;
@@ -41,6 +43,25 @@ export const en = {
   stickyNote: 'Sticky note',
   stickyNoteColor: 'Sticky note color',
   stickyNoteOf: (color: string) => `${color} sticky note`,
+  // Stamps: the button, its menu and the names of the icons
+  stamp: 'Stamp',
+  stampChoose: 'Choose a stamp',
+  stampGrin: 'Grinning face',
+  stampSmile: 'Smiling face',
+  stampNeutral: 'Neutral face',
+  stampFrown: 'Frowning face',
+  stampCry: 'Crying face',
+  stampThumbsUp: 'Thumbs up',
+  stampThumbsDown: 'Thumbs down',
+  stampHeart: 'Heart',
+  stampStar: 'Star',
+  stampRocket: 'Rocket',
+  stampFire: 'Fire',
+  stampIdea: 'Idea',
+  stampParty: 'Party',
+  stampCheck: 'Check mark',
+  stampQuestion: 'Question mark',
+  stampWarning: 'Warning',
   // The bar of a selected sticky note
   stickyBar: 'Note options',
   stickyBarTextSize: (size: string) => `Text size ${size}`,
@@ -76,6 +97,37 @@ export const en = {
   menuCanvas: 'Canvas',
   menuHelp: 'Help',
   menuIntroduction: 'Start the introduction',
+  menuFieldName: 'Field name…',
+  menuShowFieldNames: 'Show field names',
+  fieldLabelDouble: 'double',
+  fieldSelectOne: 'Select one shape, frame or text',
+  fieldNameTitle: 'Field name',
+  fieldNameLabel: 'Name',
+  fieldSave: 'Save',
+  fieldRemove: 'Remove',
+  fieldCancel: 'Cancel',
+  fieldMeaningLabel: 'Meaning',
+  fieldMeaningNone: 'None',
+  fieldPartLabel: 'Part',
+  fieldNumberLabel: 'Number',
+  fieldMeaningWords: {
+    kinds: { action: 'Action', 'past-action': 'Past action' },
+    parts: {
+      what: 'What',
+      who: 'Who',
+      'by-when': 'By when',
+      success: 'Success',
+      status: 'Status',
+      effect: 'Effect',
+    },
+  } satisfies MeaningWords,
+  fieldNumberInvalid: (max: number) => `Enter a whole number from 1 to ${max}.`,
+  fieldMeaningTaken:
+    'Another element on this board has this meaning, part and number. You can still use it.',
+  fieldNameEmpty: 'Enter a name or choose a meaning.',
+  fieldNameLong: (max: number) => `A name has at most ${max} characters.`,
+  fieldNameTaken: 'Another element on this board has this name. You can still use it.',
+  fieldGone: 'Somebody deleted the element, so nothing was changed.',
   menuClear: 'Clear canvas…',
   clearMessage: 'Remove everything from this board, for everyone? You can undo it.',
   clearAccept: 'Clear everything',
@@ -313,6 +365,24 @@ export const de: Messages = {
   stickyNote: 'Haftnotiz',
   stickyNoteColor: 'Farbe der Haftnotiz',
   stickyNoteOf: (color: string) => `Haftnotiz (${color})`,
+  stamp: 'Stempel',
+  stampChoose: 'Stempel auswählen',
+  stampGrin: 'Grinsendes Gesicht',
+  stampSmile: 'Lächelndes Gesicht',
+  stampNeutral: 'Neutrales Gesicht',
+  stampFrown: 'Trauriges Gesicht',
+  stampCry: 'Weinendes Gesicht',
+  stampThumbsUp: 'Daumen hoch',
+  stampThumbsDown: 'Daumen runter',
+  stampHeart: 'Herz',
+  stampStar: 'Stern',
+  stampRocket: 'Rakete',
+  stampFire: 'Feuer',
+  stampIdea: 'Idee',
+  stampParty: 'Konfetti',
+  stampCheck: 'Häkchen',
+  stampQuestion: 'Fragezeichen',
+  stampWarning: 'Warnung',
   stickyBar: 'Optionen der Notiz',
   stickyBarTextSize: (size: string) => `Schriftgröße ${size}`,
   stickyBarDuplicate: 'Duplizieren',
@@ -344,6 +414,38 @@ export const de: Messages = {
   menuCanvas: 'Canvas',
   menuHelp: 'Hilfe',
   menuIntroduction: 'Einführung starten',
+  menuFieldName: 'Feldname …',
+  menuShowFieldNames: 'Feldnamen anzeigen',
+  fieldLabelDouble: 'doppelt',
+  fieldSelectOne: 'Eine Form, einen Rahmen oder einen Text auswählen',
+  fieldNameTitle: 'Feldname',
+  fieldNameLabel: 'Name',
+  fieldSave: 'Speichern',
+  fieldRemove: 'Entfernen',
+  fieldCancel: 'Abbrechen',
+  fieldMeaningLabel: 'Bedeutung',
+  fieldMeaningNone: 'Keine',
+  fieldPartLabel: 'Teil',
+  fieldNumberLabel: 'Nummer',
+  fieldMeaningWords: {
+    kinds: { action: 'Maßnahme', 'past-action': 'Frühere Maßnahme' },
+    parts: {
+      what: 'Was',
+      who: 'Wer',
+      'by-when': 'Bis wann',
+      success: 'Erfolg',
+      status: 'Stand',
+      effect: 'Wirkung',
+    },
+  },
+  fieldNumberInvalid: (max: number) => `Gib eine ganze Zahl von 1 bis ${max} ein.`,
+  fieldMeaningTaken:
+    'Ein anderes Element auf diesem Board hat diese Bedeutung, diesen Teil und diese Nummer. Du kannst sie trotzdem verwenden.',
+  fieldNameEmpty: 'Gib einen Namen ein oder wähle eine Bedeutung.',
+  fieldNameLong: (max: number) => `Ein Name hat höchstens ${max} Zeichen.`,
+  fieldNameTaken:
+    'Ein anderes Element auf diesem Board hat diesen Namen. Du kannst ihn trotzdem verwenden.',
+  fieldGone: 'Jemand hat das Element gelöscht, daher wurde nichts geändert.',
   menuClear: 'Canvas leeren…',
   clearMessage: 'Alles von diesem Board entfernen, für alle? Du kannst es rückgängig machen.',
   clearAccept: 'Alles löschen',
@@ -573,6 +675,9 @@ export function colorName(t: Messages, name: string): string {
   const value = t[key];
   return typeof value === 'string' ? value : name;
 }
+
+/** The name of a stamp in the locale. */
+export const stampName = (t: Messages, name: StampName): string => t[`stamp${name}`];
 
 export const DICTIONARIES: Record<Locale, Messages> = { en, de };
 

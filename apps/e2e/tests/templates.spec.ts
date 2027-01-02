@@ -18,10 +18,12 @@ import {
 test.describe.configure({ mode: 'serial' });
 
 const BUILT_IN = [
-  { name: 'Retrospective', elements: 18 },
-  { name: 'Kanban', elements: 14 },
-  { name: 'Brainstorming', elements: 14 },
+  { name: 'Welcome to Elysion', elements: 15 },
+  { name: 'Sailboat retrospective', elements: 524 },
+  { name: 'Sprint planning', elements: 566 },
 ];
+/** A workshop template, which brings an agenda linked to its frames (#1366). */
+const WORKSHOP = 'Big retrospective';
 const BOARD = 'E2E templates';
 const OWN_TEMPLATE = 'E2E own template';
 
@@ -32,7 +34,9 @@ const templatesMenu = (page: Page) => page.getByRole('menu', { name: 'Templates'
 async function openTemplates(page: Page) {
   await openBoardMenu(page);
   await page.getByRole('button', { name: 'Templates', exact: true }).click();
-  await expect(templatesMenu(page).getByRole('menuitem', { name: /^Kanban/ })).toBeVisible();
+  await expect(
+    templatesMenu(page).getByRole('menuitem', { name: /^Welcome to Elysion/ }),
+  ).toBeVisible();
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -43,7 +47,8 @@ test.afterAll(async () => {
   if (a) {
     // The own template, if a test failed before it was deleted, and the boards.
     await openBoardList(a);
-    for (const name of [BOARD, ...BUILT_IN.map((t) => `${BOARD} ${t.name}`)]) {
+    const made = [...BUILT_IN.map((t) => t.name), WORKSHOP];
+    for (const name of [BOARD, ...made.map((template) => `${BOARD} ${template}`)]) {
       await deleteBoardsNamed(a, name);
     }
   }
@@ -58,6 +63,18 @@ for (const template of BUILT_IN) {
   });
 }
 
+test('a board made from the Big retrospective template has its elements and its agenda', async () => {
+  await openBoardList(a);
+  await createBoard(a, `${BOARD} ${WORKSHOP}`, WORKSHOP);
+  await expect.poll(() => elementCount(a), { timeout: 30_000 }).toBe(794);
+
+  await a.getByRole('banner').getByRole('button', { name: 'Agenda', exact: true }).click();
+  const panel = a.getByRole('complementary', { name: 'Agenda' });
+  await expect(panel.getByRole('listitem')).toHaveCount(8);
+  await expect(panel.getByText('Frame: 1 Welcome')).toBeVisible();
+  await expect(panel.getByText('Frame: 8 ROTI: Was it worth it?')).toBeVisible();
+});
+
 test('a template is added to a board that exists', async () => {
   await openBoardList(a);
   await createBoard(a, BOARD);
@@ -65,15 +82,16 @@ test('a template is added to a board that exists', async () => {
 
   await openTemplates(a);
   await templatesMenu(a)
-    .getByRole('menuitem', { name: /^Kanban/ })
+    .getByRole('menuitem', { name: /^Welcome to Elysion/ })
     .click();
-  await expect.poll(() => elementCount(a)).toBe(14);
+  await expect.poll(() => elementCount(a)).toBe(15);
 
   await openTemplates(a);
   await templatesMenu(a)
-    .getByRole('menuitem', { name: /^Brainstorming/ })
+    .getByRole('menuitem', { name: /^Sprint planning/ })
     .click();
-  await expect.poll(() => elementCount(a)).toBe(28);
+  await a.getByRole('alertdialog').getByRole('button', { name: 'Add beside' }).click();
+  await expect.poll(() => elementCount(a)).toBe(581);
 });
 
 test('the board is saved as a template of one’s own, found in the menu and deleted', async () => {
@@ -89,7 +107,7 @@ test('the board is saved as a template of one’s own, found in the menu and del
     templatesMenu(a).getByRole('menuitem', { name: new RegExp(`^${OWN_TEMPLATE}`) }),
   ).toBeVisible();
 
-  await a.getByRole('button', { name: `Delete the template ${OWN_TEMPLATE}` }).click();
+  await a.getByRole('menuitem', { name: `Delete the template ${OWN_TEMPLATE}` }).click();
   await templatesMenu(a)
     .getByRole('menuitem', { name: `Delete “${OWN_TEMPLATE}”?` })
     .click();

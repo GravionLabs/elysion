@@ -10,16 +10,39 @@ const SITE = '@elysion/site';
 const READ_BY = [
   // `prebuild` of the frontend builds the canvas element and copies it into the app.
   { path: /^apps\/frontend-canvas\//, packages: [FRONTEND] },
+  // The demo of the frontend takes the scenes of the built-in templates, and its tests read them (#1350).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
+    packages: [FRONTEND],
+  },
+  // A test of the realtime service writes every template to a board (#1386).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
+    packages: ['@elysion/realtime'],
+  },
   // The realtime service's and the BFF's tests read the stored board documents (#1226).
   {
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,
     packages: ['@elysion/realtime', '@elysion/bff'],
   },
+  // The browser tests of the demo run the built demo (#1356): the frontend, the canvas, the tokens and the templates.
+  {
+    path: /^(apps\/frontend(-canvas)?|packages\/design-tokens)\/|^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
+    packages: ['@elysion/e2e'],
+  },
+  // The tests of board-fields read every workshop template (#1387).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
+    packages: ['@elysion/board-fields'],
+  },
+  // The packed MCP server has the licenses of the repository, and its test looks for them (#1391).
+  { path: /^LICENSE-(APACHE|MIT)$/, packages: ['@elysion/mcp-server'] },
   // apps/frontend/proxy.conf.mjs and apps/e2e/tests/stack.ts import the dev stack's settings.
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },
   // The site shows the docs in place and copies the icon; the BFF's tests compare the committed OpenAPI document.
   { path: /^docs\//, packages: [SITE] },
-  { path: /^apps\/frontend\/public\/icon\.svg$/, packages: [SITE] },
+  // The site builds the demo of the app and copies its icon.
+  { path: /^apps\/frontend\//, packages: [SITE] },
   { path: /^docs\/api\/openapi\.v1\.json$/, packages: ['@elysion/bff'] },
 ];
 

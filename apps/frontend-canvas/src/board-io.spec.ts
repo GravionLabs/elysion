@@ -1,4 +1,5 @@
-import { convertToExcalidrawElements, serializeAsJSON } from '@excalidraw/excalidraw';
+import { convertToExcalidrawElements, exportToSvg, serializeAsJSON } from '@excalidraw/excalidraw';
+import type * as Excalidraw from '@excalidraw/excalidraw';
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,12 +13,20 @@ import {
   fitInto,
   importCsvNotes,
   importFile,
+  pdfOfScene,
   insertFile,
+  BESIDE_GAP,
   replaceScene,
 } from './board-io';
 import { THUMBNAIL_HEIGHT, THUMBNAIL_WIDTH } from './board-io';
 import { borderColor, createStickyNote, paperColor, STICKY_COLORS } from './sticky-note';
 import { storedToScene } from './sticky-dark';
+
+// The real module, with the SVG export watched.
+vi.mock('@excalidraw/excalidraw', async (importOriginal) => {
+  const actual = await importOriginal<typeof Excalidraw>();
+  return { ...actual, exportToSvg: vi.fn(actual.exportToSvg) };
+});
 
 // convertToExcalidrawElements ignores a given `id` and makes up its own, so ids are set afterwards.
 function rect(id: string, x = 0, y = 0, size = 10): ExcalidrawElement {
@@ -274,6 +283,16 @@ describe('exportBoard', () => {
       expect(pdf.width).toBeGreaterThan(0);
     });
 
+    it('makes its SVG without fonts, whose subsetting the CSP of the app forbids', async () => {
+      vi.mocked(exportToSvg).mockClear();
+
+      await exportBoard(fakeApi(scene).api, 'pdf');
+
+      expect(exportToSvg).toHaveBeenCalledWith(
+        expect.objectContaining({ skipInliningFonts: true }),
+      );
+    });
+
     it('puts the agenda first only when asked (#849)', async () => {
       const page = { title: 'Agenda', lines: [{ text: '1. Intro' }] };
       const without = await inspect(
@@ -287,6 +306,12 @@ describe('exportBoard', () => {
       );
       expect(withAgenda.pages).toBe(2);
       expect(withAgenda.text).toContain('/Title (Agenda)');
+    });
+
+    it('is made of a scene without a board', async () => {
+      const pdf = await pdfOfScene(serializeAsJSON([rect('a')], {}, {}, 'local'));
+
+      expect(pdf?.type).toBe('application/pdf');
     });
 
     describe('of a board with frames (#726)', () => {
@@ -303,6 +328,18 @@ describe('exportBoard', () => {
         ...frameWith('f1', 'Page 1', 0, 0),
         rect('loose', 900, 900),
       ];
+
+      it('makes the SVG of every frame without fonts', async () => {
+        vi.mocked(exportToSvg).mockClear();
+
+        await exportBoard(
+          fakeApi([...frameWith('f1', 'One', 0, 0), ...frameWith('f2', 'Two', 400, 0)]).api,
+          'pdf',
+        );
+
+        const withoutFonts = expect.objectContaining({ skipInliningFonts: true });
+        expect(vi.mocked(exportToSvg).mock.calls).toEqual([[withoutFonts], [withoutFonts]]);
+      });
 
       it('is one page per frame, in the order of their names, whatever the order in the scene', async () => {
         const pdf = await inspect((await exportBoard(fakeApi(framed).api, 'pdf'))!);
@@ -534,6 +571,33 @@ describe('insertFile', () => {
     expect(Object.keys(call.appState.selectedElementIds).sort()).toEqual(
       added.map((e) => e.id).sort(),
     );
+  });
+
+  it('puts it beside the content, tops aligned, without an overlap, and moves the view there', async () => {
+    const content = [rect('a', -500, 40, 100), rect('b', 300, -20, 200)]; // right edge 500, top -20
+    const deleted = { ...rect('gone', 9000, -9000, 10), isDeleted: true };
+    const { api, updateScene, scrollToContent } = fakeApi([...content, deleted]);
+
+    await insertFile(api, file([rect('x', 0, 0, 40), rect('y', 60, 0, 40)]), { beside: true });
+
+    const scene = updateScene.mock.calls[0][0].elements as ExcalidrawElement[];
+    expect(scene.slice(0, 3)).toEqual([...content, deleted]); // what was there keeps its place
+    const added = scene.slice(3);
+    expect(Math.min(...added.map((e) => e.x))).toBe(500 + BESIDE_GAP);
+    expect(Math.min(...added.map((e) => e.y))).toBe(-20);
+    expect(scrollToContent).toHaveBeenCalledWith(added, { fitToViewport: true, animate: false });
+    expect(updateScene).toHaveBeenCalledOnce();
+    expect(updateScene.mock.calls[0][0].captureUpdate).toBe('IMMEDIATELY');
+  });
+
+  it('puts it around the view center when there is nothing to be beside any more', async () => {
+    const { api, updateScene, scrollToContent } = fakeApi([{ ...rect('gone'), isDeleted: true }]);
+
+    await insertFile(api, file([rect('x', 0, 0, 40)]), { beside: true });
+
+    const [, added] = updateScene.mock.calls[0][0].elements as ExcalidrawElement[];
+    expect([added.x, added.y]).toEqual([center.x - 20, center.y - 20]);
+    expect(scrollToContent).not.toHaveBeenCalled();
   });
 
   it('is one undo step: a single scene update that is recorded', async () => {

@@ -34,15 +34,21 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 export interface ElementsRequest {
   mode: WriteMode;
   elements: unknown;
+  /** The agenda of a template, checked item by item when it is planned; absent: the board's stays. */
+  agenda?: unknown[];
 }
 
-/** The body of the backend's call: the mode and the list (checked element by element when it is planned); `null` when not valid. */
+/**
+ * The body of the backend's call: the mode, the list (checked element by element when it is planned) and optionally an agenda;
+ * `null` when not valid.
+ */
 export function parseElementsRequest(body: unknown): ElementsRequest | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
-  const { mode, elements } = body as Record<string, unknown>;
+  const { mode, elements, agenda } = body as Record<string, unknown>;
   if (mode !== 'replace' && mode !== 'merge') return null;
   if (!Array.isArray(elements)) return null;
-  return { mode, elements };
+  if (agenda === undefined) return { mode, elements };
+  return Array.isArray(agenda) ? { mode, elements, agenda } : null;
 }
 
 /** Reads the whole body as text, refusing more than `limit` bytes. */
@@ -60,7 +66,8 @@ export async function readBody(request: AsyncIterable<unknown>, limit: number): 
 
 /**
  * The business backend writes elements of a board for the public API (#961): it has checked the caller's role, this merges the
- * elements into the live document, as a restore does (ADR 0032), and stores the board before it answers. 200 with what changed;
+ * elements into the live document, as a restore does (ADR 0032), and stores the board before it answers. 200 with what changed
+ * and whether the board is stored;
  * 400 for a malformed element, 413 for a body over the limit, 422 for a write over a limit of the board. Not routed at the edge;
  * the service token is the only way in.
  */
@@ -78,7 +85,7 @@ export class InternalElementsController {
     @Headers('content-type') contentType: string | undefined,
     @Param('boardId', new ParseUUIDPipe()) boardId: string,
     @Req() request: IncomingMessage,
-  ): Promise<WriteElementsResult> {
+  ): Promise<WriteElementsResult & { stored: boolean }> {
     try {
       await this.verifier.verify(authorization);
     } catch (error) {
@@ -97,10 +104,17 @@ export class InternalElementsController {
     }
     const parsed = parseElementsRequest(body);
     if (!parsed) {
-      throw new BadRequestException('The body needs a mode (replace or merge) and elements.');
+      throw new BadRequestException(
+        'The body needs a mode (replace or merge) and elements; an agenda must be a list.',
+      );
     }
     try {
-      return await this.registry.writeElements(boardId, parsed.mode, parsed.elements);
+      return await this.registry.writeElements(
+        boardId,
+        parsed.mode,
+        parsed.elements,
+        parsed.agenda,
+      );
     } catch (error) {
       if (error instanceof ElementsRejectedError) {
         throw error.reason === 'limit'

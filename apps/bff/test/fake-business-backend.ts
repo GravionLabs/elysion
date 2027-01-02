@@ -94,6 +94,10 @@ export class FakeBusinessBackend {
     status: 200,
     body: { changed: 1, deleted: 0 },
   };
+  /** The body of the last board that was made (`POST /boards`, #1386). */
+  lastCreateRequest: unknown = null;
+  /** Answers a `POST /boards` that is otherwise fine with this status and detail (quota, unusable template, no realtime service). */
+  createRefusal: { status: number; detail: string } | null = null;
   /** The bytes the document route of a snapshot serves. */
   snapshotDocument = Buffer.from([1, 2, 3]);
   requests = 0;
@@ -123,14 +127,25 @@ export class FakeBusinessBackend {
   roomRefusal: { status: number; detail: string } | null = null;
   /** The last room request: method, path and parsed body. */
   lastRoomRequest: { method: string; path: string; body: unknown } | null = null;
-  /** The template catalog, served by the template routes. */
-  templates = [
+  /** The template catalog, served by the template routes; `german` is the name of a built-in one with `?language=de`. */
+  templates: Array<{
+    id: string;
+    name: string;
+    german?: string;
+    description: string;
+    isBuiltIn: boolean;
+    createdAt: string;
+    group: string | null;
+    scene: string;
+  }> = [
     {
-      id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01',
-      name: 'Retrospective',
-      description: 'Three columns.',
+      id: '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06',
+      name: 'Sailboat retrospective',
+      german: 'Segelboot-Retrospektive',
+      description: 'Wind, anchor, island and reefs.',
       isBuiltIn: true,
       createdAt: '2026-10-06T00:00:00+00:00',
+      group: 'retrospectives',
       scene: '{"type":"excalidraw","version":2,"elements":[]}',
     },
   ];
@@ -330,7 +345,16 @@ export class FakeBusinessBackend {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
-    const templateRoute = /^\/templates(?:\/([^/]+))?$/.exec(req.url ?? '');
+    const bearerToken = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (
+      bearerToken !== undefined &&
+      this.revoked.has(bearerToken) &&
+      req.url !== '/me/credential'
+    ) {
+      return send(401);
+    }
+    const [templatePath, templateQuery] = (req.url ?? '').split('?');
+    const templateRoute = /^\/templates(?:\/([^/]+))?$/.exec(templatePath);
     if (templateRoute && (req.method === 'POST' || req.method === 'DELETE')) {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -356,21 +380,18 @@ export class FakeBusinessBackend {
     }
     if (templateRoute && req.method === 'GET') {
       const id = templateRoute[1];
+      const inGerman = new URLSearchParams(templateQuery).get('language') === 'de';
+      const answers = this.templates.map(({ german, ...template }) => ({
+        ...template,
+        name: (inGerman && german) || template.name,
+      }));
       if (!id)
         return send(
           200,
-          this.templates.map(({ scene: _scene, ...summary }) => summary),
+          answers.map(({ scene: _scene, ...summary }) => summary),
         );
-      const template = this.templates.find((t) => t.id === id);
+      const template = answers.find((t) => t.id === id);
       return template ? send(200, template) : send(404);
-    }
-    const bearerToken = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
-    if (
-      bearerToken !== undefined &&
-      this.revoked.has(bearerToken) &&
-      req.url !== '/me/credential'
-    ) {
-      return send(401);
     }
     const webhookRoute =
       /^\/boards\/([^/]+)\/webhooks(?:\/([^/]+)(?:\/(test|deliveries)(?:\/([^/]+)\/redeliver)?)?)?$/.exec(
@@ -640,7 +661,22 @@ export class FakeBusinessBackend {
     if (!id && req.method === 'GET') return send(200, [...this.boards.values()].reverse());
     if (!id && req.method === 'POST') {
       if (name.length < 1 || name.length > 120) return invalid();
-      const board = { id: randomUUID(), name, createdAt: new Date().toISOString(), roomId: null };
+      if (body.templateId && !this.templates.some((t) => t.id === body.templateId)) {
+        return send(404, { detail: 'The template does not exist.' });
+      }
+      if (body.roomId) {
+        const role = this.rooms.get(body.roomId)?.role;
+        if (role === undefined) return send(404, { detail: 'The room does not exist.' });
+        if (role === 'Viewer') return send(403);
+      }
+      if (this.createRefusal) return send(this.createRefusal.status, this.createRefusal);
+      this.lastCreateRequest = body;
+      const board = {
+        id: randomUUID(),
+        name,
+        createdAt: new Date().toISOString(),
+        roomId: body.roomId ?? null,
+      };
       this.boards.set(board.id, board);
       return send(201, board);
     }

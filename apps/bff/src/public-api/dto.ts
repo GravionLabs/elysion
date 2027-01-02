@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { LANGUAGES, type Language } from './language.js';
 
 // The shapes of the public API (ADR 0033) as the OpenAPI document describes them. They are documentation only: the controllers
 // build their answers from the business backend's and check request bodies themselves. Every field has an example; a field that
@@ -12,6 +13,7 @@ const BEFORE_RESTORE_ID = '0192f7a5-1d4e-7075-b193-6e8fa02b4c53';
 const WEBHOOK_ID = '0192f7a6-2e5f-7186-c2a4-7f9b1c3d5e64';
 const DELIVERY_ID = '0192f7a6-3f60-7297-d3b5-8a0c2d4e6f75';
 const EVENT_ID = '0192f7a6-4071-73a8-e4c6-9b1d3e5f7086';
+const TEMPLATE_ID = '0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06';
 
 export const EXAMPLE_IDS = {
   BOARD_ID,
@@ -22,6 +24,7 @@ export const EXAMPLE_IDS = {
   WEBHOOK_ID,
   DELIVERY_ID,
   EVENT_ID,
+  TEMPLATE_ID,
 };
 
 const ROLES = ['Owner', 'Editor', 'Viewer'];
@@ -96,6 +99,37 @@ export class BoardPage {
 export class BoardName {
   @ApiProperty({ example: 'Sprint 42 retro', minLength: 1, maxLength: 120 })
   name: string;
+}
+
+/** The body of a new board: its name and, all optional, what it starts with and where it is. */
+export class NewBoard extends BoardName {
+  @ApiProperty({
+    type: 'string',
+    format: 'uuid',
+    nullable: true,
+    required: false,
+    example: TEMPLATE_ID,
+    description:
+      'The template whose elements and agenda the board gets; none or `null`: an empty board.',
+  })
+  templateId?: string | null;
+  @ApiProperty({
+    enum: [...LANGUAGES],
+    default: 'en',
+    required: false,
+    description: 'The language of a built-in template; it changes no other template.',
+  })
+  language?: Language;
+  @ApiProperty({
+    type: 'string',
+    format: 'uuid',
+    nullable: true,
+    required: false,
+    example: ROOM_ID,
+    description:
+      'The room the board is made in, as an editor or owner of it; none or `null`: no room.',
+  })
+  roomId?: string | null;
 }
 
 export class PublicRoom {
@@ -278,6 +312,89 @@ export class ElementsWritten {
 export class SnapshotWithScene extends Snapshot {
   @ApiProperty({ type: Scene })
   scene: Scene;
+}
+
+export class PublicTemplate {
+  @ApiProperty({ format: 'uuid', example: TEMPLATE_ID })
+  id: string;
+  @ApiProperty({ example: 'Sailboat retrospective' })
+  name: string;
+  @ApiProperty({
+    example: 'Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.',
+    description: 'Empty when it has none.',
+  })
+  description: string;
+  @ApiProperty({
+    example: true,
+    description: "True for a template every installation has; false for one of the caller's own.",
+  })
+  builtIn: boolean;
+  @ApiProperty({ format: 'date-time', example: '2026-10-06T00:00:00Z' })
+  createdAt: string;
+}
+
+export class TemplatePage {
+  @ApiProperty({ type: [PublicTemplate] })
+  items: PublicTemplate[];
+  @ApiProperty({ type: 'string', nullable: true, example: null })
+  next: string | null;
+}
+
+export class AgendaItem {
+  @ApiProperty({ example: 'a1' })
+  id: string;
+  @ApiProperty({ example: 'Collect' })
+  title: string;
+  @ApiProperty({ example: 10, description: 'The planned time in minutes.' })
+  durationMin: number;
+  @ApiProperty({
+    type: 'string',
+    nullable: true,
+    example: 'k3Jd9',
+    description: 'The id of the frame (an element) the item is about; null for none.',
+  })
+  frameId: string | null;
+}
+
+export class TemplateScene {
+  @ApiProperty({ enum: ['excalidraw'], example: 'excalidraw' })
+  type: string;
+  @ApiProperty({ enum: [2], example: 2 })
+  version: number;
+  @ApiProperty({ enum: ['elysion'], example: 'elysion' })
+  source: string;
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+    description: 'The elements as Excalidraw stores them (deleted ones are left out).',
+    example: [{ id: 'k3Jd9', type: 'frame', x: 0, y: 0, width: 800, height: 600, index: 'a0' }],
+  })
+  elements: Array<Record<string, unknown>>;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description: "Excalidraw's settings of the canvas, such as `viewBackgroundColor`.",
+    example: { viewBackgroundColor: '#ffffff' },
+  })
+  appState: Record<string, unknown>;
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'The images the elements show, by id, as Excalidraw stores them: inline, in `dataURL`.',
+    example: {},
+  })
+  files: Record<string, unknown>;
+  @ApiPropertyOptional({
+    type: [AgendaItem],
+    description: 'The agenda of the template in its order; left out when it has none.',
+  })
+  elysionAgenda?: AgendaItem[];
+}
+
+export class PublicTemplateWithScene extends PublicTemplate {
+  @ApiProperty({ type: TemplateScene })
+  scene: TemplateScene;
 }
 
 const WEBHOOK_EVENT_NAMES = [

@@ -2485,7 +2485,7 @@
     </unit>
     <unit id="boards.create.template">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:437,439</note>
+        <note category="location">src/app/board-list/board-list.html:438,440</note>
         <note category="location">src/app/board-list/board-list.html:441,442</note>
       </notes>
       <segment>
@@ -2494,7 +2494,7 @@
     </unit>
     <unit id="boards.create.blank.name">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:452,453</note>
+        <note category="location">src/app/board-list/board-list.html:464,466</note>
       </notes>
       <segment>
         <source>Blank</source>
@@ -2502,7 +2502,7 @@
     </unit>
     <unit id="boards.create.blank.description">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:454,456</note>
+        <note category="location">src/app/board-list/board-list.html:469,471</note>
       </notes>
       <segment>
         <source>An empty board.</source>
@@ -2510,7 +2510,7 @@
     </unit>
     <unit id="boards.loading">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:487,489</note>
+        <note category="location">src/app/board-list/board-list.html:507,509</note>
       </notes>
       <segment>
         <source>Loading boards…</source>
@@ -2518,7 +2518,7 @@
     </unit>
     <unit id="boards.loadError">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:491,492</note>
+        <note category="location">src/app/board-list/board-list.html:511,512</note>
       </notes>
       <segment>
         <source>The boards could not be loaded.</source>
@@ -2526,7 +2526,7 @@
     </unit>
     <unit id="boards.retry">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:493,494</note>
+        <note category="location">src/app/board-list/board-list.html:513,514</note>
         <note category="location">src/app/board-list/room-sidebar.html:54,55</note>
       </notes>
       <segment>
@@ -2535,8 +2535,8 @@
     </unit>
     <unit id="boards.roomMissing.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:500,501</note>
-        <note category="location">src/app/board-list/board-list.ts:248</note>
+        <note category="location">src/app/board-list/board-list.html:520,521</note>
+        <note category="location">src/app/board-list/board-list.ts:255</note>
       </notes>
       <segment>
         <source>Room not found</source>
@@ -2544,7 +2544,7 @@
     </unit>
     <unit id="boards.roomMissing.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:502,504</note>
+        <note category="location">src/app/board-list/board-list.html:522,524</note>
       </notes>
       <segment>
         <source> This room does not exist, or you have no access to it. </source>
@@ -2552,7 +2552,7 @@
     </unit>
     <unit id="boards.roomMissing.all">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:504,506</note>
+        <note category="location">src/app/board-list/board-list.html:524,526</note>
       </notes>
       <segment>
         <source>All boards</source>
@@ -2560,7 +2560,7 @@
     </unit>
     <unit id="boards.empty.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:508,509</note>
+        <note category="location">src/app/board-list/board-list.html:528,529</note>
       </notes>
       <segment>
         <source>No boards yet</source>
@@ -2568,7 +2568,7 @@
     </unit>
     <unit id="boards.empty.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:510,512</note>
+        <note category="location">src/app/board-list/board-list.html:530,532</note>
       </notes>
       <segment>
         <source> Create a board to start drawing and collaborating. </source>
@@ -2576,7 +2576,7 @@
     </unit>
     <unit id="boards.empty.create">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:519,520</note>
+        <note category="location">src/app/board-list/board-list.html:539,540</note>
       </notes>
       <segment>
         <source> Create your first board </source>
@@ -2584,7 +2584,7 @@
     </unit>
     <unit id="boards.empty.templates">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:524,525</note>
+        <note category="location">src/app/board-list/board-list.html:544,545</note>
       </notes>
       <segment>
         <source> Or start from a template </source>
@@ -2592,7 +2592,7 @@
     </unit>
     <unit id="boards.searchEmpty.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:546,547</note>
+        <note category="location">src/app/board-list/board-list.html:571,572</note>
       </notes>
       <segment>
         <source>No board found</source>
@@ -2600,7 +2600,7 @@
     </unit>
     <unit id="boards.searchEmpty.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:548,549</note>
+        <note category="location">src/app/board-list/board-list.html:573,574</note>
       </notes>
       <segment>
         <source> No board here has “<ph id="0" equiv="INTERPOLATION" disp="{{ search().trim() }}"/>” in its name. </source>
@@ -2608,7 +2608,7 @@
     </unit>
     <unit id="boards.searchEmpty.clear">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:556,557</note>
+        <note category="location">src/app/board-list/board-list.html:581,582</note>
       </notes>
       <segment>
         <source> Clear the search </source>
@@ -2616,7 +2616,7 @@
     </unit>
     <unit id="boards.favoritesEmpty.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:559,560</note>
+        <note category="location">src/app/board-list/board-list.html:584,585</note>
       </notes>
       <segment>
         <source>No favorites yet</source>
@@ -2624,7 +2624,7 @@
     </unit>
     <unit id="boards.favoritesEmpty.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:561,563</note>
+        <note category="location">src/app/board-list/board-list.html:586,588</note>
       </notes>
       <segment>
         <source> Star a board on its card or in its top bar and it shows up here. </source>
@@ -2632,7 +2632,7 @@
     </unit>
     <unit id="boards.roomEmpty.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:564,565</note>
+        <note category="location">src/app/board-list/board-list.html:589,590</note>
       </notes>
       <segment>
         <source>No boards in this room yet</source>
@@ -2640,7 +2640,7 @@
     </unit>
     <unit id="boards.roomEmpty.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:566,568</note>
+        <note category="location">src/app/board-list/board-list.html:591,593</note>
       </notes>
       <segment>
         <source> Create a board here, or move one in from the board&apos;s menu. </source>
@@ -2648,7 +2648,7 @@
     </unit>
     <unit id="boards.roomEmpty.create">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:575,576</note>
+        <note category="location">src/app/board-list/board-list.html:600,601</note>
       </notes>
       <segment>
         <source> Create the first board in this room </source>
@@ -2656,7 +2656,7 @@
     </unit>
     <unit id="boards.unassignedEmpty.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:579,580</note>
+        <note category="location">src/app/board-list/board-list.html:604,605</note>
       </notes>
       <segment>
         <source>Every board is in a room</source>
@@ -2664,7 +2664,7 @@
     </unit>
     <unit id="boards.unassignedEmpty.message">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:581,583</note>
+        <note category="location">src/app/board-list/board-list.html:606,608</note>
       </notes>
       <segment>
         <source> Boards that are in no room show up here. </source>
@@ -2672,7 +2672,7 @@
     </unit>
     <unit id="boards.recent.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:588,589</note>
+        <note category="location">src/app/board-list/board-list.html:613,614</note>
       </notes>
       <segment>
         <source>Recently opened</source>
@@ -2680,7 +2680,7 @@
     </unit>
     <unit id="boards.card.opened">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:647,648</note>
+        <note category="location">src/app/board-list/board-list.html:672,673</note>
       </notes>
       <segment>
         <source>Opened <ph id="0" equiv="INTERPOLATION" disp="{{ board.lastOpenedAt | date: &apos;medium&apos; }}"/></source>
@@ -2688,7 +2688,7 @@
     </unit>
     <unit id="boards.card.changed">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:651,652</note>
+        <note category="location">src/app/board-list/board-list.html:676,677</note>
       </notes>
       <segment>
         <source>Changed <ph id="0" equiv="INTERPOLATION" disp="{{ board.contentUpdatedAt | date: &apos;mediumDate&apos; }}"/></source>
@@ -2696,7 +2696,7 @@
     </unit>
     <unit id="boards.card.created">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:655,656</note>
+        <note category="location">src/app/board-list/board-list.html:680,681</note>
       </notes>
       <segment>
         <source>Created <ph id="0" equiv="INTERPOLATION" disp="{{ board.createdAt | date: &apos;mediumDate&apos; }}"/></source>
@@ -2704,7 +2704,7 @@
     </unit>
     <unit id="boards.card.move.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:672,673</note>
+        <note category="location">src/app/board-list/board-list.html:697,698</note>
       </notes>
       <segment>
         <source>Move to a room</source>
@@ -2712,7 +2712,7 @@
     </unit>
     <unit id="boards.card.delete.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.html:715,716</note>
+        <note category="location">src/app/board-list/board-list.html:740,741</note>
       </notes>
       <segment>
         <source>Delete this board</source>
@@ -2720,7 +2720,7 @@
     </unit>
     <unit id="boards.defaultName">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:111</note>
+        <note category="location">src/app/board-list/board-list.ts:112</note>
       </notes>
       <segment>
         <source>Untitled board</source>
@@ -2728,7 +2728,7 @@
     </unit>
     <unit id="boards.title.all">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:239</note>
+        <note category="location">src/app/board-list/board-list.ts:246</note>
       </notes>
       <segment>
         <source>Boards</source>
@@ -2736,7 +2736,7 @@
     </unit>
     <unit id="boards.sidebar.none">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:241</note>
+        <note category="location">src/app/board-list/board-list.ts:248</note>
         <note category="location">src/app/board-list/room-sidebar.html:37,38</note>
       </notes>
       <segment>
@@ -2745,7 +2745,7 @@
     </unit>
     <unit id="boards.sidebar.favorites">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:243</note>
+        <note category="location">src/app/board-list/board-list.ts:250</note>
         <note category="location">src/app/board-list/room-sidebar.html:21,22</note>
       </notes>
       <segment>
@@ -2754,7 +2754,7 @@
     </unit>
     <unit id="boards.title.room">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:249</note>
+        <note category="location">src/app/board-list/board-list.ts:256</note>
       </notes>
       <segment>
         <source>Room</source>
@@ -2762,7 +2762,7 @@
     </unit>
     <unit id="boards.pageTitle">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:360</note>
+        <note category="location">src/app/board-list/board-list.ts:367</note>
       </notes>
       <segment>
         <source>Boards · Elysion</source>
@@ -2770,7 +2770,7 @@
     </unit>
     <unit id="boards.sort.name">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:461</note>
+        <note category="location">src/app/board-list/board-list.ts:468</note>
       </notes>
       <segment>
         <source>Name</source>
@@ -2778,7 +2778,7 @@
     </unit>
     <unit id="boards.sort.opened">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:463</note>
+        <note category="location">src/app/board-list/board-list.ts:470</note>
       </notes>
       <segment>
         <source>Last opened</source>
@@ -2786,7 +2786,7 @@
     </unit>
     <unit id="boards.sort.changed">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:465</note>
+        <note category="location">src/app/board-list/board-list.ts:472</note>
       </notes>
       <segment>
         <source>Last changed</source>
@@ -2794,7 +2794,7 @@
     </unit>
     <unit id="boards.sort.newest">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:467</note>
+        <note category="location">src/app/board-list/board-list.ts:474</note>
       </notes>
       <segment>
         <source>Newest</source>
@@ -2802,7 +2802,7 @@
     </unit>
     <unit id="boards.error.favorite">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:513</note>
+        <note category="location">src/app/board-list/board-list.ts:520</note>
       </notes>
       <segment>
         <source>The star of the board “<ph id="0" equiv="board" disp="board.name"/>” could not be saved. Try again.</source>
@@ -2810,7 +2810,7 @@
     </unit>
     <unit id="boards.card.unfavorite.aria">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:521</note>
+        <note category="location">src/app/board-list/board-list.ts:528</note>
       </notes>
       <segment>
         <source>Remove the board <ph id="0" equiv="board" disp="board.name"/> from the favorites</source>
@@ -2818,7 +2818,7 @@
     </unit>
     <unit id="boards.card.favorite.aria">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:522</note>
+        <note category="location">src/app/board-list/board-list.ts:529</note>
       </notes>
       <segment>
         <source>Add the board <ph id="0" equiv="board" disp="board.name"/> to the favorites</source>
@@ -2826,7 +2826,7 @@
     </unit>
     <unit id="boards.error.nameRequired">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:648</note>
+        <note category="location">src/app/board-list/board-list.ts:655</note>
       </notes>
       <segment>
         <source>Give the board a name.</source>
@@ -2834,7 +2834,7 @@
     </unit>
     <unit id="boards.error.nameLength">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:653</note>
+        <note category="location">src/app/board-list/board-list.ts:660</note>
       </notes>
       <segment>
         <source>The name can have up to <ph id="0" equiv="max" disp="MAX_BOARD_NAME_LENGTH"/> characters.</source>
@@ -2842,7 +2842,7 @@
     </unit>
     <unit id="boards.error.created">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:672</note>
+        <note category="location">src/app/board-list/board-list.ts:679</note>
       </notes>
       <segment>
         <source>The board “<ph id="0" equiv="board" disp="board.name"/>” was created, but could not be put in the room “<ph id="1" equiv="room" disp="room.name"/>”.</source>
@@ -2850,7 +2850,7 @@
     </unit>
     <unit id="boards.error.createdFallback">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:674</note>
+        <note category="location">src/app/board-list/board-list.ts:681</note>
       </notes>
       <segment>
         <source>Move it from its card.</source>
@@ -2858,7 +2858,7 @@
     </unit>
     <unit id="boards.error.create">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:685</note>
+        <note category="location">src/app/board-list/board-list.ts:692</note>
       </notes>
       <segment>
         <source>The board could not be created. Try again.</source>
@@ -2866,7 +2866,7 @@
     </unit>
     <unit id="boards.error.duplicate">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:715</note>
+        <note category="location">src/app/board-list/board-list.ts:722</note>
       </notes>
       <segment>
         <source>The board “<ph id="0" equiv="board" disp="board.name"/>” could not be duplicated. Try again.</source>
@@ -2874,7 +2874,7 @@
     </unit>
     <unit id="boards.error.delete">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:749</note>
+        <note category="location">src/app/board-list/board-list.ts:756</note>
       </notes>
       <segment>
         <source>The board could not be deleted. Try again.</source>
@@ -2882,7 +2882,7 @@
     </unit>
     <unit id="boards.error.roomName">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:799</note>
+        <note category="location">src/app/board-list/board-list.ts:806</note>
       </notes>
       <segment>
         <source>A room needs a name.</source>
@@ -2890,7 +2890,7 @@
     </unit>
     <unit id="boards.error.rename">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:819</note>
+        <note category="location">src/app/board-list/board-list.ts:826</note>
       </notes>
       <segment>
         <source>The room could not be renamed.</source>
@@ -2898,7 +2898,7 @@
     </unit>
     <unit id="boards.error.roomDelete">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:860</note>
+        <note category="location">src/app/board-list/board-list.ts:867</note>
       </notes>
       <segment>
         <source>The room could not be deleted. Try again.</source>
@@ -2906,7 +2906,7 @@
     </unit>
     <unit id="boards.card.room.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:869</note>
+        <note category="location">src/app/board-list/board-list.ts:876</note>
       </notes>
       <segment>
         <source>In the room <ph id="0" equiv="room" disp="label"/></source>
@@ -2914,7 +2914,7 @@
     </unit>
     <unit id="boards.card.move.aria">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:873</note>
+        <note category="location">src/app/board-list/board-list.ts:880</note>
       </notes>
       <segment>
         <source>Move the board <ph id="0" equiv="board" disp="board.name"/> to a room</source>
@@ -2922,7 +2922,7 @@
     </unit>
     <unit id="boards.card.duplicate.aria">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:877</note>
+        <note category="location">src/app/board-list/board-list.ts:884</note>
       </notes>
       <segment>
         <source>Duplicate the board <ph id="0" equiv="board" disp="board.name"/></source>
@@ -2930,7 +2930,7 @@
     </unit>
     <unit id="boards.card.duplicating">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:882</note>
+        <note category="location">src/app/board-list/board-list.ts:889</note>
       </notes>
       <segment>
         <source>Duplicating…</source>
@@ -2938,7 +2938,7 @@
     </unit>
     <unit id="boards.card.duplicate.title">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:883</note>
+        <note category="location">src/app/board-list/board-list.ts:890</note>
       </notes>
       <segment>
         <source>Duplicate this board</source>
@@ -2946,7 +2946,7 @@
     </unit>
     <unit id="boards.card.delete.aria">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:887</note>
+        <note category="location">src/app/board-list/board-list.ts:894</note>
       </notes>
       <segment>
         <source>Delete the board <ph id="0" equiv="board" disp="board.name"/></source>
@@ -2954,7 +2954,7 @@
     </unit>
     <unit id="boards.move.to">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:896</note>
+        <note category="location">src/app/board-list/board-list.ts:903</note>
       </notes>
       <segment>
         <source>Move to <ph id="0" equiv="room" disp="room.name"/></source>
@@ -2962,7 +2962,7 @@
     </unit>
     <unit id="boards.move.remove">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:899</note>
+        <note category="location">src/app/board-list/board-list.ts:906</note>
       </notes>
       <segment>
         <source>Remove from room</source>
@@ -2970,7 +2970,7 @@
     </unit>
     <unit id="boards.error.move">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:942</note>
+        <note category="location">src/app/board-list/board-list.ts:949</note>
       </notes>
       <segment>
         <source>The board “<ph id="0" equiv="board" disp="board.name"/>” could not be moved.</source>
@@ -2978,7 +2978,7 @@
     </unit>
     <unit id="boards.error.moveFallback">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:944</note>
+        <note category="location">src/app/board-list/board-list.ts:951</note>
       </notes>
       <segment>
         <source>Try again.</source>
@@ -2986,7 +2986,7 @@
     </unit>
     <unit id="boards.roomExport.board">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:1005</note>
+        <note category="location">src/app/board-list/board-list.ts:1016</note>
       </notes>
       <segment>
         <source>Board <ph id="0" equiv="index" disp="index"/> of <ph id="1" equiv="total" disp="total"/></source>
@@ -2994,7 +2994,7 @@
     </unit>
     <unit id="boards.roomExport.unreadable">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:1006</note>
+        <note category="location">src/app/board-list/board-list.ts:1017</note>
       </notes>
       <segment>
         <source>This board could not be loaded and is not in the PDF.</source>
@@ -3002,7 +3002,7 @@
     </unit>
     <unit id="boards.roomExport.empty">
       <notes>
-        <note category="location">src/app/board-list/board-list.ts:1007</note>
+        <note category="location">src/app/board-list/board-list.ts:1018</note>
       </notes>
       <segment>
         <source>This board is empty.</source>
@@ -3153,9 +3153,49 @@
         <source>Try again</source>
       </segment>
     </unit>
-    <unit id="board.import.confirmLabel">
+    <unit id="board.template.questionLabel">
       <notes>
         <note category="location">src/app/board/board.html:89,90</note>
+      </notes>
+      <segment>
+        <source>Add a template</source>
+      </segment>
+    </unit>
+    <unit id="board.template.questionText">
+      <notes>
+        <note category="location">src/app/board/board.html:94,96</note>
+      </notes>
+      <segment>
+        <source>This board is not empty. Add “<ph id="0" equiv="INTERPOLATION" disp="{{ template.name }}"/>” beside its content, or replace the board? Replacing it replaces the content and the agenda of the board.</source>
+      </segment>
+    </unit>
+    <unit id="board.template.addBeside">
+      <notes>
+        <note category="location">src/app/board/board.html:104,107</note>
+      </notes>
+      <segment>
+        <source> Add beside </source>
+      </segment>
+    </unit>
+    <unit id="board.template.replaceBoard">
+      <notes>
+        <note category="location">src/app/board/board.html:112,115</note>
+      </notes>
+      <segment>
+        <source> Replace board </source>
+      </segment>
+    </unit>
+    <unit id="board.template.cancelQuestion">
+      <notes>
+        <note category="location">src/app/board/board.html:120,123</note>
+      </notes>
+      <segment>
+        <source> Cancel </source>
+      </segment>
+    </unit>
+    <unit id="board.import.confirmLabel">
+      <notes>
+        <note category="location">src/app/board/board.html:127,128</note>
       </notes>
       <segment>
         <source>Confirm import</source>
@@ -3163,7 +3203,7 @@
     </unit>
     <unit id="board.import.confirmText">
       <notes>
-        <note category="location">src/app/board/board.html:93,95</note>
+        <note category="location">src/app/board/board.html:131,133</note>
       </notes>
       <segment>
         <source>Replace everything on this board with “<ph id="0" equiv="INTERPOLATION" disp="{{ file.name }}"/>”?</source>
@@ -3171,7 +3211,7 @@
     </unit>
     <unit id="board.import.replace">
       <notes>
-        <note category="location">src/app/board/board.html:101,103</note>
+        <note category="location">src/app/board/board.html:139,141</note>
       </notes>
       <segment>
         <source> Replace </source>
@@ -3179,7 +3219,7 @@
     </unit>
     <unit id="board.import.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:109,111</note>
+        <note category="location">src/app/board/board.html:147,149</note>
       </notes>
       <segment>
         <source> Cancel </source>
@@ -3187,7 +3227,7 @@
     </unit>
     <unit id="board.template.formLabel">
       <notes>
-        <note category="location">src/app/board/board.html:115,116</note>
+        <note category="location">src/app/board/board.html:153,154</note>
       </notes>
       <segment>
         <source>Save as template</source>
@@ -3195,7 +3235,7 @@
     </unit>
     <unit id="board.template.fromSelection">
       <notes>
-        <note category="location">src/app/board/board.html:121,123</note>
+        <note category="location">src/app/board/board.html:159,161</note>
       </notes>
       <segment>
         <source>Template from the selection</source>
@@ -3203,7 +3243,7 @@
     </unit>
     <unit id="board.template.fromBoard">
       <notes>
-        <note category="location">src/app/board/board.html:123,126</note>
+        <note category="location">src/app/board/board.html:161,164</note>
       </notes>
       <segment>
         <source>Template from the board</source>
@@ -3211,7 +3251,7 @@
     </unit>
     <unit id="board.template.nameLabel">
       <notes>
-        <note category="location">src/app/board/board.html:132,133</note>
+        <note category="location">src/app/board/board.html:170,171</note>
       </notes>
       <segment>
         <source>Template name</source>
@@ -3219,7 +3259,7 @@
     </unit>
     <unit id="board.template.descriptionLabel">
       <notes>
-        <note category="location">src/app/board/board.html:147,148</note>
+        <note category="location">src/app/board/board.html:185,186</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3227,7 +3267,7 @@
     </unit>
     <unit id="board.template.descriptionPlaceholder">
       <notes>
-        <note category="location">src/app/board/board.html:149,150</note>
+        <note category="location">src/app/board/board.html:187,188</note>
       </notes>
       <segment>
         <source>Description (optional)</source>
@@ -3235,7 +3275,7 @@
     </unit>
     <unit id="board.template.saving">
       <notes>
-        <note category="location">src/app/board/board.html:162,164</note>
+        <note category="location">src/app/board/board.html:200,202</note>
       </notes>
       <segment>
         <source>Saving…</source>
@@ -3243,7 +3283,7 @@
     </unit>
     <unit id="board.template.save">
       <notes>
-        <note category="location">src/app/board/board.html:164,166</note>
+        <note category="location">src/app/board/board.html:202,204</note>
       </notes>
       <segment>
         <source>Save</source>
@@ -3251,7 +3291,7 @@
     </unit>
     <unit id="board.template.cancel">
       <notes>
-        <note category="location">src/app/board/board.html:173,175</note>
+        <note category="location">src/app/board/board.html:211,213</note>
       </notes>
       <segment>
         <source>Cancel</source>
@@ -3259,7 +3299,7 @@
     </unit>
     <unit id="board.notice.dismiss">
       <notes>
-        <note category="location">src/app/board/board.html:185,188</note>
+        <note category="location">src/app/board/board.html:223,226</note>
       </notes>
       <segment>
         <source> Dismiss </source>
@@ -3267,7 +3307,7 @@
     </unit>
     <unit id="board.canvas.label">
       <notes>
-        <note category="location">src/app/board/board.html:212,213</note>
+        <note category="location">src/app/board/board.html:250,251</note>
       </notes>
       <segment>
         <source>Board canvas</source>
@@ -3275,7 +3315,7 @@
     </unit>
     <unit id="board.error.canvasNotReady">
       <notes>
-        <note category="location">src/app/board/board.ts:71</note>
+        <note category="location">src/app/board/board.ts:78</note>
       </notes>
       <segment>
         <source>The canvas is not ready yet.</source>
@@ -3283,7 +3323,7 @@
     </unit>
     <unit id="board.notice.role.owner">
       <notes>
-        <note category="location">src/app/board/board.ts:75</note>
+        <note category="location">src/app/board/board.ts:82</note>
       </notes>
       <segment>
         <source>Your role changed: you are now an owner of this board.</source>
@@ -3291,7 +3331,7 @@
     </unit>
     <unit id="board.notice.role.editor">
       <notes>
-        <note category="location">src/app/board/board.ts:76</note>
+        <note category="location">src/app/board/board.ts:83</note>
       </notes>
       <segment>
         <source>Your role changed: you can now edit this board.</source>
@@ -3299,7 +3339,7 @@
     </unit>
     <unit id="board.notice.role.viewer">
       <notes>
-        <note category="location">src/app/board/board.ts:77</note>
+        <note category="location">src/app/board/board.ts:84</note>
       </notes>
       <segment>
         <source>Your role changed: you are now a viewer and can no longer edit this board.</source>
@@ -3307,7 +3347,7 @@
     </unit>
     <unit id="board.notice.role.ownerToEditor">
       <notes>
-        <note category="location">src/app/board/board.ts:81</note>
+        <note category="location">src/app/board/board.ts:88</note>
       </notes>
       <segment>
         <source>Your role changed: you are now an editor and can no longer share this board.</source>
@@ -3315,7 +3355,7 @@
     </unit>
     <unit id="board.error.favoriteFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:241</note>
+        <note category="location">src/app/board/board.ts:257</note>
       </notes>
       <segment>
         <source>The star could not be saved.</source>
@@ -3323,7 +3363,7 @@
     </unit>
     <unit id="board.pageTitle.notFound">
       <notes>
-        <note category="location">src/app/board/board.ts:465</note>
+        <note category="location">src/app/board/board.ts:483</note>
       </notes>
       <segment>
         <source>Board not found · Elysion</source>
@@ -3331,7 +3371,7 @@
     </unit>
     <unit id="board.pageTitle.named">
       <notes>
-        <note category="location">src/app/board/board.ts:467</note>
+        <note category="location">src/app/board/board.ts:485</note>
       </notes>
       <segment>
         <source><ph id="0" equiv="name" disp="name"/> · Elysion</source>
@@ -3339,7 +3379,7 @@
     </unit>
     <unit id="board.error.templateNotApplied">
       <notes>
-        <note category="location">src/app/board/board.ts:517</note>
+        <note category="location">src/app/board/board.ts:535</note>
       </notes>
       <segment>
         <source>The template could not be applied. The board is blank.</source>
@@ -3347,7 +3387,7 @@
     </unit>
     <unit id="board.error.renameFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:530</note>
+        <note category="location">src/app/board/board.ts:548</note>
       </notes>
       <segment>
         <source>The board could not be renamed.</source>
@@ -3355,7 +3395,7 @@
     </unit>
     <unit id="board.error.accessLost">
       <notes>
-        <note category="location">src/app/board/board.ts:547</note>
+        <note category="location">src/app/board/board.ts:565</note>
       </notes>
       <segment>
         <source>You no longer have access to this board.</source>
@@ -3363,7 +3403,7 @@
     </unit>
     <unit id="board.error.timerFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:829</note>
+        <note category="location">src/app/board/board.ts:850</note>
       </notes>
       <segment>
         <source>The timer could not be changed.</source>
@@ -3371,8 +3411,8 @@
     </unit>
     <unit id="board.error.nothingSelected">
       <notes>
-        <note category="location">src/app/board/board.ts:864</note>
-        <note category="location">src/app/board/board.ts:1038</note>
+        <note category="location">src/app/board/board.ts:885</note>
+        <note category="location">src/app/board/board.ts:1124</note>
       </notes>
       <segment>
         <source>Nothing is selected.</source>
@@ -3380,7 +3420,7 @@
     </unit>
     <unit id="board.error.exportEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:865</note>
+        <note category="location">src/app/board/board.ts:886</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to export.</source>
@@ -3388,7 +3428,7 @@
     </unit>
     <unit id="board.error.exportFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:875</note>
+        <note category="location">src/app/board/board.ts:896</note>
       </notes>
       <segment>
         <source>The export failed.</source>
@@ -3396,7 +3436,7 @@
     </unit>
     <unit id="board.notice.csv.one">
       <notes>
-        <note category="location">src/app/board/board.ts:909</note>
+        <note category="location">src/app/board/board.ts:933</note>
       </notes>
       <segment>
         <source>Added 1 sticky note from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3404,7 +3444,7 @@
     </unit>
     <unit id="board.notice.csv.many">
       <notes>
-        <note category="location">src/app/board/board.ts:910</note>
+        <note category="location">src/app/board/board.ts:934</note>
       </notes>
       <segment>
         <source>Added <ph id="0" equiv="count" disp="count"/> sticky notes from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3412,9 +3452,9 @@
     </unit>
     <unit id="board.error.importFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:916</note>
-        <note category="location">src/app/board/board.ts:933</note>
-        <note category="location">src/app/board/board.ts:961</note>
+        <note category="location">src/app/board/board.ts:940</note>
+        <note category="location">src/app/board/board.ts:957</note>
+        <note category="location">src/app/board/board.ts:985</note>
       </notes>
       <segment>
         <source>The import failed.</source>
@@ -3422,7 +3462,7 @@
     </unit>
     <unit id="board.notice.imported.one">
       <notes>
-        <note category="location">src/app/board/board.ts:954</note>
+        <note category="location">src/app/board/board.ts:978</note>
       </notes>
       <segment>
         <source>Imported 1 element from <ph id="0" equiv="file" disp="file.name"/>.</source>
@@ -3430,7 +3470,7 @@
     </unit>
     <unit id="board.notice.imported.many">
       <notes>
-        <note category="location">src/app/board/board.ts:955</note>
+        <note category="location">src/app/board/board.ts:979</note>
       </notes>
       <segment>
         <source>Imported <ph id="0" equiv="count" disp="count"/> elements from <ph id="1" equiv="file" disp="file.name"/>.</source>
@@ -3438,7 +3478,7 @@
     </unit>
     <unit id="board.error.templateAddFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:981</note>
+        <note category="location">src/app/board/board.ts:1066</note>
       </notes>
       <segment>
         <source>The template could not be added.</source>
@@ -3446,7 +3486,7 @@
     </unit>
     <unit id="board.template.defaultSelectionName">
       <notes>
-        <note category="location">src/app/board/board.ts:992</note>
+        <note category="location">src/app/board/board.ts:1078</note>
       </notes>
       <segment>
         <source>Selection</source>
@@ -3454,7 +3494,7 @@
     </unit>
     <unit id="board.template.defaultBoardName">
       <notes>
-        <note category="location">src/app/board/board.ts:993</note>
+        <note category="location">src/app/board/board.ts:1079</note>
       </notes>
       <segment>
         <source>Board</source>
@@ -3462,7 +3502,7 @@
     </unit>
     <unit id="board.template.nameRequired">
       <notes>
-        <note category="location">src/app/board/board.ts:1022</note>
+        <note category="location">src/app/board/board.ts:1108</note>
       </notes>
       <segment>
         <source>Give the template a name.</source>
@@ -3470,7 +3510,7 @@
     </unit>
     <unit id="board.error.templateEmpty">
       <notes>
-        <note category="location">src/app/board/board.ts:1039</note>
+        <note category="location">src/app/board/board.ts:1125</note>
       </notes>
       <segment>
         <source>The board is empty: there is nothing to save as a template.</source>
@@ -3478,7 +3518,7 @@
     </unit>
     <unit id="board.notice.templateSaved">
       <notes>
-        <note category="location">src/app/board/board.ts:1050</note>
+        <note category="location">src/app/board/board.ts:1136</note>
       </notes>
       <segment>
         <source>Saved the template “<ph id="0" equiv="name" disp="name"/>”.</source>
@@ -3486,7 +3526,7 @@
     </unit>
     <unit id="board.error.templateSaveFailed">
       <notes>
-        <note category="location">src/app/board/board.ts:1061</note>
+        <note category="location">src/app/board/board.ts:1147</note>
       </notes>
       <segment>
         <source>The template could not be saved.</source>
@@ -3652,6 +3692,38 @@
         <source>Changes to this board are stored again.</source>
       </segment>
     </unit>
+    <unit id="templates.group.basics">
+      <notes>
+        <note category="location">src/app/board/template-groups.ts:18</note>
+      </notes>
+      <segment>
+        <source>Basics</source>
+      </segment>
+    </unit>
+    <unit id="templates.group.retrospectives">
+      <notes>
+        <note category="location">src/app/board/template-groups.ts:19</note>
+      </notes>
+      <segment>
+        <source>Retrospectives</source>
+      </segment>
+    </unit>
+    <unit id="templates.group.planning">
+      <notes>
+        <note category="location">src/app/board/template-groups.ts:20</note>
+      </notes>
+      <segment>
+        <source>Planning and workshops</source>
+      </segment>
+    </unit>
+    <unit id="templates.group.own">
+      <notes>
+        <note category="location">src/app/board/template-groups.ts:21</note>
+      </notes>
+      <segment>
+        <source>My templates</source>
+      </segment>
+    </unit>
     <unit id="board.voting.invalid">
       <notes>
         <note category="location">src/app/board/voting-api.ts:10</note>
@@ -3734,7 +3806,7 @@
     </unit>
     <unit id="introduction.label">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:6,7</note>
+        <note category="location">src/app/introduction/introduction-card.html:8,9</note>
       </notes>
       <segment>
         <source>Introduction</source>
@@ -3742,7 +3814,7 @@
     </unit>
     <unit id="introduction.done">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:15,16</note>
+        <note category="location">src/app/introduction/introduction-card.html:17,18</note>
       </notes>
       <segment>
         <source>Done: <ph id="0" equiv="INTERPOLATION" disp="{{ title }}"/></source>
@@ -3750,7 +3822,7 @@
     </unit>
     <unit id="introduction.voting.leave.title">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:19,20</note>
+        <note category="location">src/app/introduction/introduction-card.html:21,22</note>
       </notes>
       <segment>
         <source>End the voting?</source>
@@ -3758,7 +3830,7 @@
     </unit>
     <unit id="introduction.voting.leave.text">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:21,23</note>
+        <note category="location">src/app/introduction/introduction-card.html:23,25</note>
       </notes>
       <segment>
         <source> It is still open. Until it ends, nobody can change this board. </source>
@@ -3766,7 +3838,7 @@
     </unit>
     <unit id="introduction.progress">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:25,27</note>
+        <note category="location">src/app/introduction/introduction-card.html:27,29</note>
       </notes>
       <segment>
         <source> Step <ph id="0" equiv="INTERPOLATION" disp="{{ stepNumber() }}"/> of <ph id="1" equiv="INTERPOLATION_1" disp="{{ stepCount() }}"/> </source>
@@ -3774,7 +3846,7 @@
     </unit>
     <unit id="introduction.timer.started">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:30,33</note>
+        <note category="location">src/app/introduction/introduction-card.html:32,35</note>
       </notes>
       <segment>
         <source>It runs for everybody on this board.</source>
@@ -3782,7 +3854,7 @@
     </unit>
     <unit id="introduction.timer.found">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:33,36</note>
+        <note category="location">src/app/introduction/introduction-card.html:35,38</note>
       </notes>
       <segment>
         <source>A timer is already running on this board.</source>
@@ -3790,7 +3862,7 @@
     </unit>
     <unit id="introduction.timer.others">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:41,43</note>
+        <note category="location">src/app/introduction/introduction-card.html:43,45</note>
       </notes>
       <segment>
         <source> The other people on this board will see the timer too. </source>
@@ -3798,7 +3870,7 @@
     </unit>
     <unit id="introduction.voting.closed">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:49,52</note>
+        <note category="location">src/app/introduction/introduction-card.html:51,54</note>
       </notes>
       <segment>
         <source> The voting is over, and the board can be changed again. The results show what got votes. </source>
@@ -3806,7 +3878,7 @@
     </unit>
     <unit id="introduction.voting.found">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:54,57</note>
+        <note category="location">src/app/introduction/introduction-card.html:56,59</note>
       </notes>
       <segment>
         <source> This board already has a voting or its results, which stay as they are. For a voting of your own, select notes, choose Voting in the bar at the top and press Start. A click on a note is a vote, and nobody can draw until the voting ends. </source>
@@ -3814,7 +3886,7 @@
     </unit>
     <unit id="introduction.voting.others">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:62,64</note>
+        <note category="location">src/app/introduction/introduction-card.html:64,66</note>
       </notes>
       <segment>
         <source> The other people on this board will see the voting and cannot draw while it is open. </source>
@@ -3822,8 +3894,8 @@
     </unit>
     <unit id="introduction.goalReached">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:74,76</note>
-        <note category="location">src/app/introduction/introduction-card.html:99,101</note>
+        <note category="location">src/app/introduction/introduction-card.html:76,78</note>
+        <note category="location">src/app/introduction/introduction-card.html:101,103</note>
       </notes>
       <segment>
         <source>(done)</source>
@@ -3831,7 +3903,7 @@
     </unit>
     <unit id="introduction.voting.everything">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:80,82</note>
+        <note category="location">src/app/introduction/introduction-card.html:82,84</note>
       </notes>
       <segment>
         <source>Nothing was selected, so everything on the board can be voted on. Click a note to vote for it.</source>
@@ -3839,7 +3911,7 @@
     </unit>
     <unit id="introduction.offer.title">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:106,107</note>
+        <note category="location">src/app/introduction/introduction-card.html:108,109</note>
       </notes>
       <segment>
         <source>New here?</source>
@@ -3847,7 +3919,7 @@
     </unit>
     <unit id="introduction.offer.text">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:108,111</note>
+        <note category="location">src/app/introduction/introduction-card.html:110,113</note>
       </notes>
       <segment>
         <source> A short introduction shows you where the tools are. You try each one on this board. </source>
@@ -3855,7 +3927,7 @@
     </unit>
     <unit id="introduction.finished.title">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:111,112</note>
+        <note category="location">src/app/introduction/introduction-card.html:113,114</note>
       </notes>
       <segment>
         <source>You have finished the introduction</source>
@@ -3863,7 +3935,7 @@
     </unit>
     <unit id="introduction.finished.text">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:112,115</note>
+        <note category="location">src/app/introduction/introduction-card.html:114,117</note>
       </notes>
       <segment>
         <source>Make a board of your own, or stay on this one.</source>
@@ -3871,7 +3943,7 @@
     </unit>
     <unit id="introduction.voting.leave.end">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:123,126</note>
+        <note category="location">src/app/introduction/introduction-card.html:125,128</note>
       </notes>
       <segment>
         <source> End the voting </source>
@@ -3879,7 +3951,7 @@
     </unit>
     <unit id="introduction.voting.leave.open">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:131,134</note>
+        <note category="location">src/app/introduction/introduction-card.html:133,136</note>
       </notes>
       <segment>
         <source> Leave it open </source>
@@ -3887,7 +3959,7 @@
     </unit>
     <unit id="introduction.voting.leave.back">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:139,141</note>
+        <note category="location">src/app/introduction/introduction-card.html:141,143</note>
       </notes>
       <segment>
         <source> Back </source>
@@ -3895,7 +3967,7 @@
     </unit>
     <unit id="introduction.timer.stop">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:144,147</note>
+        <note category="location">src/app/introduction/introduction-card.html:146,149</note>
       </notes>
       <segment>
         <source> Stop the timer </source>
@@ -3903,7 +3975,7 @@
     </unit>
     <unit id="introduction.next">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:149,151</note>
+        <note category="location">src/app/introduction/introduction-card.html:151,153</note>
       </notes>
       <segment>
         <source> Next </source>
@@ -3911,7 +3983,7 @@
     </unit>
     <unit id="introduction.skip">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:153,155</note>
+        <note category="location">src/app/introduction/introduction-card.html:155,157</note>
       </notes>
       <segment>
         <source> Skip </source>
@@ -3919,7 +3991,7 @@
     </unit>
     <unit id="introduction.end">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:156,157</note>
+        <note category="location">src/app/introduction/introduction-card.html:158,159</note>
       </notes>
       <segment>
         <source>End</source>
@@ -3927,7 +3999,7 @@
     </unit>
     <unit id="introduction.start">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:159,161</note>
+        <note category="location">src/app/introduction/introduction-card.html:161,163</note>
       </notes>
       <segment>
         <source> Start the introduction </source>
@@ -3935,7 +4007,7 @@
     </unit>
     <unit id="introduction.notNow">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:167,169</note>
+        <note category="location">src/app/introduction/introduction-card.html:169,171</note>
       </notes>
       <segment>
         <source> Not now </source>
@@ -3943,7 +4015,7 @@
     </unit>
     <unit id="introduction.newBoard">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:176,178</note>
+        <note category="location">src/app/introduction/introduction-card.html:178,180</note>
       </notes>
       <segment>
         <source> New board </source>
@@ -3951,7 +4023,7 @@
     </unit>
     <unit id="introduction.finished.dismiss">
       <notes>
-        <note category="location">src/app/introduction/introduction-card.html:184,188</note>
+        <note category="location">src/app/introduction/introduction-card.html:186,190</note>
       </notes>
       <segment>
         <source> Done </source>
@@ -4827,7 +4899,7 @@
         <note category="location">src/app/share/history.html:10,12</note>
         <note category="location">src/app/share/room-access.html:10,12</note>
         <note category="location">src/app/share/room-groups.html:47,49</note>
-        <note category="location">src/app/share/share-dialog.html:112,113</note>
+        <note category="location">src/app/share/share-dialog.html:116,117</note>
       </notes>
       <segment>
         <source>Try again</source>
@@ -4860,9 +4932,9 @@
     <unit id="share.role.viewer">
       <notes>
         <note category="location">src/app/share/invite-links.html:9,11</note>
-        <note category="location">src/app/share/invite-links.ts:172</note>
+        <note category="location">src/app/share/invite-links.ts:173</note>
         <note category="location">src/app/share/room-groups.ts:198</note>
-        <note category="location">src/app/share/share-dialog.ts:298</note>
+        <note category="location">src/app/share/share-dialog.ts:303</note>
       </notes>
       <segment>
         <source> Viewer </source>
@@ -4871,9 +4943,9 @@
     <unit id="share.role.editor">
       <notes>
         <note category="location">src/app/share/invite-links.html:12,14</note>
-        <note category="location">src/app/share/invite-links.ts:171</note>
+        <note category="location">src/app/share/invite-links.ts:172</note>
         <note category="location">src/app/share/room-groups.ts:196</note>
-        <note category="location">src/app/share/share-dialog.ts:296</note>
+        <note category="location">src/app/share/share-dialog.ts:301</note>
       </notes>
       <segment>
         <source> Editor </source>
@@ -4985,7 +5057,7 @@
     </unit>
     <unit id="invite.error.loadFailed">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:60</note>
+        <note category="location">src/app/share/invite-links.ts:61</note>
       </notes>
       <segment>
         <source>The links could not be loaded.</source>
@@ -4993,7 +5065,7 @@
     </unit>
     <unit id="invite.error.maxUses">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:86</note>
+        <note category="location">src/app/share/invite-links.ts:87</note>
       </notes>
       <segment>
         <source>The number of uses is a whole number from 1 to 1000, or empty.</source>
@@ -5001,7 +5073,7 @@
     </unit>
     <unit id="invite.error.createFailed">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:110</note>
+        <note category="location">src/app/share/invite-links.ts:111</note>
       </notes>
       <segment>
         <source>The link could not be made.</source>
@@ -5009,7 +5081,7 @@
     </unit>
     <unit id="invite.error.revokeFailed">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:132</note>
+        <note category="location">src/app/share/invite-links.ts:133</note>
       </notes>
       <segment>
         <source>The link could not be revoked.</source>
@@ -5017,7 +5089,7 @@
     </unit>
     <unit id="invite.expiry.hour">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:159</note>
+        <note category="location">src/app/share/invite-links.ts:160</note>
       </notes>
       <segment>
         <source>1 hour</source>
@@ -5025,7 +5097,7 @@
     </unit>
     <unit id="invite.expiry.day">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:161</note>
+        <note category="location">src/app/share/invite-links.ts:162</note>
       </notes>
       <segment>
         <source>1 day</source>
@@ -5033,7 +5105,7 @@
     </unit>
     <unit id="invite.expiry.week">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:163</note>
+        <note category="location">src/app/share/invite-links.ts:164</note>
       </notes>
       <segment>
         <source>7 days</source>
@@ -5041,7 +5113,7 @@
     </unit>
     <unit id="invite.expiry.month">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:165</note>
+        <note category="location">src/app/share/invite-links.ts:166</note>
       </notes>
       <segment>
         <source>30 days</source>
@@ -5049,7 +5121,7 @@
     </unit>
     <unit id="invite.meta.unlimited">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:183</note>
+        <note category="location">src/app/share/invite-links.ts:184</note>
       </notes>
       <segment>
         <source>expires <ph id="0" equiv="expires" disp="expires"/> · used <ph id="1" equiv="uses" disp="link.uses"/></source>
@@ -5057,7 +5129,7 @@
     </unit>
     <unit id="invite.meta.limited">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:184</note>
+        <note category="location">src/app/share/invite-links.ts:185</note>
       </notes>
       <segment>
         <source>expires <ph id="0" equiv="expires" disp="expires"/> · used <ph id="1" equiv="uses" disp="link.uses"/> of <ph id="2" equiv="max" disp="link.maxUses"/></source>
@@ -5065,7 +5137,7 @@
     </unit>
     <unit id="invite.revoke.label">
       <notes>
-        <note category="location">src/app/share/invite-links.ts:188</note>
+        <note category="location">src/app/share/invite-links.ts:189</note>
       </notes>
       <segment>
         <source>Revoke the link for <ph id="0" equiv="role" disp="this.roleLabel(link.role)"/> that expires <ph id="1" equiv="expires" disp="this.expiresOn(link)"/></source>
@@ -5210,7 +5282,7 @@
     <unit id="share.role">
       <notes>
         <note category="location">src/app/share/room-groups.html:22,24</note>
-        <note category="location">src/app/share/share-dialog.html:84,85</note>
+        <note category="location">src/app/share/share-dialog.html:88,89</note>
       </notes>
       <segment>
         <source>Role</source>
@@ -5227,7 +5299,7 @@
     <unit id="share.add">
       <notes>
         <note category="location">src/app/share/room-groups.html:34,36</note>
-        <note category="location">src/app/share/share-dialog.html:98,100</note>
+        <note category="location">src/app/share/share-dialog.html:102,104</note>
       </notes>
       <segment>
         <source>Add</source>
@@ -5252,7 +5324,7 @@
     <unit id="share.remove">
       <notes>
         <note category="location">src/app/share/room-groups.html:77,78</note>
-        <note category="location">src/app/share/share-dialog.html:146,147</note>
+        <note category="location">src/app/share/share-dialog.html:150,151</note>
       </notes>
       <segment>
         <source>Remove</source>
@@ -5325,7 +5397,7 @@
     <unit id="share.role.owner">
       <notes>
         <note category="location">src/app/share/room-groups.ts:194</note>
-        <note category="location">src/app/share/share-dialog.ts:294</note>
+        <note category="location">src/app/share/share-dialog.ts:299</note>
       </notes>
       <segment>
         <source>Owner</source>
@@ -5397,7 +5469,7 @@
     </unit>
     <unit id="share.person">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:70</note>
+        <note category="location">src/app/share/share-dialog.html:74</note>
       </notes>
       <segment>
         <source>Person</source>
@@ -5405,7 +5477,7 @@
     </unit>
     <unit id="share.person.placeholder">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:71,72</note>
+        <note category="location">src/app/share/share-dialog.html:75,76</note>
       </notes>
       <segment>
         <source>Name or name@example.com</source>
@@ -5413,7 +5485,7 @@
     </unit>
     <unit id="share.person.empty">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:73,74</note>
+        <note category="location">src/app/share/share-dialog.html:77,78</note>
       </notes>
       <segment>
         <source>Nobody found. A full email address still works.</source>
@@ -5421,7 +5493,7 @@
     </unit>
     <unit id="share.newRole.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:86,87</note>
+        <note category="location">src/app/share/share-dialog.html:90,91</note>
       </notes>
       <segment>
         <source>Role of the new member</source>
@@ -5429,7 +5501,7 @@
     </unit>
     <unit id="share.members.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:105</note>
+        <note category="location">src/app/share/share-dialog.html:109</note>
       </notes>
       <segment>
         <source>Members</source>
@@ -5437,7 +5509,7 @@
     </unit>
     <unit id="share.loading">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:107,108</note>
+        <note category="location">src/app/share/share-dialog.html:111,112</note>
       </notes>
       <segment>
         <source>Loading members…</source>
@@ -5445,7 +5517,7 @@
     </unit>
     <unit id="share.member.deactivated">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:122,124</note>
+        <note category="location">src/app/share/share-dialog.html:126,128</note>
       </notes>
       <segment>
         <source>deactivated</source>
@@ -5453,7 +5525,7 @@
     </unit>
     <unit id="share.hint.login">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:164,165</note>
+        <note category="location">src/app/share/share-dialog.html:168,169</note>
       </notes>
       <segment>
         <source>Someone has to log in to Elysion once before they can be added.</source>
@@ -5461,7 +5533,7 @@
     </unit>
     <unit id="share.hint.room">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:168,170</note>
+        <note category="location">src/app/share/share-dialog.html:172,174</note>
       </notes>
       <segment>
         <source>A member gets this role on every board in the room. Viewers can look at them but not change them.</source>
@@ -5469,7 +5541,7 @@
     </unit>
     <unit id="share.hint.board">
       <notes>
-        <note category="location">src/app/share/share-dialog.html:173,175</note>
+        <note category="location">src/app/share/share-dialog.html:177,179</note>
       </notes>
       <segment>
         <source>Viewers can look at the board but not change it.</source>
@@ -5477,7 +5549,7 @@
     </unit>
     <unit id="share.people.integration">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:99</note>
+        <note category="location">src/app/share/share-dialog.ts:104</note>
       </notes>
       <segment>
         <source>Integration</source>
@@ -5485,7 +5557,7 @@
     </unit>
     <unit id="share.error.loadFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:165</note>
+        <note category="location">src/app/share/share-dialog.ts:170</note>
       </notes>
       <segment>
         <source>The members could not be loaded.</source>
@@ -5493,7 +5565,7 @@
     </unit>
     <unit id="share.error.personRequired">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:225</note>
+        <note category="location">src/app/share/share-dialog.ts:230</note>
       </notes>
       <segment>
         <source>Search for a person by name or email, or enter an email address.</source>
@@ -5501,7 +5573,7 @@
     </unit>
     <unit id="share.error.pickPerson">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:230</note>
+        <note category="location">src/app/share/share-dialog.ts:235</note>
       </notes>
       <segment>
         <source>Choose a person from the list, or enter a full email address.</source>
@@ -5509,7 +5581,7 @@
     </unit>
     <unit id="share.error.addFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:236</note>
+        <note category="location">src/app/share/share-dialog.ts:241</note>
       </notes>
       <segment>
         <source>The member could not be added.</source>
@@ -5517,7 +5589,7 @@
     </unit>
     <unit id="share.error.roleFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:251</note>
+        <note category="location">src/app/share/share-dialog.ts:256</note>
       </notes>
       <segment>
         <source>The role could not be changed.</source>
@@ -5525,7 +5597,7 @@
     </unit>
     <unit id="share.error.removeFailed">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:264</note>
+        <note category="location">src/app/share/share-dialog.ts:269</note>
       </notes>
       <segment>
         <source>The member could not be removed.</source>
@@ -5533,7 +5605,7 @@
     </unit>
     <unit id="share.remove.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:305</note>
+        <note category="location">src/app/share/share-dialog.ts:310</note>
       </notes>
       <segment>
         <source>Remove <ph id="0" equiv="name" disp="member.displayName"/></source>
@@ -5541,7 +5613,7 @@
     </unit>
     <unit id="share.roleOf.label">
       <notes>
-        <note category="location">src/app/share/share-dialog.ts:309</note>
+        <note category="location">src/app/share/share-dialog.ts:314</note>
       </notes>
       <segment>
         <source>Role of <ph id="0" equiv="name" disp="member.displayName"/></source>
@@ -6438,7 +6510,7 @@
     </unit>
     <unit id="topbar.templates.confirm-delete">
       <notes>
-        <note category="location">src/app/topbar/template-menu.html:47,48</note>
+        <note category="location">src/app/topbar/template-menu.html:50,51</note>
       </notes>
       <segment>
         <source> Delete “<ph id="0" equiv="INTERPOLATION" disp="{{ template.name }}"/>”? </source>
@@ -6446,7 +6518,7 @@
     </unit>
     <unit id="topbar.templates.keep">
       <notes>
-        <note category="location">src/app/topbar/template-menu.html:52,53</note>
+        <note category="location">src/app/topbar/template-menu.html:56,57</note>
       </notes>
       <segment>
         <source>Keep the template</source>
@@ -6454,7 +6526,7 @@
     </unit>
     <unit id="topbar.templates.delete-title">
       <notes>
-        <note category="location">src/app/topbar/template-menu.html:68,69</note>
+        <note category="location">src/app/topbar/template-menu.html:78,79</note>
       </notes>
       <segment>
         <source>Delete this template</source>
@@ -6462,7 +6534,7 @@
     </unit>
     <unit id="topbar.templates.save-board">
       <notes>
-        <note category="location">src/app/topbar/template-menu.html:93,96</note>
+        <note category="location">src/app/topbar/template-menu.html:105,108</note>
       </notes>
       <segment>
         <source> Save board as template… </source>
@@ -6470,7 +6542,7 @@
     </unit>
     <unit id="topbar.templates.save-selection">
       <notes>
-        <note category="location">src/app/topbar/template-menu.html:103,108</note>
+        <note category="location">src/app/topbar/template-menu.html:115,120</note>
       </notes>
       <segment>
         <source> Save selection as template… </source>
@@ -6478,7 +6550,7 @@
     </unit>
     <unit id="topbar.templates.delete-error">
       <notes>
-        <note category="location">src/app/topbar/template-menu.ts:77</note>
+        <note category="location">src/app/topbar/template-menu.ts:88</note>
       </notes>
       <segment>
         <source>The template “<ph id="0" equiv="name" disp="template.name"/>” could not be deleted.</source>
@@ -6486,7 +6558,7 @@
     </unit>
     <unit id="topbar.templates.delete-aria">
       <notes>
-        <note category="location">src/app/topbar/template-menu.ts:89</note>
+        <note category="location">src/app/topbar/template-menu.ts:100</note>
       </notes>
       <segment>
         <source>Delete the template <ph id="0" equiv="name" disp="name"/></source>
@@ -6872,7 +6944,7 @@
     </unit>
     <unit id="topbar.user.tokens">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:59,61</note>
+        <note category="location">src/app/topbar/user-menu.html:60,63</note>
       </notes>
       <segment>
         <source> Access tokens </source>
@@ -6880,7 +6952,7 @@
     </unit>
     <unit id="topbar.user.admin">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:69,72</note>
+        <note category="location">src/app/topbar/user-menu.html:71,74</note>
       </notes>
       <segment>
         <source> Administration </source>
@@ -6888,7 +6960,7 @@
     </unit>
     <unit id="topbar.user.logout">
       <notes>
-        <note category="location">src/app/topbar/user-menu.html:79,83</note>
+        <note category="location">src/app/topbar/user-menu.html:82,85</note>
       </notes>
       <segment>
         <source> Log out </source>
@@ -6896,7 +6968,7 @@
     </unit>
     <unit id="topbar.theme.light">
       <notes>
-        <note category="location">src/app/topbar/user-menu.ts:31</note>
+        <note category="location">src/app/topbar/user-menu.ts:32</note>
       </notes>
       <segment>
         <source>Light</source>
@@ -6904,7 +6976,7 @@
     </unit>
     <unit id="topbar.theme.dark">
       <notes>
-        <note category="location">src/app/topbar/user-menu.ts:32</note>
+        <note category="location">src/app/topbar/user-menu.ts:33</note>
       </notes>
       <segment>
         <source>Dark</source>
@@ -6912,7 +6984,7 @@
     </unit>
     <unit id="topbar.theme.system">
       <notes>
-        <note category="location">src/app/topbar/user-menu.ts:33</note>
+        <note category="location">src/app/topbar/user-menu.ts:34</note>
       </notes>
       <segment>
         <source>System</source>
@@ -6920,7 +6992,7 @@
     </unit>
     <unit id="topbar.user.signed-in">
       <notes>
-        <note category="location">src/app/topbar/user-menu.ts:55</note>
+        <note category="location">src/app/topbar/user-menu.ts:58</note>
       </notes>
       <segment>
         <source>Signed in as <ph id="0" equiv="name" disp="this.user().name"/></source>
@@ -7097,7 +7169,7 @@
     </unit>
     <unit id="topbar.voting.results-title">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:161,163</note>
+        <note category="location">src/app/topbar/voting-menu.html:162,164</note>
       </notes>
       <segment>
         <source> Results: <ph id="0" equiv="INTERPOLATION" disp="{{ session()!.name }}"/> </source>
@@ -7105,7 +7177,7 @@
     </unit>
     <unit id="topbar.voting.move-aria">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:166,167</note>
+        <note category="location">src/app/topbar/voting-menu.html:167,168</note>
       </notes>
       <segment>
         <source>Move the dialog (arrow keys)</source>
@@ -7113,7 +7185,7 @@
     </unit>
     <unit id="topbar.voting.move-title">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:168,169</note>
+        <note category="location">src/app/topbar/voting-menu.html:169,170</note>
       </notes>
       <segment>
         <source>Drag the title to move the dialog</source>
@@ -7121,7 +7193,7 @@
     </unit>
     <unit id="topbar.voting.close">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:181,182</note>
+        <note category="location">src/app/topbar/voting-menu.html:182,183</note>
       </notes>
       <segment>
         <source>Close the results</source>
@@ -7129,7 +7201,7 @@
     </unit>
     <unit id="topbar.voting.nobody">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:192,194</note>
+        <note category="location">src/app/topbar/voting-menu.html:193,195</note>
       </notes>
       <segment>
         <source> Nobody voted for anything that is still on the board. </source>
@@ -7137,7 +7209,7 @@
     </unit>
     <unit id="topbar.voting.voters">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:204,205</note>
+        <note category="location">src/app/topbar/voting-menu.html:205,206</note>
       </notes>
       <segment>
         <source>Voted by <ph id="0" equiv="INTERPOLATION" disp="{{ names(entry) }}"/></source>
@@ -7145,7 +7217,7 @@
     </unit>
     <unit id="topbar.voting.total">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:211,215</note>
+        <note category="location">src/app/topbar/voting-menu.html:212,216</note>
       </notes>
       <segment>
         <source> <ph id="0" equiv="ICU" disp="{total(), plural, =1 {1 vote in total.} other {{{ total() }} votes in total.}}" subFlows="8346785399981803578"/> </source>
@@ -7153,7 +7225,7 @@
     </unit>
     <unit id="4390155632486311196">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:211,213</note>
+        <note category="location">src/app/topbar/voting-menu.html:212,214</note>
       </notes>
       <segment>
         <source>{VAR_PLURAL, plural, =1 {1 vote in total.} other {<ph id="0" equiv="INTERPOLATION"/> votes in total.}}</source>
@@ -7161,7 +7233,7 @@
     </unit>
     <unit id="topbar.voting.clear-confirm">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:218,220</note>
+        <note category="location">src/app/topbar/voting-menu.html:219,221</note>
       </notes>
       <segment>
         <source> Clear these results? The votes are removed for everybody. </source>
@@ -7169,7 +7241,7 @@
     </unit>
     <unit id="topbar.voting.clear-yes">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:224,225</note>
+        <note category="location">src/app/topbar/voting-menu.html:225,226</note>
       </notes>
       <segment>
         <source>Yes, clear the results</source>
@@ -7177,7 +7249,7 @@
     </unit>
     <unit id="topbar.voting.clear">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:226,228</note>
+        <note category="location">src/app/topbar/voting-menu.html:227,229</note>
       </notes>
       <segment>
         <source>Clear results</source>
@@ -7185,7 +7257,7 @@
     </unit>
     <unit id="topbar.voting.new">
       <notes>
-        <note category="location">src/app/topbar/voting-menu.html:235,236</note>
+        <note category="location">src/app/topbar/voting-menu.html:236,237</note>
       </notes>
       <segment>
         <source> New voting… </source>

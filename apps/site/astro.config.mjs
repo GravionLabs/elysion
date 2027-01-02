@@ -38,7 +38,7 @@ export default defineConfig({
           // The icon of the app, from where it is (it is also the favicon, copied to public/ by scripts/prepare.mjs).
           logo: '../frontend/public/icon.svg',
           nav: [
-            // The demo is not a page of the site: the build of the canvas in `public/demo` (scripts/prepare.mjs).
+            // The demo is not a page of the site: the build of the app in `public/demo` (scripts/prepare.mjs).
             { text: 'Live demo', link: '/demo/' },
             { text: 'User guide', link: '/user-guide' },
             { text: 'Self-hosting', link: '/self-hosting' },

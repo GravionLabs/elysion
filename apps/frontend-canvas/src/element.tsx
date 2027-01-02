@@ -1,11 +1,17 @@
 import { type Root, createRoot } from 'react-dom/client';
-import { CanvasApp, type CanvasControls } from './CanvasApp';
+import { CanvasApp, type CanvasControls, type ImportOptions } from './CanvasApp';
 import type { ControlName } from './control-rect';
 import type { TimerState } from './facilitation/timer';
 import type { StartOptions, VotingApi, VotingView } from './facilitation/voting';
 import type { OpenedBoard, SnapshotApi, SnapshotInfo } from './history/history';
 import { PartLoadError } from './load-part';
-import { thumbnailOfScene, type ExportFormat, type ExportOptions } from './board-io';
+import {
+  pdfOfScene,
+  thumbnailOfScene,
+  type ExportFormat,
+  type ExportOptions,
+  type InsertOptions,
+} from './board-io';
 import { parseTheme } from './useResolvedTheme';
 import { parseLocale, createI18n } from './i18n';
 import type { FileStore } from './yjs/files';
@@ -56,6 +62,8 @@ class ElysionCanvasElement extends HTMLElement {
 
   #root: Root | null = null;
   #controls: CanvasControls | null = null;
+  /** Who waits for the canvas of this attached element to come up; `null` tells them that it was taken away. */
+  #waiting: ((controls: CanvasControls | null) => void)[] = [];
   #tokenProvider: TokenProvider | undefined;
   #webSocketImpl: typeof WebSocket | undefined;
   #fileStore: FileStore | undefined;
@@ -231,7 +239,19 @@ class ElysionCanvasElement extends HTMLElement {
   disconnectedCallback(): void {
     this.#root?.unmount();
     this.#root = null;
-    this.#controls = null;
+    this.#setControls(null);
+  }
+
+  #setControls(controls: CanvasControls | null): void {
+    this.#controls = controls;
+    this.#waiting.splice(0).forEach((resume) => resume(controls));
+  }
+
+  /** The controls as soon as the canvas is up, or `null` when the element is not in a page or leaves it before. */
+  #whenUp(): Promise<CanvasControls | null> {
+    return this.#controls || !this.#root
+      ? Promise.resolve(this.#controls)
+      : new Promise((resolve) => this.#waiting.push(resolve));
   }
 
   attributeChangedCallback(): void {
@@ -270,17 +290,45 @@ class ElysionCanvasElement extends HTMLElement {
   /** The board (or the selection) as a file, or `null` when there is nothing to export or the canvas is not up. */
   exportBoard(format: ExportFormat, options?: ExportOptions): Promise<Blob | null> {
     if (!this.#controls) return Promise.resolve(null);
-    return this.#controls.exportBoard(format, options).catch((error: unknown) => {
+    return this.#reportingParts(this.#controls.exportBoard(format, options));
+  }
+
+  /** Emits `partfailed` when an export failed because a part of the canvas could not be loaded. */
+  #reportingParts<T>(result: Promise<T>): Promise<T> {
+    return result.catch((error: unknown) => {
       if (error instanceof PartLoadError) this.#emit('partfailed', {});
       throw error;
     });
   }
 
-  /** Replaces the board with an .excalidraw file; rejects when the file is not one or the canvas is not up. */
-  importFile(file: Blob): Promise<number> {
-    return this.#controls
-      ? this.#controls.importFile(file)
-      : Promise.reject(new Error(this.#notReady()));
+  /**
+   * A scene (the text of an `.excalidraw` file) as a PDF, made the way `exportBoard('pdf')` makes the board's, without changing
+   * the board; `null` when it has nothing to draw. A room's export takes it for a board that still waits for its template.
+   */
+  exportScenePdf(scene: string, options?: ExportOptions): Promise<Blob | null> {
+    return this.#reportingParts(pdfOfScene(scene, options));
+  }
+
+  /**
+   * Replaces the board with an .excalidraw file; rejects when the file is not one or the element is not in a page. Waits for
+   * the canvas to come up: a host puts a template on a new board once it is `connected`, which may be earlier.
+   */
+  async importFile(file: Blob, options?: ImportOptions): Promise<number> {
+    const controls = await this.#whenUp();
+    if (!controls) throw new Error(this.#notReady());
+    return controls.importFile(file, options);
+  }
+
+  /** Whether the board has no element that is not deleted; `true` before the canvas is up. */
+  isEmpty(): boolean {
+    return this.#controls?.isEmpty() ?? true;
+  }
+
+  /** Puts the keyboard focus on the board, which is inside the element. */
+  override focus(options?: FocusOptions): void {
+    const board = this.querySelector<HTMLElement>('.excalidraw');
+    if (board) board.focus(options);
+    else super.focus(options);
   }
 
   /**
@@ -305,10 +353,10 @@ class ElysionCanvasElement extends HTMLElement {
       : Promise.reject(new Error(this.#notReady()));
   }
 
-  /** Adds an .excalidraw file to the board with fresh ids, at the middle of the view, and selects it; one undo step. Resolves with the number of elements added. */
-  insertFile(file: Blob): Promise<number> {
+  /** Adds an .excalidraw file to the board with fresh ids, at the middle of the view or beside the content, and selects it; one undo step. Resolves with the number of elements added. */
+  insertFile(file: Blob, options?: InsertOptions): Promise<number> {
     return this.#controls
-      ? this.#controls.insertFile(file)
+      ? this.#controls.insertFile(file, options)
       : Promise.reject(new Error(this.#notReady()));
   }
 
@@ -385,6 +433,11 @@ class ElysionCanvasElement extends HTMLElement {
     return this.#timer((controls) => controls.clearVotingResults());
   }
 
+  /** Asks the `votingApi` for the voting again, for a host without a realtime service that tells about changes; rejects before the canvas is up. */
+  refreshVoting(): Promise<void> {
+    return this.#timer((controls) => controls.refreshVoting());
+  }
+
   /** Scrolls the view to an element, for the results panel; rejects when the element is not on the board. */
   scrollToElement(elementId: string): Promise<void> {
     return this.#timer((controls) => controls.scrollToElement(elementId));
@@ -407,7 +460,7 @@ class ElysionCanvasElement extends HTMLElement {
       <CanvasApp
         onStatusChange={(status) => this.#emit('status', { status })}
         onThemeChange={(theme) => this.#emit('themechange', { theme })}
-        onControls={(controls) => (this.#controls = controls)}
+        onControls={(controls) => this.#setControls(controls)}
         onLibraryChange={(open) => this.#emit('librarychange', { open })}
         onSelectionCount={(count, votable) => this.#emit('selectioncount', { count, votable })}
         onUserAction={(kind) => this.#emit('useraction', { kind })}

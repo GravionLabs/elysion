@@ -13,12 +13,12 @@ An open-source alternative to [Mural](https://mural.co): a collaborative whitebo
 - **Realtime:** every change is merged by Yjs CRDTs over WebSockets (several realtime instances stay in step through Valkey); boards are persisted and survive a restart.
 - **Facilitation:** a **shared timer** with a countdown for everybody, and **dot voting** (votes per person, your own dots while it runs, a ranked result in a movable dialog when it ends, by the facilitator or when everybody has voted). The votes are kept on the server and are secret while the voting runs; viewers vote too, and a voting can be started as "named" to show who voted for what.
 - **Identity:** login through Keycloak; the BFF, the realtime service and the business backend each check the token, and a viewer's changes are refused by the server, not only hidden in the interface.
-- **Public API:** a versioned REST API for scripts and integrations at `/public/v1` with personal access tokens and scopes: boards, rooms, members, versions and the elements of a board as Excalidraw JSON, described by an OpenAPI 3.1 document ([docs/api.md](docs/api.md)).
+- **Public API:** a versioned REST API for scripts and integrations at `/public/v1` with personal access tokens and scopes: boards, rooms, members, versions and the elements of a board as Excalidraw JSON, described by an OpenAPI 3.1 document ([docs/api.md](docs/api.md)). A local MCP server lets an AI agent read boards and prepare a retro from the last one ([docs/mcp.md](docs/mcp.md)).
 - **Operations:** Traefik at the edge with CORS and rate limits, metrics and structured logs, a Helm chart ([ADR 0018](docs/adr/0018-kubernetes-packaging.md)).
 
 ## Try it
 
-**[Live demo](https://gravionlabs.github.io/elysion/demo/):** the whiteboard alone, in your browser, with nothing to install; the board stays in this browser. It does not contain login, the board overview, rooms, sharing, images or version history. The full application needs the stack below.
+**[Live demo](https://gravionlabs.github.io/elysion/demo/):** the whole app in your browser, with nothing to install and no account: boards and rooms, templates, drawing with images, dot voting and the timer, versions and sharing with made-up people, in English and German. Its data stays in this browser. Administration, the audit log, webhooks, access tokens and working with other people are left out. For those you need the stack below.
 
 With Docker, in one command and with nothing else installed (the images are built from this checkout):
 
@@ -144,6 +144,8 @@ apps/
   business-backend/  .NET 10 Web API: domain logic, persistence, exports
 packages/
   shared-types/      cross-app TS types, compiled to plain JS/d.ts
+  board-fields/      reads a board (an Excalidraw scene) as areas, fields, contents and actions
+  mcp-server/        a local MCP server over stdio that reads and fills boards through the public API (ADR 0042)
   node-logging/      the JSON log line and request id of the Node services (pino-http options)
   design-tokens/     the colors, radii and shadows shared by the shell and the canvas
 infra/

@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -155,15 +154,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
-    protected override IHost CreateHost(IHostBuilder builder)
-    {
-        var host = base.CreateHost(builder);
-        // The in-memory provider has no migrations: creating the database is what applies the seed data (the built-in templates).
-        using var scope = host.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<ElysionDbContext>().Database.EnsureCreated();
-        return host;
-    }
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         // No file watchers on appsettings.json: the suite makes hundreds of hosts, and on macOS the watchers run out (the
@@ -291,18 +281,19 @@ public sealed class RecordingRealtimeBoardRestorer : IRealtimeBoardRestorer
 /// <summary>Remembers the writes of elements that were asked for and answers with <see cref="Answer"/>.</summary>
 public sealed class RecordingRealtimeElementWriter : IRealtimeElementWriter
 {
-    public List<(Guid BoardId, string Mode, string Elements)> Asked { get; } = [];
+    public List<(Guid BoardId, string Mode, string Elements, string? Agenda)> Asked { get; } = [];
 
     public RealtimeElementWriteResult Answer { get; set; } = new(RealtimeElementWriteStatus.Written, 1, 0);
 
     public Task<RealtimeElementWriteResult> WriteAsync(Guid boardId,
         string mode,
         System.Text.Json.JsonElement elements,
+        System.Text.Json.JsonElement? agenda,
         CancellationToken cancellationToken)
     {
         lock (Asked)
         {
-            Asked.Add((boardId, mode, elements.GetRawText()));
+            Asked.Add((boardId, mode, elements.GetRawText(), agenda?.GetRawText()));
         }
 
         return Task.FromResult(Answer);

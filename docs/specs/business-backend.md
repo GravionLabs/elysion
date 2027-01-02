@@ -21,7 +21,7 @@ The board endpoints (`/boards`, minimal APIs in `Endpoints/BoardEndpoints.cs`) a
 
 | Request                                      | Result                                                                        |
 | -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board                                  |
+| `POST /boards` `{ "name": "..." }`           | `201` with a `Location` header and the board; see "From a template"           |
 | `GET /boards`                                | `200`, all boards, newest first                                               |
 | `GET /boards/{id}`                           | `200` or `404`                                                                |
 | `PATCH /boards/{id}` `{ "name": "..." }`     | `200` with the renamed board, or `404`; `412` see "Expected state"            |
@@ -36,18 +36,49 @@ Board access is governed by roles, see "Board authorization" below: the list hol
 
 **Expected state** (#1084). The rename takes an optional `expected: { "name": "...", "roomId": null }`, the board as the caller read it (the BFF sends it for `If-Match` of the public API). The board is then renamed only while it still has that name (compared exactly) and room: one conditional update and the `board.renamed` event in one transaction. Otherwise nothing changes, no event is raised and the answer is `412`; a board that is gone is `404`. Of two renames at the same time with the same expected state and different names, one wins. Without `expected` the board is renamed whatever it is called now.
 
+**From a template** (#1386, for the public API; the browser opens an empty board and imports the file itself). `POST /boards` takes the optional `templateId`, `language` (`en`, the default, or `de`: the language of a built-in template; anything else is `400`) and `roomId`. `BoardCreationService` decides, the endpoint translates:
+
+1. Before anything is stored: a template the caller cannot see and a room they have no role in are `404`, a room without the right to put boards in it (`RoomPolicies.AllowsPuttingBoards`, the rule of `PUT /boards/{id}/room`) is `403`, a template that cannot be written is `422` with the reason, a reached quota of boards is `409`. `TemplateContent` reads the scene: elements that are deleted are left out, an image, an element type the realtime service does not write and a body over its 2 MiB are the `422`.
+2. The board is stored, outside the room and without an event, because the realtime service stores the content through this service and a save for an unknown board is refused.
+3. `IRealtimeElementWriter` writes the elements and the agenda (`elysionAgenda` of the file) in one update (`mode` `replace`, 30 seconds). The elements go without `index`, so the order of the file is the drawing order, as in the browser.
+4. Once the content is stored, one commit puts the board in the room (audit `board.moved`) and raises `board.created`.
+
+When step 3 or 4 fails, or the caller hangs up before the content is stored, the board of this call and its document are removed again, without an event or an audit entry. The answer is `503`, or `422` with the reason when the realtime service refused the content. A removal that fails is logged as an error with the id of the board. Until step 4 its owner can see the board in the list. A process that is killed between steps 2 and 4 leaves the board behind.
+
+- **WHEN** the realtime service does not answer in time, fails, or answers that the board is not stored **THEN** there is no board, no `board.created` and the answer is `503`.
+- **WHEN** the room is deleted while the content is written **THEN** there is no board and the answer is `503`.
+- **WHEN** `templateId` is missing **THEN** the board is empty and made in one commit, in the room if `roomId` names one.
+- **WHEN** an instance-wide webhook is subscribed to both events **THEN** it can get `board.content.changed` before `board.created`, and when the answer of the realtime service got lost also for a board that was removed again.
+- **WHEN** the realtime service is older than this service (during an update) **THEN** it ignores the agenda: the board has its elements and no agenda. It also does not say whether the board is stored, which counts as stored.
+
 **Duplicate** creates a board named "&lt;name&gt; (copy)" (the name is cut short, to 120 characters, when the suffix would not fit) and copies the source's stored document byte for byte as a fresh document (version 1), so the two boards are independent from then on. The copy is what was last saved: changes still inside a room's save window (a few seconds) are not in it yet. A board without content gets a copy without a document.
 
 ## Template API
 
 Templates (`Template`: `Id`, `Name`, `Description`, `Scene`, `IsBuiltIn`, `CreatedAt`) are starting points for boards. `Scene` is the text of an `.excalidraw` file. Minimal APIs in `Endpoints/TemplateEndpoints.cs`, any signed-in user may read:
 
-| Request               | Result                                                                  |
-| --------------------- | ----------------------------------------------------------------------- |
-| `GET /templates`      | `200`, built-in templates first, then by name; each without its `scene` |
-| `GET /templates/{id}` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
+| Request                         | Result                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `GET /templates?language=`      | `200`, built-in templates first, then by name; each without its `scene` |
+| `GET /templates/{id}?language=` | `200` with the template including `scene`, or `404` (a non-GUID id too) |
 
-The built-in templates (Retrospective, Kanban, Brainstorming, and Welcome to Elysion, the content of the sample board: "First run") are seeded by the `AddTemplates` migration from the embedded `Templates/*.excalidraw` files (made of the canvas's sticky notes), with fixed ids, so every database has the same ones. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec); `UpdateBuiltInTemplateColors` brought them to it. Changing a built-in scene means a new migration (`dotnet ef migrations add ...` updates the seed through `HasData`).
+The built-in templates (Welcome to Elysion, the content of the sample board: "First run", and the eight workshop templates Big retrospective, Sailboat retrospective, Backlog refinement, Sprint planning, Story mapping, Project kickoff, Postmortem and Architecture workshop, #1366) come from embedded files at run time: the welcome board from `Templates/` (English) and `Templates/de/` (German), made of the canvas's sticky notes, the workshop templates from `Templates/workshops/en` and `.../de`, made by `scripts/workshop-templates`, with frames and an agenda (`elysionAgenda`) linked to them. `BuiltInTemplates` reads each once and gives it a fixed id and date, so every installation has the same ones. `TemplateRepository` puts them in front of the user's own templates, the only ones it reads from the database, stores or removes. `DELETE` answers `403` for a built-in template and `404` for another user's. The notes in the scenes carry the canvas's note look (the color as the background, a darker border; see "Sticky notes" in the frontend spec). Changing a built-in scene means changing its file in every language, without a migration.
+
+Releases before #1365 seeded the built-in templates into the database. Their rows (`IsBuiltIn`) stay, so that an instance of such a release keeps working during an update and after a way back; they are ignored, and a later release can remove them.
+
+**Group** (#1367): both reads, and the answer of `POST /templates`, have a field `group`: `basics`, `retrospectives` or `planning` for a built-in template, from the catalog (`BuiltInTemplates.GroupOf`), and `null` for a user's own. Basics: Welcome to Elysion; retrospectives: Big retrospective, Sailboat retrospective, Postmortem; planning: Backlog refinement, Sprint planning, Story mapping, Project kickoff, Architecture workshop. It is the same in every language and is not stored. The public API of the BFF does not hand it out.
+
+- **WHEN** a built-in template is read **THEN** `group` names its group.
+- **WHEN** a user's own template is read **THEN** `group` is `null`.
+
+**Language** (#1361): both reads take an optional `language`, `en` or `de`; `BuiltInTemplates.In` decides which scene, name and description it gets. The languages of a template are the same board: ids and types of the elements, their links, `customData` and the ids, minutes and frames of the agenda are equal, and only texts, sizes and positions may differ (`BuiltInTemplateLanguagesTests`).
+
+- **WHEN** a workshop template is read **THEN** its `scene` is its file in the language, and every item of its agenda names a frame of it.
+- **WHEN** the database still holds built-in rows **THEN** the list has each built-in template once, with the content of its file.
+- **WHEN** the id of a removed template (Retrospective, Kanban, Brainstorming, #1422) is read or used to make a board **THEN** the answer is that of an unknown template.
+- **WHEN** `language` is `de` **THEN** the built-in templates are German, with the same ids as in English.
+- **WHEN** `language` is missing or anything else **THEN** they are English.
+- **WHEN** the template is a user's own **THEN** the answer does not depend on `language`.
 
 ## Authentication
 
@@ -201,13 +232,14 @@ The model for the identity epic (#91); no endpoint uses it yet.
 
 ## Tests
 
-`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly); no infrastructure is needed. Where behavior is tested ([ADR 0015](../adr/0015-business-backend-repositories.md), amendment of 2026-12-28):
+`dotnet test` runs `tests/Elysion.BusinessBackend.Tests` (NUnit, NSubstitute, Shouldly); no infrastructure is needed, except Docker for the test of the migrations, which is skipped without it (not in CI). Where behavior is tested ([ADR 0015](../adr/0015-business-backend-repositories.md), amendment of 2026-12-28):
 
 - **Rules**, by unit tests without a host: what may be asked for when an invitation link is made and the maximum of active links (`InvitationRules`, `Invitations/InvitationRulesTests`); who manages access tokens, what may be asked for and the maximum of active tokens (`AccessTokenRules`, `AccessTokens/AccessTokenRulesTests`); starting a voting and placing a vote: limits, defaults, votes per person, the elements it is limited to, a closed voting (`VotingRules`, `Voting/VotingRulesTests`); what follows an attempt to deliver a webhook (`WebhookAttemptRules`, `Webhooks/WebhookAttemptRulesTests`); what a file of a board must be to be stored (`BoardFileUploadRules`, `Files/BoardFileUploadRulesTests`).
 - **Flows**, by host tests that run the real pipeline through `WebApplicationFactory<Program>` with the EF in-memory provider: route, authorization, storage, the answer and which check comes first. For the three areas above a flow has a success and a refusal there, not every case of the rule. Rules of other endpoints are still tested through the host.
 - **Storage**, by repository and model tests on SQLite in memory, which is relational: the in-memory provider enforces no unique index or foreign key.
+- **Migrations**, by `TemplateMigrationTests` on PostgreSQL in a container (Testcontainers): what a migration does to rows that exist.
 
-Nothing runs on Postgres. Behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres; the ADR lists what only Postgres could show.
+Nothing else runs on Postgres. Behavior that depends on the provider (ordering, precision, constraints) was checked once against a real database, and anything that starts to depend on SQL should get a test against Postgres; the ADR lists what only Postgres could show.
 
 ## Open questions
 
@@ -269,7 +301,7 @@ At start the service creates the bucket if it is missing and checks that it can 
 
 A new person gets one sample board, "Welcome to Elysion" ("Willkommen bei Elysion" with the German interface), with short notes on sticky notes, voting, the timer and sharing (#960). The board list asks for it every time the app starts (`POST /boards/sample`, `OnboardingEndpoints`); the backend makes it only the first time: the person's `User.OnboardedAt` is set by a conditional update (`WHERE "OnboardedAt" IS NULL`) in the same transaction as the board, and every later call answers `204`; of two calls that arrive together (two tabs at the first sign-in) only the one whose update changed the row makes a board. So a person who deletes the sample board does not get it again. With `SAMPLE_BOARD_ENABLED=false` the first call answers `204` and sets `OnboardedAt` as well (turning the setting on later does not give people who came meanwhile a board), as it does when the person owns as many boards as the quota allows; an integration never gets one. The migration `AddOnboarding` sets `OnboardedAt` for everybody who existed before it, so only people who sign in for the first time after it get the board. The board is an ordinary board the person owns (it can be renamed, shared and deleted; it raises `board.created`).
 
-The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The texts on the board are translated by the shell (frontend spec, "Built-in templates in the interface language").
+The content is the built-in template "Welcome to Elysion" (`Templates/welcome.excalidraw`, `BuiltInTemplates.WelcomeId`). The backend cannot write a canvas (its document is Yjs state, ADR 0011), so the board carries the template's id (`Board.StarterTemplateId`, `starterTemplateId` of the board DTO) and the shell applies it like a template chosen in the New board dialog: the first person who opens the board with write access takes it off the board (`DELETE /boards/{id}/starter-template` answers `{ templateId }` once and `204` after that; taking it is a conditional update, so of two writers who open the board together only one gets it) and imports the scene. A viewer cannot take it (`403`). The shell asks for the template in its own language (frontend spec, "Built-in templates in the interface language").
 
 ## Quotas
 
@@ -411,7 +443,7 @@ The picture on a board's card (#729). `PUT /boards/{id}/thumbnail` (the board's 
 `415`) write the elements of a board for the public API (`Endpoints/BoardElementEndpoints.cs`). The write policy: editors and owners,
 a viewer is `403`, a non-member `404`. The backend cannot decode the board, so it checks only that `elements` is a list (`400`) and has
 the realtime service merge it into the live document (`IRealtimeElementWriter`, `HttpRealtimeElementWriter`: `POST
-{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, the service token, 30 seconds), the path of a restore. It answers
+{REALTIME_URL}/internal/boards/{id}/elements` `{ mode, elements }`, for a template also `agenda`, the service token, 30 seconds), the path of a restore. It answers
 `200 { changed, deleted }`; the service's `400` (a malformed element) is a validation problem with its reason, its `422` (and `413`)
 a `422` problem with its reason, any other failure `503`. The realtime service's save raises `board.content.changed`.
 

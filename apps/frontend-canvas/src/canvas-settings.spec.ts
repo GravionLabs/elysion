@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { forgetLegacyGridSettings, readStickyColor, writeStickyColor } from './canvas-settings';
+import {
+  forgetLegacyGridSettings,
+  readStamp,
+  readStickyColor,
+  writeStamp,
+  writeStickyColor,
+} from './canvas-settings';
+import { STAMPS } from './stamp';
 import { DEFAULT_STICKY_COLOR, STICKY_COLORS } from './sticky-note';
 
 /** A minimal in-memory `Storage`. */
@@ -59,5 +66,24 @@ describe('sticky color', () => {
     expect(readStickyColor(throwing)).toBe(DEFAULT_STICKY_COLOR);
     expect(() => writeStickyColor(STICKY_COLORS[1], throwing)).not.toThrow();
     expect(() => writeStickyColor(STICKY_COLORS[1], null)).not.toThrow();
+  });
+});
+
+describe('the current stamp', () => {
+  it('is the one written last, and 👍 when nothing usable is stored', () => {
+    const store = memory();
+    expect(readStamp(store).emoji).toBe('👍');
+
+    writeStamp(STAMPS[9], store);
+    expect(readStamp(store).emoji).toBe('🚀');
+
+    expect(readStamp(memory({ 'elysion.stamp': 'Unicorn' })).emoji).toBe('👍');
+  });
+
+  it('works without storage and with a storage that throws', () => {
+    for (const store of [null, throwing]) {
+      expect(readStamp(store).emoji).toBe('👍');
+      expect(() => writeStamp(STAMPS[0], store)).not.toThrow();
+    }
   });
 });

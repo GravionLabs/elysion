@@ -22,7 +22,7 @@
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
-    "@elysion/frontend-canvas": "workspace:*",
+    "@elysion/frontend": "workspace:*",
     "@types/node": "^26.6.11",
     "vitest": "^5.1.2"
   }

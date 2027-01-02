@@ -1,5 +1,5 @@
 // Puts the project icon (the favicon) and the public API's OpenAPI document (docs/api/openapi.v1.json, a download on the reference page) where
-// the site serves them from, and builds the canvas demo into `public/demo`. The icon has one source,
+// the site serves them from, and builds the demo of the app into `public/demo`. The icon has one source,
 // apps/frontend/public/icon.svg (the favicon and the app icon); `apps/site/public` is git-ignored and made again before
 // every build.
 import { execFileSync } from 'node:child_process';
@@ -17,19 +17,16 @@ cpSync(
   resolve(root, 'public/api/openapi.v1.json'),
 );
 
-// The live demo (`<base>/demo/`): the static build of the whiteboard (`build:demo` of @elysion/frontend-canvas, without
-// its type check). `NODE_ENV`: under Vitest it is `test`, which would publish React's development build.
-const canvas = dirname(
-  createRequire(import.meta.url).resolve('@elysion/frontend-canvas/package.json'),
-);
-const vite = join(
-  dirname(createRequire(join(canvas, 'package.json')).resolve('vite/package.json')),
-  'bin/vite.js',
-);
-execFileSync(process.execPath, [vite, 'build', '--config', 'vite.demo.config.ts'], {
-  cwd: canvas,
+// The live demo (`<base>/demo/`): the static build of the whole app (ADR 0041), `build:demo` of @elysion/frontend, which
+// also builds the canvas it loads. Through pnpm, which runs the scripts before and after it. `NODE_ENV`: under Vitest it
+// is `test`, which would publish React's development build of the canvas.
+const frontend = dirname(createRequire(import.meta.url).resolve('@elysion/frontend/package.json'));
+execFileSync('pnpm', ['run', 'build:demo'], {
+  cwd: frontend,
   env: { ...process.env, NODE_ENV: 'production' },
   stdio: ['ignore', 'ignore', 'inherit'],
+  // pnpm is a `.cmd` file on Windows.
+  shell: process.platform === 'win32',
 });
 rmSync(resolve(root, 'public/demo'), { recursive: true, force: true });
-cpSync(join(canvas, 'dist-demo'), resolve(root, 'public/demo'), { recursive: true });
+cpSync(join(frontend, 'dist/demo'), resolve(root, 'public/demo'), { recursive: true });

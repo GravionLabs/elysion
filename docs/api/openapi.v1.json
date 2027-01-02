@@ -213,7 +213,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -315,7 +315,7 @@
         "x-required-scope": "boards:read"
       },
       "post": {
-        "description": "A new, empty board owned by the caller.\n\nNeeds the scope `boards:write`.",
+        "description": "A new board owned by the caller: empty, or with `templateId` with the elements and the agenda of a template, and with `roomId` in a room, which needs the role of an editor or owner there. The content is stored before the answer. A template with images, with an element type the API does not write, or over a limit of a board is `422`; when the content cannot be written the answer is `503`. No board is made then. With as many boards as one person may own it is `409`.\n\nNeeds the scope `boards:write`.",
         "operationId": "Boards_create",
         "parameters": [],
         "requestBody": {
@@ -323,12 +323,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BoardName"
+                "$ref": "#/components/schemas/NewBoard"
               },
               "examples": {
                 "board": {
                   "value": {
                     "name": "Sprint 42 retro"
+                  }
+                },
+                "fromTemplate": {
+                  "value": {
+                    "name": "Sprint 42 retro",
+                    "templateId": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+                    "language": "en",
+                    "roomId": "0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20"
                   }
                 }
               }
@@ -385,7 +393,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -429,6 +437,36 @@
               }
             }
           },
+          "404": {
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1 MiB.",
             "content": {
@@ -440,6 +478,21 @@
                   "type": "about:blank",
                   "title": "Payload Too Large",
                   "status": 413
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422
                 }
               }
             }
@@ -470,6 +523,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503
                 }
               }
             }
@@ -592,7 +660,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -749,7 +817,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -794,7 +862,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -980,7 +1048,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1148,7 +1216,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1336,7 +1404,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1491,7 +1559,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1536,7 +1604,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1566,7 +1634,7 @@
             }
           },
           "422": {
-            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1748,7 +1816,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1793,7 +1861,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1823,7 +1891,7 @@
             }
           },
           "422": {
-            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1998,7 +2066,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2150,7 +2218,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2195,7 +2263,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2343,7 +2411,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2388,7 +2456,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2403,7 +2471,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2571,7 +2639,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2616,7 +2684,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2631,7 +2699,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2797,7 +2865,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2812,7 +2880,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2954,7 +3022,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3140,7 +3208,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3292,7 +3360,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3337,7 +3405,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3485,7 +3553,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3530,7 +3598,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3545,7 +3613,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3713,7 +3781,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3758,7 +3826,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3773,7 +3841,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3939,7 +4007,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3954,7 +4022,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4109,7 +4177,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4154,7 +4222,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4304,7 +4372,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4349,7 +4417,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4364,7 +4432,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4581,7 +4649,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4782,7 +4850,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4884,6 +4952,407 @@
         "x-required-scope": "snapshots:write"
       }
     },
+    "/public/v1/templates": {
+      "get": {
+        "description": "The built-in templates and the caller's own, without their scenes: built-in ones first, then by name.\n\nNeeds the scope `boards:read`.",
+        "operationId": "Templates_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Templates per page, 1 to 200.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "description": "The language of the built-in templates; it changes no other template.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "default": "en"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests a minute the credential may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the minute starts again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatePage"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+                      "name": "Sailboat retrospective",
+                      "description": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
+                      "builtIn": true,
+                      "createdAt": "2026-10-06T00:00:00Z"
+                    }
+                  ],
+                  "next": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is unknown, expired or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit of the token; `Retry-After` says when to try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too Many Requests",
+                  "status": 429
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The business backend failed or is not reachable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List templates",
+        "tags": [
+          "Templates"
+        ],
+        "x-required-scope": "boards:read"
+      }
+    },
+    "/public/v1/templates/{id}": {
+      "get": {
+        "description": "With its scene, which can have several megabytes: its images are inline (`files.<id>.dataURL`).\n\nNeeds the scope `boards:read`.",
+        "operationId": "Templates_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "required": false,
+            "in": "query",
+            "description": "The language of the built-in templates; it changes no other template.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "de"
+              ],
+              "default": "en"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Requests a minute the credential may make.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Requests left in the current minute.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the minute starts again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTemplateWithScene"
+                },
+                "example": {
+                  "id": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+                  "name": "Sailboat retrospective",
+                  "description": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
+                  "builtIn": true,
+                  "createdAt": "2026-10-06T00:00:00Z",
+                  "scene": {
+                    "type": "excalidraw",
+                    "version": 2,
+                    "source": "elysion",
+                    "elements": [
+                      {
+                        "id": "k3Jd9",
+                        "type": "frame",
+                        "x": 0,
+                        "y": 0,
+                        "width": 800,
+                        "height": 600,
+                        "index": "a0"
+                      }
+                    ],
+                    "appState": {
+                      "viewBackgroundColor": "#ffffff"
+                    },
+                    "files": {},
+                    "elysionAgenda": [
+                      {
+                        "id": "a1",
+                        "title": "Collect",
+                        "durationMin": 10,
+                        "frameId": "k3Jd9"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is unknown, expired or revoked.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unauthorized",
+                  "status": 401
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Forbidden",
+                  "status": 403
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the rate limit of the token; `Retry-After` says when to try again.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Too Many Requests",
+                  "status": 429
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The business backend failed or is not reachable.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Gateway",
+                  "status": 502
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The business backend did not answer in time: whether a change was made is not known, so read before you repeat it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Gateway Timeout",
+                  "status": 504
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read a template",
+        "tags": [
+          "Templates"
+        ],
+        "x-required-scope": "boards:read"
+      }
+    },
     "/public/v1/boards/{id}/webhooks": {
       "get": {
         "description": "Owners of the board only. Oldest first; never the secret.\n\nNeeds the scope `webhooks:write`.",
@@ -4972,7 +5441,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5017,7 +5486,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5181,7 +5650,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5226,7 +5695,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5241,7 +5710,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5430,7 +5899,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5589,7 +6058,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5634,7 +6103,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5800,7 +6269,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5973,7 +6442,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5988,7 +6457,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6157,7 +6626,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6202,7 +6671,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6385,7 +6854,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6400,7 +6869,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6550,7 +7019,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6733,7 +7202,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6778,7 +7247,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6957,7 +7426,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7106,7 +7575,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7151,7 +7620,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7307,7 +7776,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7470,7 +7939,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7485,7 +7954,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7644,7 +8113,7 @@
             }
           },
           "400": {
-            "description": "The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.",
+            "description": "The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7689,7 +8158,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7862,7 +8331,7 @@
             }
           },
           "404": {
-            "description": "No such board, room, member or version, or one the caller may not see (the two are not told apart).",
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7877,7 +8346,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8130,6 +8599,47 @@
         "required": [
           "items",
           "next"
+        ]
+      },
+      "NewBoard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Sprint 42 retro",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "templateId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06",
+            "description": "The template whose elements and agenda the board gets; none or `null`: an empty board."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "default": "en",
+            "description": "The language of a built-in template; it changes no other template."
+          },
+          "roomId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20",
+            "description": "The room the board is made in, as an editor or owner of it; none or `null`: no room."
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "BoardName": {
@@ -8591,6 +9101,210 @@
         },
         "required": [
           "before"
+        ]
+      },
+      "PublicTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sailboat retrospective"
+          },
+          "description": {
+            "type": "string",
+            "example": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
+            "description": "Empty when it has none."
+          },
+          "builtIn": {
+            "type": "boolean",
+            "example": true,
+            "description": "True for a template every installation has; false for one of the caller's own."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-06T00:00:00Z"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "builtIn",
+          "createdAt"
+        ]
+      },
+      "TemplatePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTemplate"
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": null
+          }
+        },
+        "required": [
+          "items",
+          "next"
+        ]
+      },
+      "AgendaItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a1"
+          },
+          "title": {
+            "type": "string",
+            "example": "Collect"
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 10,
+            "description": "The planned time in minutes."
+          },
+          "frameId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "k3Jd9",
+            "description": "The id of the frame (an element) the item is about; null for none."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "durationMin",
+          "frameId"
+        ]
+      },
+      "TemplateScene": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "excalidraw"
+            ],
+            "example": "excalidraw"
+          },
+          "version": {
+            "type": "number",
+            "enum": [
+              2
+            ],
+            "example": 2
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "elysion"
+            ],
+            "example": "elysion"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "The elements as Excalidraw stores them (deleted ones are left out).",
+            "example": [
+              {
+                "id": "k3Jd9",
+                "type": "frame",
+                "x": 0,
+                "y": 0,
+                "width": 800,
+                "height": 600,
+                "index": "a0"
+              }
+            ]
+          },
+          "appState": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Excalidraw's settings of the canvas, such as `viewBackgroundColor`.",
+            "example": {
+              "viewBackgroundColor": "#ffffff"
+            }
+          },
+          "files": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The images the elements show, by id, as Excalidraw stores them: inline, in `dataURL`.",
+            "example": {}
+          },
+          "elysionAgenda": {
+            "description": "The agenda of the template in its order; left out when it has none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaItem"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "version",
+          "source",
+          "elements",
+          "appState",
+          "files"
+        ]
+      },
+      "PublicTemplateWithScene": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b06"
+          },
+          "name": {
+            "type": "string",
+            "example": "Sailboat retrospective"
+          },
+          "description": {
+            "type": "string",
+            "example": "Wind, anchor, island and reefs: a retrospective in pictures, 60 minutes.",
+            "description": "Empty when it has none."
+          },
+          "builtIn": {
+            "type": "boolean",
+            "example": true,
+            "description": "True for a template every installation has; false for one of the caller's own."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-06T00:00:00Z"
+          },
+          "scene": {
+            "$ref": "#/components/schemas/TemplateScene"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "builtIn",
+          "createdAt",
+          "scene"
         ]
       },
       "Webhook": {

@@ -32,6 +32,9 @@ async function pdfText(blob: Blob): Promise<string> {
     .join('\n');
 }
 
+/** The text of the menu's "Field name…" (#1379) with nothing selected: its label and what to select. */
+const FIELD_ITEM = 'Field name…Select one shape, frame or text';
+
 describe('CanvasApp', () => {
   beforeEach(() => localStorage.clear()); // the sticky color and the grid are kept per browser
   it('renders the Excalidraw canvas', async () => {
@@ -559,6 +562,46 @@ describe('CanvasApp', () => {
     expect(container.querySelector('.elysion-canvas--sticky-bar')).toBeNull();
   });
 
+  it('says whether the board is empty, and replaces it with its agenda in one step of Undo (#1421)', async () => {
+    const onControls = vi.fn();
+    render(<CanvasApp boardId="test-board" onControls={onControls} />);
+    await screen.findByTestId('toolbar-rectangle');
+    const controls = onControls.mock.calls[0][0];
+    const scene = async () => {
+      const blob = (await controls.exportBoard('excalidraw')) as Blob;
+      return JSON.parse(await blob.text()) as {
+        elements: { id: string }[];
+        elysionAgenda?: { id: string }[];
+      };
+    };
+    expect(controls.isEmpty()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Sticky note' }));
+    expect(controls.isEmpty()).toBe(false);
+    const template = await scene();
+    const item = { id: 'i1', title: 'Intro', durationMin: 5, frameId: null };
+    const agenda = new Blob([JSON.stringify({ ...template, elysionAgenda: [item] })]);
+    const plain = new Blob([
+      JSON.stringify({
+        ...template,
+        elements: template.elements.map((e) => ({ ...e, id: `new-${e.id}` })),
+      }),
+    ]);
+
+    await act(() => controls.importFile(agenda, { replaceAgenda: true }));
+    expect((await scene()).elysionAgenda).toMatchObject([{ id: 'i1' }]);
+    // A file without an agenda leaves it for an import, and removes it when the board is replaced by a template.
+    await act(() => controls.importFile(plain));
+    expect((await scene()).elysionAgenda).toHaveLength(1);
+    await act(() => controls.importFile(plain, { replaceAgenda: true }));
+    expect((await scene()).elysionAgenda).toBeUndefined();
+
+    const before = (await scene()).elements.map((e) => e.id);
+    await act(() => controls.importFile(new Blob([JSON.stringify(template)])));
+    expect((await scene()).elements.map((e) => e.id)).not.toEqual(before);
+    fireEvent.click(screen.getByTestId('elysion-undo'));
+    await waitFor(async () => expect((await scene()).elements.map((e) => e.id)).toEqual(before));
+  });
+
   it('inserts a template next to what is on the board, keeping it, as one undoable step', async () => {
     const onControls = vi.fn();
     render(<CanvasApp boardId="test-board" onControls={onControls} />);
@@ -678,10 +721,10 @@ describe('the canvas menu', () => {
       'an editor of a host that asks for it',
       true,
       false,
-      ['Help?', 'Start the introduction', 'Clear canvas…'],
+      [FIELD_ITEM, 'Help?', 'Start the introduction', 'Clear canvas…'],
     ],
     ['a viewer', true, true, ['Help?']],
-    ['an editor of a host that does not ask', false, false, ['Help?', 'Clear canvas…']],
+    ['an editor of a host that does not ask', false, false, [FIELD_ITEM, 'Help?', 'Clear canvas…']],
   ])('lists the introduction below Help for %s', async (_who, introduction, readOnly, entries) => {
     const onIntroduction = vi.fn();
     const { container } = render(
@@ -736,7 +779,7 @@ describe('the canvas menu', () => {
   });
 
   it.each([
-    ['an editor', false, ['Help?', 'Clear canvas…']],
+    ['an editor', false, [FIELD_ITEM, 'Help?', 'Clear canvas…']],
     ['a viewer', true, ['Help?']],
   ])('holds only the view for %s, Clear canvas last', async (_who, readOnly, entries) => {
     const snapshotApi = {

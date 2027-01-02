@@ -431,6 +431,11 @@
   color: var(--c-text-subtle);
 }
 
+.empty-group-title {
+  margin: 12px 0 8px;
+  font-size: var(--text-m);
+}
+
 .empty-templates {
   display: flex;
   flex-wrap: wrap;

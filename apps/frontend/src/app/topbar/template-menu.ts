@@ -1,6 +1,16 @@
-import { Component, ElementRef, HostListener, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import type { TemplateInfo } from '../board/template-api';
 import { TemplateApi } from '../board/template-api';
+import { groupTemplates } from '../board/template-groups';
 
 type MenuState = 'loading' | 'ready' | 'error';
 
@@ -28,6 +38,7 @@ export class TemplateMenu {
   protected readonly open = signal(false);
   protected readonly state = signal<MenuState>('loading');
   protected readonly templates = signal<TemplateInfo[]>([]);
+  protected readonly groups = computed(() => groupTemplates(this.templates()));
   /** The own template whose deletion waits for a second click. */
   protected readonly confirmingId = signal<string | null>(null);
   protected readonly deleteError = signal<string | null>(null);

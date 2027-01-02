@@ -13,7 +13,7 @@ namespace Elysion.BusinessBackend.Api.Endpoints;
 
 /// <summary>
 /// The template catalog for signed-in users: the built-in templates and the caller's own. Reading lists without
-/// scenes, one template comes with its scene. A user saves their own templates and deletes them; built-in
+/// scenes, one template comes with its scene; both take a <c>language</c> for the built-in ones. A user saves their own templates and deletes them; built-in
 /// templates cannot be deleted, and another user's templates do not exist as far as the caller can tell.
 /// </summary>
 public static class TemplateEndpoints
@@ -32,20 +32,22 @@ public static class TemplateEndpoints
         return routes;
     }
 
-    private static async Task<Ok<IReadOnlyList<TemplateSummaryDto>>> List(ITemplateRepository templates,
-        ICurrentUser user,
-        CancellationToken cancellationToken)
-    {
-        var all = await templates.ListVisibleToAsync(user.Id, cancellationToken);
-        return TypedResults.Ok<IReadOnlyList<TemplateSummaryDto>>(all.Select(TemplateSummaryDto.From).ToList());
-    }
-
-    private static async Task<Results<Ok<TemplateDto>, NotFound>> Get(Guid id,
+    private static async Task<Ok<IReadOnlyList<TemplateSummaryDto>>> List(string? language,
         ITemplateRepository templates,
         ICurrentUser user,
         CancellationToken cancellationToken)
     {
-        var template = await templates.FindVisibleAsync(id, user.Id, cancellationToken);
+        var all = await templates.ListVisibleToAsync(user.Id, language, cancellationToken);
+        return TypedResults.Ok<IReadOnlyList<TemplateSummaryDto>>(all.Select(TemplateSummaryDto.From).ToList());
+    }
+
+    private static async Task<Results<Ok<TemplateDto>, NotFound>> Get(Guid id,
+        string? language,
+        ITemplateRepository templates,
+        ICurrentUser user,
+        CancellationToken cancellationToken)
+    {
+        var template = await templates.FindVisibleAsync(id, user.Id, language, cancellationToken);
         return template is null ? TypedResults.NotFound() : TypedResults.Ok(TemplateDto.From(template));
     }
 
@@ -120,7 +122,7 @@ public static class TemplateEndpoints
         ICurrentUser user,
         CancellationToken cancellationToken)
     {
-        var template = await templates.FindVisibleAsync(id, user.Id, cancellationToken);
+        var template = await templates.FindVisibleAsync(id, user.Id, language: null, cancellationToken);
         if (template is null)
         {
             return TypedResults.NotFound();

@@ -1,6 +1,6 @@
 # ADR 0022: The documentation site: Astro Starlight on GitHub Pages, with `docs/` as the only source
 
-- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress) and by #1334 (the site carries a demo of the canvas)
+- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress), by #1334 (the site carries a demo of the canvas) and by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (a demo of the whole app takes its place)
 - Date: 2026-10-07
 - Builds on: [ADR 0021](0021-versioning-and-releases.md), the documentation site of [ariadne](https://github.com/GravionLabs/ariadne)
 
@@ -13,6 +13,10 @@ so the site is documentation only; the demo is `pnpm demo`.
 
 Amended by #1334: the canvas alone can run as a static page, with a board server inside the browser (#1333). The site carries that demo of
 the canvas, without services; the full application still needs `pnpm demo`.
+
+Amended by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (#1348): the whole app can run as a static page too, with a demo backend
+inside the browser, so the statement above that a live demo of the application needs the services no longer holds. `pnpm demo` stays the way to
+run Elysion with its real services.
 
 ## Decision
 
@@ -27,11 +31,15 @@ the canvas, without services; the full application still needs `pnpm demo`.
 6. **The one page with a component** is `docs/api/reference.mdx`: it imports `OpenApiReference.astro`, which renders the OpenAPI document at build time. It is MDX because Markdown cannot import a component; GitHub shows its source.
 7. **Published on GitHub Pages** at `https://gravionlabs.github.io/elysion/` by `.github/workflows/pages.yml`, which calls the shared `pages.yml` of GravionLabs/ci (amended 2026-12-15, #1031): pull requests that touch the site or `docs/` build it; only a push to `main` deploys (a manual run only builds), and only while
    the repository variable `DEPLOY_PAGES` is `true`, with Pages set to the source "GitHub Actions" (settings that belong to the repository's owner).
-8. **The live demo** is below `<base>/demo/` (added by #1334): `scripts/prepare.mjs` builds the static demo of `apps/frontend-canvas`
-   and copies it to `public/demo`; `@elysion/frontend-canvas` is a workspace dev dependency of the site. It has no login, board overview,
-   rooms, sharing, images or version history. The documents link to its public address, which the site turns into the demo below its `base`.
-   The link check leaves the demo out (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of
-   `apps/frontend-canvas/` and `packages/design-tokens/`.
+8. **The live demo** is below `<base>/demo/` (added by #1334): `scripts/prepare.mjs` builds the demo of the whole app
+   ([ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md), #1351; before it, the demo of the canvas alone) with `build:demo`
+   of `apps/frontend` and copies it to `public/demo`; `@elysion/frontend` is a workspace dev dependency of the site. The
+   documents link to its public address, which the site turns into the demo below its `base`. The link check leaves the demo out
+   (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of `apps/frontend/`,
+   `apps/frontend-canvas/`, `packages/design-tokens/` and the scenes of the built-in templates
+   (`apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/**/*.excalidraw`, amended 2027-01-02, #1366: the
+   English scenes in `Templates/`, the German ones in `Templates/de/`, the workshop templates in `Templates/workshops/en/`
+   and `Templates/workshops/de/`).
 
 ## Consequences
 
