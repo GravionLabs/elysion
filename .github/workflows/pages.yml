@@ -16,6 +16,7 @@ on:
       # What the live demo is built from.
       - 'apps/frontend-canvas/**'
       - 'packages/design-tokens/**'
+      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/**'
       - '.github/workflows/pages.yml'
   pull_request:
     branches: [main, 'release/**']
@@ -26,6 +27,7 @@ on:
       # What the live demo is built from.
       - 'apps/frontend-canvas/**'
       - 'packages/design-tokens/**'
+      - 'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

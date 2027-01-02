@@ -13,7 +13,7 @@ interface Props {
 }
 
 /**
- * The names of the fields as small labels on the board (#1380). A layer of our own over the canvas, like the vote badges:
+ * The names and meanings of the fields as small labels on the board (#1380, #1381). A layer of our own over the canvas, like the vote badges:
  * it lets every pointer event through except those on a label, and is no part of the scene (not synced, not exported).
  */
 export function FieldLabels({ store, editable, onOpen }: Props) {
@@ -22,8 +22,14 @@ export function FieldLabels({ store, editable, onOpen }: Props) {
   const labels = useMemo(
     // The store holds Excalidraw's elements; its type names only what the minimap reads of them.
     () =>
-      snapshot ? fieldLabels(snapshot.elements as Parameters<typeof fieldLabels>[0], snapshot) : [],
-    [snapshot],
+      snapshot
+        ? fieldLabels(
+            snapshot.elements as Parameters<typeof fieldLabels>[0],
+            snapshot,
+            t.fieldMeaningWords,
+          )
+        : [],
+    [snapshot, t],
   );
   const layerRef = useRef<HTMLDivElement>(null);
 
@@ -47,7 +53,7 @@ export function FieldLabels({ store, editable, onOpen }: Props) {
       {labels.map((label) => {
         const content = (
           <>
-            <span className="elysion-field-label__name">{label.name}</span>
+            <span className="elysion-field-label__name">{label.text}</span>
             {label.double && (
               <span className="elysion-field-label__double">
                 <span aria-hidden="true">⧉ </span>
@@ -58,7 +64,7 @@ export function FieldLabels({ store, editable, onOpen }: Props) {
         );
         const shared = {
           className: 'elysion-field-label',
-          title: label.name,
+          title: label.text,
           style: { left: label.x, top: label.y, maxWidth: label.maxWidth },
         };
         return editable ? (

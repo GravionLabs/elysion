@@ -13,6 +13,21 @@ const pictureKey = (boardId: string) => `pictures/${boardId}`;
 
 const TOKEN_LIFETIME_MS = 60_000;
 
+/** Gives a board the images of another one. */
+export function copyImages(
+  fromId: string,
+  toId: string,
+  data: DemoData,
+  files: FileChange[],
+): void {
+  const images = data.images[fromId];
+  if (!images) return;
+  data.images[toId] = [...images];
+  for (const id of images) {
+    files.push({ kind: 'copy', key: imageKey(fromId, id), to: imageKey(toId, id) });
+  }
+}
+
 /** Gives the copy of a board the images and the picture of its source. */
 export function copyFiles(
   from: BoardInfo,
@@ -21,13 +36,7 @@ export function copyFiles(
   files: FileChange[],
   now: Date,
 ): void {
-  const images = data.images[from.id];
-  if (images) {
-    data.images[to.id] = [...images];
-    for (const id of images) {
-      files.push({ kind: 'copy', key: imageKey(from.id, id), to: imageKey(to.id, id) });
-    }
-  }
+  copyImages(from.id, to.id, data, files);
   if (from.hasThumbnail) {
     files.push({ kind: 'copy', key: pictureKey(from.id), to: pictureKey(to.id) });
     to.hasThumbnail = true;
@@ -139,17 +148,5 @@ export const boardContentRoutes: Route[] = [
         expiresAt: new Date(now.getTime() + TOKEN_LIFETIME_MS).toISOString(),
         serverTime: now.getTime(),
       }),
-  },
-  {
-    // No voting (#1354).
-    method: 'GET',
-    path: '/api/boards/:id/voting',
-    answer: (call) => withBoard(call, 'read', () => ok(null)),
-  },
-  {
-    // No versions (#1354).
-    method: 'GET',
-    path: '/api/boards/:id/snapshots',
-    answer: (call) => withBoard(call, 'read', () => ok([])),
   },
 ];

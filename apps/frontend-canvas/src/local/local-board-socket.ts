@@ -19,7 +19,7 @@ import { MESSAGE_AWARENESS, MESSAGE_SYNC } from '../yjs/protocol.js';
 /** The name of both the database and the channel of a board. */
 export const localBoardName = (boardId: string): string => `elysion-local-board:${boardId}`;
 
-/** The boards of this page by id, where IndexedDB is not available: what the last socket of a board held when it closed. */
+/** The boards of this page by id, where IndexedDB is not available: what its sockets hold, also while they are open. */
 export const pageBoards = new Map<string, Uint8Array>();
 
 /**
@@ -168,9 +168,6 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
     window.removeEventListener('pagehide', this.#leave);
     this.#doc.off('update', this.#handleUpdate);
     this.#channel.close();
-    if (this.#inPage && !this.#detached) {
-      pageBoards.set(this.#boardId, Y.encodeStateAsUpdate(this.#doc));
-    }
     // Writes that were started are finished before the database closes.
     void this.#persistence?.destroy().catch(() => undefined);
     this.#persistence = null;
@@ -220,6 +217,7 @@ export class LocalBoardSocket extends EventTarget implements WebSocket {
 
   /** What the client wrote goes to the other sockets, what came from them goes to the client. */
   readonly #handleUpdate = (update: Uint8Array, origin: unknown): void => {
+    if (this.#inPage) pageBoards.set(this.#boardId, Y.encodeStateAsUpdate(this.#doc));
     if (origin === this) {
       this.#post({ type: 'update', update });
     } else if (origin === this.#channel) {

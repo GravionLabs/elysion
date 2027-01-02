@@ -140,7 +140,7 @@ describe('a field name through the element (#1379)', () => {
     await waitFor(() => expect(customData(stored())).toEqual([named]));
 
     expect((await openDialog()).value).toBe('Problem / Solution');
-    fireEvent.click(within(el).getByRole('button', { name: 'Remove name' }));
+    fireEvent.click(within(el).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(customData(stored())).toEqual([{ other: 1 }]));
     fireEvent.click(button('elysion-undo'));
     await waitFor(() => expect(customData(stored())).toEqual([named]));
@@ -152,7 +152,7 @@ describe('a field name through the element (#1379)', () => {
     });
 
     await openDialog();
-    fireEvent.click(within(el).getByRole('button', { name: 'Remove name' }));
+    fireEvent.click(within(el).getByRole('button', { name: 'Remove' }));
 
     await waitFor(() => expect(customData(stored())).toEqual([undefined]));
     const file = JSON.parse(await (await exported()).text()) as { elements: Stored[] };
@@ -161,10 +161,56 @@ describe('a field name through the element (#1379)', () => {
     await waitFor(() => expect(customData(stored())).toEqual([{ elysionSlot: 'Goal' }]));
   });
 
+  it('writes name and meaning as one undo step, and removes both as one', async () => {
+    const { el, stored, button, openDialog } = await withRectangle({ other: 1 });
+    const input = await openDialog();
+    fireEvent.change(input, { target: { value: 'Owner' } });
+    fireEvent.change(within(el).getByRole('combobox', { name: 'Meaning' }), {
+      target: { value: 'action' },
+    });
+    fireEvent.change(within(el).getByRole('combobox', { name: 'Part' }), {
+      target: { value: 'who' },
+    });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    const both = {
+      other: 1,
+      elysionSlot: 'Owner',
+      elysionMeaning: { kind: 'action', part: 'who', number: 1 },
+    };
+    await waitFor(() => expect(customData(stored())).toEqual([both]));
+    fireEvent.click(button('elysion-undo'));
+    await waitFor(() => expect(customData(stored())).toEqual([{ other: 1 }]));
+    fireEvent.click(button('elysion-redo'));
+    await waitFor(() => expect(customData(stored())).toEqual([both]));
+
+    await openDialog();
+    fireEvent.click(within(el).getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(customData(stored())).toEqual([{ other: 1 }]));
+    fireEvent.click(button('elysion-undo'));
+    await waitFor(() => expect(customData(stored())).toEqual([both]));
+  });
+
+  it('keeps a value it does not know until another meaning is saved', async () => {
+    const later = { kind: 'risk', part: 'what', number: 1 };
+    const { el, stored, save, openDialog } = await withRectangle({ elysionMeaning: later });
+    await openDialog();
+    const meaning = () => within(el).getByRole<HTMLSelectElement>('combobox', { name: 'Meaning' });
+    expect(meaning().value).toBe('');
+    fireEvent.click(within(el).getByRole('button', { name: 'Cancel' }));
+
+    await save('Goal');
+
+    await waitFor(() =>
+      expect(customData(stored())).toEqual([{ elysionSlot: 'Goal', elysionMeaning: later }]),
+    );
+  });
+
   it('survives a reload, an export and import, a selection as a template and a duplicate', async () => {
-    const first = await withRectangle();
+    const meaning = { kind: 'past-action', part: 'status', number: 2 };
+    const first = await withRectangle({ elysionMeaning: meaning });
     await first.save('Goal');
-    const goal = { elysionSlot: 'Goal' };
+    const goal = { elysionMeaning: meaning, elysionSlot: 'Goal' };
     await waitFor(() => expect(customData(first.stored())).toEqual([goal]));
     const whole = await first.exported();
     const selection = await first.exported({ selectionOnly: true });

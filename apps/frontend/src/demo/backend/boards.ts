@@ -1,37 +1,14 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
-import type { DemoBoard } from '../store/demo-data';
-import { copyFiles, removeFiles, withPicture } from './board-content';
+import { copyFiles, removeFiles } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
-import { newId } from './new-id';
+import { addFilledBoard, nameWithLabel, newBoard } from './new-board';
 import { DEMO_PERSON } from './person';
 import { forget } from './sharing';
 import { shown } from './shown-board';
+import { removeSnapshots } from './snapshot-files';
 import { withBoard } from './with-board';
-
-/** A new board of the demo person, in no room. */
-export function newBoard(
-  name: string,
-  now: Date,
-  more: Pick<DemoBoard, 'isFavorite' | 'starterTemplateId' | 'exampleTemplateId'> = {},
-): DemoBoard {
-  const id = newId();
-  return {
-    id,
-    name,
-    createdAt: now.toISOString(),
-    roomId: null,
-    path: `/board/${id}`,
-    thumbnailUpdatedAt: null,
-    hasThumbnail: false,
-    lastOpenedAt: null,
-    isFavorite: false,
-    starterTemplateId: null,
-    contentUpdatedAt: null,
-    ...more,
-  };
-}
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */
 function boardName(body: unknown): { name: string } | { refused: string } {
@@ -43,39 +20,21 @@ function boardName(body: unknown): { name: string } | { refused: string } {
     : { refused: `The name must be between 1 and ${MAX_BOARD_NAME_LENGTH} characters.` };
 }
 
-/** "<name> (copy)", with the name cut short when it would not fit (`CopyName` of the business backend). */
-function copyName(name: string): string {
-  const suffix = ' (copy)';
-  return name.length + suffix.length <= MAX_BOARD_NAME_LENGTH
-    ? name + suffix
-    : name.slice(0, MAX_BOARD_NAME_LENGTH - suffix.length).trimEnd() + suffix;
-}
-
-/**
- * Duplicates a board: its document first, then the board with its files in one transaction, so the list never shows a copy
- * that is not complete. What was copied for a board that is not made after all is removed again.
- */
+/** Duplicates a board with its content, images and picture; its votings and versions stay with it. */
 async function duplicate(call: RouteCall) {
   const found = await withBoard(call, 'read', (board) => ok(shown(board, call.language)));
   if (found.status !== 200) return found;
   const source = found.body as BoardInfo;
   // As it was before the document was copied: a template that is taken meanwhile is not in the document yet.
-  const copy = newBoard(copyName(source.name), call.now, {
+  const copy = newBoard(nameWithLabel(source.name, 'copy'), call.now, {
     starterTemplateId: source.starterTemplateId,
   });
-  let made = false;
-  try {
-    await call.documents.copy(source.id, copy.id);
-    const answer = await withBoard(call, 'write', (board, data, files) => {
-      copyFiles(board, copy, data, files, call.now);
-      data.boards.push(copy);
-      return created(withPicture(copy));
-    });
-    made = answer.status === 201;
-    return answer;
-  } finally {
-    if (!made) await call.documents.remove(copy.id);
-  }
+  return addFilledBoard(
+    call,
+    copy,
+    () => call.documents.copy(source.id, copy.id),
+    (board, data, files) => copyFiles(board, copy, data, files, call.now),
+  );
 }
 
 /** Deletes a board: first from the list, so that a tab that shows it finds no board when it loads again. */
@@ -85,6 +44,8 @@ async function remove(call: RouteCall) {
     data.boards.splice(data.boards.indexOf(board), 1);
     removeFiles(board.id, data, files);
     forget(data, { scope: 'board', id: board.id });
+    removeSnapshots(board.id, data, files);
+    delete data.votings[board.id];
     return noContent();
   });
   if (answer.status === 204) await call.documents.remove(id);

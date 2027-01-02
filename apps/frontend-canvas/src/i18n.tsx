@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { MeaningWords } from './fields/field-meaning';
 import type { StampName } from './stamp';
 
 /** The languages of the canvas. English is the source, every other language must translate all of it. */
@@ -103,9 +104,27 @@ export const en = {
   fieldNameTitle: 'Field name',
   fieldNameLabel: 'Name',
   fieldSave: 'Save',
-  fieldRemove: 'Remove name',
+  fieldRemove: 'Remove',
   fieldCancel: 'Cancel',
-  fieldNameEmpty: 'Enter a name.',
+  fieldMeaningLabel: 'Meaning',
+  fieldMeaningNone: 'None',
+  fieldPartLabel: 'Part',
+  fieldNumberLabel: 'Number',
+  fieldMeaningWords: {
+    kinds: { action: 'Action', 'past-action': 'Past action' },
+    parts: {
+      what: 'What',
+      who: 'Who',
+      'by-when': 'By when',
+      success: 'Success',
+      status: 'Status',
+      effect: 'Effect',
+    },
+  } satisfies MeaningWords,
+  fieldNumberInvalid: (max: number) => `Enter a whole number from 1 to ${max}.`,
+  fieldMeaningTaken:
+    'Another element on this board has this meaning, part and number. You can still use it.',
+  fieldNameEmpty: 'Enter a name or choose a meaning.',
   fieldNameLong: (max: number) => `A name has at most ${max} characters.`,
   fieldNameTaken: 'Another element on this board has this name. You can still use it.',
   fieldGone: 'Somebody deleted the element, so nothing was changed.',
@@ -402,9 +421,27 @@ export const de: Messages = {
   fieldNameTitle: 'Feldname',
   fieldNameLabel: 'Name',
   fieldSave: 'Speichern',
-  fieldRemove: 'Namen entfernen',
+  fieldRemove: 'Entfernen',
   fieldCancel: 'Abbrechen',
-  fieldNameEmpty: 'Gib einen Namen ein.',
+  fieldMeaningLabel: 'Bedeutung',
+  fieldMeaningNone: 'Keine',
+  fieldPartLabel: 'Teil',
+  fieldNumberLabel: 'Nummer',
+  fieldMeaningWords: {
+    kinds: { action: 'Maßnahme', 'past-action': 'Frühere Maßnahme' },
+    parts: {
+      what: 'Was',
+      who: 'Wer',
+      'by-when': 'Bis wann',
+      success: 'Erfolg',
+      status: 'Stand',
+      effect: 'Wirkung',
+    },
+  },
+  fieldNumberInvalid: (max: number) => `Gib eine ganze Zahl von 1 bis ${max} ein.`,
+  fieldMeaningTaken:
+    'Ein anderes Element auf diesem Board hat diese Bedeutung, diesen Teil und diese Nummer. Du kannst sie trotzdem verwenden.',
+  fieldNameEmpty: 'Gib einen Namen ein oder wähle eine Bedeutung.',
   fieldNameLong: (max: number) => `Ein Name hat höchstens ${max} Zeichen.`,
   fieldNameTaken:
     'Ein anderes Element auf diesem Board hat diesen Namen. Du kannst ihn trotzdem verwenden.',

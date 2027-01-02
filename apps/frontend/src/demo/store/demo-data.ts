@@ -1,4 +1,5 @@
 import type { BoardInfo } from '../../app/board/board-api';
+import type { BoardSnapshotInfo } from '../../app/board/canvas-element';
 import type { RoomInfo } from '../../app/board/room-api';
 import type { TemplateInfo } from '../../app/board/template-api';
 import type { InvitationRole } from '../../app/share/invitations-api';
@@ -8,7 +9,7 @@ import type { MemberRole, MemberScope } from '../../app/share/members-api';
  * The version of the stored data. Raise it with every change of {@link DemoData}: data of another version is removed and the
  * visitor starts again with the first visit.
  */
-export const DEMO_DATA_VERSION = 5;
+export const DEMO_DATA_VERSION = 6;
 
 /** A board as the demo stores it. */
 export interface DemoBoard extends BoardInfo {
@@ -17,6 +18,21 @@ export interface DemoBoard extends BoardInfo {
    * running copy, and `name` is not shown.
    */
   exampleTemplateId?: string;
+}
+
+/** A dot voting as the demo stores it: only the demo person votes. */
+export interface DemoVoting {
+  id: string;
+  name: string;
+  votesPerPerson: number;
+  named: boolean;
+  status: 'open' | 'closed';
+  startedAt: string;
+  closedAt: string | null;
+  /** The only elements that take votes, or `null` when every element does. */
+  elementIds: string[] | null;
+  /** The element of each vote, in the order they were placed. */
+  votes: string[];
 }
 
 /** A room as the demo stores it: the demo person is the owner of every room. */
@@ -81,4 +97,8 @@ export interface DemoData {
   invitations: DemoInvitation[];
   /** In the order the changes were made. */
   history: DemoHistoryEntry[];
+  /** The votings of a board, oldest first, by the id of the board. */
+  votings: Record<string, DemoVoting[]>;
+  /** The versions of a board, newest first, by the id of the board. Their documents are files. */
+  snapshots: Record<string, BoardSnapshotInfo[]>;
 }

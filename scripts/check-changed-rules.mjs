@@ -10,6 +10,11 @@ const SITE = '@elysion/site';
 const READ_BY = [
   // `prebuild` of the frontend builds the canvas element and copies it into the app.
   { path: /^apps\/frontend-canvas\//, packages: [FRONTEND] },
+  // The demo of the canvas offers the workshop templates as samples, and its test reads them (#1368).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
+    packages: ['@elysion/frontend-canvas'],
+  },
   // The demo of the frontend takes the scenes of the built-in templates, and its tests read them (#1350).
   {
     path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
@@ -19,6 +24,11 @@ const READ_BY = [
   {
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,
     packages: ['@elysion/realtime', '@elysion/bff'],
+  },
+  // The tests of board-fields read every workshop template (#1387).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
+    packages: ['@elysion/board-fields'],
   },
   // apps/frontend/proxy.conf.mjs and apps/e2e/tests/stack.ts import the dev stack's settings.
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },

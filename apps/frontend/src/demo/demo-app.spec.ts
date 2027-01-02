@@ -118,6 +118,18 @@ describe('DemoApp', () => {
     expect(loadAgain).toHaveBeenCalledOnce();
   });
 
+  it('has the canvas ask for the voting again when the visitor comes back to the tab', async () => {
+    await open('/');
+    const canvas = Object.assign(document.createElement('elysion-canvas'), {
+      refreshVoting: vi.fn().mockResolvedValue(undefined),
+    });
+    el().append(canvas);
+
+    window.dispatchEvent(new Event('focus'));
+
+    expect(canvas.refreshVoting).toHaveBeenCalledOnce();
+  });
+
   describe('Reset demo', () => {
     const question = () => el().querySelector('[role="alertdialog"]');
     const stored = () => store.transaction('read', ({ boards }) => boards.length);

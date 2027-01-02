@@ -537,6 +537,7 @@ describe('elysion-canvas custom element', () => {
       }): Promise<void>;
       endVoting(): Promise<void>;
       clearVotingResults(): Promise<void>;
+      refreshVoting(): Promise<void>;
       scrollToElement(id: string): Promise<void>;
     };
     const mount = async (attributes: Record<string, string> = {}, withApi = true) => {
@@ -599,6 +600,17 @@ describe('elysion-canvas custom element', () => {
       await el.startVoting({ name: 'Third', votesPerPerson: 1 });
       await el.clearVotingResults();
       expect(sessions.at(-1)!.session).toMatchObject({ name: 'Third', status: 'open' }); // an open one stays
+      document.body.removeChild(el);
+    });
+
+    it('shows a voting that was started elsewhere once it is asked to look again', async () => {
+      const { el, sessions } = await mount({ readonly: '' });
+      await waitFor(() => el.refreshVoting());
+      await el.votingApi!.start({ name: 'Elsewhere', votesPerPerson: 2 });
+
+      await el.refreshVoting();
+
+      expect(sessions.at(-1)!.session).toMatchObject({ name: 'Elsewhere', status: 'open' });
       document.body.removeChild(el);
     });
 

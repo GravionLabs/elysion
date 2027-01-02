@@ -36,6 +36,13 @@ import { Minimap } from './Minimap';
 import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
+import {
+  meaningTaken,
+  proposedNumber,
+  readMeaning,
+  withMeaning,
+  type FieldMeaning,
+} from './fields/field-meaning';
 import { FieldDialog } from './fields/FieldDialog';
 import { FieldLabels } from './fields/FieldLabels';
 import { fieldTarget, nameTaken, readName, withName, withoutName } from './fields/field-name';
@@ -219,6 +226,8 @@ export interface CanvasControls {
   endVoting(): Promise<void>;
   /** Removes the results: every closed voting, with its votes. An open voting stays. A no-op when there are none. */
   clearVotingResults(): Promise<void>;
+  /** Asks the `votingApi` for the voting again; for viewers too. Without a `votingApi` nothing happens. */
+  refreshVoting(): Promise<void>;
   /** Scrolls the view to an element (a result of the voting); rejects when it is not on the board. */
   scrollToElement(elementId: string): Promise<void>;
   /**
@@ -671,7 +680,11 @@ export function CanvasApp({
   const [canConnect, setCanConnect] = useState(false);
   // The element the selection means for "Field name…" (#1379), and the one its dialog is open for.
   const [fieldSelection, setFieldSelection] = useState<string | null>(null);
-  const [fieldDialog, setFieldDialog] = useState<{ id: string; name: string | null } | null>(null);
+  const [fieldDialog, setFieldDialog] = useState<{
+    id: string;
+    name: string | null;
+    meaning: FieldMeaning | null;
+  } | null>(null);
   // "Show field names" (#1380): of this person and this visit, so not in the document and not stored.
   const [showFieldNames, setShowFieldNames] = useState(false);
   // The label that opened the dialog, which gets the focus back.
@@ -1571,7 +1584,7 @@ export function CanvasApp({
     const element = elements?.find((candidate) => candidate.id === id);
     if (!element) return;
     fieldOpener.current = opener;
-    setFieldDialog({ id: element.id, name: readName(element) });
+    setFieldDialog({ id: element.id, name: readName(element), meaning: readMeaning(element) });
   };
 
   const closeFieldName = () => {
@@ -1869,8 +1882,22 @@ export function CanvasApp({
             taken={(name) =>
               nameTaken(apiRef.current?.getSceneElements() ?? [], fieldDialog.id, name)
             }
-            onSave={(name) => writeField((customData) => withName(customData, name))}
-            onRemove={() => writeField(withoutName)}
+            meaning={fieldDialog.meaning}
+            meaningTaken={(meaning) =>
+              meaningTaken(apiRef.current?.getSceneElements() ?? [], fieldDialog.id, meaning)
+            }
+            proposedNumber={(kind, part) =>
+              proposedNumber(apiRef.current?.getSceneElements() ?? [], fieldDialog.id, kind, part)
+            }
+            onSave={({ name, meaning }) =>
+              writeField((customData) =>
+                withMeaning(
+                  name === null ? withoutName(customData) : withName(customData, name),
+                  meaning,
+                ),
+              )
+            }
+            onRemove={() => writeField((customData) => withMeaning(withoutName(customData), null))}
             onCancel={closeFieldName}
           />
         )}
@@ -2021,6 +2048,7 @@ export function CanvasApp({
               endVoting: () => votingCommand((controller) => controller.end()),
               // All the results: every closed voting goes, so an older one does not show up after the last was cleared.
               clearVotingResults: () => votingCommand((controller) => controller.clear()),
+              refreshVoting: async () => votingControllerRef.current?.refresh(),
               follow: (personId) => {
                 const controller = followRef.current;
                 if (!controller) return Promise.reject(new Error(tRef.current.errorNotReady));

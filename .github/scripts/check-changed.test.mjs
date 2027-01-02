@@ -93,6 +93,15 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
   });
 
+  it('runs the canvas, whose demo offers them, when a workshop template changes', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
+    );
+
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('frontend', 'frontend-canvas', 'site'));
+  });
+
   it('runs the frontend with .NET for a built-in template, which its demo shows', () => {
     const selection = of(
       'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/kanban.excalidraw',
@@ -107,6 +116,16 @@ describe('the selection of check:changed', () => {
       packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
       named('bff', 'frontend', 'frontend-canvas', 'realtime', 'site'),
     );
+  });
+
+  it('runs the reader of the workshop templates, and .NET, when one changes', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
+    );
+
+    assert.equal(selection.everything, undefined);
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('board-fields', 'frontend'));
   });
 
   it('builds the site when a file is gone: the docs may link to it', () => {

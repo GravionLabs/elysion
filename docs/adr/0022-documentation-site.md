@@ -35,7 +35,8 @@ run Elysion with its real services.
    and copies it to `public/demo`; `@elysion/frontend-canvas` is a workspace dev dependency of the site. It has no login, board overview,
    rooms, sharing, images or version history. The documents link to its public address, which the site turns into the demo below its `base`.
    The link check leaves the demo out (it is not a page); the test of the build checks it. `pages.yml` also runs for changes of
-   `apps/frontend-canvas/` and `packages/design-tokens/`.
+   `apps/frontend-canvas/`, `packages/design-tokens/` and, since the demo carries the workshop templates as samples (#1368),
+   `apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/`.
    [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) decides that the demo of the whole app replaces this one at the same address; until that is
    published (#1351), this point describes what the site carries.
 

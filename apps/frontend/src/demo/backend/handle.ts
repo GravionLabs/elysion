@@ -5,12 +5,16 @@ import { invitationRoutes } from './invitations';
 import { personRoutes } from './person';
 import { roomRoutes } from './rooms';
 import { sharingRoutes } from './sharing';
+import { snapshotRoutes } from './snapshots';
 import { templateRoutes } from './templates';
+import { votingRoutes } from './voting';
 
 const ROUTES: readonly Route[] = [
   ...personRoutes,
   ...boardRoutes,
   ...boardContentRoutes,
+  ...votingRoutes,
+  ...snapshotRoutes,
   ...roomRoutes,
   ...templateRoutes,
   ...sharingRoutes,

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fieldLabels,
+  fieldLabels as labelsOf,
   LABEL_HEIGHT,
   LABEL_MAX_WIDTH,
   MAX_LABELS,
+  MEANING_LABEL_MAX_WIDTH,
   THIN_BELOW_ZOOM,
   type LabelView,
 } from './field-labels';
+import type { MeaningWords } from './field-meaning';
 
 const element = (id: string, name: string | null, x = 0, y = 0, width = 100, height = 60) => ({
   id,
@@ -39,12 +41,26 @@ const overlapping = (labels: ReturnType<typeof fieldLabels>) =>
     ),
   );
 
+const words: MeaningWords = {
+  kinds: { action: 'Action', 'past-action': 'Past action' },
+  parts: {
+    what: 'What',
+    who: 'Who',
+    'by-when': 'By when',
+    success: 'Success',
+    status: 'Status',
+    effect: 'Effect',
+  },
+};
+const fieldLabels = (elements: Parameters<typeof labelsOf>[0], at: LabelView) =>
+  labelsOf(elements, at, words);
+
 describe('fieldLabels', () => {
   it('puts a label at the top-left corner of each named element, following view and zoom', () => {
     const elements = [element('a', 'Goal', 100, 50), element('b', null), element('c', '  ')];
 
     expect(fieldLabels(elements, view())).toEqual([
-      { id: 'a', name: 'Goal', x: 100, y: 50, double: false, maxWidth: LABEL_MAX_WIDTH },
+      { id: 'a', text: 'Goal', x: 100, y: 50, double: false, maxWidth: LABEL_MAX_WIDTH },
     ]);
     expect(fieldLabels(elements, view({ scrollX: 10, scrollY: -20, zoom: 2 }))[0]).toMatchObject({
       x: 220,
@@ -125,5 +141,33 @@ describe('fieldLabels', () => {
     const labels = fieldLabels(elements, view({ zoom: 0.2 }));
     expect(labels.map((l) => l.id)).toEqual(['large', 'far']);
     expect(overlapping(labels)).toBe(false);
+  });
+
+  it('shows a meaning, before the name when there are both, and marks a double meaning', () => {
+    const who = { kind: 'action', part: 'who', number: 1 };
+    const meant = (id: string, customData: Record<string, unknown>) => ({
+      ...element(id, null, 0, Number(id) * 100),
+      customData,
+    });
+
+    const labels = fieldLabels(
+      [
+        meant('1', { elysionMeaning: who }),
+        meant('2', { elysionSlot: 'Owner', elysionMeaning: who }),
+        meant('3', { elysionMeaning: { ...who, number: 2 } }),
+        meant('4', { elysionMeaning: { ...who, kind: 'risk' } }),
+        meant('5', { elysionSlot: 'Action 1: Who' }),
+      ],
+      view(),
+    );
+
+    expect(labels.map(({ id, text, double }) => [id, text, double])).toEqual([
+      ['1', 'Action 1: Who', true],
+      ['2', 'Action 1: Who · Owner', true],
+      ['3', 'Action 2: Who', false],
+      ['5', 'Action 1: Who', false],
+    ]);
+    expect(labels[0].maxWidth).toBe(MEANING_LABEL_MAX_WIDTH);
+    expect(labels[3].maxWidth).toBe(LABEL_MAX_WIDTH);
   });
 });

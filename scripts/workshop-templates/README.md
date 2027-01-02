@@ -36,3 +36,7 @@ under `elysionAgenda`, linked to the frames.
 **Names of fields.** Areas and fields have a name in `customData.elysionSlot`, the same in both languages, for example
 `actions/action-1/who` or `what-did-we-agree-on/2/action`. Programs find a field by it, whatever the language. The name
 is made from the English texts, so a changed English heading changes it: boards made before keep the old name.
+
+**Headings to write over.** A box with a text that is not locked, such as "Topic 1", counts as a label only while its text is
+in `HEADINGS` of `packages/board-fields/src/template-texts.ts`. Add a new one there in both languages; the tests of that package
+fail without it.

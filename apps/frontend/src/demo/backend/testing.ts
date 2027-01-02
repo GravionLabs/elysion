@@ -6,6 +6,19 @@ import type { BoardDocuments, DemoServices } from './http';
 export class MemoryDocuments implements BoardDocuments {
   readonly contents = new Map<string, string>();
 
+  async read(boardId: string): Promise<Uint8Array | null> {
+    const content = this.contents.get(boardId);
+    return content === undefined ? null : new TextEncoder().encode(content);
+  }
+
+  async write(boardId: string, document: Uint8Array): Promise<void> {
+    this.contents.set(boardId, new TextDecoder().decode(document));
+  }
+
+  async restore(boardId: string, version: Uint8Array): Promise<void> {
+    await this.write(boardId, version);
+  }
+
   async copy(fromId: string, toId: string): Promise<void> {
     const content = this.contents.get(fromId);
     if (content !== undefined) this.contents.set(toId, content);

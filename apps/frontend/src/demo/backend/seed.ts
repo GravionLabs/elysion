@@ -1,7 +1,7 @@
 import { PEOPLE } from '../people';
 import type { DemoData } from '../store/demo-data';
 import { DEMO_DATA_VERSION } from '../store/demo-data';
-import { newBoard } from './boards';
+import { newBoard } from './new-board';
 import { newId } from './new-id';
 import { join, record } from './sharing';
 import { BRAINSTORMING, KANBAN, RETROSPECTIVE, WELCOME } from './templates';
@@ -21,6 +21,8 @@ export function firstVisit(now: Date): DemoData {
   const data: DemoData = {
     version: DEMO_DATA_VERSION,
     images: {},
+    votings: {},
+    snapshots: {},
     rooms: [room],
     templates: [],
     boards: [WELCOME, RETROSPECTIVE, KANBAN, BRAINSTORMING].map((template, index) => {

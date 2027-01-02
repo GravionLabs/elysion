@@ -16,6 +16,12 @@ export interface DemoResponse {
 
 /** The documents of the boards: what is drawn on them, which the canvas stores itself. */
 export interface BoardDocuments {
+  /** The content of a board as a Yjs state, or `null` when nothing was ever stored for it. */
+  read(boardId: string): Promise<Uint8Array | null>;
+  /** Gives a new board its content. Resolves when it is stored. */
+  write(boardId: string, document: Uint8Array): Promise<void>;
+  /** Puts the content of a version on a board, also where it is open. Resolves when it is stored. */
+  restore(boardId: string, version: Uint8Array): Promise<void>;
   /** Resolves when the copy is stored. */
   copy(fromId: string, toId: string): Promise<void>;
   /** Also cuts off the tabs that show the board, so that none of them stores it again. */

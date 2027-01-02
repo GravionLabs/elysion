@@ -1,5 +1,5 @@
 /**
- * The stored boards of `LocalBoardSocket` by id, for a host that copies or removes one without opening it. A document is a
+ * The stored boards of `LocalBoardSocket` by id, for a host that copies, restores or removes one without opening it. A document is a
  * Yjs state (an update that makes the whole board).
  */
 import * as Y from 'yjs';
@@ -10,6 +10,7 @@ import {
   pageBoards,
   type PeerMessage,
 } from './local-board-socket.js';
+import { restoreChanges } from './restore-board.js';
 
 /** The object stores `y-indexeddb` makes in the database of a document, and the one with its updates. */
 const UPDATES = 'updates';
@@ -61,6 +62,11 @@ export async function writeLocalBoard(boardId: string, document: Uint8Array): Pr
 export async function copyLocalBoard(fromId: string, toId: string): Promise<void> {
   const document = await readLocalBoard(fromId);
   if (document) await writeLocalBoard(toId, document);
+}
+
+/** Puts the content of a version on the board, also in the sockets that show it. Resolves when it is stored. */
+export async function restoreLocalBoard(boardId: string, version: Uint8Array): Promise<void> {
+  await writeLocalBoard(boardId, restoreChanges(await readLocalBoard(boardId), version));
 }
 
 /** Removes the stored board; who shows it is cut off (`LOCAL_BOARD_RESET_EVENT`), so that it does not come back. */

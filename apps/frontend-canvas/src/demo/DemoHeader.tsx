@@ -1,6 +1,6 @@
 /**
  * The header of the demo page: what a host of `<elysion-canvas>` offers around the canvas (timer, voting, export,
- * import, theme, language, reset). It drives the canvas by its public methods and follows its events.
+ * import, samples, theme, language, reset). It drives the canvas by its public methods and follows its events.
  */
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ExportFormat } from '../board-io';
@@ -9,6 +9,7 @@ import type { VotingView } from '../facilitation/voting';
 import type { Locale } from '../i18n';
 import type { CanvasTheme } from '../useResolvedTheme';
 import type { DemoCanvas } from './canvas';
+import { type Sample, sampleAddress, SAMPLES } from './samples';
 import { STRINGS } from './strings';
 
 export const DOCS_URL = 'https://gravionlabs.github.io/elysion/';
@@ -21,7 +22,7 @@ const FORMATS: ReadonlyArray<{ format: ExportFormat; label: string }> = [
   { format: 'excalidraw', label: '.excalidraw' },
 ];
 
-type Panel = 'timer' | 'voting' | 'export';
+type Panel = 'timer' | 'voting' | 'export' | 'samples';
 
 export interface DemoHeaderProps {
   canvas: DemoCanvas;
@@ -61,6 +62,9 @@ export function DemoHeader({ canvas, locale, theme, onLocale, onTheme, onReset }
   const [votes, setVotes] = useState(3);
   const fileInput = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const replaceDialog = useRef<HTMLDialogElement>(null);
+  /** The sample that waits for the answer to the question before it replaces the board. */
+  const chosen = useRef('');
   const themeRef = useRef(onTheme);
   themeRef.current = onTheme;
 
@@ -142,7 +146,7 @@ export function DemoHeader({ canvas, locale, theme, onLocale, onTheme, onReset }
           className="demo-panel"
           id={`demo-panel-${name}`}
           role="group"
-          aria-label={name === 'export' ? t.export : name === 'timer' ? t.timer : t.voting}
+          aria-label={t[name]}
           tabIndex={-1}
         >
           {content}
@@ -263,6 +267,41 @@ export function DemoHeader({ canvas, locale, theme, onLocale, onTheme, onReset }
     </button>
   ));
 
+  const loadSample = async (address: string) => {
+    // A failed request rejects or answers with an error page: neither goes to the board.
+    const response = await fetch(address).catch(() => null);
+    if (!response?.ok) throw new Error(t.sampleFailed);
+    await canvas.importFile(await response.blob());
+  };
+
+  const chooseSample = (sample: Sample) => {
+    // The panel goes: its button keeps the focus, also for when the dialog closes.
+    document.getElementById('demo-open-samples')?.focus();
+    setPanel(null);
+    run(async () => {
+      const address = sampleAddress(sample.file, locale);
+      if (!address) throw new Error(t.sampleFailed);
+      // An empty board has no picture.
+      if (await canvas.exportThumbnail()) {
+        chosen.current = address;
+        replaceDialog.current?.showModal();
+      } else await loadSample(address);
+    });
+  };
+
+  const samplesPanel = (
+    <ul className="demo-samples">
+      {SAMPLES.map((sample) => (
+        <li key={sample.file}>
+          <button type="button" className="demo-button" onClick={() => chooseSample(sample)}>
+            {sample.name[locale]}
+            <span className="demo-hint">{t.sampleSize(sample.minutes, sample.areas)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <>
       <div className="demo-bar">
@@ -292,6 +331,7 @@ export function DemoHeader({ canvas, locale, theme, onLocale, onTheme, onReset }
               input.value = ''; // the same file can be chosen again
             }}
           />
+          {disclosure('samples', t.samples, samplesPanel)}
           <button
             type="button"
             className="demo-button"
@@ -332,6 +372,21 @@ export function DemoHeader({ canvas, locale, theme, onLocale, onTheme, onReset }
             () => {
               dialog.current?.close();
               onReset();
+            },
+            'demo-danger',
+          )}
+        </div>
+      </dialog>
+      <dialog ref={replaceDialog} className="demo-dialog" aria-labelledby="demo-replace-title">
+        <h2 id="demo-replace-title">{t.replaceQuestion}</h2>
+        <p>{t.replaceWarning}</p>
+        <div className="demo-dialog-actions">
+          {button(t.cancel, () => replaceDialog.current?.close())}
+          {button(
+            t.replace,
+            () => {
+              replaceDialog.current?.close();
+              run(() => loadSample(chosen.current));
             },
             'demo-danger',
           )}
