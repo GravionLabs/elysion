@@ -1,6 +1,6 @@
 # ADR 0022: The documentation site: Astro Starlight on GitHub Pages, with `docs/` as the only source
 
-- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress), by #1334 (the site carries a demo of the canvas) and by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (proposed: a demo of the whole app takes its place)
+- Status: Accepted, amended by #1032 (Astro Starlight with `@gravionlabs/helix-starlight` instead of VitePress), by #1334 (the site carries a demo of the canvas) and by [ADR 0041](0041-a-demo-of-the-whole-app-in-the-browser.md) (a demo of the whole app takes its place)
 - Date: 2026-10-07
 - Builds on: [ADR 0021](0021-versioning-and-releases.md), the documentation site of [ariadne](https://github.com/GravionLabs/ariadne)
 

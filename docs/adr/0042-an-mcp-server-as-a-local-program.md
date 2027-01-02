@@ -1,6 +1,6 @@
 # ADR 0042: An MCP server as a local program
 
-- Status: Proposed
+- Status: Accepted (2027-01-02, by the product owner, as proposed)
 - Date: 2027-01-02
 - Issues: #1384 (PBI of Feature #1372)
 - Builds on: [ADR 0033](0033-public-api-tokens-and-webhooks.md) (the public API and its tokens), [ADR 0021](0021-versioning-and-releases.md) (releases), [ADR 0032](0032-board-snapshots.md) (versions of a board)
