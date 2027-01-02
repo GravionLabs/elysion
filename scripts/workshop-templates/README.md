@@ -37,6 +37,12 @@ under `elysionAgenda`, linked to the frames.
 `actions/action-1/who` or `what-did-we-agree-on/2/action`. Programs find a field by it, whatever the language. The name
 is made from the English texts, so a changed English heading changes it: boards made before keep the old name.
 
+**Meanings of fields.** The fields of actions also say what they are for, in `customData.elysionMeaning`
+(`{ kind, part, number }`, the values in [docs/api.md](../../docs/api.md)), so programs find them in every template the
+same way. A card of actions takes `action`, its number, counted from left to right (`card()`, `actions()`);
+a table of actions decided before takes `past` with the part of each column, numbered by row (`table()`). The generator
+stops when a board has the same kind, part and number twice.
+
 **Headings to write over.** A box with a text that is not locked, such as "Topic 1", counts as a label only while its text is
 in `HEADINGS` of `packages/board-fields/src/template-texts.ts`. Add a new one there in both languages; the tests of that package
 fail without it.

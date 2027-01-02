@@ -433,6 +433,31 @@ describe('the workshop templates', () => {
     }
   });
 
+  it.each(files)('%s: the same meanings in both languages, none twice', (file) => {
+    const [english, german] = ['en', 'de'].map((language) =>
+      fieldsOf(template(language, file)).flatMap(({ id, meaning }) =>
+        meaning ? [[id, `${meaning.kind} ${meaning.number} ${meaning.part}`]] : [],
+      ),
+    );
+
+    expect(german).toEqual(english);
+    expect(new Set(english.map(([, meaning]) => meaning)).size).toBe(english.length);
+  });
+
+  it.each([
+    ['big-retro.excalidraw', 3, 5],
+    ['sailboat-retro.excalidraw', 3, 0],
+    ['postmortem.excalidraw', 3, 0],
+    ['story-mapping.excalidraw', 3, 0],
+    ['project-kickoff.excalidraw', 3, 0],
+  ])('%s: has %i actions and %i past actions with all their parts', (file, actions, past) => {
+    const fields = fieldsOf(template('en', file));
+    const count = (kind: string) => fields.filter(({ meaning }) => meaning?.kind === kind).length;
+
+    expect(count('action')).toBe(actions * 4);
+    expect(count('past-action')).toBe(past * 4);
+  });
+
   it('have the areas and fields that the big retrospective shows', () => {
     const board = template('en', 'big-retro.excalidraw');
 

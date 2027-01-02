@@ -26,6 +26,10 @@ def slot(*parts):
     """The name of a field or area, the same in every language: area/part/field, made of the English texts."""
     names=[PLAN[len(frames)-1][0],*parts]
     return {"elysionSlot":"/".join(re.sub(r"[^a-z0-9]+","-",EN.get(str(p),str(p)).lower()).strip("-") for p in names)}
+ACTION={"Was?":"what","Wer?":"who","Bis wann?":"by-when","Erfolg?":"success"}
+def meaning(kind,part,number):
+    """What a field is for, the same in every language (`docs/api.md`, "Meanings of fields")."""
+    return {"elysionMeaning":{"kind":kind,"part":part,"number":number}}
 def wid(s,size): return ImageFont.truetype(REG,100).getlength(s)*size/100
 def wrap(s,size,w):
     out=[]
@@ -122,23 +126,24 @@ def panel(x,y,w,h,t,sub,c,count=0,size=44,fill=.1):
 def row(x,y,w,h,items,count=0,gap=30,**k):
     ww=(w-gap*(len(items)-1))/len(items)
     for i,(t,s,c) in enumerate(items): panel(x+i*(ww+gap),y,ww,h,t,s,c,count,**k)
-def table(x,y,cols,rows,rh,c,names=None,stampcols=(),hh=96):
-    """Columns (title, width); `names` fills the first column with locked labels; stamp columns are tinted and locked."""
-    for t,w in cols:
+def table(x,y,cols,rows,rh,c,names=None,stampcols=(),hh=96,past=()):
+    """Columns (title, width); `names` fills the first column with locked labels; stamp columns are tinted and locked.
+    `past`: the part of each column when the rows are actions decided before."""
+    for i,(t,w) in enumerate(cols):
         box(x,y,w,hh,t,C[c],C[c],38,color=WHITE,locked=True)
         for r in range(rows):
             yy=y+hh+16+r*(rh+14)
             if names and t==cols[0][0]: box(x,yy,w,rh,names[r],tint(C[c],.18),tint(C[c],.4),34,locked=True)
-            else: rect(x,yy,w,rh,tint(C[c],.1) if t in stampcols else WHITE,tint(C[c],.4),locked=t in stampcols,customData=slot(names[r] if names else r+1,t))
+            else: rect(x,yy,w,rh,tint(C[c],.1) if t in stampcols else WHITE,tint(C[c],.4),locked=t in stampcols,customData={**slot(names[r] if names else r+1,t),**(meaning("past-action",past[i],r+1) if past else {})})
         x+=w+20
-def card(x,y,w,t,c,fields,lw=230,gap=20):
-    """A card with a header and labelled empty fields: (label, hint, height)."""
+def card(x,y,w,t,c,fields,lw=230,gap=20,action=None):
+    """A card with a header and labelled empty fields: (label, hint, height). `action`: the number of the action it holds."""
     h=110+30+sum(f[2]+gap for f in fields)+10
     rect(x,y,w,h,WHITE,tint(C[c],.6)); base("rectangle",x,y,w,110,backgroundColor=C[c],strokeColor=C[c],roundness={"type":3}); text(x+40,y+28,t,44,WHITE); yy=y+140
     for a,b,fh in fields:
         text(x+34,yy+14,a,34,w=lw-20)
         if b: text(x+34,yy+14+len(wrap(tr(a),34,lw-20))*42+4,b,24,MUTED,w=lw-14)
-        rect(x+30+lw,yy,w-60-lw,fh,tint(C[c],.1),tint(C[c],.5),locked=False,customData=slot(t,a)); yy+=fh+gap
+        rect(x+30+lw,yy,w-60-lw,fh,tint(C[c],.1),tint(C[c],.5),locked=False,customData={**slot(t,a),**(meaning("action",ACTION[a],action) if action else {})}); yy+=fh+gap
     return h
 def steps(x,y,w,h,t,items,c):
     rect(x,y,w,h); text(x+50,y+45,t,54); d=(h-180)/len(items)
@@ -246,7 +251,7 @@ def themes(x,y,names,how,c):
         xx=x+80+(k%3)*810; yy=y+300+(k//3)*825; rect(xx,yy,785,800,tint(C[cc],.1),C[cc],strokeStyle="dashed",strokeWidth=3,customData=slot(names[k])); box(xx+30,yy+30,725,96,names[k],WHITE,C[cc],40)
     steps(x+2530,y+300,590,1625,"So geht es",how,c)
 def actions(x,y,names,c,h=(240,120,120,250)):
-    for k,t in enumerate(names): card(x+80+k*1023,y+300,993,t,c,[("Was?","beginnt mit einem Verb",h[0]),("Wer?","eine Person",h[1]),("Bis wann?","",h[2]),("Erfolg?","Woran merken wir es?",h[3])])
+    for k,t in enumerate(names): card(x+80+k*1023,y+300,993,t,c,[("Was?","beginnt mit einem Verb",h[0]),("Wer?","eine Person",h[1]),("Bis wann?","",h[2]),("Erfolg?","Woran merken wir es?",h[3])],action=k+1)
 def matrix(x,y,w,h,c="red"):
     """Likelihood by impact, 3 by 3; notes are dragged into the cells."""
     cw,ch=(w-120)/3,(h-90)/3
@@ -257,6 +262,8 @@ def matrix(x,y,w,h,c="red"):
 def save(name):
     for i in range(len(frames)-1):
         if i%4<3: ax=(i%4)*(W+GX)+W; ay=(i//4)*(H+GY)+H/2; line([(ax+70,ay),(ax+GX-70,ay)],"#a7afc0",8,"arrow")
+    meant=[tuple(e["customData"]["elysionMeaning"].values()) for e in els if "elysionMeaning" in e.get("customData",{})]
+    assert len(meant)==len(set(meant)),[m for m in meant if meant.count(m)>1]
     assert len(frames)==len(PLAN); os.makedirs(f"{OUT}/{LANG}",exist_ok=True)
     json.dump(dict(type="excalidraw",version=2,source="https://github.com/GravionLabs/elysion",elements=els,appState={"viewBackgroundColor":"#ffffff"},files={},elysionAgenda=agenda),open(f"{OUT}/{LANG}/{name}.excalidraw","w"),ensure_ascii=False,separators=(",",":"))
     slots=[e["customData"]["elysionSlot"] for e in els if "customData" in e]; assert len(slots)==len(set(slots)),[s for s in slots if slots.count(s)>1]
