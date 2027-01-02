@@ -402,22 +402,40 @@ describe('emoji', () => {
     expect(textX(pdf, ' name')).toBeCloseTo(before + 14, 0);
   });
 
-  it('measures a board text below a title in the font it is written in', async () => {
-    const svg = '<text x="0" y="20" font-size="20">a much longer line of words 🚀 end</text>';
+  /** The font a run of text is written in: the one set last before it. */
+  const fontOf = (pdf: string, words: string) => {
+    const before = pdf.slice(0, pdf.indexOf(`(${words}) Tj`));
+    const key = [...before.matchAll(/\/(F\d+) [\d.]+ Tf/g)].at(-1)?.[1];
+    const id = pdf.match(new RegExp(`/${key} (\\d+) 0 R`))?.[1];
+    return pdf.match(new RegExp(`(?:^|\\n)${id} 0 obj[\\s\\S]*?/BaseFont /([\\w-]+)`))?.[1];
+  };
 
-    const titled = await make([svg], 'Frame');
-    const plain = await make([svg]);
+  it('writes a board text without emoji in the weight it had before emoji were drawn', async () => {
+    const words = line('Plain words');
 
-    const fontOf = (pdf: string) =>
-      pdf.match(/\/(F\d+) [\d.]+ Tf(?:(?! Tj)[\s\S])*?\(a much longer line of words\) Tj/)?.[1];
-    expect(fontOf(plain)).toBeDefined();
-    expect(fontOf(titled)).toBe(fontOf(plain));
-    expect(boardPicture(titled)).toBeGreaterThan(0);
-    expect(boardPicture(titled)).toBeCloseTo(boardPicture(plain), 2);
-    // svg2pdf.js places the words after the emoji with a text matrix.
-    const endX = (pdf: string) => Number(pdf.match(/([\d.]+) [\d.]+ Tm\s+\(end\) Tj/)?.[1]);
-    expect(endX(titled)).toBeGreaterThan(boardPicture(titled));
-    expect(endX(titled)).toBeCloseTo(endX(plain), 2);
+    expect(fontOf(await make([words]), 'Plain words')).toBe('Helvetica');
+    expect(fontOf(await make([words], 'Frame'), 'Plain words')).toBe('Helvetica-Bold');
+  });
+
+  it('keeps the bookmark of a title without emoji as it is', async () => {
+    expect(await make([''], ' Frame ')).toContain('/Title ( Frame )');
+  });
+
+  it.each([
+    // The widths of "Wide words " in the two fonts, in em, from Adobe's metrics.
+    { title: undefined, font: 'Helvetica', em: 5.501 },
+    { title: 'Frame', font: 'Helvetica-Bold', em: 5.89 },
+  ])('places an emoji after words written in $font', async ({ title, font, em }) => {
+    const svg = '<text x="0" y="20" font-size="20">Wide words 🚀 end</text>';
+
+    const pdf = await make([svg], title);
+
+    expect(fontOf(pdf, 'Wide words')).toBe(font);
+    // jsPDF knows the widths to two decimals; the two weights are 8 px apart here.
+    expect(Math.abs(boardPicture(pdf) - 20 * em)).toBeLessThan(1);
+    // The picture of the stub is one font size wide. svg2pdf.js places the words after it with a text matrix.
+    const endX = Number(pdf.match(/([\d.]+) [\d.]+ Tm\s+\(end\) Tj/)?.[1]);
+    expect(Math.abs(endX - (20 * em + 20))).toBeLessThan(1);
   });
 
   it('leaves emoji out of the agenda page and the appendix', async () => {

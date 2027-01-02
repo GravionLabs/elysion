@@ -199,20 +199,19 @@ export async function svgsToPdf(
     } else {
       document.addPage(size, placed.orientation);
     }
-    const pdf = document;
-    replaceEmoji(svg, (text, fontSize) => widthInHelvetica(pdf, text, fontSize), drawOnce);
     if (title !== undefined) {
       document.setFont('helvetica', 'bold');
       document.setFontSize(14);
       const margin = layout.format === undefined || layout.format === 'fit' ? 8 : MARGIN;
       // A bookmark per page too: the pages can be found in a viewer's outline, and the titles are readable in the file.
-      document.outline.add(null, withoutEmoji(title).trim(), {
+      document.outline.add(null, hasEmoji(title) ? withoutEmoji(title).trim() : title, {
         pageNumber: document.getNumberOfPages(),
       });
       writeTitle(document, title, margin, placed.page.width - 2 * margin, drawOnce);
     }
-    // svg2pdf writes the board's text in the weight set last (a title, the agenda); the emoji are placed for normal.
-    document.setFont('helvetica', 'normal');
+    // After the title: svg2pdf writes the board's text in the weight set last (bold below a title), so it is measured in that one.
+    const pdf = document;
+    replaceEmoji(svg, (text, fontSize) => unitWidth(pdf, text) * fontSize, drawOnce);
     await svg2pdf(svg, document, {
       x: placed.content.x,
       y: placed.content.y,
@@ -230,12 +229,6 @@ type PdfDocument = JsPdf;
 /** The width in font sizes, without kerning: jsPDF measures with it but writes the words without. */
 function unitWidth(document: PdfDocument, text: string): number {
   return document.getStringUnitWidth(text, { doKerning: false });
-}
-
-/** The width of a text in the board's font, the built-in Helvetica normal, in the unit of `fontSize`. */
-function widthInHelvetica(document: PdfDocument, text: string, fontSize: number): number {
-  document.setFont('helvetica', 'normal');
-  return unitWidth(document, text) * fontSize;
 }
 
 /** A page's title, 14 pt bold. With emoji it is one line, made smaller when it is wider than the page. */
