@@ -167,24 +167,31 @@ export function readBoard(scene: unknown): Board {
     places.set(key, found);
     return found;
   };
-  const placeOf = (item: Item, typedInto?: string): Found => {
-    const field = typedInto ?? fieldAround(item.box)?.element.id;
-    return field === undefined ? foundIn(inArea, areaOf(item)) : foundIn(inField, field);
-  };
+  const fieldOf = (item: Item) => fieldAround(item.box)?.element.id;
+  const placeOf = (item: Item, field: string | undefined): Found =>
+    field === undefined ? foundIn(inArea, areaOf(item)) : foundIn(inField, field);
 
   const texts: TextItem[] = [];
   for (const element of elements) {
     if (element['type'] !== 'text') continue;
     const stamp = stampOf(element);
-    if (stamp !== null) placeOf(itemOf(element)).stamps.push(stamp);
-    else if (filledText(writtenText(element)) !== null) texts.push(textItem(element, byId));
+    if (stamp !== null) {
+      const item = itemOf(element);
+      placeOf(item, fieldOf(item)).stamps.push(stamp);
+    } else if (filledText(writtenText(element)) !== null) {
+      texts.push(textItem(element, byId));
+    }
   }
+  // Looked up once per text: a text in no field is compared with every field.
+  const fieldOfText = new Map(texts.map((item) => [item, item.typedInto ?? fieldOf(item)]));
   // A supply waits beside the fields: what lies in a field was put there, also when two such notes are stacked.
   const piles = pilesOf(
-    texts.filter((item) => item.kind === 'note' && !item.locked && !fieldAround(item.box)),
+    texts.filter(
+      (item) => item.kind === 'note' && !item.locked && fieldOfText.get(item) === undefined,
+    ),
   );
   for (const item of texts) {
-    if (!piles.has(item)) placeOf(item, item.typedInto).texts.push(item);
+    if (!piles.has(item)) placeOf(item, fieldOfText.get(item)).texts.push(item);
   }
 
   const doubleNames = doublesOf(fields.map(({ element }) => nameKey(element)));
