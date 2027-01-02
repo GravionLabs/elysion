@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { StampName } from './stamp';
 
 /** The languages of the canvas. English is the source, every other language must translate all of it. */
 export const LOCALES = ['en', 'de'] as const;
@@ -41,6 +42,25 @@ export const en = {
   stickyNote: 'Sticky note',
   stickyNoteColor: 'Sticky note color',
   stickyNoteOf: (color: string) => `${color} sticky note`,
+  // Stamps: the button, its menu and the names of the icons
+  stamp: 'Stamp',
+  stampChoose: 'Choose a stamp',
+  stampGrin: 'Grinning face',
+  stampSmile: 'Smiling face',
+  stampNeutral: 'Neutral face',
+  stampFrown: 'Frowning face',
+  stampCry: 'Crying face',
+  stampThumbsUp: 'Thumbs up',
+  stampThumbsDown: 'Thumbs down',
+  stampHeart: 'Heart',
+  stampStar: 'Star',
+  stampRocket: 'Rocket',
+  stampFire: 'Fire',
+  stampIdea: 'Idea',
+  stampParty: 'Party',
+  stampCheck: 'Check mark',
+  stampQuestion: 'Question mark',
+  stampWarning: 'Warning',
   // The bar of a selected sticky note
   stickyBar: 'Note options',
   stickyBarTextSize: (size: string) => `Text size ${size}`,
@@ -324,6 +344,24 @@ export const de: Messages = {
   stickyNote: 'Haftnotiz',
   stickyNoteColor: 'Farbe der Haftnotiz',
   stickyNoteOf: (color: string) => `Haftnotiz (${color})`,
+  stamp: 'Stempel',
+  stampChoose: 'Stempel auswählen',
+  stampGrin: 'Grinsendes Gesicht',
+  stampSmile: 'Lächelndes Gesicht',
+  stampNeutral: 'Neutrales Gesicht',
+  stampFrown: 'Trauriges Gesicht',
+  stampCry: 'Weinendes Gesicht',
+  stampThumbsUp: 'Daumen hoch',
+  stampThumbsDown: 'Daumen runter',
+  stampHeart: 'Herz',
+  stampStar: 'Stern',
+  stampRocket: 'Rakete',
+  stampFire: 'Feuer',
+  stampIdea: 'Idee',
+  stampParty: 'Konfetti',
+  stampCheck: 'Häkchen',
+  stampQuestion: 'Fragezeichen',
+  stampWarning: 'Warnung',
   stickyBar: 'Optionen der Notiz',
   stickyBarTextSize: (size: string) => `Schriftgröße ${size}`,
   stickyBarDuplicate: 'Duplizieren',
@@ -596,6 +634,9 @@ export function colorName(t: Messages, name: string): string {
   const value = t[key];
   return typeof value === 'string' ? value : name;
 }
+
+/** The name of a stamp in the locale. */
+export const stampName = (t: Messages, name: StampName): string => t[`stamp${name}`];
 
 export const DICTIONARIES: Record<Locale, Messages> = { en, de };
 

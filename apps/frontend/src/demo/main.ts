@@ -5,10 +5,12 @@ import { provideRouter, withComponentInputBinding, withHashLocation } from '@ang
 import { SessionService } from '../app/auth/session.service';
 import { CANVAS_ELEMENT_SRC } from '../app/board/canvas-element-loader';
 import { PAGE_LOCATION } from '../app/parts/part-loading';
+import { LanguageService } from '../app/shared/language';
 import { SHELL_PARTS } from '../app/shared/shell-parts';
 import { firstVisit } from './backend/seed';
 import { DemoApp } from './demo-app';
 import { DEMO_STORE, demoBackend } from './demo-backend';
+import { DemoLanguageService } from './demo-language';
 import { demoRoutes } from './demo-routes';
 import { DemoSession } from './demo-session';
 import { hashLocation } from './hash-location';
@@ -27,6 +29,7 @@ async function start(): Promise<void> {
       provideRouter(demoRoutes, withComponentInputBinding(), withHashLocation()),
       { provide: DEMO_STORE, useValue: store },
       { provide: SessionService, useClass: DemoSession },
+      { provide: LanguageService, useClass: DemoLanguageService },
       {
         provide: SHELL_PARTS,
         useValue: { accessTokens: false, logout: false, webhooks: false },

@@ -52,6 +52,8 @@ import { type LastPointer, finishEditing } from './finish-editing';
 import { CsvImportError, MAX_CSV_NOTES } from './csv-import';
 import { borderColor, createStickyNote, paperColor, type StickyColor } from './sticky-note';
 import { storedToScene } from './sticky-dark';
+import { StampLayer } from './stamping/StampLayer';
+import { useStamping } from './stamping/use-stamping';
 import { StickyBar } from './sticky-bar/StickyBar';
 import { selectedNotes, selectionKey, type TextSize } from './sticky-bar/sticky-selection';
 import { textBefore, textEdited, type TextBefore, type UserActionKind } from './user-action';
@@ -83,6 +85,7 @@ import './styles/agenda.css';
 import './styles/pdf-import.css';
 import './styles/sticky-bar.css';
 import './styles/field.css';
+import './styles/stamps.css';
 import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
 import { ExcalidrawYjsBinding } from './yjs/excalidraw-binding.js';
@@ -685,6 +688,13 @@ export function CanvasApp({
   const changeGridRef = useRef<(change: Partial<GridSettings>) => void>(() => undefined);
   const selectionOrder = useRef<SelectionOrder>(NO_SELECTION);
   const rootRef = useRef<HTMLDivElement>(null);
+  // Placing a comment is a mode of its own: whichever of the two starts ends the other.
+  const stamping = useStamping({
+    apiRef,
+    rootRef,
+    allowed: rights.edit && !placing,
+    mayEdit: () => rightsNow().edit,
+  });
   const imagesEnabledRef = useRef(imagesEnabled);
   imagesEnabledRef.current = imagesEnabled;
 
@@ -1850,9 +1860,9 @@ export function CanvasApp({
           theme={activeTheme}
           langCode={excalidrawLangCode(locale)}
           viewModeEnabled={!rights.edit}
-          // In the view mode a click anywhere on an element with a link opens it: not the click that votes.
+          // In the view mode a click anywhere on an element with a link opens it: not the click that votes, nor one that stamps.
           onLinkOpen={(_element, event) => {
-            if (rightsNow().locked) event.preventDefault();
+            if (rightsNow().locked || stamping.active) event.preventDefault();
           }}
           // Excalidraw's grid mode is snapping (its lines are switched off, the dots are ours): set by the setting, never by the user's keys.
           gridModeEnabled={grid.snap && !readOnly}
@@ -2080,6 +2090,7 @@ export function CanvasApp({
                 userActionCallback.current?.('text-edited');
             }
             setActiveTool(appState.activeTool.type);
+            stamping.toolChanged(appState.activeTool);
             if (rightsNow().locked) {
               // The view mode still selects with the right button (for its menu) and keeps the library open.
               if (!appState.contextMenu && Object.keys(appState.selectedElementIds).length > 0) {
@@ -2214,6 +2225,16 @@ export function CanvasApp({
           onPlace={placeComment}
           onOpen={(threadId) => openComments(threadId)}
         />
+        {stamping.active && (
+          <StampLayer
+            apiRef={apiRef}
+            rootRef={rootRef}
+            store={sceneStoreRef.current}
+            stamp={stamping.stamp}
+            onPlace={stamping.place}
+            onEnd={stamping.end}
+          />
+        )}
         {commentsOpen && (
           <CommentPanel
             threads={threads}
@@ -2275,6 +2296,15 @@ export function CanvasApp({
           onSelect={(tool: ToolbarTool) => apiRef.current?.setActiveTool({ type: tool })}
           onAddSticky={addSticky}
           stickyColor={stickyColor}
+          onStamp={(stamp) => {
+            if (!stamp) stamping.end();
+            else {
+              setPlacing(false);
+              stamping.start(stamp);
+            }
+          }}
+          stamp={stamping.stamp}
+          stamping={stamping.active}
           theme={activeTheme}
           onHistory={onHistory}
           onConnect={canConnect && rights.edit ? connectSelection : undefined}

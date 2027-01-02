@@ -83,7 +83,7 @@ there, and has no **Present** button. The account menu, on every page, holds the
 and **Log out**.
 
 **The toolbar at the bottom** has undo and redo, the hand (move the view), the selection tool, rectangle, diamond, ellipse, arrow, line, freehand
-drawing, text, the **sticky note**, the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
+drawing, text, the **sticky note**, the [**stamp**](#stamps), the **Frame** tool (or press **F**; drag a rectangle around a part of the board to make a frame for the agenda and for the pages of a PDF), the eraser, and the zoom controls (zoom out, the zoom level, zoom in, fit the board in the window), and **Insert image**. An image is a PNG, JPEG, GIF, WebP or SVG file of up to 4 MB
 (a board holds up to 200); choose it, paste it or drop it on the board. **Several files dropped together** are laid out in a row at the drop point (a paste
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
@@ -111,6 +111,17 @@ diamond, frame or text (a shape with text in it counts as one), open the canvas 
 **Undo** takes a change back. Two fields may have the same name; the dialog tells you, and does not mind capitals or spaces around `/`.
 The name stays with the element: in copies, templates and `.excalidraw` files too. It is not shown on the board yet. Viewers do not
 have the item, and during an open voting it is disabled.
+
+### Stamps
+
+A stamp is a small icon to answer with: a smiley, a thumb, a heart, a star, a check mark. The stamp button, next to the sticky note, shows the
+current stamp (👍 at first). Press it and the stamp follows the mouse: **each click or tap on the board puts one there**, until you stop. The
+small arrow opens the 16 stamps; choosing one starts stamping with it, and this browser remembers it.
+
+While stamping you can still move and zoom the view with two fingers, the wheel or the space key. **Enter** puts a stamp in the middle of what you
+see, so it works without a mouse too. Press the button again, press **Esc** or pick another tool to stop. A stamp lies on top of what is there and is not attached
+to it: with the selection tool you can move, copy and delete it, and **Undo** takes back one stamp at a time. Viewers have no stamp button, and
+while a voting is open nobody can stamp.
 
 ### Connecting things
 
