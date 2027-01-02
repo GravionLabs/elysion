@@ -130,6 +130,26 @@ describe('demo backend: templates', () => {
     },
   );
 
+  it('names the group of each built-in template', async () => {
+    const names = async (group: string) =>
+      (await list()).filter((t) => t.group === group).map((t) => t.name);
+
+    expect(await names('basics')).toEqual(['Brainstorming', 'Kanban', 'Welcome to Elysion']);
+    expect(await names('retrospectives')).toEqual([
+      'Big retrospective',
+      'Postmortem',
+      'Retrospective',
+      'Sailboat retrospective',
+    ]);
+    expect(await names('planning')).toEqual([
+      'Architecture workshop',
+      'Backlog refinement',
+      'Project kickoff',
+      'Sprint planning',
+      'Story mapping',
+    ]);
+  });
+
   it('saves a template, listed after the built-in ones by name, and answers with its scene', async () => {
     await save({ name: 'Zulu' });
     const { status, body } = await save({
@@ -143,6 +163,7 @@ describe('demo backend: templates', () => {
       name: 'Alpha',
       description: 'Weekly',
       isBuiltIn: false,
+      group: null,
     });
     expect((await list()).slice(12).map((t) => t.name)).toEqual(['Alpha', 'Zulu']);
     expect((await list())[12]).not.toHaveProperty('scene');

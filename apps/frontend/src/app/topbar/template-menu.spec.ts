@@ -59,8 +59,8 @@ describe('TemplateMenu', () => {
     await fixture.whenStable();
 
     expect(items().map((item) => item.textContent)).toEqual([
-      expect.stringContaining('Retrospective'),
       expect.stringContaining('Kanban'),
+      expect.stringContaining('Retrospective'),
     ]);
     expect(el().textContent).toContain('Three columns.');
   });
@@ -70,11 +70,42 @@ describe('TemplateMenu', () => {
     http.expectOne('/api/templates?language=en').flush(TEMPLATES);
     await fixture.whenStable();
 
-    items()[1].click();
+    items()[0].click();
     await fixture.whenStable();
 
     expect(chosen).toEqual([TEMPLATES[1]]);
     expect(el().querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it('lists the templates in groups with headings, each reached and chosen by keyboard', async () => {
+    const grouped: TemplateInfo[] = [
+      { ...TEMPLATES[0], group: 'retrospectives' },
+      { ...TEMPLATES[1], group: 'basics' },
+      { ...TEMPLATES[0], id: 't3', name: 'Mine', isBuiltIn: false, group: null },
+    ];
+    await open();
+    http.expectOne('/api/templates?language=en').flush(grouped);
+    await fixture.whenStable();
+
+    const groups = [...el().querySelectorAll('[role="menu"] [role="group"]')];
+    expect(
+      groups.map((group) => [
+        el()
+          .querySelector(`#${group.getAttribute('aria-labelledby')}`)
+          ?.textContent?.trim(),
+        group.querySelector('.menu-item')?.firstChild?.textContent?.trim(),
+      ]),
+    ).toEqual([
+      ['Basics', 'Kanban'],
+      ['Retrospectives', 'Retrospective'],
+      ['My templates', 'Mine'],
+    ]);
+    // Real buttons in the order of the page: Tab reaches them, Enter or Space clicks them.
+    expect(items().every((item) => item.tagName === 'BUTTON' && item.tabIndex === 0)).toBe(true);
+    items()[1].focus();
+    expect(document.activeElement).toBe(items()[1]);
+    items()[1].click();
+    expect(chosen).toEqual([grouped[0]]);
   });
 
   it('asks again every time it is opened, showing the old list meanwhile', async () => {

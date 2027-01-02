@@ -13,6 +13,8 @@ export interface TemplateInfo {
   description: string;
   isBuiltIn: boolean;
   createdAt: string;
+  /** The group of a built-in template, null for the user's own; see `groupTemplates`. */
+  group?: string | null;
 }
 
 /** One template with its scene, the text of an `.excalidraw` file. */

@@ -2459,6 +2459,30 @@
         <target>Erstellen</target>
       </segment>
     </unit>
+    <unit id="templates.group.basics">
+      <segment>
+        <source>Basics</source>
+        <target>Grundlagen</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.retrospectives">
+      <segment>
+        <source>Retrospectives</source>
+        <target>Retrospektiven</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.planning">
+      <segment>
+        <source>Planning and workshops</source>
+        <target>Planung und Workshops</target>
+      </segment>
+    </unit>
+    <unit id="templates.group.own">
+      <segment>
+        <source>My templates</source>
+        <target>Meine Vorlagen</target>
+      </segment>
+    </unit>
     <unit id="boards.create.template">
       <notes>
         <note category="location">src/app/board-list/board-list.html:409,411</note>

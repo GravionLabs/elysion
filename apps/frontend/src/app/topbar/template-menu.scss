@@ -91,6 +91,13 @@
   flex-shrink: 0;
 }
 
+.menu-heading {
+  padding: 8px 10px 2px;
+  color: var(--c-text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .menu-item small {
   display: block;
   color: var(--c-text-subtle);

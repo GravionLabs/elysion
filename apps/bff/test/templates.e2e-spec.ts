@@ -43,6 +43,13 @@ describe('Templates (e2e, against a fake business backend)', () => {
     expect(body[0]).not.toHaveProperty('scene');
   });
 
+  it("passes a template's group on, in the list and for one", async () => {
+    const list = (await api().get('/api/templates').expect(200)).body;
+    const one = await api().get(`/api/templates/${upstream.templates[0].id}`).expect(200);
+
+    expect([list[0].group, one.body.group]).toEqual(['retrospectives', 'retrospectives']);
+  });
+
   it('returns one template with its scene and forwards the access token', async () => {
     const { body } = await api().get(`/api/templates/${upstream.templates[0].id}`).expect(200);
 

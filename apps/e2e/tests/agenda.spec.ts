@@ -161,7 +161,7 @@ test('the agenda comes with the template into a new board, as a plan with nothin
   await openBoardMenu(a);
   await a.getByRole('button', { name: 'Templates', exact: true }).click();
   const templates = a.getByRole('menu', { name: 'Templates' });
-  await a.getByRole('button', { name: `Delete the template ${TEMPLATE}` }).click();
+  await a.getByRole('menuitem', { name: `Delete the template ${TEMPLATE}` }).click();
   await templates.getByRole('menuitem', { name: `Delete “${TEMPLATE}”?` }).click();
   await expect(templates.getByRole('menuitem', { name: new RegExp(`^${TEMPLATE}`) })).toHaveCount(
     0,
