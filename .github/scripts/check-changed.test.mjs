@@ -118,6 +118,16 @@ describe('the selection of check:changed', () => {
     );
   });
 
+  it('runs the reader of the workshop templates, and .NET, when one changes', () => {
+    const selection = of(
+      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
+    );
+
+    assert.equal(selection.everything, undefined);
+    assert.equal(selection.dotnet, true);
+    assert.deepEqual(packagesOf(selection), named('board-fields', 'frontend'));
+  });
+
   it('builds the site when a file is gone: the docs may link to it', () => {
     const selection = select([{ path: 'infra/kind/deploy.sh', deleted: true }], workspace);
 

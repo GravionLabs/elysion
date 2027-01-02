@@ -25,6 +25,11 @@ const READ_BY = [
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,
     packages: ['@elysion/realtime', '@elysion/bff'],
   },
+  // The tests of board-fields read every workshop template (#1387).
+  {
+    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
+    packages: ['@elysion/board-fields'],
+  },
   // apps/frontend/proxy.conf.mjs and apps/e2e/tests/stack.ts import the dev stack's settings.
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },
   // The site shows the docs in place and copies the icon; the BFF's tests compare the committed OpenAPI document.
