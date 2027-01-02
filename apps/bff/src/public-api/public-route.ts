@@ -16,10 +16,10 @@ import { PROBLEM_CONTENT_TYPE } from './problem-details.js';
 const COMMON_ERRORS = [401, 403, 429, 502, 504] as const;
 
 const ERROR_TEXT: Record<number, string> = {
-  400: 'The request is malformed: a field of the wrong type, a bad `limit` or `cursor`, a name the rules refuse.',
+  400: 'The request is malformed: a field of the wrong type, a bad `limit`, `cursor` or `language`, a name the rules refuse.',
   401: 'No credential, or one that is unknown, expired or revoked.',
   403: 'The credential lacks the scope, the role on the board or room is too low, or its owner was deactivated (`code: account-deactivated`).',
-  404: 'No such board, room, member or version, or one the caller may not see (the two are not told apart).',
+  404: 'No such board, room, member, version or template, or one the caller may not see (the two are not told apart).',
   409: 'The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).',
   410: 'The stored version is gone.',
   412: 'The board changed since it was read: `If-Match` names an old `ETag`.',

@@ -339,6 +339,14 @@ export class FakeBusinessBackend {
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
+    const bearerToken = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (
+      bearerToken !== undefined &&
+      this.revoked.has(bearerToken) &&
+      req.url !== '/me/credential'
+    ) {
+      return send(401);
+    }
     const [templatePath, templateQuery] = (req.url ?? '').split('?');
     const templateRoute = /^\/templates(?:\/([^/]+))?$/.exec(templatePath);
     if (templateRoute && (req.method === 'POST' || req.method === 'DELETE')) {
@@ -378,14 +386,6 @@ export class FakeBusinessBackend {
         );
       const template = answers.find((t) => t.id === id);
       return template ? send(200, template) : send(404);
-    }
-    const bearerToken = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '')?.[1];
-    if (
-      bearerToken !== undefined &&
-      this.revoked.has(bearerToken) &&
-      req.url !== '/me/credential'
-    ) {
-      return send(401);
     }
     const webhookRoute =
       /^\/boards\/([^/]+)\/webhooks(?:\/([^/]+)(?:\/(test|deliveries)(?:\/([^/]+)\/redeliver)?)?)?$/.exec(
