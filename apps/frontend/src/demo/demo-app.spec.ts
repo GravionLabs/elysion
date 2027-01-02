@@ -9,8 +9,9 @@ import { SessionService } from '../app/auth/session.service';
 import { CanvasElementLoader } from '../app/board/canvas-element-loader';
 import { SHELL_PARTS } from '../app/shared/shell-parts';
 import { firstVisit } from './backend/seed';
-import { DemoApp, START_AGAIN } from './demo-app';
-import { DEMO_STORE, demoBackend } from './demo-backend';
+import { MemoryDocuments } from './backend/testing';
+import { DemoApp, LOAD_AGAIN, START_AGAIN } from './demo-app';
+import { DEMO_DOCUMENTS, DEMO_STORE, demoBackend } from './demo-backend';
 import { demoRoutes } from './demo-routes';
 import { DemoSession } from './demo-session';
 import { MemoryStore } from './store/memory-store';
@@ -18,7 +19,9 @@ import { MemoryStore } from './store/memory-store';
 describe('DemoApp', () => {
   let fixture: ComponentFixture<DemoApp>;
   let store: MemoryStore;
+  let documents: MemoryDocuments;
   const startAgain = vi.fn();
+  const loadAgain = vi.fn();
   const el = () => fixture.nativeElement as HTMLElement;
   const button = (label: string, within = '.demo-bar') =>
     [...el().querySelectorAll<HTMLButtonElement>(`${within} button`)].find(
@@ -39,10 +42,12 @@ describe('DemoApp', () => {
         { provide: LocationStrategy, useClass: HashLocationStrategy },
         { provide: LOCALE_ID, useValue: locale },
         { provide: DEMO_STORE, useValue: store },
+        { provide: DEMO_DOCUMENTS, useValue: documents },
         { provide: SessionService, useClass: DemoSession },
         { provide: SHELL_PARTS, useValue: { accessTokens: false, logout: false, webhooks: false } },
         { provide: CanvasElementLoader, useValue: { load: () => Promise.resolve() } },
         { provide: START_AGAIN, useValue: startAgain },
+        { provide: LOAD_AGAIN, useValue: loadAgain },
       ],
     });
     fixture = TestBed.createComponent(DemoApp);
@@ -57,6 +62,8 @@ describe('DemoApp', () => {
   beforeEach(() => {
     localStorage.clear();
     startAgain.mockReset();
+    loadAgain.mockReset();
+    documents = new MemoryDocuments();
     store = new MemoryStore(() => firstVisit(new Date()));
   });
   afterEach(() => localStorage.clear());
@@ -103,6 +110,14 @@ describe('DemoApp', () => {
     expect(button('Demo zurücksetzen')).toBeTruthy();
   });
 
+  it('loads again when the board it shows was removed in another tab', async () => {
+    await open('/');
+
+    window.dispatchEvent(new CustomEvent('elysion-local-board-reset'));
+
+    expect(loadAgain).toHaveBeenCalledOnce();
+  });
+
   describe('Reset demo', () => {
     const question = () => el().querySelector('[role="alertdialog"]');
     const stored = () => store.transaction('read', ({ boards }) => boards.length);
@@ -136,6 +151,19 @@ describe('DemoApp', () => {
       await vi.waitFor(() => expect(startAgain).toHaveBeenCalledOnce());
       expect(await stored()).toBe(4);
       expect(localStorage.getItem('elysion.theme')).toBeNull();
+    });
+
+    it('opens the board list, and not its removed board again', async () => {
+      // As the socket of this page does when its document is removed.
+      vi.spyOn(documents, 'remove').mockImplementation(async () => {
+        window.dispatchEvent(new CustomEvent('elysion-local-board-reset'));
+      });
+      await press(button('Reset demo'));
+      await press(button('Reset demo', '.confirm'));
+
+      await vi.waitFor(() => expect(startAgain).toHaveBeenCalledOnce());
+      expect(documents.remove).toHaveBeenCalled();
+      expect(loadAgain).not.toHaveBeenCalled();
     });
 
     it('says so when it fails, and can be tried again', async () => {

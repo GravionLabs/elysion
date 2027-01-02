@@ -5,6 +5,7 @@ import type { TemplateInfo } from '../../app/board/template-api';
 import { MemoryStore } from '../store/memory-store';
 import { handle } from './handle';
 import { firstVisit } from './seed';
+import { testServices } from './testing';
 
 const FIRST_VISIT = new Date('2027-01-02T10:00:00.000Z');
 const LATER = new Date('2027-01-02T11:00:00.000Z');
@@ -13,7 +14,7 @@ const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 describe('demo backend', () => {
   let store: MemoryStore;
   const call = (method: string, path: string, body?: unknown) =>
-    handle({ method, path, body }, store, LATER);
+    handle({ method, path, body }, testServices(store), LATER);
   const boards = async () => (await call('GET', '/api/boards')).body as BoardInfo[];
   const named = async (name: string) => (await boards()).find((board) => board.name === name)!;
 
@@ -43,7 +44,7 @@ describe('demo backend', () => {
 
   describe('the name of an example board', () => {
     const inGerman = (method: string, path: string, body?: unknown) =>
-      handle({ method, path, body }, store, LATER, 'de');
+      handle({ method, path, body }, testServices(store, { language: 'de' }), LATER);
     const germanBoards = async () => (await inGerman('GET', '/api/boards')).body as BoardInfo[];
     const german = ['Willkommen bei Elysion', 'Retrospektive', 'Kanban', 'Brainstorming'];
 
@@ -214,16 +215,6 @@ describe('demo backend', () => {
     for (const id of [UNKNOWN_ID, 'default']) {
       expect((await call(method, `/api/boards/${id}${rest}`, { name: 'x' })).status).toBe(404);
     }
-  });
-
-  it('has no picture of a board', async () => {
-    const { id } = await named('Kanban');
-
-    expect((await call('GET', `/api/boards/${id}/thumbnail`)).status).toBe(404);
-  });
-
-  it('has no rooms', async () => {
-    expect(await call('GET', '/api/rooms')).toEqual({ status: 200, body: [] });
   });
 
   it('lists the built-in templates with the ids the app has German texts for', async () => {

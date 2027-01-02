@@ -172,12 +172,22 @@ export type CanvasElement = HTMLElement & {
       agenda?: boolean;
     },
   ): Promise<Blob | null>;
+  /** A scene (a template's) as the PDF of a board with it, without changing the board; `null` when it has nothing to draw. */
+  exportScenePdf?(
+    scene: string,
+    options?: Parameters<NonNullable<CanvasElement['exportBoard']>>[1],
+  ): Promise<Blob | null>;
   /**
    * Asked by the canvas before every connection to the board server for the board-scoped WS token: it resolves with
    * the token, or `null` when no connection is wanted (the shell has shown why); a rejection is retried with a
    * growing delay. A property, not an attribute: a token lives for about a minute.
    */
   tokenProvider?: () => Promise<string | null>;
+  /**
+   * The class the canvas connects with instead of `WebSocket` (`BOARD_WEB_SOCKET`); `undefined` in the installed app. A
+   * property, read once when the canvas starts.
+   */
+  webSocketImpl?: typeof WebSocket;
   /**
    * How far this device's clock is from the server's, in milliseconds (`ServerClock`): the canvas counts the shared timer
    * and the agenda on `Date.now() + clockOffsetMs`. A property, 0 by default.

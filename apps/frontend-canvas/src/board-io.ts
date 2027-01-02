@@ -55,6 +55,30 @@ export async function exportThumbnail(api: ExcalidrawImperativeAPI): Promise<Blo
  * without live elements or a text that is not one. The scene's elements are in their stored colors, which is what `thumbnailOf` wants.
  */
 export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
+  const parsed = parseScene(scene);
+  return parsed ? thumbnailOf(parsed.elements, {}, parsed.files) : null;
+}
+
+/**
+ * A scene (a template's) as the PDF its board would be, without a board: nothing is written anywhere. `null` for a scene
+ * without live elements or a text that is not one.
+ */
+export async function pdfOfScene(scene: string, options: ExportOptions = {}): Promise<Blob | null> {
+  const parsed = parseScene(scene);
+  if (!parsed) return null;
+  // All that `exportBoard` reads from a canvas.
+  const api = {
+    getAppState: () => ({ selectedElementIds: {} }),
+    getSceneElements: () => parsed.elements,
+    getFiles: () => parsed.files,
+  } as unknown as ExcalidrawImperativeAPI;
+  return exportBoard(api, 'pdf', options);
+}
+
+/** The live elements and the files of the text of an `.excalidraw` file, or `null` for a text that is not one. */
+function parseScene(
+  scene: string,
+): { elements: NonDeletedExcalidrawElement[]; files: BinaryFiles } | null {
   let parsed: { elements?: unknown; files?: unknown };
   try {
     parsed = JSON.parse(scene) as { elements?: unknown; files?: unknown };
@@ -62,10 +86,10 @@ export async function thumbnailOfScene(scene: string): Promise<Blob | null> {
     return null;
   }
   if (!Array.isArray(parsed.elements)) return null;
-  const live = (parsed.elements as ExcalidrawElement[]).filter(
+  const elements = (parsed.elements as ExcalidrawElement[]).filter(
     (element) => !element.isDeleted,
   ) as NonDeletedExcalidrawElement[];
-  return thumbnailOf(live, {}, (parsed.files ?? {}) as BinaryFiles);
+  return { elements, files: (parsed.files ?? {}) as BinaryFiles };
 }
 
 /**
