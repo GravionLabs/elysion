@@ -77,6 +77,21 @@ const isStack = (file) =>
 
 const E2E = 'apps/e2e/';
 
+// What the built demo and its browser tests (the job `demo` of ci.yml) are made of.
+const DEMO_FOLDERS = [
+  'apps/frontend/',
+  'apps/frontend-canvas/',
+  'packages/design-tokens/',
+  'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/',
+];
+const DEMO_TESTS = [
+  'apps/e2e/demo/**',
+  'apps/e2e/{playwright.demo.config.ts,package.json,tsconfig.json}',
+];
+// `png.ts` is what the demo tests take from those of the stack.
+const DEMO_FILES = [LOCKFILE, 'apps/e2e/tests/png.ts', ...DEMO_TESTS];
+const isDemo = (file) => isIn(file, DEMO_FOLDERS) || matches(file, DEMO_FILES);
+
 /**
  * The browser tests to run in Chromium: the changed specs, separated by a space, `all` when something they share changed,
  * or nothing.
@@ -84,7 +99,9 @@ const E2E = 'apps/e2e/';
 function browserTests(files, exists) {
   const specs = new Set();
   for (const file of files) {
-    if (!file.startsWith(E2E)) continue;
+    // The tests of the built demo are no tests of the stack.
+    if (!file.startsWith(E2E) || file.startsWith(`${E2E}demo/`)) continue;
+    if (file === `${E2E}playwright.demo.config.ts`) continue;
     const spec = /^(tests\/[\w.-]+\.spec\.ts)(-snapshots\/.+)?$/.exec(file.slice(E2E.length))?.[1];
     if (!spec) return 'all';
     // A deleted spec has nothing to run.
@@ -98,7 +115,7 @@ const LIMIT = 3000;
 
 /**
  * `workflows` is what actionlint checks: the changed workflow files, or `all`. `images` are those to scan. `stack` runs every
- * job of container.yml, `kind` that job, `browser` the named browser tests.
+ * job of container.yml, `kind` that job, `browser` the named browser tests, `demo` the browser tests of the built demo.
  * @param {string[]} files
  * @param {{ event?: string, base?: string, exists?: (path: string) => boolean }} [options] `base` is the branch a pull
  *   request goes into; both workflows pass it, because everything runs before a release
@@ -113,6 +130,7 @@ export function classify(files, { event = 'pull_request', base, exists = existsS
       stack: true,
       kind: true,
       browser: '',
+      demo: true,
     };
   }
   // The names go into a shell: only plain ones; any other makes actionlint check all.
@@ -136,6 +154,7 @@ export function classify(files, { event = 'pull_request', base, exists = existsS
     kind: stack || relevant.some((file) => isIn(file, KIND_FOLDERS)),
     // The jobs of the whole stack run every browser test.
     browser: stack ? '' : browserTests(relevant, exists),
+    demo: all || relevant.some(isDemo),
   };
 }
 

@@ -25,6 +25,11 @@ const READ_BY = [
     path: /^apps\/frontend-canvas\/src\/fixtures\/stored-documents\//,
     packages: ['@elysion/realtime', '@elysion/bff'],
   },
+  // The browser tests of the demo run the built demo (#1356): the frontend, the canvas, the tokens and the templates.
+  {
+    path: /^(apps\/frontend(-canvas)?|packages\/design-tokens)\/|^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
+    packages: ['@elysion/e2e'],
+  },
   // The tests of board-fields read every workshop template (#1387).
   {
     path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
