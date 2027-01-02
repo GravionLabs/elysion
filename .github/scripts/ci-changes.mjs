@@ -76,14 +76,18 @@ const isStack = (file) =>
   IMAGES.some((name) => shapesImage(file, name));
 
 const E2E = 'apps/e2e/';
+/** The browser test that starts the MCP server, and the packages that this program is made of (#1389). */
+const MCP_TEST = 'tests/mcp-server.spec.ts';
+const MCP_PACKAGES = ['packages/mcp-server/', 'packages/board-fields/'];
 
 /**
- * The browser tests to run in Chromium: the changed specs, separated by a space, `all` when something they share changed,
- * or nothing.
+ * The browser tests to run in Chromium: the changed specs and the one of a changed MCP server, separated by a space, `all`
+ * when something they share changed, or nothing.
  */
 function browserTests(files, exists) {
   const specs = new Set();
   for (const file of files) {
+    if (isIn(file, MCP_PACKAGES) && exists(E2E + MCP_TEST)) specs.add(MCP_TEST);
     if (!file.startsWith(E2E)) continue;
     const spec = /^(tests\/[\w.-]+\.spec\.ts)(-snapshots\/.+)?$/.exec(file.slice(E2E.length))?.[1];
     if (!spec) return 'all';

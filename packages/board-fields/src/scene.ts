@@ -1,7 +1,11 @@
 /** An element of a scene as it comes in: any value can be missing or wrong. */
 export type RawElement = Readonly<Record<string, unknown>> & { readonly id: string };
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+/** The shapes that hold a text typed into them. */
+export const SHAPES: ReadonlySet<unknown> = new Set(['rectangle', 'ellipse', 'diamond']);
+export const FRAMES: ReadonlySet<unknown> = new Set(['frame', 'magicframe']);
+
+export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null;
 }
 
@@ -26,4 +30,13 @@ export function writtenText(element: RawElement): string {
     (value) => typeof value === 'string',
   );
   return text ?? '';
+}
+
+/** What to write for one element: its id and the values to set. With a `type` it is a new one. */
+export type ElementChange = Readonly<Record<string, unknown>> & { readonly id: string };
+
+/** The id of the frame that an element is assigned to. */
+export function frameIdOf(element: RawElement): string | null {
+  const frameId = element['frameId'];
+  return typeof frameId === 'string' ? frameId : null;
 }

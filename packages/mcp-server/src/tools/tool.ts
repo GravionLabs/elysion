@@ -45,7 +45,11 @@ export function defineTool<I extends z.ZodObject, O extends z.ZodObject>(
       notice: z.string().describe('How to treat the names and texts of this result.'),
       ...tool.output.shape,
     }),
-    annotations: { readOnlyHint: scope === 'boards:read' },
+    // No tool deletes, and none replaces what is there unless it is asked to (ADR 0042).
+    annotations:
+      scope === 'boards:read'
+        ? { readOnlyHint: true }
+        : { readOnlyHint: false, destructiveHint: false },
   };
   return {
     name,

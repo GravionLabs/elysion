@@ -31,3 +31,15 @@ export function toMeaning(value: unknown): Meaning | null {
   if (number < 1 || number > MAX_NUMBER) return null;
   return { kind, part: known, number };
 }
+
+/** A meaning as a caller names it: words nobody knows are allowed and match no field. */
+export interface MeaningRef {
+  kind: string;
+  part: string;
+  number: number;
+}
+
+/** One text for each meaning, the same for two fields that mean the same. */
+export function meaningKey({ kind, part, number }: MeaningRef): string {
+  return `${kind}/${part}/${number}`;
+}

@@ -1,6 +1,14 @@
 import { type Box, boxOf, inReadingOrder, smallestAround } from './geometry.js';
-import { type Meaning, toMeaning } from './meaning.js';
-import { type RawElement, customValue, liveElements, writtenText } from './scene.js';
+import { type Meaning, meaningKey, toMeaning } from './meaning.js';
+import { nameKey } from './name-key.js';
+import {
+  FRAMES,
+  type RawElement,
+  SHAPES,
+  customValue,
+  liveElements,
+  writtenText,
+} from './scene.js';
 import { isTemplateHeading, pilesOf } from './template-texts.js';
 
 /** A text on the board. */
@@ -67,9 +75,6 @@ interface Found {
   readonly stamps: string[];
 }
 
-const SHAPES: ReadonlySet<unknown> = new Set(['rectangle', 'ellipse', 'diamond']);
-const FRAMES: ReadonlySet<unknown> = new Set(['frame', 'magicframe']);
-
 const filledText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
 
@@ -112,15 +117,14 @@ function doublesOf(keys: readonly (string | null)[]): Set<string | null> {
   return new Set(keys.filter((key) => key !== null && (seen.has(key) || !seen.add(key))));
 }
 
-const nameKey = (element: RawElement) =>
-  nameOf(element)
-    ?.trim()
-    .toLowerCase()
-    .replaceAll(/\s*\/\s*/g, '/') ?? null;
+function nameKeyOf(element: RawElement): string | null {
+  const name = nameOf(element);
+  return name === null ? null : nameKey(name);
+}
 
-function meaningKey(element: RawElement): string | null {
+function meaningKeyOf(element: RawElement): string | null {
   const meaning = meaningOf(element);
-  return meaning && `${meaning.kind}/${meaning.part}/${meaning.number}`;
+  return meaning && meaningKey(meaning);
 }
 
 function contentsOf({ texts, stamps }: Found): Contents {
@@ -194,16 +198,16 @@ export function readBoard(scene: unknown): Board {
     if (!piles.has(item)) placeOf(item, fieldOfText.get(item)).texts.push(item);
   }
 
-  const doubleNames = doublesOf(fields.map(({ element }) => nameKey(element)));
-  const doubleMeanings = doublesOf(fields.map(({ element }) => meaningKey(element)));
+  const doubleNames = doublesOf(fields.map(({ element }) => nameKeyOf(element)));
+  const doubleMeanings = doublesOf(fields.map(({ element }) => meaningKeyOf(element)));
   const fieldsByArea = Map.groupBy(fields, areaOf);
   const readPlace = (area: string | undefined): Place => ({
     fields: inReadingOrder(fieldsByArea.get(area) ?? []).map(({ element }) => ({
       id: element.id,
       name: nameOf(element),
       meaning: meaningOf(element),
-      doubleName: doubleNames.has(nameKey(element)),
-      doubleMeaning: doubleMeanings.has(meaningKey(element)),
+      doubleName: doubleNames.has(nameKeyOf(element)),
+      doubleMeaning: doubleMeanings.has(meaningKeyOf(element)),
       ...contentsOf(foundIn(inField, element.id)),
     })),
     ...contentsOf(foundIn(inArea, area)),

@@ -216,6 +216,9 @@ describe('classify', () => {
     ]) {
       assert.equal(browser(['apps/e2e/tests/io.spec.ts', `apps/e2e/${file}`]), 'all', file);
     }
+    for (const file of ['mcp-server/src/main.ts', 'board-fields/src/plan-fill.ts']) {
+      assert.equal(browser([`packages/${file}`]), 'tests/mcp-server.spec.ts', file);
+    }
     assert.equal(browser(['apps/e2e/AGENTS.md']), '');
     assert.equal(browser(['apps/e2e/tests/gone.spec.ts'], { exists: () => false }), '');
   });

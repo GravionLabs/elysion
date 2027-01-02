@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import * as z from 'zod/v4';
 import { ElysionError } from './elysion-client.js';
 import { offerOf } from './server.js';
 import { connect, fakeElysion } from './testing/connect.js';
-import { defineTool } from './tools/tool.js';
 
 const withScopes = (...scopes: string[]) => fakeElysion({ me: () => Promise.resolve({ scopes }) });
 const namesOf = (tools: readonly { name: string }[]) => tools.map(({ name }) => name);
 const READING = ['list_boards', 'list_rooms', 'list_templates', 'read_board'];
-
-const tool = (name: string, scope: 'boards:read' | 'boards:write') =>
-  defineTool({
-    name,
-    title: name,
-    description: name,
-    scope,
-    input: z.object({}),
-    output: z.object({}),
-    run: () => Promise.resolve({}),
-  });
+const WRITING = ['create_board', 'fill_fields', 'add_notes'];
 
 describe('the tools on offer', () => {
   it('are described, with schemas and the mark for reading', async () => {
@@ -34,6 +22,19 @@ describe('the tools on offer', () => {
     }
   });
 
+  it('write only with boards:write, with the mark that they do and do not destroy', async () => {
+    const client = await connect(withScopes('boards:read', 'boards:write'));
+    const { tools } = await client.listTools();
+
+    expect(namesOf(tools)).toEqual([...READING, ...WRITING]);
+    for (const { name, description, annotations } of tools) {
+      expect(description).toMatch(/Use it (when|to)/);
+      if (WRITING.includes(name)) {
+        expect(annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+      }
+    }
+  });
+
   it('are none without boards:read, and the missing scope is named', async () => {
     const elysion = withScopes('boards:write');
     const offer = await offerOf(elysion);
@@ -42,18 +43,6 @@ describe('the tools on offer', () => {
     const client = await connect(elysion, offer);
     expect((await client.listTools()).tools).toEqual([]);
     expect(client.getInstructions()).toContain('lacks the scope "boards:read"');
-  });
-
-  it('write only with boards:write', async () => {
-    const tools = [tool('look', 'boards:read'), tool('change', 'boards:write')];
-    const offered = async (...scopes: string[]) =>
-      namesOf((await offerOf(withScopes(...scopes), tools)).tools);
-    expect(await offered('boards:read')).toEqual(['look']);
-    expect(await offered('boards:read', 'boards:write')).toEqual(['look', 'change']);
-
-    const client = await connect(withScopes(), { tools });
-    const marks = (await client.listTools()).tools.map((each) => each.annotations?.readOnlyHint);
-    expect(marks).toEqual([true, false]);
   });
 
   it('read when the start got no answer, and the reason is named', async () => {

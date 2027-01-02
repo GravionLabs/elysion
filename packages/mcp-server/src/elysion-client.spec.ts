@@ -134,4 +134,67 @@ describe('the client of Elysion', () => {
       new Set(['Elysion did not answer within 0.1 seconds. Try again later.']),
     );
   });
+
+  it('makes a board and gives its address in the app', async () => {
+    const board = { id: 'b1', name: 'Retro', createdAt: '2026-10-31T09:15:00Z', roomId: null };
+    const { client, fetch } = answering(201, board);
+    expect(await client.createBoard({ name: 'Retro', language: 'de' })).toEqual({
+      ...board,
+      url: 'https://elysion.example.com/board/b1',
+    });
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toEqual(new URL('https://elysion.example.com/public/v1/boards'));
+    expect(init?.method).toBe('POST');
+    expect(init?.body).toBe('{"name":"Retro","language":"de"}');
+    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
+  });
+
+  it('writes elements as one change of the board, and deletes none', async () => {
+    const { client, fetch } = answering(200, { changed: 1, deleted: 0 });
+    await client.writeElements('b1', [{ id: 'e1', x: 1 }]);
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toEqual(new URL('https://elysion.example.com/public/v1/boards/b1/elements'));
+    expect(init?.method).toBe('PATCH');
+    expect(init?.body).toBe('{"elements":[{"id":"e1","x":1}]}');
+
+    await expect(client.writeElements('b1', [{ id: 'e1', isDeleted: true }])).rejects.toThrow(
+      'tried to delete',
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [400, {}, /refused the input/],
+    [403, {}, /not an editor or owner of the room/],
+    [403, { code: 'account-deactivated' }, /was deactivated/],
+    [404, {}, /no such template or room/],
+    [409, {}, /as many boards as one person may/],
+    [422, {}, /cannot become a board/],
+    [503, {}, /No board was made: .* Try again later/],
+    [502, {}, /not certain whether the board was made/],
+  ])('explains the status %i %j of a new board', async (status, body, message) => {
+    const { client } = answering(status, { detail: TOKEN, ...body });
+    expect(await messageOf(client.createBoard({ name: 'Retro' }))).toMatch(message);
+  });
+
+  it.each([
+    [403, /lacks the scope "boards:write", or the person may only look/],
+    [404, /no such board/],
+    [413, /too much for one call/],
+    [422, /larger than a board may be/],
+    [503, /not certain whether the board was changed/],
+  ])('explains the status %i of a write', async (status, message) => {
+    const { client } = answering(status, { detail: TOKEN });
+    expect(await messageOf(client.writeElements('b1', []))).toMatch(message);
+  });
+
+  it('says that a write without an answer can have happened', async () => {
+    const { client } = clientWith(() => Promise.reject(new TypeError('fetch failed')));
+    expect(await messageOf(client.writeElements('b1', []))).toMatch(
+      /cannot be reached.*read_board/,
+    );
+    expect(await messageOf(client.createBoard({ name: 'x' }))).toMatch(
+      /cannot be reached.*list_boards/,
+    );
+  });
 });
