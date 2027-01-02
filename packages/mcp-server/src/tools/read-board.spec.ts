@@ -61,6 +61,27 @@ async function readAll(elysion: ReturnType<typeof fakeElysion>, input: object = 
 }
 
 describe('read_board', () => {
+  it('gives the past actions with their status, to take open ones along', async () => {
+    const past = (part: string, y: number) => ({
+      ...field(part, part, y),
+      customData: { elysionMeaning: { kind: 'past-action', part, number: 2 } },
+    });
+    const result = await read(
+      withElements(
+        past('what', 0),
+        text('t1', 'Write tests', 10, 10),
+        past('status', 200),
+        text('t2', 'open', 10, 210),
+      ),
+    );
+    expect(
+      result.outside?.fields.map(({ meaning, contents }) => [meaning, contents[0].text]),
+    ).toEqual([
+      [{ kind: 'past-action', part: 'what', number: 2 }, 'Write tests'],
+      [{ kind: 'past-action', part: 'status', number: 2 }, 'open'],
+    ]);
+  });
+
   it('gives areas, fields, contents, labels and counted stamps with their ids', async () => {
     const empty = { contents: [], labels: [], stamps: [] };
     const result = await read(withElements(...RETRO));

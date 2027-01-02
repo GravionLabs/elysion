@@ -68,7 +68,7 @@ it('answers over stdio with the boards of a server, and writes nothing else to s
   });
   program.tell('notifications/initialized');
   const list = await program.ask({ id: 2, method: 'tools/list', params: {} });
-  expect(list.result['tools']).toHaveLength(4);
+  expect(list.result['tools']).toHaveLength(5);
   const call = await program.ask({
     id: 3,
     method: 'tools/call',
