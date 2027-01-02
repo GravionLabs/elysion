@@ -104,4 +104,22 @@ describe('FieldLabels', () => {
     expect(onWheel).toHaveBeenCalledOnce();
     expect(onWheel.mock.calls[0][0]).toMatchObject({ deltaY: 40, ctrlKey: true });
   });
+
+  it('shows a meaning in the language of the app', () => {
+    const store = new SceneStore();
+    store.set({
+      ...snapshot(0, ['']),
+      elements: snapshot(0, ['']).elements.map((element) => ({
+        ...element,
+        customData: { elysionMeaning: { kind: 'past-action', part: 'effect', number: 3 } },
+      })) as SceneSnapshot['elements'],
+    });
+    render(
+      <I18nProvider locale="de">
+        <FieldLabels store={store} editable onOpen={() => {}} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('button').textContent).toBe('Frühere Maßnahme 3: Wirkung');
+  });
 });
