@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFPage } from 'pdf-lib';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardApi } from '../board/board-api';
 import { BOARD_WEB_SOCKET } from '../board/board-web-socket';
@@ -275,5 +275,15 @@ describe('RoomPdfExporter', () => {
     const { pdf } = await run([{ id: 'a', name: 'Plan 計画 🚀' }]);
 
     expect((await PDFDocument.load(await pdf!.arrayBuffer())).getPageCount()).toBe(2);
+  });
+
+  it('leaves the emoji of a board name out of the title page (#1371)', async () => {
+    behaviour.set('a', { sync: true, pages: 1 });
+    const drawn = vi.spyOn(PDFPage.prototype, 'drawText');
+
+    await run([{ id: 'a', name: 'Plan 🚀 ❤️ 🇩🇪' }]);
+
+    expect(drawn.mock.calls[0]?.[0]).toBe('Plan   ');
+    drawn.mockRestore();
   });
 });

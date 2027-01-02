@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { inflateSync } from 'node:zlib';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_PAGE_PX, pageSize, placePage, svgToPdf, svgsToPdf, setTextInHelvetica } from './pdf';
 
 /** What jsdom lacks and svg2pdf.js asks every element for. */
@@ -283,5 +284,180 @@ describe('svgsToPdf', () => {
 
   it('refuses a document without a page', async () => {
     await expect(svgsToPdf([])).rejects.toThrow();
+  });
+});
+
+describe('emoji', () => {
+  /** A PNG of one pixel: jsdom draws no canvas, so the drawing is passed in. */
+  const PNG =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+  const draw = vi.fn((_emoji: string, _color: string) => ({
+    href: PNG,
+    advance: 1,
+    left: 0,
+    ascent: 0.8,
+    width: 1,
+    height: 1,
+  }));
+
+  beforeEach(() => {
+    draw.mockClear();
+    // jsdom loads no images, and svg2pdf.js asks one for its size.
+    vi.stubGlobal(
+      'Image',
+      class {
+        width = 1;
+        height = 1;
+        onload: (() => void) | null = null;
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Everything in the file, with the compressed streams unpacked. */
+  async function unpacked(blob: Blob): Promise<string> {
+    const raw = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+    const streams = [...raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map(([, data]) => {
+      try {
+        return inflateSync(Buffer.from(data ?? '', 'latin1')).toString('latin1');
+      } catch {
+        return '';
+      }
+    });
+    return [raw, ...streams].join('\n');
+  }
+
+  const images = (pdf: string) => (pdf.match(/\/Subtype \/Image/g) ?? []).length;
+  const line = (text: string) =>
+    `<g transform="rotate(30 50 50)"><text x="0" y="20" font-size="16" fill="#1e1e1e" style="white-space: pre;">${text}</text></g>`;
+  const make = async (svgs: string[], title?: string) =>
+    unpacked(
+      await svgsToPdf(
+        svgs.map((inner) => ({ svg: svgOf(400, 200, inner), title })),
+        {},
+        null,
+        null,
+        draw,
+      ),
+    );
+
+  it('draws an emoji as a picture and keeps the words around it as text', async () => {
+    const pdf = await make([line('Hello 😀 world')]);
+
+    expect(pdf).toContain('(Hello ) Tj');
+    expect(pdf).toContain('( world) Tj');
+    expect(pdf).not.toContain('Ø=Þ');
+    expect(images(pdf)).toBeGreaterThan(0);
+  });
+
+  it('stores an emoji used often once, also on several pages', async () => {
+    const once = await make([line('😀')]);
+    const often = await make([line('😀 a 😀') + line('😀'), line('😀')]);
+
+    expect(images(often)).toBe(images(once));
+    expect(draw).toHaveBeenCalledTimes(2); // once per export
+  });
+
+  it('does not draw anything for a text without emoji', async () => {
+    const pdf = await make([line('Hello world © 2027')]);
+
+    expect(draw).not.toHaveBeenCalled();
+    expect(images(pdf)).toBe(0);
+    expect(pdf).toContain('(Hello world © 2027) Tj');
+  });
+
+  it('draws the emoji of a page title and leaves it out of the bookmark', async () => {
+    const pdf = await make([''], 'Mood 🚀');
+
+    expect(pdf).toContain('/Title (Mood)');
+    expect(pdf).toContain('(Mood ) Tj');
+    expect(images(pdf)).toBeGreaterThan(0);
+  });
+
+  /** Where the streams put a run of text, in points from the left. */
+  const textX = (pdf: string, words: string) => {
+    const before = pdf.slice(0, pdf.indexOf(`(${words}) Tj`));
+    return Number([...before.matchAll(/([\d.]+) [\d.]+ Td/g)].at(-1)?.[1]);
+  };
+  /** The picture of a title: `width 0 0 height x y cm`. */
+  const titlePicture = (pdf: string) => {
+    const found = pdf.match(/([\d.]+) 0\.? 0\.? [\d.]+ ([\d.]+) [\d.]+ cm\s+\/I\d+ Do/);
+    return { width: Number(found?.[1]), x: Number(found?.[2]) };
+  };
+  /** The picture in the board's SVG, which svg2pdf.js places with a matrix of its own: `size 0 0 size x y cm`. */
+  const boardPicture = (pdf: string) =>
+    Number(pdf.match(/20\. 0\. 0\. 20\. ([\d.]+) [\d.]+ cm/)?.[1]);
+
+  it('places the emoji and the words of a page title one after the other', async () => {
+    const pdf = await make([''], 'My long frame 🚀 name');
+    // "My long frame " is 7.04 em of Helvetica-Bold: at 14 pt, after a margin of 8 px (6 pt).
+    const before = 6 + 14 * 7.04;
+    const picture = titlePicture(pdf);
+
+    expect(picture.x).toBeCloseTo(before, 0);
+    expect(picture.width).toBeCloseTo(14, 1); // the picture of the stub is one font size wide
+    expect(textX(pdf, ' name')).toBeCloseTo(before + 14, 0);
+  });
+
+  /** The font a run of text is written in: the one set last before it. */
+  const fontOf = (pdf: string, words: string) => {
+    const before = pdf.slice(0, pdf.indexOf(`(${words}) Tj`));
+    const key = [...before.matchAll(/\/(F\d+) [\d.]+ Tf/g)].at(-1)?.[1];
+    const id = pdf.match(new RegExp(`/${key} (\\d+) 0 R`))?.[1];
+    return pdf.match(new RegExp(`(?:^|\\n)${id} 0 obj[\\s\\S]*?/BaseFont /([\\w-]+)`))?.[1];
+  };
+
+  it('writes a board text without emoji in the weight it had before emoji were drawn', async () => {
+    const words = line('Plain words');
+
+    expect(fontOf(await make([words]), 'Plain words')).toBe('Helvetica');
+    expect(fontOf(await make([words], 'Frame'), 'Plain words')).toBe('Helvetica-Bold');
+  });
+
+  it('keeps the bookmark of a title without emoji as it is', async () => {
+    expect(await make([''], ' Frame ')).toContain('/Title ( Frame )');
+  });
+
+  it.each([
+    // The widths of "Wide words " in the two fonts, in em, from Adobe's metrics.
+    { title: undefined, font: 'Helvetica', em: 5.501 },
+    { title: 'Frame', font: 'Helvetica-Bold', em: 5.89 },
+  ])('places an emoji after words written in $font', async ({ title, font, em }) => {
+    const svg = '<text x="0" y="20" font-size="20">Wide words 🚀 end</text>';
+
+    const pdf = await make([svg], title);
+
+    expect(fontOf(pdf, 'Wide words')).toBe(font);
+    // jsPDF knows the widths to two decimals; the two weights are 8 px apart here.
+    expect(Math.abs(boardPicture(pdf) - 20 * em)).toBeLessThan(1);
+    // The picture of the stub is one font size wide. svg2pdf.js places the words after it with a text matrix.
+    const endX = Number(pdf.match(/([\d.]+) [\d.]+ Tm\s+\(end\) Tj/)?.[1]);
+    expect(Math.abs(endX - (20 * em + 20))).toBeLessThan(1);
+  });
+
+  it('leaves emoji out of the agenda page and the appendix', async () => {
+    const appendix = {
+      title: 'Comments',
+      sections: [
+        {
+          heading: 'Open',
+          threads: [
+            { where: 'On a note', messages: [{ author: 'Ada', date: 'today', text: 'Yes 👍🏽' }] },
+          ],
+        },
+      ],
+    };
+    const agenda = { title: 'Agenda', lines: [{ text: 'Warm up ❤️' }] };
+
+    const pdf = await unpacked(
+      await svgsToPdf([{ svg: svgOf(400, 200) }], {}, appendix, agenda, draw),
+    );
+
+    expect(pdf).toContain('(Yes ) Tj');
+    expect(pdf).toContain('(Warm up ) Tj');
+    expect(pdf).not.toMatch(/Ø|þÿ/);
   });
 });
