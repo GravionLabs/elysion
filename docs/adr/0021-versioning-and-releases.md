@@ -1,6 +1,6 @@
 # ADR 0021: Versioning and releases: GitVersion, GHCR images, a pre-release first
 
-- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`; which pull requests build the images, point 5), by #888 (the bump from the Conventional Commits, see below) and by #1213 (stable versions below 1.0, see below)
+- Status: Accepted, amended by [ADR 0030](0030-rolling-release-branch.md) (the rolling release branch `release/next`, `next-version: 0.5.0`; which pull requests build the images, point 5), by #888 (the bump from the Conventional Commits, see below), by #1213 (stable versions below 1.0, see below) and by #1391 (the MCP server as a file of a release, point 2)
 - Date: 2026-10-07
 - Builds on: [ADR 0018](0018-kubernetes-packaging.md), the release setup of [ariadne](https://github.com/GravionLabs/ariadne) and `GravionLabs/ci`
 
@@ -26,6 +26,9 @@ images, and the reusable workflow makes one release per call, so it does not fit
    workflow works out the version once, builds and pushes the four images in parallel (a matrix), and then creates the tag and the
    GitHub release once with `versioning/gh-release` (git-cliff notes from `cliff.toml`, marked as a **pre-release** by the version's label).
    Pushes to `main` are not cancelled by a newer push, so a release always runs to its end.
+   The release also has the local MCP server as a file, `elysion-mcp-<version>.tgz`
+   ([ADR 0042](0042-an-mcp-server-as-a-local-program.md), "Distribution"). It is made and attached last, so a failure makes the job red
+   and leaves the images and the release as they are.
 3. **The images** are `ghcr.io/gravionlabs/elysion-{frontend,bff,realtime,business-backend}`, for `linux/amd64` and `linux/arm64`. A pre-release is tagged
    `<version>`, `<version>-<commit>` and the moving tag `next`; only a stable release gets `latest`, `<major>` and `<major>.<minor>`.
    This logic is in the workflow and not in the shared reusable workflow, whose tags are not right for a pre-release.
