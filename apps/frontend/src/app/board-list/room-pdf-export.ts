@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, LOCALE_ID, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { BoardApi } from '../board/board-api';
+import { BOARD_WEB_SOCKET } from '../board/board-web-socket';
 import { ServerClock } from '../board/server-clock';
 import { CANVAS_ELEMENT_SRC, CanvasElementLoader } from '../board/canvas-element-loader';
 import type { CanvasElement } from '../board/canvas-element';
@@ -63,6 +64,7 @@ export class RoomPdfExporter {
   readonly #parts = inject(PartLoading);
   readonly #src = inject(CANVAS_ELEMENT_SRC);
   readonly #locale = inject(LOCALE_ID);
+  readonly #webSocketImpl = inject(BOARD_WEB_SOCKET);
 
   async export(
     boards: readonly RoomExportBoard[],
@@ -167,6 +169,8 @@ export class RoomPdfExporter {
         throw error;
       }
     };
+    // Set before the element is attached: a running connection keeps its class.
+    canvas.webSocketImpl = this.#webSocketImpl;
     canvas.fileStore = this.#files.storeFor(() => board.id);
     let partFailed = false;
     canvas.addEventListener('partfailed', () => {

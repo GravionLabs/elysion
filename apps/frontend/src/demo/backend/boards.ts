@@ -1,14 +1,13 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH } from '../../app/board/board-api';
-import { localizeTemplateInfo } from '../../app/board/built-in-templates';
 import type { Member } from '../../app/share/members-api';
-import type { Language } from '../../app/shared/language';
 import type { DemoBoard } from '../store/demo-data';
 import { copyFiles, removeFiles, withPicture } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
+import { newId } from './new-id';
 import { DEMO_PERSON } from './person';
-import { BUILT_IN_TEMPLATES } from './templates';
+import { shown } from './shown-board';
 import { withBoard } from './with-board';
 
 const OWNER: Member = {
@@ -17,21 +16,6 @@ const OWNER: Member = {
   email: DEMO_PERSON.email ?? null,
   role: 'Owner',
 };
-
-/** A random UUID. Not `crypto.randomUUID`: a page that is served over plain HTTP does not have it. */
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join('-');
-}
 
 /** A new board of the demo person, in no room. */
 export function newBoard(
@@ -54,14 +38,6 @@ export function newBoard(
     contentUpdatedAt: null,
     ...more,
   };
-}
-
-/** The board as the API answers with it: with its picture, and an example board with the name of its template in `language`. */
-function shown({ exampleTemplateId, ...board }: DemoBoard, language: Language): BoardInfo {
-  const template = BUILT_IN_TEMPLATES.find(({ id }) => id === exampleTemplateId);
-  return withPicture(
-    template ? { ...board, name: localizeTemplateInfo(template, language).name } : board,
-  );
 }
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */

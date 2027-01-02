@@ -3,6 +3,7 @@ import { of } from 'rxjs';
 import { PDFDocument } from 'pdf-lib';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardApi } from '../board/board-api';
+import { BOARD_WEB_SOCKET } from '../board/board-web-socket';
 import { CanvasElementLoader } from '../board/canvas-element-loader';
 import { FilesApi } from '../board/files-api';
 import { ServerClock } from '../board/server-clock';
@@ -17,6 +18,9 @@ const behaviour = new Map<
 >();
 const opened: string[] = [];
 const exportOptions: unknown[] = [];
+/** The `webSocketImpl` each canvas had when it was attached, which is when it connects. */
+const sockets: unknown[] = [];
+const OWN_SOCKET = { name: 'own' };
 
 async function pdfOf(pages: number): Promise<Blob> {
   const document = await PDFDocument.create();
@@ -28,7 +32,9 @@ class StubCanvas extends HTMLElement {
   tokenProvider?: () => Promise<string | null>;
   fileStore?: unknown;
   clockOffsetMs?: number;
+  webSocketImpl?: unknown;
   connectedCallback() {
+    sockets.push(this.webSocketImpl);
     opened.push(this.getAttribute('board-id') ?? '');
     if (behaviour.get(this.getAttribute('board-id') ?? '')?.sync) {
       queueMicrotask(() => this.dispatchEvent(new CustomEvent('synced')));
@@ -63,9 +69,11 @@ describe('RoomPdfExporter', () => {
     behaviour.clear();
     opened.length = 0;
     exportOptions.length = 0;
+    sockets.length = 0;
     TestBed.configureTestingModule({
       providers: [
         { provide: BoardApi, useValue: { realtimeToken: vi.fn() } },
+        { provide: BOARD_WEB_SOCKET, useValue: OWN_SOCKET },
         { provide: FilesApi, useValue: { storeFor: () => ({ put: vi.fn(), get: vi.fn() }) } },
         { provide: CanvasElementLoader, useValue: { load: async () => undefined } },
       ],
@@ -84,6 +92,14 @@ describe('RoomPdfExporter', () => {
       timings: fast,
       ...extra,
     });
+
+  it('gives every canvas the provided WebSocket class before it connects', async () => {
+    behaviour.set('a', { sync: true, pages: 1 });
+
+    await run([{ id: 'a', name: 'Retro' }]);
+
+    expect(sockets).toEqual([OWN_SOCKET]);
+  });
 
   it('fails and reports the part when the canvas script cannot be loaded (#1241)', async () => {
     vi.spyOn(TestBed.inject(CanvasElementLoader), 'load').mockRejectedValueOnce(new Error('gone'));
