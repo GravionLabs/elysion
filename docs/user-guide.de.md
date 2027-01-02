@@ -121,6 +121,23 @@ um (**Rückgängig** nimmt das in einem Schritt zurück). Unter den Farben stehe
 Notizen ändern, **Duplizieren** (wie Strg+D oder Cmd+D) und **Löschen** (wie die Entf-Taste). **Weitere Optionen** (`⋯`) öffnet das Feld für
 diese Auswahl.
 
+### Namen von Feldern
+
+Ein Bereich oder Feld eines Boards, etwa die Teile einer Workshop-Vorlage, kann einen eigenen Namen haben. Wähle ein Rechteck, eine
+Ellipse, eine Raute, einen Rahmen oder einen Text aus (eine Form mit Text darin zählt als eines), öffne das Canvas-Menü (`⋯`) und wähle
+**Feldname …**. Gib den Namen ein (1 bis 120 Zeichen) und drücke die Eingabetaste oder **Speichern**; Esc oder **Abbrechen** lässt ihn,
+wie er war, und **Namen entfernen** nimmt ihn weg. **Rückgängig** nimmt eine Änderung zurück. Zwei Felder dürfen gleich heißen; der
+Dialog sagt es dir, Groß- und Kleinschreibung und Leerzeichen um `/` zählen dabei nicht. Der Name bleibt beim Element, auch in Kopien,
+Vorlagen und `.excalidraw`-Dateien. Betrachter haben den Eintrag nicht, und während einer offenen Abstimmung ist er gesperrt.
+
+**Feldnamen anzeigen** im Canvas-Menü zeigt die Namen als kleine Etiketten an der linken oberen Ecke ihrer Elemente. Der Schalter ist
+anfangs aus und gilt nur für dich und diesen Besuch: Niemand sonst sieht es, und nach dem Neuladen ist er wieder aus. Ein langer Name wird
+gekürzt; halte die Maus über das Etikett, um ihn ganz zu lesen. Ein Name, der mehr als einmal auf dem Board steht, ist mit **⧉ doppelt**
+markiert. Ein Klick auf ein Etikett oder die Eingabetaste darauf öffnet den Dialog **Feldname**, auch für ein gesperrtes Element, etwa einen
+Bereich einer Vorlage; es bleibt gesperrt und an seinem Platz. Betrachter, und während einer offenen Abstimmung alle, können die Etiketten
+nur lesen. Weit herausgezoomt (unter 30 %) oder bei sehr vielen Namen im Bild werden nur so viele Etiketten gezeigt, dass sie sich nicht
+verdecken. Die Etiketten sind nicht Teil von PNG-, SVG- oder PDF-Exporten, Board-Vorschauen und Minimap.
+
 ### Stempel
 
 Ein Stempel ist ein kleines Symbol, mit dem du antwortest: ein Smiley, ein Daumen, ein Herz, ein Stern, ein Häkchen. Der Stempel-Knopf neben der

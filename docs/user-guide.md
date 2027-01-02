@@ -88,7 +88,7 @@ drawing, text, the **sticky note**, the [**stamp**](#stamps), the **Frame** tool
 puts them in the middle of what you see), each at most half as high as your view and with its proportions kept, and they are selected so that you can move them
 together. An SVG is turned into a picture (PNG) first. The others see the images a moment later, and they are still there after a reload. A viewer sees the
 images but cannot add any. A file that is too large, of another type or one too many is refused with a message that names it and does not stay on the board.
-The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are **Help** and, for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
+The `⋯` button opens the canvas menu with the grid settings, among others: **Show grid** (a quiet dot grid in the background; `Ctrl+'` toggles it), **Snap to grid** (elements line up on the grid points, whether the dots are shown or not), **Snap to objects** (while you drag or resize, an element snaps to the edges and centers of the others, with red guide lines) and the grid size. The grid and the guides are on by default and belong to the board: everybody on it sees the same ones, and only editors change them. Below them are, for editors, [**Field name…**](#names-of-fields), then **Help** and, again for editors, [**Start the introduction**](#the-introduction) and **Clear canvas…**, which asks first. The small **map** at the bottom left shows the whole board and
 the part you see; click or drag in it to move there.
 
 ### Sticky notes
@@ -102,6 +102,22 @@ drag the handles to resize, and the property panel on the left appears when some
 With only sticky notes selected, a small bar next to them has the eight colors instead of the panel: press one to recolor all selected notes
 (**Undo** takes it back in one step). Below the colors are the text sizes **S, M, L, XL**, which size the text of all selected notes,
 **Duplicate** (like Ctrl+D or Cmd+D) and **Delete** (like the Delete key). **More options** (`⋯`) opens the panel for this selection.
+
+### Names of fields
+
+An area or a field of a board, such as the parts of a workshop template, can have a name of its own. Select one rectangle, ellipse,
+diamond, frame or text (a shape with text in it counts as one), open the canvas menu (`⋯`) and choose **Field name…**. Type the name
+(1 to 120 characters) and press Enter or **Save**; Escape or **Cancel** leaves it as it was, and **Remove name** takes it away.
+**Undo** takes a change back. Two fields may have the same name; the dialog tells you, and does not mind capitals or spaces around `/`.
+The name stays with the element: in copies, templates and `.excalidraw` files too. Viewers do not have the item, and during an open
+voting it is disabled.
+
+**Show field names** in the canvas menu shows the names as small labels at the top left corner of their elements. It is off at first and
+applies to you and this visit only: nobody else sees it, and a reload turns it off. A long name is cut; hold the mouse over the label to
+read all of it. A name that is on the board more than once is marked with **⧉ double**. A click on a label, or Enter on it, opens the
+**Field name** dialog, also for a locked element, such as an area of a template, which stays locked and in its place. Viewers, and
+everybody during an open voting, can only read the labels. Far zoomed out (below 30 %) or with very many names in view, only as many
+labels are shown as do not cover each other. Labels are not part of PNG, SVG or PDF exports, board previews or the minimap.
 
 ### Stamps
 

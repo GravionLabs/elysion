@@ -32,6 +32,9 @@ async function pdfText(blob: Blob): Promise<string> {
     .join('\n');
 }
 
+/** The text of the menu's "Field name…" (#1379) with nothing selected: its label and what to select. */
+const FIELD_ITEM = 'Field name…Select one shape, frame or text';
+
 describe('CanvasApp', () => {
   beforeEach(() => localStorage.clear()); // the sticky color and the grid are kept per browser
   it('renders the Excalidraw canvas', async () => {
@@ -678,10 +681,10 @@ describe('the canvas menu', () => {
       'an editor of a host that asks for it',
       true,
       false,
-      ['Help?', 'Start the introduction', 'Clear canvas…'],
+      [FIELD_ITEM, 'Help?', 'Start the introduction', 'Clear canvas…'],
     ],
     ['a viewer', true, true, ['Help?']],
-    ['an editor of a host that does not ask', false, false, ['Help?', 'Clear canvas…']],
+    ['an editor of a host that does not ask', false, false, [FIELD_ITEM, 'Help?', 'Clear canvas…']],
   ])('lists the introduction below Help for %s', async (_who, introduction, readOnly, entries) => {
     const onIntroduction = vi.fn();
     const { container } = render(
@@ -736,7 +739,7 @@ describe('the canvas menu', () => {
   });
 
   it.each([
-    ['an editor', false, ['Help?', 'Clear canvas…']],
+    ['an editor', false, [FIELD_ITEM, 'Help?', 'Clear canvas…']],
     ['a viewer', true, ['Help?']],
   ])('holds only the view for %s, Clear canvas last', async (_who, readOnly, entries) => {
     const snapshotApi = {

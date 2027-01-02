@@ -301,7 +301,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  min-height: 32px;
+  flex-shrink: 0;
   padding: 0 10px;
   color: var(--c-text);
   background: transparent;
@@ -341,6 +342,12 @@
 
 .elysion-menu__label {
   flex: 1 1 auto;
+}
+
+.elysion-menu__note {
+  display: block;
+  max-width: 200px;
+  font-size: var(--text-s);
 }
 
 .elysion-menu__hint {

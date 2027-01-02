@@ -36,6 +36,9 @@ import { Minimap } from './Minimap';
 import { localized } from './canvas-error';
 import { insertImages, isImageFile } from './image-insert';
 import { isPdf } from './pdf-import/pdf-pages';
+import { FieldDialog } from './fields/FieldDialog';
+import { FieldLabels } from './fields/FieldLabels';
+import { fieldTarget, nameTaken, readName, withName, withoutName } from './fields/field-name';
 import { loadPart } from './load-part';
 import { PdfImportBoundary } from './pdf-import/PdfImportBoundary';
 import { SceneStore } from './scene-store';
@@ -82,6 +85,7 @@ import './styles/history.css';
 import './styles/agenda.css';
 import './styles/pdf-import.css';
 import './styles/sticky-bar.css';
+import './styles/field.css';
 import './styles/stamps.css';
 import type { ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types';
 import * as Y from 'yjs';
@@ -665,6 +669,13 @@ export function CanvasApp({
   const [zoomPercent, setZoomPercent] = useState(100);
   // Exactly two connectable elements are selected: the Connect button is shown, and C connects them.
   const [canConnect, setCanConnect] = useState(false);
+  // The element the selection means for "Field name…" (#1379), and the one its dialog is open for.
+  const [fieldSelection, setFieldSelection] = useState<string | null>(null);
+  const [fieldDialog, setFieldDialog] = useState<{ id: string; name: string | null } | null>(null);
+  // "Show field names" (#1380): of this person and this visit, so not in the document and not stored.
+  const [showFieldNames, setShowFieldNames] = useState(false);
+  // The label that opened the dialog, which gets the focus back.
+  const fieldOpener = useRef<HTMLElement | null>(null);
   // The selection when it is sticky notes only (their bar replaces Excalidraw's panel), and whether the person asked for
   // the panel with "More options" for it; another selection starts with the bar again.
   const [noteSelection, setNoteSelection] = useState<string | null>(null);
@@ -1555,6 +1566,48 @@ export function CanvasApp({
     });
   };
 
+  const openFieldName = (id: string | null, opener: HTMLElement | null = null) => {
+    const elements = apiRef.current?.getSceneElements();
+    const element = elements?.find((candidate) => candidate.id === id);
+    if (!element) return;
+    fieldOpener.current = opener;
+    setFieldDialog({ id: element.id, name: readName(element) });
+  };
+
+  const closeFieldName = () => {
+    setFieldDialog(null);
+    const opener = fieldOpener.current;
+    const back = opener?.isConnected
+      ? opener
+      : rootRef.current?.querySelector<HTMLElement>('.excalidraw');
+    back?.focus({ preventScroll: true });
+  };
+
+  /** Writes the custom data of the dialog's element as one undo step; answers why it did not, or `null`. */
+  const writeField = (
+    change: (customData: ExcalidrawElement['customData']) => ExcalidrawElement['customData'],
+  ): string | null => {
+    const api = apiRef.current;
+    if (!api || !fieldDialog) return t.errorNotReady;
+    const refusal = refusalNow();
+    if (refusal) return refusal;
+    const elements = api.getSceneElementsIncludingDeleted();
+    const element = elements.find((candidate) => candidate.id === fieldDialog.id);
+    if (!element || element.isDeleted) return t.fieldGone;
+    const customData = change(element.customData);
+    if (customData !== element.customData) {
+      api.updateScene({
+        elements: elements.map((other) =>
+          // Forced: Excalidraw takes an `undefined` for no change, and the last key may just have gone.
+          other === element ? newElementWith(other, { customData }, true) : other,
+        ),
+        captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+      });
+    }
+    closeFieldName();
+    return null;
+  };
+
   const menuItems: CanvasMenuItem[] = [
     { type: 'heading', label: t.menuView },
     {
@@ -1581,6 +1634,13 @@ export function CanvasApp({
       disabled: readOnly,
       onSelect: () => changeGrid({ guides: !grid.guides }),
     },
+    {
+      type: 'check',
+      id: 'field-names',
+      label: t.menuShowFieldNames,
+      checked: showFieldNames,
+      onSelect: () => setShowFieldNames(!showFieldNames),
+    },
     // The grid belongs to the board: a viewer sees it and does not change it.
     { type: 'heading', label: readOnly ? t.menuGridSizeReadOnly : t.menuGridSize },
     ...GRID_SIZES.map((size) => ({
@@ -1593,6 +1653,22 @@ export function CanvasApp({
       onSelect: () => setGridSize(size),
     })),
     { type: 'heading', label: t.menuCanvas },
+    ...(readOnly
+      ? []
+      : [
+          {
+            type: 'item' as const,
+            id: 'field-name',
+            label: t.menuFieldName,
+            disabled: !rights.edit || fieldSelection === null,
+            note: rights.locked
+              ? rights.refusal?.(t)
+              : fieldSelection === null
+                ? t.fieldSelectOne
+                : undefined,
+            onSelect: () => openFieldName(fieldSelection),
+          },
+        ]),
     {
       type: 'item',
       id: 'help',
@@ -1786,6 +1862,17 @@ export function CanvasApp({
               />
             </Suspense>
           </PdfImportBoundary>
+        )}
+        {fieldDialog && (
+          <FieldDialog
+            name={fieldDialog.name}
+            taken={(name) =>
+              nameTaken(apiRef.current?.getSceneElements() ?? [], fieldDialog.id, name)
+            }
+            onSave={(name) => writeField((customData) => withName(customData, name))}
+            onRemove={() => writeField(withoutName)}
+            onCancel={closeFieldName}
+          />
         )}
         <Excalidraw
           theme={activeTheme}
@@ -2056,6 +2143,7 @@ export function CanvasApp({
               appState.selectedElementIds,
             );
             setCanConnect(connectableSelection(elements, appState.selectedElementIds) !== null);
+            setFieldSelection(fieldTarget(elements, appState.selectedElementIds)?.id ?? null);
             const notesKey = selectionKey(
               selectedNotes(
                 elements,
@@ -2111,6 +2199,14 @@ export function CanvasApp({
           {/* Our own trigger replaces Excalidraw's floating Library button; the top bar opens the library. */}
           <DefaultSidebar.Trigger style={{ display: 'none' }} aria-hidden="true" />
         </Excalidraw>
+        {/* Before the other layers, so that the minimap, the marks and the bars lie over a label. */}
+        {showFieldNames && (
+          <FieldLabels
+            store={sceneStoreRef.current}
+            editable={rights.edit}
+            onOpen={openFieldName}
+          />
+        )}
         <Minimap store={sceneStoreRef.current} onPan={panTo} />
         <FollowOverlay
           state={follow}
