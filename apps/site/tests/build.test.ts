@@ -35,7 +35,7 @@ describe('the built site', () => {
       env: { ...process.env, BASE_URL: undefined, SITE_BASE: '/elysion/' },
       maxBuffer: 64 * 1024 * 1024,
     });
-  }, 240_000);
+  }, 480_000);
 
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
@@ -53,11 +53,25 @@ describe('the built site', () => {
     expect(existsSync(join(out, 'pagefind/pagefind.js'))).toBe(true);
   });
 
-  it('contains the live demo with its assets and links to it', () => {
-    const demo = html('demo/index.html');
-    const assets = [...demo.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((match) => match[1] ?? '');
-    expect(assets.some((asset) => asset.endsWith('.js'))).toBe(true);
-    for (const asset of assets) expect(existsSync(join(out, 'demo', asset)), asset).toBe(true);
+  it('contains the demo of the app in both languages, with its assets and links to it', () => {
+    // The page above the two copies leads to one of them, and links to both without JavaScript.
+    expect(html('demo/index.html')).toContain('href="en/"');
+    expect(html('demo/index.html')).toContain('href="de/"');
+    for (const language of ['en', 'de']) {
+      const page = html(`demo/${language}/index.html`);
+      expect(page).toContain(`<html lang="${language}"`);
+      expect(page).toContain('<base href="./"');
+      const assets = [...page.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+)"/g)].map(
+        (match) => match[1] ?? '',
+      );
+      expect(assets.some((asset) => asset.endsWith('.js'))).toBe(true);
+      // The canvas is loaded by the app, not by the page.
+      for (const asset of [...assets, 'canvas/elysion-canvas.js']) {
+        // Relative, so that the demo works below any base.
+        expect(asset).not.toMatch(/^(\/|https?:)/);
+        expect(existsSync(join(out, 'demo', language, asset)), asset).toBe(true);
+      }
+    }
     for (const page of ['index.html', 'self-hosting.html', 'user-guide.html']) {
       expect(html(page), page).toContain('href="/elysion/demo/"');
     }

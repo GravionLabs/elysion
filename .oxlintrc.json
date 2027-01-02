@@ -9,7 +9,6 @@
   "ignorePatterns": [
     "**/dist",
     "**/dist-element",
-    "**/dist-demo",
     "**/coverage",
     "**/node_modules",
     ".agents/**",

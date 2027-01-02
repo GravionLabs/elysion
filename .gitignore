@@ -2,7 +2,6 @@
 node_modules/
 dist/
 dist-element/
-dist-demo/
 apps/frontend/public/canvas/
 .pnpm-store/
 *.log

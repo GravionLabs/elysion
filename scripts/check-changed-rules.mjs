@@ -10,11 +10,6 @@ const SITE = '@elysion/site';
 const READ_BY = [
   // `prebuild` of the frontend builds the canvas element and copies it into the app.
   { path: /^apps\/frontend-canvas\//, packages: [FRONTEND] },
-  // The demo of the canvas offers the workshop templates as samples, and its test reads them (#1368).
-  {
-    path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\/workshops\//,
-    packages: ['@elysion/frontend-canvas'],
-  },
   // The demo of the frontend takes the scenes of the built-in templates, and its tests read them (#1350).
   {
     path: /^apps\/business-backend\/src\/Elysion\.BusinessBackend\.Api\/Templates\//,
@@ -34,7 +29,8 @@ const READ_BY = [
   { path: /^scripts\/dev-stack-config\.(mjs|d\.mts)$/, packages: [FRONTEND, '@elysion/e2e'] },
   // The site shows the docs in place and copies the icon; the BFF's tests compare the committed OpenAPI document.
   { path: /^docs\//, packages: [SITE] },
-  { path: /^apps\/frontend\/public\/icon\.svg$/, packages: [SITE] },
+  // The site builds the demo of the app and copies its icon.
+  { path: /^apps\/frontend\//, packages: [SITE] },
   { path: /^docs\/api\/openapi\.v1\.json$/, packages: ['@elysion/bff'] },
 ];
 
