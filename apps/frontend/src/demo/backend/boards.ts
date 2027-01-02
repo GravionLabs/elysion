@@ -4,8 +4,9 @@ import type { Member } from '../../app/share/members-api';
 import { copyFiles, removeFiles } from './board-content';
 import type { Route, RouteCall } from './http';
 import { badRequest, created, noContent, ok } from './http';
-import { addFilledBoard, nameWithLabel, newBoard, shown } from './new-board';
+import { addFilledBoard, nameWithLabel, newBoard } from './new-board';
 import { DEMO_PERSON } from './person';
+import { shown } from './shown-board';
 import { removeSnapshots } from './snapshot-files';
 import { withBoard } from './with-board';
 

@@ -4,8 +4,10 @@ import type { FileChange } from '../store/demo-store';
 import { copyImages } from './board-content';
 import type { DemoResponse, Route, RouteCall } from './http';
 import { badRequest, created, noContent, notFound, ok, refused } from './http';
-import { addFilledBoard, nameWithLabel, newBoard, newId, shown } from './new-board';
+import { addFilledBoard, nameWithLabel, newBoard } from './new-board';
+import { newId } from './new-id';
 import { DEMO_PERSON } from './person';
+import { shown } from './shown-board';
 import { snapshotKey } from './snapshot-files';
 import { withBoard } from './with-board';
 

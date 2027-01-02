@@ -23,6 +23,15 @@ describe('elysion-canvas custom element', () => {
     ).toBeNull();
   });
 
+  it('makes no PDF of an empty or unreadable scene', async () => {
+    const element = document.createElement(ELEMENT_TAG_NAME) as HTMLElement & {
+      exportScenePdf(scene: string): Promise<Blob | null>;
+    };
+
+    expect(await element.exportScenePdf('not json')).toBeNull();
+    expect(await element.exportScenePdf(JSON.stringify({ elements: [] }))).toBeNull();
+  });
+
   it('registers itself and renders when attached to the DOM', async () => {
     expect(customElements.get(ELEMENT_TAG_NAME)).toBeDefined();
 

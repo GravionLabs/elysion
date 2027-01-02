@@ -10,6 +10,8 @@ const seed = (): DemoData => ({
   images: {},
   votings: {},
   snapshots: {},
+  rooms: [],
+  templates: [],
 });
 const boardCount = (store: MemoryStore) => store.transaction('read', (data) => data.boards.length);
 const addBoard = (store: MemoryStore, id: string) =>

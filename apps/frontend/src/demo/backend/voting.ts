@@ -2,7 +2,7 @@ import type { BoardVoting } from '../../app/board/canvas-element';
 import type { DemoData, DemoVoting } from '../store/demo-data';
 import type { DemoResponse, Route, RouteCall } from './http';
 import { badRequest, created, noContent, notFound, ok, refused } from './http';
-import { newId } from './new-board';
+import { newId } from './new-id';
 import { DEMO_PERSON } from './person';
 import { withBoard } from './with-board';
 

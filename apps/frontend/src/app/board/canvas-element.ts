@@ -172,6 +172,11 @@ export type CanvasElement = HTMLElement & {
       agenda?: boolean;
     },
   ): Promise<Blob | null>;
+  /** A scene (a template's) as the PDF of a board with it, without changing the board; `null` when it has nothing to draw. */
+  exportScenePdf?(
+    scene: string,
+    options?: Parameters<NonNullable<CanvasElement['exportBoard']>>[1],
+  ): Promise<Blob | null>;
   /**
    * Asked by the canvas before every connection to the board server for the board-scoped WS token: it resolves with
    * the token, or `null` when no connection is wanted (the shell has shown why); a rejection is retried with a
