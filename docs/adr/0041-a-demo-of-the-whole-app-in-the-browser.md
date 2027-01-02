@@ -1,6 +1,6 @@
 # ADR 0041: A demo of the whole app in the browser
 
-- Status: Proposed
+- Status: Accepted (2027-01-02, by the product owner, as proposed)
 - Date: 2027-01-02
 - Issues: #1348 (PBI of Feature #1347)
 - Builds on: [ADR 0009](0009-angular-shell-state.md) (services with signals), [ADR 0016](0016-angular-oidc-library.md) (the login)

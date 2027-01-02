@@ -1,8 +1,9 @@
+import { DEFAULT_STAMP, STAMPS, type Stamp } from './stamp';
 import { DEFAULT_STICKY_COLOR, STICKY_COLORS, type StickyColor } from './sticky-note';
 
 /**
- * Settings of the canvas that a person keeps per browser (not per board): the color of the next sticky note. Stored in `localStorage`, which
- * can be missing or throw (a private window, blocked site data): every access is guarded and the defaults apply.
+ * Settings of the canvas that a person keeps per browser (not per board): the color of the next sticky note and the current
+ * stamp. Stored in `localStorage`, which can be missing or throw (a private window, blocked site data): every access is guarded and the defaults apply.
  */
 
 /** What this browser remembered of the grid before it became a setting of the board (#754): removed when the canvas starts. */
@@ -48,5 +49,27 @@ export function writeStickyColor(color: StickyColor, store: Storage | null = sto
     store.setItem(STICKY_KEY, color.name);
   } catch {
     // Not stored: the color lasts until the page is closed.
+  }
+}
+
+const STAMP_KEY = 'elysion.stamp';
+
+/** The current stamp: the one used last, 👍 when none is stored or the value is not a stamp. */
+export function readStamp(store: Storage | null = storage()): Stamp {
+  if (!store) return DEFAULT_STAMP;
+  try {
+    const name = store.getItem(STAMP_KEY);
+    return STAMPS.find((stamp) => stamp.name === name) ?? DEFAULT_STAMP;
+  } catch {
+    return DEFAULT_STAMP;
+  }
+}
+
+export function writeStamp(stamp: Stamp, store: Storage | null = storage()): void {
+  if (!store) return;
+  try {
+    store.setItem(STAMP_KEY, stamp.name);
+  } catch {
+    // Not stored: the stamp lasts until the page is closed.
   }
 }

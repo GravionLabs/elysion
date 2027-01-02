@@ -1,8 +1,12 @@
 import type { BoardInfo } from '../../app/board/board-api';
 import { MAX_BOARD_NAME_LENGTH, isStoredBoardId } from '../../app/board/board-api';
+import { localizeTemplateInfo } from '../../app/board/built-in-templates';
+import type { Language } from '../../app/shared/language';
+import type { DemoBoard } from '../store/demo-data';
 import type { DemoResponse, Route, RouteCall } from './http';
 import { badRequest, created, noContent, notFound, ok } from './http';
 import { DEMO_PERSON } from './person';
+import { BUILT_IN_TEMPLATES } from './templates';
 
 /** A random UUID. Not `crypto.randomUUID`: a page that is served over plain HTTP does not have it. */
 function newId(): string {
@@ -23,8 +27,8 @@ function newId(): string {
 export function newBoard(
   name: string,
   now: Date,
-  more: Pick<BoardInfo, 'isFavorite' | 'starterTemplateId'> = {},
-): BoardInfo {
+  more: Pick<DemoBoard, 'isFavorite' | 'starterTemplateId' | 'exampleTemplateId'> = {},
+): DemoBoard {
   const id = newId();
   return {
     id,
@@ -40,6 +44,12 @@ export function newBoard(
     contentUpdatedAt: null,
     ...more,
   };
+}
+
+/** The board as the API answers with it: an example board has the name of its template in `language`. */
+function shown({ exampleTemplateId, ...board }: DemoBoard, language: Language): BoardInfo {
+  const template = BUILT_IN_TEMPLATES.find(({ id }) => id === exampleTemplateId);
+  return template ? { ...board, name: localizeTemplateInfo(template, language).name } : board;
 }
 
 /** The name of a create or rename as it is stored, or why it is refused (`Board.TryNormalizeName` of the business backend). */
@@ -64,7 +74,7 @@ function copyName(name: string): string {
 function withBoard(
   { params, store }: RouteCall,
   mode: 'read' | 'write',
-  work: (board: BoardInfo, boards: BoardInfo[]) => DemoResponse,
+  work: (board: DemoBoard, boards: DemoBoard[]) => DemoResponse,
 ): DemoResponse | Promise<DemoResponse> {
   const id = params['id'].toLowerCase();
   if (!isStoredBoardId(id)) return notFound();
@@ -84,9 +94,13 @@ export const boardRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/boards',
-    answer: ({ store }) =>
+    answer: ({ store, language }) =>
       store.transaction('read', ({ boards }) =>
-        ok(boards.sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+        ok(
+          boards
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .map((board) => shown(board, language)),
+        ),
       ),
   },
   {
@@ -111,7 +125,7 @@ export const boardRoutes: Route[] = [
   {
     method: 'GET',
     path: '/api/boards/:id',
-    answer: (call) => withBoard(call, 'read', (board) => ok(board)),
+    answer: (call) => withBoard(call, 'read', (board) => ok(shown(board, call.language))),
   },
   {
     // The demo person owns every board. Without an answer the page of a board offers no renaming.
@@ -130,7 +144,8 @@ export const boardRoutes: Route[] = [
       if ('refused' in checked) return badRequest(checked.refused);
       return withBoard(call, 'write', (board) => {
         board.name = checked.name;
-        return ok(board);
+        delete board.exampleTemplateId;
+        return ok(shown(board, call.language));
       });
     },
   },
@@ -149,7 +164,7 @@ export const boardRoutes: Route[] = [
     path: '/api/boards/:id/duplicate',
     answer: (call) =>
       withBoard(call, 'write', (board, boards) => {
-        const copy = newBoard(copyName(board.name), call.now, {
+        const copy = newBoard(copyName(shown(board, call.language).name), call.now, {
           starterTemplateId: board.starterTemplateId,
         });
         boards.push(copy);
