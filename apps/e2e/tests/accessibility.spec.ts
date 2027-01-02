@@ -137,6 +137,10 @@ test('the new board dialog and the board page with its menus', async () => {
   await expectAccessible(a, 'the sticky note menu');
   await a.keyboard.press('Escape');
 
+  await a.getByTestId('elysion-stamp-choose').click();
+  await expectAccessible(a, 'the stamp menu');
+  await a.keyboard.press('Escape');
+
   // The history panel (#846), opened with its shortcut and with a version saved by the keyboard.
   await a.keyboard.press('Alt+h');
   await expect(a.getByRole('complementary', { name: 'History' })).toBeVisible();
