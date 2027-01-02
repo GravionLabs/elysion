@@ -13,7 +13,6 @@ import { isOnlyEmoji } from './emoji-text';
 interface SceneElement {
   type: string;
   text?: string;
-  frameId?: string | null;
 }
 
 interface FrameClip {
@@ -25,8 +24,8 @@ interface FrameClip {
 
 interface Layer {
   context: CanvasRenderingContext2D;
-  /** The clips of the frames drawn since the last clear: the library's canvas has them already, this one needs them too. */
-  clips: Map<string, FrameClip>;
+  /** The frame that the library's canvas is clipped to for the element being drawn: this canvas needs the same clip. */
+  clip: FrameClip | null;
 }
 
 const layers = new WeakMap<HTMLCanvasElement, Layer>();
@@ -44,7 +43,7 @@ function layerBelow(canvas: HTMLCanvasElement): Layer | null {
     context.canvas.className = 'excalidraw__canvas elysion-emoji-layer';
     context.canvas.setAttribute('aria-hidden', 'true');
     context.canvas.style.filter = 'none';
-    layer = { context, clips: new Map() };
+    layer = { context, clip: null };
     layers.set(canvas, layer);
     fit(layer, canvas);
   }
@@ -64,16 +63,26 @@ export function clearEmojiLayer(context: CanvasRenderingContext2D): CanvasRender
   const layer = layers.get(context.canvas);
   if (layer) {
     fit(layer, context.canvas);
-    layer.clips.clear();
+    layer.clip = null;
     layer.context.clearRect(0, 0, context.canvas.width, context.canvas.height);
   }
   return context;
 }
 
-/** The path of a frame that the library is about to clip to, which is kept for the emoji in the frame. */
+/**
+ * Called before the library draws an element: the clip of the one before is gone. Whether this one gets a clip is the library's
+ * decision, not that of its `frameId`: an element that is dragged out of its frame has none.
+ */
+export function startElement(context: CanvasRenderingContext2D): CanvasRenderingContext2D {
+  const layer = layers.get(context.canvas);
+  if (layer) layer.clip = null;
+  return context;
+}
+
+/** The path of a frame that the library is about to clip to, which is kept for the element it draws next. */
 export function frameClipPath(
   context: CanvasRenderingContext2D,
-  frame: { id: string; width: number; height: number },
+  frame: { width: number; height: number },
   radius: number,
 ): void {
   context.roundRect(0, 0, frame.width, frame.height, radius);
@@ -81,7 +90,7 @@ export function frameClipPath(
   const layer = layerBelow(context.canvas);
   if (!layer) return;
   const { width, height } = frame;
-  layer.clips.set(frame.id, { width, height, radius, transform: context.getTransform() });
+  layer.clip = { width, height, radius, transform: context.getTransform() };
 }
 
 /** Instead of the library's `context.drawImage` of an element's picture. */
@@ -99,7 +108,7 @@ export function drawElementImage(
   }
   const below = layer.context;
   below.save();
-  const clip = element.frameId ? layer.clips.get(element.frameId) : undefined;
+  const { clip } = layer;
   if (clip) {
     below.setTransform(clip.transform);
     below.beginPath();

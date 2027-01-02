@@ -1,6 +1,6 @@
 import { convertToExcalidrawElements, exportToSvg } from '@excalidraw/excalidraw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearEmojiLayer, drawElementImage, frameClipPath } from './emoji-colors';
+import { drawElementImage, frameClipPath, startElement } from './emoji-colors';
 
 const scene = (...texts: string[]) =>
   convertToExcalidrawElements(texts.map((text, i) => ({ type: 'text', text, x: 0, y: i * 50 })));
@@ -54,10 +54,10 @@ describe('the canvas below the board', () => {
     root.append(canvas);
     document.body.append(root);
     const context = canvas.getContext('2d')!;
-    const draw = (text: string, frameId: string | null = null) =>
+    const draw = (text: string) =>
       drawElementImage(
         context,
-        { type: 'text', text, frameId },
+        { type: 'text', text },
         { theme },
         document.createElement('canvas'),
         0,
@@ -82,17 +82,17 @@ describe('the canvas below the board', () => {
     expect(layerOf(dark.root)?.style.filter).toBe('none');
   });
 
-  it('clips an emoji to its frame, until the board is drawn anew', () => {
+  it('clips an emoji only when the library clips it, not for another element of its frame', () => {
     const { root, context, draw } = board('dark');
-    frameClipPath(context, { id: 'frame', width: 50, height: 50 }, 8);
+    startElement(context);
+    frameClipPath(context, { width: 50, height: 50 }, 8);
     const clip = vi.spyOn(layerOf(root)!.getContext('2d')!, 'clip');
-
     draw('👍');
-    expect(clip).toHaveBeenCalledTimes(0);
-    draw('👍', 'frame');
     expect(clip).toHaveBeenCalledTimes(1);
-    clearEmojiLayer(context);
-    draw('👍', 'frame');
+
+    // Dragged out of the frame: the library draws it without a clip, though it still belongs to the frame.
+    startElement(context);
+    draw('👍');
     expect(clip).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,7 +12,7 @@ const chunks = (build: string) =>
     .map((file) => readFileSync(join(dist, build, file), 'utf8'));
 
 describe('the emoji plugin', () => {
-  it.each(['dev', 'prod'])('changes one chunk of the %s build, in all five places', (build) => {
+  it.each(['dev', 'prod'])('changes one chunk of the %s build, in all six places', (build) => {
     const changed = chunks(build)
       .map(replaceEmojiDrawing)
       .filter((code) => code !== null);
@@ -25,6 +25,7 @@ describe('the emoji plugin', () => {
       'elysionFrameClipPath',
       'elysionKeepEmojiInSvg',
       'elysionSkipsExportFilter',
+      'elysionStartElement',
     ]);
     expect(() => assertEmojiDrawing(join(dist, build, 'index.js'))).not.toThrow();
   });

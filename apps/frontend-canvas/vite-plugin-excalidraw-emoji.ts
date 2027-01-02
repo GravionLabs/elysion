@@ -5,7 +5,7 @@ import { normalizePath, type Plugin } from 'vite';
 
 /**
  * Emoji keep their colors in the dark theme (#1370): Excalidraw's filter of the whole canvas inverts them too. The library's
- * drawing code is changed to call `src/emoji-colors.ts`, which says how it works, in five places that are all in one chunk.
+ * drawing code is changed to call `src/emoji-colors.ts`, which says how it works, in six places that are all in one chunk.
  *
  * A library whose code no longer has one of them fails the build instead of silently showing inverted emoji.
  */
@@ -26,6 +26,11 @@ const CHANGES: readonly (readonly [RegExp, string])[] = [
   [
     pattern('(id)\\.drawImage\\( (id)\\.canvas,(?= \\(id \\+ (id)\\.scrollX\\))'),
     'elysionDrawElementImage($1,$2.element,$3,$2.canvas,',
+  ],
+  // _renderStaticScene: `context.save(); if (frameId && appState.frameRendering.enabled && ...`, before each element is drawn
+  [
+    pattern('(id)(?=\\.save\\( \\)(?:; if \\(|,) id && id\\.frameRendering\\.enabled &&)'),
+    'elysionStartElement($1)',
   ],
   // frameClip: `context.roundRect(0, 0, frame.width, frame.height, FRAME_STYLE.radius / appState.zoom.value)`, then `clip()`
   [
@@ -52,6 +57,7 @@ const IMPORT = `import {
   frameClipPath as elysionFrameClipPath,
   keepEmojiInSvg as elysionKeepEmojiInSvg,
   skipsExportFilter as elysionSkipsExportFilter,
+  startElement as elysionStartElement,
 } from ${JSON.stringify(COLORS_MODULE)};
 `;
 
