@@ -26,7 +26,8 @@ interface Note {
 
 /**
  * The notes that wait in a pile: the same text and size, one on top of the other. The templates have such supplies with a
- * text on each note ("Person", "done"); one that was dragged away from its pile is content.
+ * text on each note ("Person", "done"); one that was dragged away from its pile is content. The caller
+ * passes only notes that lie in no field.
  */
 export function pilesOf<T extends Note>(notes: readonly T[]): Set<T> {
   // By cells as large as the step: a neighbor is in the same cell or in one next to it, so no note is compared with all.

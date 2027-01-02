@@ -179,7 +179,10 @@ export function readBoard(scene: unknown): Board {
     if (stamp !== null) placeOf(itemOf(element)).stamps.push(stamp);
     else if (filledText(writtenText(element)) !== null) texts.push(textItem(element, byId));
   }
-  const piles = pilesOf(texts.filter((item) => item.kind === 'note' && !item.locked));
+  // A supply waits beside the fields: what lies in a field was put there, also when two such notes are stacked.
+  const piles = pilesOf(
+    texts.filter((item) => item.kind === 'note' && !item.locked && !fieldAround(item.box)),
+  );
   for (const item of texts) {
     if (!piles.has(item)) placeOf(item, item.typedInto).texts.push(item);
   }

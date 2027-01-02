@@ -236,6 +236,19 @@ describe('what is no content', () => {
     expect(textsOf(fieldOf(board, 'status'))).toEqual(['done']);
   });
 
+  it('keeps notes with the same text that lie on top of each other in a field', () => {
+    const board = read(
+      field('who', 0, 0),
+      note('first', 100, 100, 'Kim'),
+      note('second', 102, 102, 'Kim'),
+    );
+
+    expect(fieldOf(board, 'who').contents).toEqual([
+      { id: 'first', kind: 'note', text: 'Kim' },
+      { id: 'second', kind: 'note', text: 'Kim' },
+    ]);
+  });
+
   it('returns locked texts as labels', () => {
     const locked = { locked: true };
     const board = read(
