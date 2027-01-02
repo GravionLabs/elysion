@@ -109,8 +109,15 @@ An area or a field of a board, such as the parts of a workshop template, can hav
 diamond, frame or text (a shape with text in it counts as one), open the canvas menu (`⋯`) and choose **Field name…**. Type the name
 (1 to 120 characters) and press Enter or **Save**; Escape or **Cancel** leaves it as it was, and **Remove name** takes it away.
 **Undo** takes a change back. Two fields may have the same name; the dialog tells you, and does not mind capitals or spaces around `/`.
-The name stays with the element: in copies, templates and `.excalidraw` files too. It is not shown on the board yet. Viewers do not
-have the item, and during an open voting it is disabled.
+The name stays with the element: in copies, templates and `.excalidraw` files too. Viewers do not have the item, and during an open
+voting it is disabled.
+
+**Show field names** in the canvas menu shows the names as small labels at the top left corner of their elements. It is off at first and
+applies to you and this visit only: nobody else sees it, and a reload turns it off. A long name is cut; hold the mouse over the label to
+read all of it. A name that is on the board more than once is marked with **⧉ double**. A click on a label, or Enter on it, opens the
+**Field name** dialog, also for a locked element, such as an area of a template, which stays locked and in its place. Viewers, and
+everybody during an open voting, can only read the labels. Far zoomed out (below 30 %) or with very many names in view, only as many
+labels are shown as do not cover each other. Labels are not part of PNG, SVG or PDF exports, board previews or the minimap.
 
 ### Stamps
 

@@ -116,11 +116,13 @@ export function VoteBadges({ apiRef, rootRef, store, voting, onVote, onRetract }
     const root = rootRef.current;
     if (!root) return;
     let down: { x: number; y: number } | null = null;
+    // The canvas, or a field name that is only text and lies on it (fields/FieldLabels.tsx).
+    const onBoard = (target: EventTarget | null) =>
+      target instanceof HTMLCanvasElement ||
+      (target instanceof Element && target.closest('[data-field-label-text]') !== null);
     const onDown = (event: PointerEvent) => {
       down =
-        event.button === 0 && event.target instanceof HTMLCanvasElement
-          ? { x: event.clientX, y: event.clientY }
-          : null;
+        event.button === 0 && onBoard(event.target) ? { x: event.clientX, y: event.clientY } : null;
     };
     const onUp = (event: PointerEvent) => {
       const pressed = down;
@@ -128,7 +130,7 @@ export function VoteBadges({ apiRef, rootRef, store, voting, onVote, onRetract }
       const { voting: state } = latest.current;
       const api = apiRef.current;
       if (!pressed || !api || state.openSessionId === null) return;
-      if (event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return;
+      if (event.button !== 0 || !onBoard(event.target)) return;
       if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > CLICK_TOLERANCE)
         return;
       // The tool does not matter: nobody can draw while a voting is open (voting-lock.ts), whatever was picked before.
