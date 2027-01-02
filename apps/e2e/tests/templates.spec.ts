@@ -104,7 +104,7 @@ test('the board is saved as a template of one’s own, found in the menu and del
     templatesMenu(a).getByRole('menuitem', { name: new RegExp(`^${OWN_TEMPLATE}`) }),
   ).toBeVisible();
 
-  await a.getByRole('button', { name: `Delete the template ${OWN_TEMPLATE}` }).click();
+  await a.getByRole('menuitem', { name: `Delete the template ${OWN_TEMPLATE}` }).click();
   await templatesMenu(a)
     .getByRole('menuitem', { name: `Delete “${OWN_TEMPLATE}”?` })
     .click();

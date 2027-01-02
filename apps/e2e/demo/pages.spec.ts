@@ -43,8 +43,8 @@ test('every page and dialog of the board list', async ({ page }) => {
   await userButton(page).click();
 
   await page.getByRole('button', { name: 'New board', exact: true }).click();
-  // The pictures of the templates come with calls of their own.
-  await expect(dialog(page, 'New board').locator('app-template-preview img')).toHaveCount(4);
+  // The pictures of the templates come with calls of their own, those of the tiles in view only.
+  await expect(dialog(page, 'New board').locator('app-template-preview img')).toHaveCount(6);
   await close(page);
 
   await page.getByRole('searchbox', { name: 'Search boards' }).fill('kanban');
@@ -128,7 +128,7 @@ test('every panel and dialog of a board, and the pages of a link', async ({ page
   await expect(templates).toHaveCount(0);
   await boardMenu(page);
   await page.getByRole('button', { name: /^Templates/ }).click();
-  await templates.getByRole('button', { name: /Delete .*Demo template/ }).click();
+  await templates.getByRole('menuitem', { name: 'Delete the template Demo template' }).click();
   await templates.getByRole('menuitem', { name: /Delete “Demo template”/ }).click();
   await expect(templates.getByText('Demo template')).toHaveCount(0);
   await boardButton(page).click();
