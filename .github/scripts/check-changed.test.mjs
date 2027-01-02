@@ -93,12 +93,14 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(packagesOf(of('scripts/dev-stack-config.mjs')), named('e2e', 'frontend'));
   });
 
-  it('runs the canvas, whose demo offers them, when a workshop template changes', () => {
+  it('runs the readers of the workshop templates, and .NET, when one changes', () => {
     const selection = of(
       'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
     );
 
+    assert.equal(selection.everything, undefined);
     assert.equal(selection.dotnet, true);
+    // The tests of board-fields and the demo of the canvas read them.
     assert.deepEqual(
       packagesOf(selection),
       named('board-fields', 'frontend', 'frontend-canvas', 'site'),
@@ -118,19 +120,6 @@ describe('the selection of check:changed', () => {
     assert.deepEqual(
       packagesOf(of('apps/frontend-canvas/src/fixtures/stored-documents/001.json')),
       named('bff', 'frontend', 'frontend-canvas', 'realtime', 'site'),
-    );
-  });
-
-  it('runs the reader of the workshop templates, and .NET, when one changes', () => {
-    const selection = of(
-      'apps/business-backend/src/Elysion.BusinessBackend.Api/Templates/workshops/de/big-retro.excalidraw',
-    );
-
-    assert.equal(selection.everything, undefined);
-    assert.equal(selection.dotnet, true);
-    assert.deepEqual(
-      packagesOf(selection),
-      named('board-fields', 'frontend', 'frontend-canvas', 'site'),
     );
   });
 
