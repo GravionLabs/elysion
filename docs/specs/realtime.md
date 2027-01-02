@@ -207,12 +207,13 @@ relayed between instances as document-relay type `restored`). A save made for a 
 compaction`, so the backend snapshots the previous state first.
 
 **Writing elements** (the public API, #961): the business backend, which has checked the caller's role (editor or owner), calls
-`POST /internal/boards/{boardId}/elements` with `{ mode, elements }` (same service token) and the media type
+`POST /internal/boards/{boardId}/elements` with `{ mode, elements, agenda? }` (same service token) and the media type
 `application/vnd.elysion.elements+json`, so the global JSON parser (1 MiB) leaves the body alone and the controller reads it after
 the token, up to 2 MiB (`413` above, `415` for another type). It takes the path of a restore: the board is loaded if nobody has it
 open, `yjs/write-elements.ts` plans the write without touching the document, and the change is applied as one update that goes to
-every client like an edit; the board is saved before the call answers `200 { changed, deleted }`, and that save raises
-`board.content.changed` at the backend as any save does. `mode` `replace` writes the elements of the body whole and marks every live
+every client like an edit; the board is saved before the call answers `200 { changed, deleted, stored }`, and that save raises
+`board.content.changed` at the backend as any save does. `stored` is `false` when the save failed: the change is live then and the save
+is tried again, until the backend says that the board is gone. `mode` `replace` writes the elements of the body whole and marks every live
 element the body lacks deleted; `merge` changes only the fields an element names (`isDeleted: true` deletes it). Every written
 element gets a `version` above the live one and a new `versionNonce` and `updated` (whatever the body says), so no client's older copy
 wins; a new element gets Excalidraw's defaults for the fields it leaves out and, without an `index`, a fractional index on top of the
@@ -222,3 +223,13 @@ object with an `id` of 1 to 128 characters `[A-Za-z0-9_-]`, each id once, a `typ
 valid `index`, no `javascript:`, `data:` or `vbscript:` link, and an `image` only of a file the board's `files` already has (the API
 uploads no images). **Limits as for a client** (`422`, nothing written, ADR 0026): at most 20,000 live elements after the write (a
 write that does not add any is taken), the update at most `MAX_UPDATE_BYTES` and the board at most `MAX_DOCUMENT_BYTES`.
+
+**The agenda of a template** (#1386): the optional `agenda` of this call, a list (`400` otherwise), is written as `{ items }` under the key
+`agenda` of the map `session`, in the same transaction as the elements. `yjs/plan-agenda.ts` makes the items by the rules with which the
+canvas reads an agenda from a file (`agendaFromFile` in `apps/frontend-canvas/src/facilitation/agenda.ts`): every item is `pending`
+without time spent, a title has at most 200 characters, a duration is a whole number of minutes from 1 to 1440, and what is no item, an id
+that comes again and everything after 100 items are left out.
+
+- **WHEN** a call has elements and an agenda **THEN** every client gets both in one update, and both are stored before the answer.
+- **WHEN** `agenda` is missing or has no item **THEN** the agenda of the board stays as it is.
+- **WHEN** the service is of a release before #1386 **THEN** it ignores `agenda` and writes the elements.

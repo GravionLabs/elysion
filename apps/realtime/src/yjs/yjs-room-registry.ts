@@ -28,6 +28,7 @@ import { ClientSender } from './client-sender.js';
 import { type BoardRole, WS_CLOSE_FORBIDDEN } from '@elysion/shared-types';
 import { SaveMetrics } from '../metrics/save-metrics.js';
 import { MESSAGE_RESTORED, MESSAGE_SYNC } from './protocol.js';
+import { planAgenda } from './plan-agenda.js';
 import { type RestoreResult, restoreSnapshot } from './restore.js';
 import {
   ElementsRejectedError,
@@ -787,18 +788,22 @@ export class YjsRoomRegistry implements OnModuleDestroy {
    * Writes elements of the public API into the board (#961), by the path of a restore (ADR 0032): loads the board when nobody
    * has it open, checks the write against the limits a client has (ADR 0026: the elements, the size of the update and of the
    * board), merges it as one update that clients on every instance see like an edit, and stores the board before it answers.
-   * Rejects with {@link ElementsRejectedError} and changes nothing when the write is not valid or over a limit.
+   * Rejects with {@link ElementsRejectedError} and changes nothing when the write is not valid or over a limit. An `agenda` (of
+   * a template, #1386) is part of the same update. `stored` is false when the board could not be stored: the change is live
+   * then and the save is tried again.
    */
   async writeElements(
     boardId: string,
     mode: WriteMode,
     elements: unknown,
-  ): Promise<WriteElementsResult> {
+    agenda: unknown = [],
+  ): Promise<WriteElementsResult & { stored: boolean }> {
     const room = await this.getOrLoad(boardId);
     try {
       const plan = planElementsWrite(room.doc, mode, elements);
-      if (plan.writes.size === 0) return plan.result;
-      const update = encodeWrites(room.doc, plan.writes);
+      const items = planAgenda(agenda);
+      if (plan.writes.size === 0 && items.length === 0) return { ...plan.result, stored: true };
+      const update = encodeWrites(room.doc, plan.writes, items);
       if (update.byteLength > this.options.maxUpdateBytes) {
         throw new ElementsRejectedError(
           `The change is larger than ${this.options.maxUpdateBytes} bytes.`,
@@ -813,8 +818,7 @@ export class YjsRoomRegistry implements OnModuleDestroy {
       }
       Y.applyUpdate(room.doc, update, ELEMENTS_WRITE_ORIGIN);
       this.grew(room, update.byteLength);
-      await this.save(room);
-      return plan.result;
+      return { ...plan.result, stored: await this.save(room) };
     } finally {
       if (room.clients.size === 0) this.scheduleEviction(room);
     }

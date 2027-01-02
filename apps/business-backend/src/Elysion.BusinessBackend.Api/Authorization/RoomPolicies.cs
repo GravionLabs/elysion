@@ -1,3 +1,5 @@
+using Elysion.BusinessBackend.Api.Entities;
+
 namespace Elysion.BusinessBackend.Api.Authorization;
 
 /// <summary>
@@ -15,4 +17,8 @@ public static class RoomPolicies
 
     /// <summary>Delete it and manage its members: Owner only.</summary>
     public const string Administer = "RoomAdminister";
+
+    /// <summary>Whether a role in a room allows putting a board in it: Editor or Owner.</summary>
+    public static bool AllowsPuttingBoards(BoardRole role) =>
+        BoardPolicies.Rank(role) >= BoardPolicies.Rank(BoardRole.Editor);
 }

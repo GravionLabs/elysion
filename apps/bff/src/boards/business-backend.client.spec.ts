@@ -377,6 +377,12 @@ describe('BusinessBackendClient', () => {
       ['openSnapshotAsNewBoard', 60_000, () => client.openSnapshotAsNewBoard(TOKEN, board.id, 's')],
       ['deleteBoard', 60_000, () => client.deleteBoard(TOKEN, board.id)],
       ['createSnapshot', 15_000, () => client.createSnapshot(TOKEN, board.id)],
+      [
+        'createBoard from a template',
+        35_000,
+        () => client.createBoard(TOKEN, 'x', { templateId: 't' }),
+      ],
+      ['createBoard', 5000, () => client.createBoard(TOKEN, 'x')],
       ['listBoards', 5000, () => client.listBoards(TOKEN)],
     ])('answers 504 for %s after %i ms, not before', async (_name, ms, call) => {
       const outcome = outcomeOf(call());

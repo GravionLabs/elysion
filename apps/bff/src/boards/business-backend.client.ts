@@ -183,7 +183,7 @@ const TIMEOUT_MS = 5000;
 const FILE_TIMEOUT_MS = 60_000;
 
 /**
- * A write of elements (#961) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
+ * A write of elements (#961), a board from a template (#1386) and a restore (#847, #962) wait for the realtime service to load, merge and store the board: the
  * backend gives it 30 seconds. A shorter wait here would answer 504 for a change that still happens, and a script would repeat it.
  */
 const LIVE_BOARD_TIMEOUT_MS = 35_000;
@@ -248,8 +248,22 @@ export class BusinessBackendClient {
     return this.request<Board>(token, 'GET', backendPath`/boards/${id}`);
   }
 
-  createBoard(token: string, name: string): Promise<Board> {
-    return this.request<Board>(token, 'POST', '/boards', { name });
+  /**
+   * Makes a board. With `templateId` the backend waits for the realtime service to write its content (#1386); `language` is that
+   * of a built-in template.
+   */
+  createBoard(
+    token: string,
+    name: string,
+    options: { templateId?: string; language?: string; roomId?: string } = {},
+  ): Promise<Board> {
+    return this.request<Board>(
+      token,
+      'POST',
+      '/boards',
+      { name, ...options },
+      options.templateId === undefined ? undefined : LIVE_BOARD_TIMEOUT_MS,
+    );
   }
 
   /**

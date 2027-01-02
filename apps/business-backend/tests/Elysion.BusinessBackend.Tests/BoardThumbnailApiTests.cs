@@ -34,7 +34,7 @@ public class BoardThumbnailApiTests
 
     private async Task<BoardDto> CreateBoardAsync(string name = "Preview")
     {
-        var response = await _client.PostAsJsonAsync("/boards", new BoardNameRequest(name));
+        var response = await _client.PostAsJsonAsync("/boards", new CreateBoardRequest(name));
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!;
     }
 

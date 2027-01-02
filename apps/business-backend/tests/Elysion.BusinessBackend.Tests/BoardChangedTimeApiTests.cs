@@ -14,7 +14,7 @@ public class BoardChangedTimeApiTests
 
     private static async Task<BoardDto> CreateBoardAsync(HttpClient client, string name)
     {
-        var response = await client.PostAsJsonAsync("/boards", new BoardNameRequest(name));
+        var response = await client.PostAsJsonAsync("/boards", new CreateBoardRequest(name));
         return (await response.Content.ReadFromJsonAsync<BoardDto>())!;
     }
 

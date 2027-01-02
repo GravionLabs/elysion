@@ -1,5 +1,6 @@
 using Elysion.BusinessBackend.Api.Audit;
 using Elysion.BusinessBackend.Api.Authorization;
+using Elysion.BusinessBackend.Api.Boards;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
 using Elysion.BusinessBackend.Api.Elements;
@@ -103,6 +104,7 @@ builder.Services.AddScoped<IRoomRepository, RoomRepository>();
 builder.Services.AddScoped<IRoomMembershipRepository, RoomMembershipRepository>();
 builder.Services.AddScoped<ITemplateRepository, TemplateRepository>();
 builder.Services.AddScoped<BoardMemberService>();
+builder.Services.AddScoped<BoardCreationService>();
 
 // Webhooks (ADR 0033, #853): events are staged in the outbox with the change, and a worker on every instance sends them.
 builder.Services.AddOptions<WebhookOptions>()

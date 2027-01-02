@@ -1,4 +1,5 @@
 using Elysion.BusinessBackend.Api.Authorization;
+using Elysion.BusinessBackend.Api.Boards;
 using Elysion.BusinessBackend.Api.Contracts;
 using Elysion.BusinessBackend.Api.Data;
 using Elysion.BusinessBackend.Api.Data.Repositories;
@@ -61,17 +62,17 @@ public static class OnboardingEndpoints
             return TypedResults.NoContent();
         }
 
-        var now = BoardEndpoints.TruncateToMicroseconds(time.GetUtcNow());
+        var now = OwnedBoards.TruncateToMicroseconds(time.GetUtcNow());
         var board = await unitOfWork.InTransactionAsync<Board?>(async ct =>
             {
                 if (!await users.TryMarkOnboardedAsync(user.Id, now, ct)
                     || !onboarding.Value.SampleBoardEnabled
-                    || await BoardEndpoints.OverBoardQuotaAsync(boards, quotas.Value, user, ct))
+                    || await OwnedBoards.OverQuotaAsync(boards, quotas.Value, user, ct))
                 {
                     return null;
                 }
 
-                var sample = BoardEndpoints.NewOwnedBoard(SampleBoardName(request?.Language), user, now);
+                var sample = OwnedBoards.New(SampleBoardName(request?.Language), user, now);
                 sample.StarterTemplateId = BuiltInTemplates.WelcomeId;
                 boards.Add(sample);
                 await webhooks.RaiseAsync(WebhookEventTypes.BoardCreated,

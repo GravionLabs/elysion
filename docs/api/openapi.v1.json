@@ -315,7 +315,7 @@
         "x-required-scope": "boards:read"
       },
       "post": {
-        "description": "A new, empty board owned by the caller.\n\nNeeds the scope `boards:write`.",
+        "description": "A new board owned by the caller: empty, or with `templateId` with the elements and the agenda of a template, and with `roomId` in a room, which needs the role of an editor or owner there. The content is stored before the answer. A template with images, with an element type the API does not write, or over a limit of a board is `422`; when the content cannot be written the answer is `503`. No board is made then. With as many boards as one person may own it is `409`.\n\nNeeds the scope `boards:write`.",
         "operationId": "Boards_create",
         "parameters": [],
         "requestBody": {
@@ -323,12 +323,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BoardName"
+                "$ref": "#/components/schemas/NewBoard"
               },
               "examples": {
                 "board": {
                   "value": {
                     "name": "Sprint 42 retro"
+                  }
+                },
+                "fromTemplate": {
+                  "value": {
+                    "name": "Sprint 42 retro",
+                    "templateId": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
+                    "language": "en",
+                    "roomId": "0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20"
                   }
                 }
               }
@@ -429,6 +437,36 @@
               }
             }
           },
+          "404": {
+            "description": "No such board, room, member, version or template, or one the caller may not see (the two are not told apart).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Not Found",
+                  "status": 404
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Conflict",
+                  "status": 409
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is larger than 1 MiB.",
             "content": {
@@ -440,6 +478,21 @@
                   "type": "about:blank",
                   "title": "Payload Too Large",
                   "status": 413
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Unprocessable Entity",
+                  "status": 422
                 }
               }
             }
@@ -470,6 +523,21 @@
                   "type": "about:blank",
                   "title": "Bad Gateway",
                   "status": 502
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A service behind the API is not available: the object store of the versions, or the realtime service that writes elements.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Service Unavailable",
+                  "status": 503
                 }
               }
             }
@@ -1566,7 +1634,7 @@
             }
           },
           "422": {
-            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1823,7 +1891,7 @@
             }
           },
           "422": {
-            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB.",
+            "description": "The change is over a limit of the board: more than 20000 elements, or a board larger than 8 MiB. Or the template cannot become a board: it has images or an element type the API does not write, or is too large.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2403,7 +2471,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2631,7 +2699,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2812,7 +2880,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3545,7 +3613,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3773,7 +3841,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3954,7 +4022,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4364,7 +4432,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5642,7 +5710,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6389,7 +6457,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6801,7 +6869,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7179,7 +7247,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7886,7 +7954,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8278,7 +8346,7 @@
             }
           },
           "409": {
-            "description": "The change breaks a rule: of the member list (already a member, the last owner), or of webhooks (at most ten, a delivery still being sent).",
+            "description": "The change breaks a rule: of the member list (already a member, the last owner), of webhooks (at most ten, a delivery still being sent), or the most boards a person may own.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8531,6 +8599,47 @@
         "required": [
           "items",
           "next"
+        ]
+      },
+      "NewBoard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Sprint 42 retro",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "templateId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "0b6f1c1e-5d3a-4f0e-9a51-6c1d2f3a4b01",
+            "description": "The template whose elements and agenda the board gets; none or `null`: an empty board."
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "default": "en",
+            "description": "The language of a built-in template; it changes no other template."
+          },
+          "roomId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "example": "0192f7a4-7a11-7d42-8e60-3b5c7d9e1f20",
+            "description": "The room the board is made in, as an editor or owner of it; none or `null`: no room."
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "BoardName": {

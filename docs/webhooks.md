@@ -110,6 +110,8 @@ no change without its event. A worker in the business backend sends it within a 
   again" for one you still need. While it is off, **Send test event** and "Send again" are refused (`409`).
 - Events can arrive **more than once** (a retry after an answer that got lost, a "Send again") and **out of order** (a retry of an
   older event after a newer one). Use the event `id` to ignore repeats, and `occurredAt` to order them.
+- A board made **from a template** through the public API is told of once its content is stored: an instance-wide webhook can get
+  `board.content.changed` of it before `board.created`. When making it failed, that event can be the only one, and the board is gone.
 - The **last 50 deliveries** of each webhook are kept with their status, attempts, the HTTP status of the last answer, how long it
   took and the error, and each one can be **sent again** (the same event, as a new delivery). The body of your answer is not read or
   kept.

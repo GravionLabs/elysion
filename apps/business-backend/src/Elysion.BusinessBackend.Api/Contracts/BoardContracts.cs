@@ -30,8 +30,15 @@ public sealed record BoardDto(
         From(board) with { LastOpenedAt = state.LastOpenedAt, IsFavorite = state.IsFavorite };
 }
 
-/// <summary>Body for creating a board. The name is checked and trimmed by the endpoint.</summary>
-public sealed record BoardNameRequest(string? Name);
+/// <summary>
+/// Body for creating a board. The name is checked and trimmed by the endpoint. Optional: the template whose content it gets, the
+/// language of a built-in template (<c>en</c>, the default, or <c>de</c>), and the room it is made in.
+/// </summary>
+public sealed record CreateBoardRequest(
+    string? Name,
+    Guid? TemplateId = null,
+    string? Language = null,
+    Guid? RoomId = null);
 
 /// <summary>
 /// Body for renaming a board. With <paramref name="Expected"/>, the board is renamed only while it still has that state;

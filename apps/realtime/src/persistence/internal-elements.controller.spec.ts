@@ -18,6 +18,7 @@ describe('parseElementsRequest', () => {
     ['no object', []],
     ['an unknown mode', { mode: 'append', elements: [] }],
     ['no list', { mode: 'merge', elements: {} }],
+    ['an agenda that is no list', { mode: 'merge', elements: [], agenda: {} }],
   ])('refuses %s', (_name, body) => {
     expect(parseElementsRequest(body)).toBeNull();
   });
